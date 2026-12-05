@@ -142,6 +142,14 @@ export function buildNeoPage() {
     '\'<div id="centerWrap" data-why="d-center">\'+renderTrace(t,\'full\',true)+\'</div>\'+',
     '\'<div id="centerWrap" data-why="d-center"><figure class="trace-img" id="traceImg" hidden></figure>\'+renderTrace(t,\'full\',true)+arrHtml+\'</div>\'+'
   );
+  sub('remove drift keepBtn',
+    '<button class="act" type="button" id="keepBtn" data-why="g-silver"><i class="o" style="--o:var(--\'+gl(t)+\')"></i>\'+(t.mine?\'Kept\':\'Keep\')+\'</button>',
+    ''
+  );
+  sub('guard drift keepBtn hook',
+    "$('#keepBtn').addEventListener('click',",
+    "if($('#keepBtn')) $('#keepBtn').addEventListener('click',"
+  );
   sub('drift actions refresh and readmore',
     '<button class="act" type="button" id="addSeqBtn">Add to sequence</button></div>',
     '<button class="act" type="button" id="addSeqBtn">Add to sequence</button><button class="act" type="button" id="refreshBtn" title="Re-synthesise all four directions">Refresh</button><a class="act" id="readMoreBtn" target="_blank" rel="noopener" hidden>Read more ↗</a></div>'
@@ -206,10 +214,10 @@ export function buildNeoPage() {
   sub('came back click', "$('#cameBack').addEventListener('click', function(){ jump('proust'); });", "$('#cameBack').addEventListener('click', function(){ var c=AIX.cameBackId(); if(c) jump(c); });");
   sub('region count', '<span>4 regions</span>', "<span>'+Object.keys(REG).length+' regions</span>");
 
-  // Remove First run, Guide, Why? from top bar & replace with quiet Synthesis link
+  // Remove First run, Guide, Why?, and Synthesis from top bar
   sub('remove first guide why',
     '<button class="linkbtn firstrun" type="button" id="firstBtn">First run</button>\n      <button class="linkbtn" type="button" id="guideBtn">Guide</button>\n      <button class="chip why" type="button" id="whyBtn" aria-pressed="false" data-why="g-why">Why?</button>',
-    '<button class="linkbtn" type="button" id="synthBtn" onclick="window.open(\'/synthesis\', \'_blank\')">Synthesis</button>'
+    ''
   );
   sub('disable firstBtn hook', "$('#firstBtn').addEventListener('click', function(){ go('first-run'); });", '');
   sub('disable guideBtn hook', "$('#guideBtn').addEventListener('click', startGuide);", '');

@@ -142,6 +142,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && path === '/synthesis') {
+      if (process.env.ALLOW_PUBLIC_SYNTHESIS !== '1') {
+        return send(req, res, 404, { error: 'Not found.' });
+      }
       const doc = ctx.store.read();
       return send(req, res, 200, doc.raw_markdown, 'text/plain; charset=utf-8', 'no-store', cookieHdr);
     }
