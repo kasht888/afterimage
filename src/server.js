@@ -1,6 +1,6 @@
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { convertSource } from './converter.js';
@@ -9,9 +9,9 @@ import { createMediaFetcher } from './mediaFetch.js';
 import { createSessionManager } from './sessions.js';
 import { loadSkills } from './skillLoader.js';
 import { synthesisToUiState } from './uiAdapter.js';
-import { buildNeoPage } from './wireUi.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const UI_DIR = resolve(ROOT, 'public', 'ui');
 const cliPort = process.env.PORT;
 loadEnv(ROOT);
 
@@ -25,6 +25,47 @@ const sessions = createSessionManager(ROOT, llm);
 const LS = String.fromCharCode(0x2028);
 const PS = String.fromCharCode(0x2029);
 const inlineJSON = (v) => JSON.stringify(v).replace(/</g, '\\u003c').split(LS).join('\\u2028').split(PS).join('\\u2029');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+};
+
+const uiIndexTemplate = readFileSync(join(UI_DIR, 'index.html'), 'utf8');
+const staticCache = new Map();
+
+function serveStatic(req, res, urlPath) {
+  const clean = normalize(urlPath).replace(/^(\.\.(\/|\\|$))+/, '');
+  const full = resolve(UI_DIR, clean.replace(/^[/\\]+/, ''));
+  if (!full.startsWith(UI_DIR) || !existsSync(full) || !statSync(full).isFile()) return false;
+  const ext = extname(full).toLowerCase();
+  const contentType = MIME[ext] || 'application/octet-stream';
+  let entry = staticCache.get(full);
+  if (!entry) {
+    const raw = readFileSync(full);
+    const compressible = /\.(css|js|mjs|svg|txt|json|html)$/i.test(ext) && raw.length > 1024;
+    entry = { raw, gz: compressible ? gzipSync(raw, { level: 6 }) : null };
+    staticCache.set(full, entry);
+  }
+  const acceptsGz = entry.gz && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+  const cacheCtl = ext === '.woff2' || ext === '.svg' ? 'public, max-age=86400' : 'public, max-age=60';
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Cache-Control': cacheCtl,
+    'X-Content-Type-Options': 'nosniff',
+    ...(acceptsGz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+  });
+  res.end(acceptsGz ? entry.gz : entry.raw);
+  return true;
+}
 
 function send(req, res, status, body, contentType = 'application/json; charset=utf-8', cache = 'no-store', extraHeaders = {}) {
   const raw = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
@@ -71,9 +112,6 @@ function synthesisResponse(doc, driftStore) {
   };
 }
 
-const neoJsBuf = readFileSync(join(ROOT, 'public', 'neo.js'));
-const neoJsGzip = gzipSync(neoJsBuf, { level: 6 });
-
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || `127.0.0.1:${PORT}`}`);
   const path = url.pathname;
@@ -87,15 +125,9 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    if (req.method === 'GET' && path === '/neo.js') {
-      const gz = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
-      res.writeHead(200, {
-        'Content-Type': 'text/javascript; charset=utf-8',
-        'Cache-Control': 'public, max-age=60',
-        'X-Content-Type-Options': 'nosniff',
-        ...(gz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
-      });
-      return res.end(gz ? neoJsGzip : neoJsBuf);
+    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/licenses.txt')) {
+      if (serveStatic(req, res, path)) return;
+      return send(req, res, 404, { error: 'Asset not found.' });
     }
 
     if (req.method === 'GET' && path === '/api/skills') {
@@ -137,7 +169,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
       const uiState = synthesisToUiState(ctx.store.read(), ctx.driftStore.read());
-      const html = buildNeoPage().replace('/*STATE*/null', inlineJSON(uiState));
+      const html = uiIndexTemplate.replace('/*STATE*/null', inlineJSON(uiState));
       return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
     }
 
@@ -162,7 +194,7 @@ const server = http.createServer(async (req, res) => {
       const out = await ctx.pipeline.ingestKeep({
         raw_keep: body.raw_keep,
         convo_topic: body.convo_topic || '',
-        convert: Boolean(body.convert),
+        convert: body.convert !== undefined ? Boolean(body.convert) : true,
       });
       return send(req, res, 200, {
         keep: out.keep,
@@ -205,7 +237,7 @@ const server = http.createServer(async (req, res) => {
         node_id: body.node_id,
         trail: Array.isArray(body.trail) ? body.trail : [],
         far: Number(body.far || 4),
-        convert: Boolean(body.convert),
+        convert: body.convert !== undefined ? Boolean(body.convert) : true,
         force: Boolean(body.force),
       });
       return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
@@ -221,7 +253,7 @@ const server = http.createServer(async (req, res) => {
         node_id: body.node_id,
         trail: Array.isArray(body.trail) ? body.trail : [],
         far: Number(body.far || 4),
-        convert: Boolean(body.convert),
+        convert: body.convert !== undefined ? Boolean(body.convert) : true,
       });
       return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
@@ -243,7 +275,7 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 0;
 server.headersTimeout = 65000;
 server.listen(PORT, HOST, () => {
-  console.log(`After Image (version neo) running at http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
+  console.log(`After Image running at http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
   console.log(`  model: ${llm.config.model} (${llm.config.baseUrl})`);
   console.log(`  sessions: ${sessions.singleUser ? 'single-user' : `per-visitor cookie (${sessions.dataDir}/sessions)`}`);
 });
