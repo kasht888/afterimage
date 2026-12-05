@@ -1,0 +1,480 @@
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { convertLensCards } from './converter.js';
+import { loadSkills } from './skillLoader.js';
+import { applyConvertedTrace, synthesisToUiState } from './uiAdapter.js';
+
+// ---------- Drift store: every node re-synthesised while drifting (data/drift.json) ----------
+
+export function createDriftStore(rootDir, customFilePath = null) {
+  const filePath = customFilePath || (process.env.DRIFT_FILE ? join(rootDir, process.env.DRIFT_FILE) : join(rootDir, 'data', 'drift.json'));
+  const empty = () => ({ version: 1, nodes: {}, links: {}, converted: {}, stage1Images: {} });
+  let cached = null;
+  let cachedMtime = 0;
+
+  const read = () => {
+    if (!existsSync(filePath)) return empty();
+    try {
+      const mt = statSync(filePath).mtimeMs;
+      if (cached && mt === cachedMtime) return cached;
+      const d = JSON.parse(readFileSync(filePath, 'utf8'));
+      cached = {
+        version: 1,
+        nodes: d.nodes || {},
+        links: d.links || {},
+        converted: d.converted || {},
+        stage1Images: d.stage1Images || {},
+      };
+      cachedMtime = mt;
+      return cached;
+    } catch {
+      return empty();
+    }
+  };
+
+  const write = (data) => {
+    mkdirSync(dirname(filePath), { recursive: true });
+    if (existsSync(filePath)) copyFileSync(filePath, `${filePath}.bak`);
+    const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+    const normData = {
+      version: 1,
+      nodes: data.nodes || {},
+      links: data.links || {},
+      converted: data.converted || {},
+      stage1Images: data.stage1Images || {},
+    };
+    writeFileSync(tmp, JSON.stringify(normData, null, 1), 'utf8');
+    renameSync(tmp, filePath);
+    cached = normData;
+    cachedMtime = statSync(filePath).mtimeMs;
+  };
+
+  const saveConverted = (keepId, cards) => {
+    const d = read();
+    d.converted[keepId] = cards;
+    write(d);
+  };
+
+  const saveStage1Images = (keepId, map) => {
+    const d = read();
+    d.stage1Images[keepId] = map;
+    write(d);
+  };
+
+  return { filePath, read, write, saveConverted, saveStage1Images, reset: () => write(empty()) };
+}
+
+// ---------- Schemas ----------
+
+const obj = (properties) => ({ type: 'object', additionalProperties: false, properties, required: Object.keys(properties) });
+const str = { type: 'string' };
+const bool = { type: 'boolean' };
+const arr = (items) => ({ type: 'array', items });
+const LENSES = ['deeper', 'closer', 'kin', 'stranger'];
+const FORMS = ['passage', 'scene', 'dialogue', 'moment', 'concept'];
+const formEnum = { type: 'string', enum: FORMS };
+
+const EXPAND_SCHEMA = obj({
+  current_reading: obj({
+    essence: str,
+    base_proposition: str,
+    feeling_tension: str,
+    altitude: { type: 'string', enum: ['concrete', 'mixed', 'abstract'] },
+    execution_signature: obj({ medium: str, tone: str, domain: str, framing: str }),
+  }),
+  deeper: obj({ title: str, text: str, source: str, why: str, base_proposition: str, show_image: bool }),
+  closer: obj({ form: formEnum, title: str, text: str, source: str, why: str, show_image: bool }),
+  kin: obj({ form: formEnum, title: str, text: str, source: str, why: str, feeling_tension: str, show_image: bool }),
+  stranger: obj({ form: formEnum, title: str, text: str, source: str, why: str, domain: str, tone: str, medium: str, divergent_axes: arr(str), show_image: bool }),
+});
+
+const STRANGER_ONLY_SCHEMA = obj({
+  stranger: obj({
+    form: formEnum,
+    title: str,
+    text: str,
+    source: str,
+    why: str,
+    domain: str,
+    tone: str,
+    medium: str,
+    divergent_axes: arr(str),
+    show_image: bool,
+  }),
+});
+
+const LENS_UI = {
+  deeper: { form: 'concept', glow: 'lilac', reg: 'outside', label: 'Deeper', arrow: '↑', spot: [22, 26] },
+  closer: { form: 'passage', glow: 'moss', reg: 'faces', label: 'Closer', arrow: '↓', spot: [72, 74] },
+  kin: { form: 'passage', glow: 'ember', reg: 'senses', label: 'Kin', arrow: '←', spot: [26, 72] },
+  stranger: { form: 'passage', glow: 'tide', reg: 'slant', label: 'Stranger', arrow: '→', spot: [75, 24] },
+};
+
+const clip = (s, n = 48) => {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t;
+};
+const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+function strangerDialRule(far) {
+  const n = Math.min(5, Math.max(1, Number(far) || 4));
+  switch (n) {
+    case 1:
+      return 'HOW FAR = 1/5 (VERY NEAR): Stay in almost the EXACT same scene, world, and medium as CURRENT/ROOT, changing ONLY ONE thing — remove or invert its key element. Everything else should feel nearly identical.';
+    case 2:
+      return 'HOW FAR = 2/5 (NEAR): Stay in the same general domain or neighboring medium, keeping the familiar setup intact while the key element is missing or inverted (flip at most 1 axis).';
+    case 3:
+      return 'HOW FAR = 3/5 (MIDDLE): Moderate leap — shift 1–2 axes (e.g. different era, tone, or medium) while keeping the missing-element contrast sharp and immediately recognizable.';
+    case 4:
+      return 'HOW FAR = 4/5 (FAR): Strong leap — lock the underlying base_proposition and flip at least 2 of [domain, tone, medium, framing] into a contrasting world where the key element is missing or inverted.';
+    default:
+      return 'HOW FAR = 5/5 (VERY FAR): Maximum leap — jump to a radically distant domain, era, and medium (flip 3–4 of [domain, tone, medium, framing]) for a wild, unexpected structural mirror where the key element is missing or inverted.';
+  }
+}
+
+function continuationRule(cameFrom, streak) {
+  switch (cameFrom) {
+    case 'deeper':
+      return `The user is CLIMBING (moved Deeper ${streak}× in a row). The new DEEPER must go one rung above CURRENT NODE's named principle — still specific, look-up-able, and tethered to the root territory. Never collapse into vague words ("memory", "time", "the human condition").`;
+    case 'closer':
+      return `The user is GROUNDING (moved Closer ${streak}× in a row). The new CLOSER must be an even more specific real scene, passage, song, or documented specimen creating the same feeling with the same technique — narrower than CURRENT NODE.`;
+    case 'kin':
+      return `The user is FOLLOWING A FEELING (moved Kin ${streak}× in a row). The new KIN must carry CURRENT NODE's felt tension into a new domain AND consider a different form (story/passage, film scene, dialogue, moment, or concept) that has NOT appeared on the path.`;
+    case 'stranger':
+      return `The user is CHASING SURPRISE (moved Stranger ${streak}× in a row). The new STRANGER must obey the HOW FAR dial strictly and land in a domain that has NOT appeared on the path.`;
+    default:
+      return 'Synthesize fresh external directions from CURRENT NODE. Never output any of the user\'s own keeps.';
+  }
+}
+
+function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain, rootKeep, depth, T }) {
+  const L = LENS_UI[lens];
+  const cardTitle = convCard?.title || item.title;
+  const chosenForm = lens === 'deeper' ? 'concept' : (FORMS.includes(item.form) ? item.form : L.form);
+  let nid = `x_${hash(`${id}|${lens}|${norm(cardTitle)}`)}`;
+  if (T[nid]) nid = `x_${hash(`${id}|${lens}|${norm(cardTitle)}|${Date.now()}`)}`;
+  const h = parseInt(hash(nid), 16);
+  const angle = (h % 360) * Math.PI / 180;
+  const x = Math.round(Math.min(92, Math.max(8, L.spot[0] + Math.cos(angle) * 10)));
+  const y = Math.round(Math.min(90, Math.max(10, L.spot[1] + Math.sin(angle) * 9)));
+  const srcLabel = item.source || `[External · ${L.label}]`;
+  const metaSub = `${L.arrow} ${L.label} of “${clip(node.title, 32)}”`;
+
+  const traceNode = {
+    form: chosenForm,
+    glow: L.glow,
+    glow2: 'bone',
+    p: 0.72,
+    mine: false,
+    reg: L.reg,
+    x,
+    y,
+    res: '',
+    title: clip(cardTitle, 48),
+    n: {},
+    r: {},
+    x_open: true,
+    show_image: Boolean(item.show_image),
+    meta: {
+      lens,
+      root: node.meta?.root || rootKeep?.keep_id || null,
+      parent: id,
+      depth,
+      text: convCard?.text || item.text,
+      why: item.why,
+      base,
+      feeling,
+      domain,
+      axes: lens === 'stranger' ? item.divergent_axes : undefined,
+      source: srcLabel,
+    },
+  };
+
+  if (chosenForm === 'dialogue') {
+    const rawLines = String(item.text || '').split(/\n|\s*\|\s*/).map((s) => s.trim()).filter(Boolean);
+    const lines = rawLines.map((l) => {
+      const m = l.match(/^([A-Za-z][A-Za-z .’'-]{0,22}):\s*(.*)$/);
+      return m ? [m[1].trim(), m[2].trim()] : ['', l];
+    });
+    if (lines.length) lines[lines.length - 1].push(1);
+    Object.assign(traceNode, { lines, slug: srcLabel, act: '', tag: metaSub });
+  } else if (chosenForm === 'scene') {
+    Object.assign(traceNode, {
+      film: srcLabel,
+      tc: metaSub,
+      frames: 'joan',
+      bw: 0,
+      rhythm: '1111111111111191111111111111111111111191111111111111',
+      say: item.text,
+    });
+  } else if (chosenForm === 'moment') {
+    Object.assign(traceNode, { stamp: [srcLabel, metaSub], body: item.text });
+  } else {
+    Object.assign(traceNode, { lit: item.text, src: [srcLabel, metaSub] });
+  }
+
+  if (convCard) applyConvertedTrace(traceNode, convCard, srcLabel, metaSub);
+  return { nid, traceNode };
+}
+
+// ---------- Drift engine ----------
+
+export function createDrift(rootDir, store, driftStore, llm) {
+  const inflight = new Map();
+  let writeQueue = Promise.resolve();
+  const QUALITY = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].filter((m) => llm.config.models.includes(m));
+
+  const uiState = () => synthesisToUiState(store.read(), driftStore.read());
+
+  function arrival(T, trail, nodeId) {
+    const path = (Array.isArray(trail) ? trail : []).filter((id) => T[id]);
+    if (path[path.length - 1] !== nodeId) path.push(nodeId);
+    const dirs = [];
+    for (let i = 1; i < path.length; i++) {
+      const prev = T[path[i - 1]];
+      const d = LENSES.find((l) => prev?.n?.[l] === path[i]) || '';
+      dirs.push(d);
+    }
+    const cameFrom = dirs[dirs.length - 1] || '';
+    let streak = 0;
+    for (let i = dirs.length - 1; i >= 0 && dirs[i] && dirs[i] === cameFrom; i--) streak++;
+    const parentId = path.length > 1 ? path[path.length - 2] : null;
+    return { path, dirs, cameFrom, streak, parentId };
+  }
+
+  function buildAvoidList(doc, T, path, node) {
+    const userKeepTitles = doc.ledger.map((k) => clip(k.raw_keep, 48));
+    return [...new Set([
+      ...path.map((pid) => T[pid]?.title),
+      ...Object.values(node.n || {}).map((nid) => T[nid]?.title),
+      ...userKeepTitles,
+    ].filter(Boolean))].slice(-28);
+  }
+
+  async function expand({ node_id, trail = [], far = 4, convert = false, force = false }) {
+    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}`;
+    if (inflight.has(key)) return inflight.get(key);
+    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force)).finally(() => inflight.delete(key));
+    inflight.set(key, job);
+    return job;
+  }
+
+  async function runExpand(id, trail, far, convert, force) {
+    const ui = uiState();
+    const T = ui.T;
+    const node = T[id];
+    if (!node) throw Object.assign(new Error(`Unknown node "${id}".`), { status: 404 });
+    if (!force && !node.x_open) return { id, already: true, node: { n: node.n, r: node.r }, nodes: {} };
+
+    const doc = store.read();
+    const meta = node.meta || {};
+    const rootKeep = doc.ledger.find((k) => k.keep_id === (meta.root || id)) || doc.ledger[doc.ledger.length - 1] || null;
+    const { path, cameFrom, streak, parentId } = arrival(T, trail, id);
+    const parent = parentId ? T[parentId] : null;
+    const pathTitles = path.map((pid) => `${T[pid].title}${T[pid].meta?.lens ? ` (${T[pid].meta.lens})` : ''}`);
+    const usedDomains = [...new Set(path.map((pid) => T[pid].meta?.domain).filter(Boolean))];
+    const avoid = buildAvoidList(doc, T, path, node);
+
+    const skills = loadSkills(rootDir);
+    const system = `You are the After Image drift synthesiser. Obey all four skills (live from skills/*/SKILL.md):
+[DEEPER ↑]\n${skills.deeper.compact}
+[CLOSER ↓]\n${skills.closer.compact}
+[KIN ←]\n${skills.kin.compact}
+[STRANGER →]\n${skills.stranger.compact}
+Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
+CRITICAL: Suggest ONLY real external cultural works, thinkers, scenes, dialogues, moments, or ideas. NEVER output any of the user's own keeps or previous keeps.`;
+
+    const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
+    const user = `ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
+CURRENT: ${JSON.stringify({ title: node.title, text: currentText, src: node.src?.[0] || node.film || node.slug || '', via: meta.lens || 'keep', base: meta.base || rootKeep?.base_proposition || '', feeling: meta.feeling || rootKeep?.feeling_tension || '' })}
+ARRIVAL: ${cameFrom ? `${cameFrom.toUpperCase()} from "${clip(parent?.title || '', 40)}"` : 'direct'}.
+RULE: ${continuationRule(cameFrom, streak)}
+${strangerDialRule(far)}
+PATH: ${JSON.stringify(pathTitles.slice(-6))} | USED DOMAINS: ${JSON.stringify(usedDomains.slice(-6))}
+AVOID TITLES (never repeat any of these or any user keep): ${JSON.stringify(avoid)}
+
+Rules:
+- title: 3-7 words naming the real idea/work itself (must NOT be identical to text); text: 1-2 crisp sentences (<=30 words) showing the actual scene/passage/dialogue/concept; source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") or "Principle" — NEVER invent a fake work; why: <=18 words.
+- form (for closer, kin, stranger): pick the best native form ("passage" | "scene" | "dialogue" | "moment" | "concept"). For KIN especially, vary forms naturally (from concept to story/passage, film scene, moment, or spoken dialogue — if "dialogue", format text as 2 short lines separated by " | " like "SPEAKER: line | SPEAKER2: line").
+- DEEPER: real named concept/mechanism you could look up (never vague words like "memory" or "time") + own noun-scrubbed base_proposition; why MUST start with "Underneath:".
+- CLOSER: specific real scene/passage/song/artwork creating the SAME feeling with the SAME technique/device, ZERO hypotheticals; why MUST start with "An instance:".
+- KIN: nearest neighbour reaching the SAME feeling/topic through a DIFFERENT device/angle (distinct from Closer), topic-scrubbed "[State A] against/under [Force B]", NO lazy adjectives; why MUST start with "Both:".
+- STRANGER: obey the HOW FAR dial strictly — everything matches EXCEPT the key element (name what is missing or flipped); list flipped axes in divergent_axes; why MUST start with "A leap:".
+- show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, architecture, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
+
+    const res = await llm.askJSON({
+      task: 'afterimage_drift_expand',
+      maxTokens: 1250,
+      effort: llm.config.reasoning || 'none',
+      temperature: 0.65,
+      models: QUALITY.length ? QUALITY : undefined,
+      skipCache: force,
+      system,
+      user,
+      schema: EXPAND_SCHEMA,
+    });
+    const out = res.data;
+
+    const convResult = convert
+      ? await convertLensCards({
+          llm,
+          rawKeep: rootKeep?.raw_keep || currentText || node.title,
+          sig: rootKeep?.execution_signature || out.current_reading?.execution_signature || {},
+          cards: {
+            deeper: { title: out.deeper.title, text: out.deeper.text, source: out.deeper.source },
+            closer: { title: out.closer.title, text: out.closer.text, source: out.closer.source },
+            kin: { title: out.kin.title, text: out.kin.text, source: out.kin.source },
+            stranger: { title: out.stranger.title, text: out.stranger.text, source: out.stranger.source },
+          },
+        }).catch(() => null)
+      : null;
+
+    const depth = (meta.depth || 0) + 1;
+    const newNodes = {};
+    const n = {};
+    const r = {};
+    const reading = out.current_reading;
+
+    LENSES.forEach((lens) => {
+      const item = out[lens];
+      const base = lens === 'deeper' ? item.base_proposition : reading.base_proposition;
+      const feeling = lens === 'kin' ? item.feeling_tension : reading.feeling_tension;
+      const domain = lens === 'stranger' ? item.domain : (reading.execution_signature?.domain || '');
+      const { nid, traceNode } = buildTraceNode({
+        lens,
+        item,
+        convCard: convResult?.cards?.[lens],
+        id,
+        node,
+        base,
+        feeling,
+        domain,
+        rootKeep,
+        depth,
+        T,
+      });
+      newNodes[nid] = traceNode;
+      n[lens] = nid;
+      r[lens] = `${item.why}${lens === 'stranger' && item.divergent_axes?.length ? ` (flips ${item.divergent_axes.join(' + ')})` : ''}`;
+    });
+
+    const p = writeQueue.then(() => {
+      const data = driftStore.read();
+      Object.assign(data.nodes, newNodes);
+      data.links[id] = { n, r, at: new Date().toISOString(), came_from: cameFrom, reading };
+      driftStore.write(data);
+    });
+    writeQueue = p.catch((e) => console.error(e));
+    await p;
+
+    return { id, came_from: cameFrom, streak, model: res.model, cached: res.cached, node: { n, r }, nodes: newNodes };
+  }
+
+  /** Re-synthesise ONLY the Stranger direction when the user adjusts the "How far" (1–5) dial. */
+  async function resynthStranger({ node_id, trail = [], far = 4, convert = false }) {
+    const id = String(node_id || '');
+    const key = `stranger:${id}:${far}:${convert ? 1 : 0}`;
+    if (inflight.has(key)) return inflight.get(key);
+    const job = runResynthStranger(id, trail, far, Boolean(convert)).finally(() => inflight.delete(key));
+    inflight.set(key, job);
+    return job;
+  }
+
+  async function runResynthStranger(id, trail, far, convert) {
+    const ui = uiState();
+    const T = ui.T;
+    const node = T[id];
+    if (!node) throw Object.assign(new Error(`Unknown node "${id}".`), { status: 404 });
+
+    const doc = store.read();
+    const meta = node.meta || {};
+    const rootKeep = doc.ledger.find((k) => k.keep_id === (meta.root || id)) || doc.ledger[doc.ledger.length - 1] || null;
+    const { path } = arrival(T, trail, id);
+    const avoid = buildAvoidList(doc, T, path, node);
+    const skills = loadSkills(rootDir);
+
+    const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
+    const system = `You are the After Image Stranger synthesiser. Obey the Stranger skill (live from skills/stranger/SKILL.md):
+[STRANGER →]\n${skills.stranger.compact}
+CRITICAL: Output ONLY a real external cultural work, scene, passage, dialogue, moment, or idea. NEVER output any of the user's own keeps.`;
+
+    const user = `ORIGINAL ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
+CURRENT NODE: ${JSON.stringify({ title: node.title, text: currentText, base: meta.base || rootKeep?.base_proposition || '', feeling: meta.feeling || rootKeep?.feeling_tension || '' })}
+${strangerDialRule(far)}
+AVOID TITLES (never repeat previous Stranger or any user keep): ${JSON.stringify(avoid)}
+
+Rules:
+- form: best native form ("passage" | "scene" | "dialogue" | "moment" | "concept").
+- title: 3-7 words naming the real work/idea; text: 1-2 crisp sentences (<=30 words, if dialogue use "SPEAKER: line | SPEAKER2: line"); source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") — NEVER fabricate; why: <=18 words starting with "A leap:" naming what is missing or flipped.
+- show_image: true ONLY for a visually iconic film/scene, painting/artwork, photograph, or architecture; otherwise false.`;
+
+    const res = await llm.askJSON({
+      task: 'afterimage_stranger_dial',
+      maxTokens: 480,
+      effort: llm.config.reasoning || 'none',
+      temperature: 0.7,
+      models: QUALITY.length ? QUALITY : undefined,
+      skipCache: true,
+      system,
+      user,
+      schema: STRANGER_ONLY_SCHEMA,
+    });
+    const item = res.data.stranger;
+
+    let convCard = null;
+    if (convert) {
+      const cr = await convertLensCards({
+        llm,
+        rawKeep: rootKeep?.raw_keep || currentText || node.title,
+        sig: rootKeep?.execution_signature || {},
+        cards: { stranger: { title: item.title, text: item.text, source: item.source } },
+      }).catch(() => null);
+      convCard = cr?.cards?.stranger || null;
+    }
+
+    const depth = (meta.depth || 0) + 1;
+    const { nid, traceNode } = buildTraceNode({
+      lens: 'stranger',
+      item,
+      convCard,
+      id,
+      node,
+      base: meta.base || rootKeep?.base_proposition || '',
+      feeling: meta.feeling || rootKeep?.feeling_tension || '',
+      domain: item.domain,
+      rootKeep,
+      depth,
+      T,
+    });
+    const reasonText = `${item.why}${item.divergent_axes?.length ? ` (flips ${item.divergent_axes.join(' + ')})` : ''}`;
+
+    const p = writeQueue.then(() => {
+      const data = driftStore.read();
+      data.nodes[nid] = traceNode;
+      const existing = data.links[id] || { n: {}, r: {} };
+      data.links[id] = {
+        ...existing,
+        n: { ...(existing.n || {}), stranger: nid },
+        r: { ...(existing.r || {}), stranger: reasonText },
+        far,
+        at: new Date().toISOString(),
+      };
+      driftStore.write(data);
+    });
+    writeQueue = p.catch((e) => console.error(e));
+    await p;
+
+    return {
+      id,
+      far,
+      model: res.model,
+      stranger_id: nid,
+      reason: reasonText,
+      node: traceNode,
+    };
+  }
+
+  return { expand, resynthStranger };
+}

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After Image — 4-Lens Interpretive Synthesis</title>
+<style>
+  :root {
+    --bg: #101116;
+    --panel: #171922;
+    --card: #1d202b;
+    --line: #2b2f3f;
+    --text: #ece7df;
+    --muted: #9da1b4;
+    --faint: #6f7388;
+    --kin: #f2a65a;
+    --stranger: #6fc3d9;
+    --deeper: #b8a1f0;
+    --closer: #a8d57a;
+    --warn: #ef7a8c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.48;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    padding: 16px 24px;
+  }
+  .head-row {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+  }
+  .brand { margin-right: 12px; }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .brand small { color: var(--muted); font-size: 12px; }
+  .keep-form {
+    flex: 1;
+    min-width: 300px;
+    display: grid;
+    grid-template-columns: 1fr 220px auto;
+    gap: 10px;
+    align-items: stretch;
+  }
+  @media (max-width: 900px) { .keep-form { grid-template-columns: 1fr; } }
+  textarea, input, select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+  }
+  textarea { resize: vertical; min-height: 44px; max-height: 120px; }
+  textarea:focus, input:focus, select:focus { outline: 1px solid var(--deeper); border-color: var(--deeper); }
+  button {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 14px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+    font-weight: 600;
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 18px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  .pill.ext { color: #8ad4ff; border-color: rgba(138,212,255,0.3); }
+  .pill.prev { color: #f7c07a; border-color: rgba(247,192,122,0.35); }
+  .pill.status { color: var(--deeper); border-color: rgba(184,161,240,0.4); }
+  .diff-banner {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--deeper);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13.5px;
+  }
+  .quad-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 960px) { .quad-grid { grid-template-columns: 1fr; } }
+  .quad {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 220px;
+  }
+  .quad-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+  }
+  .quad-head h2 { margin: 0; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .quad-head span { font-size: 12px; color: var(--muted); }
+  .quad.kin .quad-head h2 { color: var(--kin); }
+  .quad.stranger .quad-head h2 { color: var(--stranger); }
+  .quad.deeper .quad-head h2 { color: var(--deeper); }
+  .quad.closer .quad-head h2 { color: var(--closer); }
+  .entry {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .entry h3 { margin: 0; font-size: 14px; color: var(--text); }
+  .sub-block { display: flex; flex-direction: column; gap: 4px; }
+  .sub-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  ul.clean { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+  code { background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .empty { color: var(--faint); font-style: italic; font-size: 13px; }
+  .raw-view {
+    background: #0b0c10;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    max-height: 480px;
+    overflow: auto;
+  }
+  .interpret-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .interpret-form {
+    display: grid;
+    grid-template-columns: 1fr 220px auto;
+    gap: 10px;
+  }
+  @media (max-width: 900px) { .interpret-form { grid-template-columns: 1fr; } }
+  .interpret-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .hidden { display: none; }
+  .err { color: var(--warn); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <div class="brand">
+      <h1>After Image</h1>
+      <small>4-Lens Interpretive Synthesis (localhost v1)</small>
+    </div>
+    <form class="keep-form" id="keepForm">
+      <textarea id="keepInput" placeholder="Add a Keep (a line, observation, claim, dialogue, or scene)..." rows="1"></textarea>
+      <input id="topicInput" type="text" placeholder="Current topic of convo (optional)">
+      <button class="primary" id="keepBtn" type="submit">Synthesize Keep</button>
+    </form>
+    <div class="toolbar">
+      <button type="button" id="toggleRawBtn">Raw synthesis.md</button>
+      <button type="button" id="toggleSkillsBtn">Skills</button>
+      <button type="button" id="resetBtn">Reset</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="meta-bar" id="metaBar">Loading <code>data/synthesis.md</code>…</div>
+  <div id="statusMsg" class="err hidden"></div>
+  <div id="diffBanner" class="diff-banner hidden"></div>
+
+  <section id="rawView" class="raw-view hidden"></section>
+  <section id="skillsView" class="raw-view hidden"></section>
+
+  <section class="quad-grid" id="quadGrid">
+    <div class="quad deeper">
+      <div class="quad-head"><h2>↑ The Deeper</h2><span>The big idea · 1–2 rungs up</span></div>
+      <div id="deeperList"></div>
+    </div>
+    <div class="quad closer">
+      <div class="quad-head"><h2>↓ The Closer</h2><span>Real-world examples · zero hypotheticals</span></div>
+      <div id="closerList"></div>
+    </div>
+    <div class="quad kin">
+      <div class="quad-head"><h2>≈ The Kin</h2><span>Same feeling · topic-scrubbed</span></div>
+      <div id="kinList"></div>
+    </div>
+    <div class="quad stranger">
+      <div class="quad-head"><h2>⚡ The Stranger</h2><span>Same base · contrasting execution</span></div>
+      <div id="strangerList"></div>
+    </div>
+  </section>
+
+  <section class="interpret-panel">
+    <div class="quad-head" style="border-bottom:0; padding-bottom:0">
+      <h2 style="margin:0; font-size:15px">Live Interpret / Conversation Panel</h2>
+      <span style="font-size:12px; color:var(--muted)">Reads live <code>data/synthesis.md</code> + <code>skills/*/SKILL.md</code></span>
+    </div>
+    <form class="interpret-form" id="interpretForm">
+      <input id="interpretInput" type="text" placeholder="Ask about a thought, keep, or current topic of conversation...">
+      <select id="interpretMode">
+        <option value="conversational">Auto (Conversational)</option>
+        <option value="full_4_lens">Full 4-Lens</option>
+        <option value="deeper">Deeper (↑ Big Idea)</option>
+        <option value="closer">Closer (↓ Real Example)</option>
+        <option value="kin">Kin (≈ Same Feeling)</option>
+        <option value="stranger">Stranger (⚡ Surprise)</option>
+      </select>
+      <button type="submit" id="interpretBtn">Interpret</button>
+    </form>
+    <div id="interpretMeta" class="meta-bar hidden"></div>
+    <div id="interpretOut" class="interpret-cards"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtTicks = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  let state = null;
+  let showRaw = false;
+  let showSkills = false;
+
+  function setError(msg) {
+    const el = $('#statusMsg');
+    if (!msg) { el.classList.add('hidden'); el.textContent = ''; }
+    else { el.classList.remove('hidden'); el.textContent = msg; }
+  }
+
+  function renderSynthesis(data) {
+    state = data;
+    const fm = data.sections.frontmatter;
+    $('#metaBar').innerHTML =
+      '<span>Keeps: <b>' + esc(fm.keep_count) + '</b></span>' +
+      '<span>Updated: <code>' + esc(fm.updated_at || 'never') + '</code></span>' +
+      '<span>Active Topics: ' + ((fm.active_convo_topics || []).length ? fm.active_convo_topics.map((t) => '<span class="pill">' + esc(t) + '</span>').join(' ') : '<em>none yet</em>') + '</span>';
+
+    $('#rawView').textContent = data.raw_markdown || '';
+
+    // Deeper
+    $('#deeperList').innerHTML = data.sections.deeper.length ? data.sections.deeper.map((d) =>
+      '<div class="entry"><h3>' + esc(d.title) + '</h3>' +
+      '<div><b>What this is really about:</b> ' + fmtTicks(d.what_about) + '</div>' +
+      '<div class="sub-block"><span class="pill ext">External Lineage</span><div>' + fmtTicks(d.lineage) + '</div></div>' +
+      '<div class="sub-block"><span class="pill prev">User Take Evolution</span><ul class="clean">' + (d.evolution || []).map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>' +
+      '<div style="color:var(--muted); font-size:12px">Topics: ' + esc(d.active_topics) + ' · Feeds: ' + fmtTicks(d.feeds_into) + '</div>' +
+      '</div>'
+    ).join('') : '<div class="empty">No Deeper threads yet.</div>';
+
+    // Closer
+    $('#closerList').innerHTML = data.sections.closer.length ? data.sections.closer.map((c) =>
+      '<div class="entry"><h3>' + esc(c.title) + '</h3>' +
+      '<div class="sub-block"><span class="pill ext">External Real Examples</span><ul class="clean">' + (c.external_examples || []).map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>' +
+      '<div class="sub-block"><span class="pill prev">User Lived / Concrete Keeps</span><ul class="clean">' + (c.user_keeps || []).map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>' +
+      ((c.needs_grounding || []).length && !c.needs_grounding[0].includes('All abstract claims')
+        ? '<div class="sub-block"><span class="sub-label">Needs Grounding</span><ul class="clean">' + c.needs_grounding.map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>'
+        : '') +
+      '</div>'
+    ).join('') : '<div class="empty">No real-world groundings yet.</div>';
+
+    // Kin
+    $('#kinList').innerHTML = data.sections.kin.length ? data.sections.kin.map((k) =>
+      '<div class="entry"><h3>' + esc(k.name) + '</h3>' +
+      '<div><b>Felt Tension:</b> ' + fmtTicks(k.feeling_tension) + '</div>' +
+      '<div style="color:var(--muted)"><b>Scrubbed Texture:</b> ' + fmtTicks(k.scrubbed_texture) + '</div>' +
+      '<div class="sub-block"><span class="pill ext">External Cultural Touchstones</span><ul class="clean">' + (k.external_touchstones || []).map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>' +
+      '<div class="sub-block"><span class="pill prev">User Keeps in This Constellation</span><ul class="clean">' + (k.user_keeps || []).map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>' +
+      '<div style="color:var(--muted); font-size:12px">Cross-Lens: ' + fmtTicks(k.cross_lens_note) + '</div>' +
+      '</div>'
+    ).join('') : '<div class="empty">No feeling constellations yet.</div>';
+
+    // Stranger
+    $('#strangerList').innerHTML = data.sections.stranger.length ? data.sections.stranger.map((b) =>
+      '<div class="entry"><h3>Base: ' + esc(b.base) + '</h3>' +
+      '<div><b>Engine:</b> ' + fmtTicks(b.shared_engine) + '</div>' +
+      '<div class="sub-block"><span class="pill ext">External Surprise Executions</span><ul class="clean">' + (b.external_executions || []).map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>' +
+      '<div class="sub-block"><span class="pill prev">User Keep Executions & Collisions</span><ul class="clean">' + (b.user_collisions || []).map((x) => '<li>' + fmtTicks(x) + '</li>').join('') + '</ul></div>' +
+      '</div>'
+    ).join('') : '<div class="empty">No base collisions yet.</div>';
+  }
+
+  async function refresh() {
+    const res = await fetch('/api/synthesis');
+    const data = await res.json();
+    renderSynthesis(data);
+  }
+
+  $('#keepForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw_keep = $('#keepInput').value.trim();
+    const convo_topic = $('#topicInput').value.trim();
+    if (!raw_keep) return;
+    setError('');
+    const btn = $('#keepBtn');
+    btn.disabled = true; btn.textContent = 'Synthesizing (Stage 1 → 2)…';
+    try {
+      const res = await fetch('/api/keeps', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw_keep, convo_topic }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Keep failed');
+      $('#keepInput').value = '';
+      renderSynthesis(data);
+
+      const links = (data.keep.previous_takes_diff?.links || [])
+        .map((l) => '<span class="pill prev">[' + esc(l.keep_id) + '] ' + esc(l.lens) + ': ' + esc(l.reason) + '</span>')
+        .join(' ');
+      const db = $('#diffBanner');
+      db.classList.remove('hidden');
+      db.innerHTML =
+        '<div><span class="pill status">' + esc(data.keep.keep_id) + ' · ' + esc(data.keep.altitude) + ' · ' + esc(data.keep.previous_takes_diff.status) + '</span> ' +
+        '<b>Essence:</b> ' + esc(data.keep.essence) + '</div>' +
+        '<div style="margin-top:6px; color:var(--muted)"><b>Base:</b> ' + esc(data.keep.base_proposition) + ' · <b>Feeling:</b> ' + esc(data.keep.feeling_tension) + '</div>' +
+        (links ? '<div style="margin-top:6px">' + links + '</div>' : '');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Synthesize Keep';
+    }
+  });
+
+  $('#interpretForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#interpretInput').value.trim();
+    const mode = $('#interpretMode').value;
+    if (!input) return;
+    setError('');
+    const btn = $('#interpretBtn');
+    btn.disabled = true; btn.textContent = 'Thinking…';
+    try {
+      const res = await fetch('/api/interpret', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input, mode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Interpret failed');
+      const im = $('#interpretMeta');
+      im.classList.remove('hidden');
+      im.innerHTML = '<span>Mode: <b>' + esc(data.mode) + '</b></span><span>Lenses: <code>' + esc(data.active_lenses.join(', ')) + '</code></span><span>' + esc(data.routing_reason) + '</span>';
+
+      $('#interpretOut').innerHTML = data.active_lenses.map((lens) => {
+        const r = data.responses[lens];
+        if (!r) return '';
+        return '<div class="entry">' +
+          '<div style="display:flex; justify-content:space-between"><b style="text-transform:uppercase; color:var(--' + lens + ')">' + esc(lens) + '</b><span>' + esc(r.headline) + '</span></div>' +
+          '<div class="sub-block"><span class="pill ext">External</span><div>' + esc(r.external_synthesis) + '</div></div>' +
+          '<div class="sub-block"><span class="pill prev">Previous Takes</span><div>' + esc(r.previous_takes_connection) + '</div></div>' +
+          '</div>';
+      }).join('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Interpret';
+    }
+  });
+
+  $('#toggleRawBtn').addEventListener('click', () => {
+    showRaw = !showRaw;
+    $('#rawView').classList.toggle('hidden', !showRaw);
+  });
+
+  $('#toggleSkillsBtn').addEventListener('click', async () => {
+    showSkills = !showSkills;
+    const sv = $('#skillsView');
+    sv.classList.toggle('hidden', !showSkills);
+    if (showSkills) {
+      const res = await fetch('/api/skills');
+      const data = await res.json();
+      sv.textContent = Object.values(data.skills).map((s) => `=== ${s.id.toUpperCase()} (${s.path}) ===\n${s.raw}`).join('\n\n');
+    }
+  });
+
+  $('#resetBtn').addEventListener('click', async () => {
+    if (!confirm('Reset data/synthesis.md back to empty (creates .bak backup)?')) return;
+    const res = await fetch('/api/reset', { method: 'POST' });
+    const data = await res.json();
+    $('#diffBanner').classList.add('hidden');
+    renderSynthesis(data);
+  });
+
+  refresh().catch((e) => setError(e.message));
+})();
+</script>
+</body>
+</html>

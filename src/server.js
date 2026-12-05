@@ -1,0 +1,252 @@
+import http from 'node:http';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { convertSource } from './converter.js';
+import { createLLMClient, loadEnv } from './llmClient.js';
+import { createMediaFetcher } from './mediaFetch.js';
+import { createSessionManager } from './sessions.js';
+import { loadSkills } from './skillLoader.js';
+import { synthesisToUiState } from './uiAdapter.js';
+import { buildNeoPage } from './wireUi.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const cliPort = process.env.PORT;
+loadEnv(ROOT);
+
+const PORT = Number(cliPort || process.env.PORT || 3000);
+const HOST = process.env.HOST || '0.0.0.0';
+
+const llm = createLLMClient(ROOT);
+const media = createMediaFetcher(ROOT);
+const sessions = createSessionManager(ROOT, llm);
+
+const LS = String.fromCharCode(0x2028);
+const PS = String.fromCharCode(0x2029);
+const inlineJSON = (v) => JSON.stringify(v).replace(/</g, '\\u003c').split(LS).join('\\u2028').split(PS).join('\\u2029');
+
+function send(req, res, status, body, contentType = 'application/json; charset=utf-8', cache = 'no-store', extraHeaders = {}) {
+  const raw = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
+  const useGzip = raw.length > 1024 && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+  const payload = useGzip ? gzipSync(raw, { level: 6 }) : raw;
+  res.writeHead(status, {
+    'Content-Type': contentType,
+    'Cache-Control': cache,
+    'X-Content-Type-Options': 'nosniff',
+    ...(useGzip ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+    ...extraHeaders,
+  });
+  res.end(payload);
+}
+
+async function readJSON(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 256 * 1024) throw Object.assign(new Error('Request too large.'), { status: 413 });
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw Object.assign(new Error('Invalid JSON body.'), { status: 400 });
+  }
+}
+
+function synthesisResponse(doc, driftStore) {
+  return {
+    raw_markdown: doc.raw_markdown,
+    ui: synthesisToUiState(doc, driftStore.read()),
+    sections: {
+      frontmatter: doc.frontmatter,
+      ledger: doc.ledger,
+      kin: doc.kin,
+      stranger: doc.stranger,
+      deeper: doc.deeper,
+      closer: doc.closer,
+    },
+  };
+}
+
+const neoJsBuf = readFileSync(join(ROOT, 'public', 'neo.js'));
+const neoJsGzip = gzipSync(neoJsBuf, { level: 6 });
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || `127.0.0.1:${PORT}`}`);
+  const path = url.pathname;
+
+  try {
+    if (req.method === 'GET' && path === '/health') {
+      return send(req, res, 200, {
+        ok: true,
+        model: llm.config.model,
+        uptime_s: Math.round(process.uptime()),
+      });
+    }
+
+    if (req.method === 'GET' && path === '/neo.js') {
+      const gz = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=60',
+        'X-Content-Type-Options': 'nosniff',
+        ...(gz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+      });
+      return res.end(gz ? neoJsGzip : neoJsBuf);
+    }
+
+    if (req.method === 'GET' && path === '/api/skills') {
+      return send(req, res, 200, { skills: loadSkills(ROOT) });
+    }
+
+    if (req.method === 'GET' && path === '/api/image') {
+      const q = url.searchParams.get('q') || '';
+      const src = url.searchParams.get('src') || '';
+      const img = await media.lookup({ title: q, source: src });
+      return send(req, res, 200, img, 'application/json; charset=utf-8', 'public, max-age=3600');
+    }
+
+    if (req.method === 'GET' && path === '/api/source') {
+      const q = url.searchParams.get('q') || '';
+      const src = url.searchParams.get('src') || '';
+      const info = await media.lookupSource({ title: q, source: src });
+      return send(req, res, 200, info, 'application/json; charset=utf-8', 'public, max-age=3600');
+    }
+
+    if (req.method === 'POST' && path === '/api/convert') {
+      const body = await readJSON(req);
+      if (!body.prompt || !body.source_text) {
+        return send(req, res, 400, { error: 'prompt and source_text are required.' });
+      }
+      const out = await convertSource({
+        llm,
+        prompt: body.prompt,
+        sourceText: body.source_text,
+        sourceAttribution: body.source_attribution || '',
+      });
+      return send(req, res, 200, out);
+    }
+
+    // ---- Session-scoped routes (private per-visitor field via HttpOnly cookie) ----
+    const ctx = sessions.forRequest(req);
+    const cookieHdr = ctx.setCookie ? { 'Set-Cookie': ctx.setCookie } : {};
+
+    if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
+      const uiState = synthesisToUiState(ctx.store.read(), ctx.driftStore.read());
+      const html = buildNeoPage().replace('/*STATE*/null', inlineJSON(uiState));
+      return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'GET' && path === '/synthesis') {
+      const doc = ctx.store.read();
+      return send(req, res, 200, doc.raw_markdown, 'text/plain; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'GET' && path === '/api/synthesis') {
+      return send(req, res, 200, synthesisResponse(ctx.store.read(), ctx.driftStore), 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/keeps') {
+      const body = await readJSON(req);
+      if (!body.raw_keep || !String(body.raw_keep).trim()) {
+        return send(req, res, 400, { error: 'raw_keep is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      ctx.checkLimit('keep');
+      const out = await ctx.pipeline.ingestKeep({
+        raw_keep: body.raw_keep,
+        convo_topic: body.convo_topic || '',
+        convert: Boolean(body.convert),
+      });
+      return send(req, res, 200, {
+        keep: out.keep,
+        stage1: out.stage1,
+        stage2: out.stage2,
+        converted: out.converted || null,
+        ...synthesisResponse(out.synthesis, ctx.driftStore),
+      }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/keeps/form') {
+      const body = await readJSON(req);
+      const validForms = ['passage', 'scene', 'dialogue', 'moment', 'concept'];
+      if (!body.keep_id || !validForms.includes(body.form)) {
+        return send(req, res, 400, { error: 'Valid keep_id and form are required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      const doc = await ctx.store.updateKeepForm(String(body.keep_id), String(body.form));
+      return send(req, res, 200, { ok: true, ...synthesisResponse(doc, ctx.driftStore) }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/interpret') {
+      const body = await readJSON(req);
+      if (!body.input || !String(body.input).trim()) {
+        return send(req, res, 400, { error: 'input is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      ctx.checkLimit('drift');
+      const validModes = ['full_4_lens', 'conversational', 'deeper', 'closer', 'kin', 'stranger'];
+      const mode = validModes.includes(body.mode) ? body.mode : 'full_4_lens';
+      const result = await ctx.pipeline.interpret({ input: body.input, mode });
+      return send(req, res, 200, result, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/drift/expand') {
+      const body = await readJSON(req);
+      if (!body.node_id || !String(body.node_id).trim()) {
+        return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      ctx.checkLimit('drift');
+      const out = await ctx.drift.expand({
+        node_id: body.node_id,
+        trail: Array.isArray(body.trail) ? body.trail : [],
+        far: Number(body.far || 4),
+        convert: Boolean(body.convert),
+        force: Boolean(body.force),
+      });
+      return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/drift/stranger') {
+      const body = await readJSON(req);
+      if (!body.node_id || !String(body.node_id).trim()) {
+        return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      ctx.checkLimit('drift');
+      const out = await ctx.drift.resynthStranger({
+        node_id: body.node_id,
+        trail: Array.isArray(body.trail) ? body.trail : [],
+        far: Number(body.far || 4),
+        convert: Boolean(body.convert),
+      });
+      return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/reset') {
+      ctx.driftStore.reset();
+      const doc = await ctx.store.reset();
+      return send(req, res, 200, synthesisResponse(doc, ctx.driftStore), 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    return send(req, res, 404, { error: 'Not found.' });
+  } catch (err) {
+    const status = err.status || 500;
+    console.error(`[${req.method} ${path}]`, err.message);
+    return send(req, res, status, { error: err.message || 'Internal server error.' });
+  }
+});
+
+server.requestTimeout = 0;
+server.headersTimeout = 65000;
+server.listen(PORT, HOST, () => {
+  console.log(`After Image (version neo) running at http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
+  console.log(`  model: ${llm.config.model} (${llm.config.baseUrl})`);
+  console.log(`  sessions: ${sessions.singleUser ? 'single-user' : `per-visitor cookie (${sessions.dataDir}/sessions)`}`);
+});
+
+const shutdown = () => {
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+};
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

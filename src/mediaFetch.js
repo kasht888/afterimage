@@ -1,0 +1,183 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const UA = 'AfterImageNeo/1.0 (local prototype; Wikimedia REST image lookup)';
+
+const cleanQuery = (s) => String(s || '')
+  .replace(/\[External[^\]]*\]/gi, '')
+  .replace(/[↑↓←→]\s*(Deeper|Closer|Kin|Stranger)\s+of\s+.*$/i, '')
+  .replace(/\b(Principle|Real-world specimen|Cultural lineage|Execution flip|Dialogue|External)\b/gi, '')
+  .replace(/[“”"'`]/g, '')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+function candidateQueries(title, source) {
+  const out = [];
+  const src = cleanQuery(source);
+  const ttl = cleanQuery(title);
+  // Prefer concrete named work / person / event from source first (strip parenthetical year if long)
+  if (src && src.length >= 3) {
+    out.push(src.replace(/\(\s*\d{4}[^)]*\)/g, '').trim());
+    const firstPart = src.split(/[·|—–,]/)[0]?.trim();
+    if (firstPart && firstPart.length >= 3) out.push(firstPart);
+  }
+  if (ttl && ttl.length >= 3) out.push(ttl);
+  return [...new Set(out.filter((q) => q && q.length >= 3))].slice(0, 3);
+}
+
+async function fetchJSON(url) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(4500),
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about', 'film', 'movie', 'book', 'novel', 'poem', 'song', 'scene', 'story', 'work']);
+const tokens = (s) => [...new Set(String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w.length >= 3 && !STOP.has(w)))];
+const titleMatches = (query, pageTitle) => {
+  const qt = tokens(query);
+  const pt = tokens(pageTitle);
+  if (!qt.length || !pt.length) return false;
+  const overlap = qt.filter((w) => pt.includes(w)).length;
+  return overlap >= Math.min(2, pt.length) || (pt.length === 1 && overlap === 1);
+};
+
+async function searchWikipediaImage(query) {
+  const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=3&format=json`;
+  const sJson = await fetchJSON(sUrl);
+  const hits = (sJson?.query?.search || []).filter((h) => titleMatches(query, h.title));
+  if (!hits.length) return null;
+
+  const titles = hits.map((h) => h.title).join('|');
+  const pUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}&prop=pageimages|info&pithumbsize=640&inprop=url&format=json`;
+  const pJson = await fetchJSON(pUrl);
+  const pages = Object.values(pJson?.query?.pages || {});
+
+  for (const hit of hits) {
+    const page = pages.find((p) => p.title === hit.title && p.thumbnail?.source);
+    if (page && !/\.svg(\?|$)/i.test(page.thumbnail.source)) {
+      return {
+        url: page.thumbnail.source,
+        width: page.thumbnail.width || null,
+        height: page.thumbnail.height || null,
+        title: page.title,
+        pageUrl: page.fullurl || `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, '_'))}`,
+        attribution: `Wikipedia · ${page.title}`,
+      };
+    }
+  }
+  return null;
+}
+
+async function searchCommonsImage(query) {
+  const cUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=imageinfo&iiprop=url|mime&iiurlwidth=640&format=json`;
+  const cJson = await fetchJSON(cUrl);
+  const pages = Object.values(cJson?.query?.pages || {});
+  for (const page of pages) {
+    const info = page.imageinfo?.[0];
+    if (!info) continue;
+    const mime = String(info.mime || '');
+    const url = info.thumburl || info.url;
+    if (!url || !/^image\/(jpeg|png|webp)$/i.test(mime)) continue;
+    const label = String(page.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+    if (!titleMatches(query, label)) continue;
+    return {
+      url,
+      width: info.thumbwidth || null,
+      height: info.thumbheight || null,
+      title: label,
+      pageUrl: info.descriptionurl || '',
+      attribution: `Wikimedia Commons · ${label.slice(0, 48)}`,
+    };
+  }
+  return null;
+}
+
+export function createMediaFetcher(rootDir) {
+  const cacheDir = join(rootDir, '.cache', 'img');
+  const mem = new Map();
+  const inflight = new Map();
+
+  async function lookup({ title = '', source = '' }) {
+    const queries = candidateQueries(title, source);
+    if (!queries.length) return { url: null, cached: false };
+
+    const key = createHash('sha256').update(queries.join('|').toLowerCase()).digest('hex').slice(0, 24);
+    if (mem.has(key)) return { ...mem.get(key), cached: true };
+
+    const cacheFile = join(cacheDir, `${key}.json`);
+    if (existsSync(cacheFile)) {
+      try {
+        const hit = JSON.parse(readFileSync(cacheFile, 'utf8'));
+        mem.set(key, hit);
+        return { ...hit, cached: true };
+      } catch {}
+    }
+
+    if (inflight.has(key)) return inflight.get(key);
+
+    const job = (async () => {
+      let found = null;
+      for (const q of queries) {
+        try {
+          found = await searchWikipediaImage(q);
+          if (found) break;
+        } catch {}
+      }
+      if (!found && queries[0]) {
+        try {
+          found = await searchCommonsImage(queries[0]);
+        } catch {}
+      }
+      const result = found || { url: null };
+      mem.set(key, result);
+      try {
+        mkdirSync(cacheDir, { recursive: true });
+        writeFileSync(cacheFile, JSON.stringify(result), 'utf8');
+      } catch {}
+      return { ...result, cached: false };
+    })().finally(() => inflight.delete(key));
+
+    inflight.set(key, job);
+    return job;
+  }
+
+  const srcMem = new Map();
+
+  async function lookupSource({ title = '', source = '' }) {
+    const queries = candidateQueries(title, source);
+    if (!queries.length) return { url: null, label: '' };
+    const key = createHash('sha256').update('src|' + queries.join('|').toLowerCase()).digest('hex').slice(0, 24);
+    if (srcMem.has(key)) return srcMem.get(key);
+
+    for (const q of queries) {
+      try {
+        const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json`;
+        const sJson = await fetchJSON(sUrl);
+        const hits = (sJson?.query?.search || []).filter((h) => titleMatches(q, h.title));
+        if (hits.length) {
+          const hit = hits[0];
+          const res = {
+            url: `https://en.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`,
+            label: `Read more · ${hit.title}`,
+          };
+          srcMem.set(key, res);
+          return res;
+        }
+      } catch {}
+    }
+
+    const fallbackQ = queries[0];
+    const fallback = {
+      url: `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(fallbackQ)}`,
+      label: 'Read more',
+    };
+    srcMem.set(key, fallback);
+    return fallback;
+  }
+
+  return { lookup, lookupSource };
+}

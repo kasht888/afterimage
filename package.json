@@ -1,0 +1,15 @@
+{
+  "name": "after-image",
+  "version": "neo",
+  "private": true,
+  "description": "After Image (version neo) — original Afterimage UI wired to the 4-lens interpretive synthesis system (data/synthesis.md + skills/*).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "verify": "node scripts/verify.js",
+    "reset": "node scripts/reset.js"
+  }
+}

@@ -1,0 +1,1546 @@
+<title>Afterimage Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Imbue:opsz,wght@10..100,100..900&family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: one-screen app. Header (brand, trail, controls) / screen / dock. Drift is a 3x3 grid: one trace in the fovea, four neighbours at the edges.
+   Dark-first by design (eigengrau is the brand). Daylight is the app's own light mode, toggled with a class on the root. */
+:root{
+  color-scheme: dark;
+  --field:#16161D; --lid:#0F0F14; --dusk:#1E1E28; --haze:#2C2B38;
+  --retina:#ECE7DF; --murmur:#A8A5B4; --faint:#85829A;
+  --ember:#F2A65A; --ember-g:#5AA6F2;
+  --rose:#EF7A8C;  --rose-g:#7AEFDD;
+  --moss:#A8D57A;  --moss-g:#A77AD5;
+  --lilac:#B8A1F0; --lilac-g:#D9F0A1;
+  --tide:#6FC3D9;  --tide-g:#D9856F;
+  --bone:#E8DCC4;  --bone-g:#C4D0E8;
+  /* silver: the light of ideas that are not yours yet (from the gradient references) */
+  --silver:#D9D9DE; --silver-g:#8FB3F0; --night:#09090C;
+  --silver-text:radial-gradient(70% 140% at 38% 30%, #FFFFFF 0%, #DCDCE0 38%, #9E9EA6 100%);
+  --glass:linear-gradient(135deg, rgba(255,255,255,.085), rgba(255,255,255,.015));
+  --glass-edge:inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.2), inset 2px 0 4px -2px rgba(90,166,242,.55), inset -2px 0 4px -2px rgba(242,166,90,.5);
+  --bloom:24%; --scrim:rgba(10,10,14,.72);
+  --f-display:"Imbue", "Didot", "Bodoni 72", Georgia, serif;
+  --f-read:"Literata", "Iowan Old Style", Georgia, serif;
+  --f-ui:"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-script:"Courier Prime", "Courier New", monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+:root.daylight{
+  color-scheme: light;
+  --field:#ECEBF0; --lid:#E1E0E8; --dusk:#F7F6FA; --haze:#D2D0DB;
+  --retina:#16161D; --murmur:#4E4B5C; --faint:#64617A;
+  --bloom:30%; --scrim:rgba(236,235,240,.78);
+  --silver:#A9A9B2; --silver-g:#5A86D6; --night:#DEDDE4;
+  --silver-text:radial-gradient(70% 140% at 38% 30%, #16161D 0%, #4A4A54 45%, #85858F 100%);
+  --glass:linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.35));
+  --glass-edge:inset 0 0 0 1px rgba(22,22,29,.08), inset 0 1px 0 rgba(255,255,255,.9), inset 2px 0 4px -2px rgba(90,166,242,.5), inset -2px 0 4px -2px rgba(242,166,90,.45);
+}
+.silver{background:var(--silver-text); -webkit-background-clip:text; background-clip:text; color:transparent!important}
+.glass{background:var(--glass); -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:var(--glass-edge)}
+*{box-sizing:border-box}
+html,body{height:100%}
+html{padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)} /* the app stops short of the notch and the home bar. The artifact host pads the root the same way: same values, so the two never add up */
+body{margin:0; background:var(--night) radial-gradient(130% 95% at 50% 46%, var(--field) 0%, var(--field) 30%, var(--night) 100%) fixed; color:var(--retina); font-family:var(--f-read); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased; transition:background .6s var(--ease), color .6s var(--ease); overflow:hidden}
+button{font:inherit; color:inherit}
+:focus-visible{outline:2px solid var(--ember); outline-offset:3px; border-radius:4px}
+::selection{background:color-mix(in oklab, var(--ember) 35%, transparent)}
+.sr{position:absolute!important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation-duration:.001ms!important; animation-iteration-count:1!important; transition-duration:.001ms!important} }
+
+.app{height:100%; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); max-width:1600px; margin:0 auto}
+
+/* ---------- header ---------- */
+.top{display:flex; align-items:center; gap:20px; padding-block:12px; min-height:64px}
+.brand{display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--retina); flex:none; background:none; border:0; padding:4px; cursor:pointer}
+.brand svg{width:28px; height:28px}
+.brand span{font-family:var(--f-display); font-size:24px; font-weight:300; font-variation-settings:"opsz" 60; letter-spacing:-.01em; line-height:1}
+.trail{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:10px; font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.trail ol{list-style:none; margin:0; padding:0; display:flex; align-items:center; gap:0; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none}
+.trail ol::-webkit-scrollbar{display:none}
+.trail li{display:flex; align-items:center}
+.trail li+li::before{content:""; width:14px; height:1px; background:var(--haze)}
+.trail .td{width:22px; height:22px; border:0; padding:0; background:none; cursor:pointer; display:grid; place-items:center; border-radius:50%}
+.trail .td i{width:8px; height:8px; border-radius:50%; background:var(--g); opacity:.55; transition:transform .3s, opacity .3s}
+.trail .td:hover i{opacity:1; transform:scale(1.3)}
+.trail .td.now i{opacity:1; width:11px; height:11px; box-shadow:0 0 10px 2px color-mix(in oklab, var(--g) 55%, transparent)}
+.linkbtn{background:none; border:0; padding:6px 4px; cursor:pointer; font-family:var(--f-ui); font-size:13px; color:var(--murmur); text-decoration:underline; text-decoration-color:var(--haze); text-underline-offset:.25em; min-height:32px}
+.linkbtn:hover{color:var(--retina); text-decoration-color:var(--ember)}
+.controls{display:flex; align-items:center; gap:10px; flex:none}
+.dial{display:flex; align-items:center; gap:8px; font-family:var(--f-ui); font-size:13px; color:var(--faint); margin-right:6px}
+.dial .dots{display:flex; gap:2px}
+.dial button{width:24px; height:28px; border:0; background:none; padding:0; cursor:pointer; display:grid; place-items:center}
+.dial button i{width:6px; height:6px; border-radius:50%; background:var(--haze); transition:background .3s, box-shadow .3s}
+.dial button[aria-checked="true"] i, .dial button.lit i{background:var(--rose)}
+.dial button[aria-checked="true"] i{box-shadow:0 0 8px 2px color-mix(in oklab, var(--rose) 55%, transparent); width:8px; height:8px}
+.chip{font-family:var(--f-ui); font-size:13.5px; border:0; border-radius:999px; padding:7px 13px; min-height:34px; background:transparent; color:var(--murmur); box-shadow:inset 0 0 0 1px var(--haze); cursor:pointer; transition:background .3s, color .3s, box-shadow .3s; white-space:nowrap}
+.chip:hover{color:var(--retina); box-shadow:inset 0 0 0 1px var(--faint)}
+.chip[aria-pressed="true"]{background:var(--retina); color:var(--field); box-shadow:none}
+.chip.why[aria-pressed="true"]{background:var(--ember); color:#16161D}
+
+/* ---------- screens ---------- */
+.screens{position:relative; min-height:0}
+.screen{position:absolute; inset:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain}
+[tabindex="-1"]:focus{outline:none}
+#s-drift{overflow:hidden}
+.screen[hidden]{display:none}
+
+/* ---------- traces ---------- */
+.trace{position:relative; isolation:isolate; --glow:var(--ember); --ghost:var(--ember-g); --p:1; text-align:left}
+.trace::before{content:""; position:absolute; inset:-22% -14%; z-index:-1; pointer-events:none; background:radial-gradient(closest-side, color-mix(in oklab, var(--glow) calc(var(--p) * var(--bloom)), transparent), transparent); filter:blur(22px)}
+.trace .form{font-family:var(--f-ui); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin-bottom:14px; display:flex; gap:10px; align-items:center}
+.trace .form .kept{color:color-mix(in oklab, var(--glow) 55%, var(--retina)); letter-spacing:.04em}
+.trace .src{font-family:var(--f-ui); font-size:13.5px; color:var(--faint); margin-top:16px; display:flex; flex-wrap:wrap; gap:4px 14px; font-variant-numeric:tabular-nums}
+.trace .src b{font-weight:500; color:var(--murmur)}
+.trace .res{font-family:var(--f-read); font-style:italic; font-size:15.5px; color:var(--murmur); margin:14px 0 0; padding-left:16px; position:relative; max-width:52ch}
+.trace .res::before{content:""; position:absolute; left:0; top:.6em; width:7px; height:7px; border-radius:50%; background:var(--glow); box-shadow:0 0 10px 2px color-mix(in oklab, var(--glow) 45%, transparent)}
+.trace p{margin:0}
+.ghosting{animation:ghost 1.6s var(--ease)}
+@keyframes ghost{
+  0%{text-shadow:.05em .035em 0 color-mix(in oklab, var(--ghost) 80%, transparent), -.02em -.02em 8px color-mix(in oklab, var(--ghost) 45%, transparent)}
+  100%{text-shadow:.05em .035em 0 color-mix(in oklab, var(--ghost) 0%, transparent), -.02em -.02em 8px color-mix(in oklab, var(--ghost) 0%, transparent)}
+}
+.passage .ctx{font-size:16px; line-height:1.6; color:var(--faint); max-width:46ch}
+.passage .ctx.before{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 85%); mask-image:linear-gradient(to bottom, transparent, #000 85%); margin-bottom:.5em}
+.passage .ctx.after{-webkit-mask-image:linear-gradient(to top, transparent, #000 85%); mask-image:linear-gradient(to top, transparent, #000 85%); margin-top:.5em}
+.passage .lit{font-family:var(--f-read); font-size:clamp(19px, 2.1vw, 24px); line-height:1.42; font-variation-settings:"opsz" 30; font-weight:calc(300 + var(--p) * 120); color:var(--retina); max-width:32ch}
+.passage.aph .lit{font-family:var(--f-display); font-size:clamp(34px, 4.6vw, 58px); line-height:1.04; font-variation-settings:"opsz" 100; font-weight:calc(170 + var(--p) * 170); letter-spacing:-.015em; max-width:15ch}
+.scene .tc{font-family:var(--f-ui); font-size:12.5px; color:var(--faint); display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; margin-bottom:10px; font-variant-numeric:tabular-nums}
+.scene .frames{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:3px; aspect-ratio:5.4 / 1; max-width:100%}
+.scene .frame{position:relative; overflow:hidden; filter:blur(1.3px) saturate(.9); -webkit-mask-image:radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%); mask-image:radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%)}
+.scene.bw .frame{filter:blur(1.3px) grayscale(1) contrast(1.05)}
+.scene .rhythm{display:flex; align-items:flex-end; gap:2px; height:18px; margin-top:12px}
+.scene .rhythm i{flex:1; background:var(--murmur); opacity:.5; min-height:1px; border-radius:1px}
+.scene .rhythm i.t{background:var(--glow); opacity:.95}
+.scene .say{font-family:var(--f-read); font-size:clamp(17px,1.6vw,19px); line-height:1.5; margin-top:14px; max-width:46ch; font-weight:calc(300 + var(--p) * 100)}
+.dialogue .slug{font-family:var(--f-script); font-size:14px; text-transform:uppercase; color:var(--murmur); margin-bottom:14px}
+.dialogue .direction{font-family:var(--f-script); font-size:15px; color:var(--faint); margin:0 0 16px!important; max-width:44ch}
+.dialogue .cue{font-family:var(--f-script); font-size:14.5px; text-transform:uppercase; text-align:center; color:var(--murmur)}
+.dialogue .line{font-family:var(--f-script); font-size:clamp(17px,1.7vw,19px); text-align:center; margin:0 auto 14px!important; max-width:28ch}
+.dialogue .line.turn{color:var(--retina); text-shadow:0 0 18px color-mix(in oklab, var(--glow) 45%, transparent)}
+.dialogue .tag{font-family:var(--f-ui); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:color-mix(in oklab, var(--glow) 60%, var(--retina)); text-align:center}
+.moment{padding:6px 0}
+.moment::before{display:none}
+.moment .aura{position:absolute; inset:-30% -18%; z-index:-1; filter:blur(36px); opacity:calc(.3 + var(--p) * .45); pointer-events:none; background:
+  radial-gradient(38% 46% at 30% 40%, color-mix(in oklab, var(--glow) 60%, transparent), transparent 70%),
+  radial-gradient(34% 40% at 72% 62%, color-mix(in oklab, var(--glow2) 55%, transparent), transparent 70%);
+  animation:aura 18s ease-in-out infinite alternate}
+@keyframes aura{to{transform:translate(4%,-3%) scale(1.06)}}
+.moment .stamp{font-family:var(--f-ui); font-size:13px; color:var(--murmur); display:flex; flex-wrap:wrap; gap:4px 12px; margin-bottom:14px; font-variant-numeric:tabular-nums}
+.moment .stamp span+span::before{content:"·"; margin-right:12px; color:var(--faint)}
+.moment .body{font-family:var(--f-read); font-size:clamp(18px,1.8vw,21px); line-height:1.5; max-width:38ch; font-weight:calc(300 + var(--p) * 100)}
+.concept .diagram{width:100%; max-width:400px; height:auto; display:block; margin-bottom:18px; color:var(--murmur)}
+.concept .diagram .acc{fill:color-mix(in oklab, var(--glow) 70%, var(--retina))}
+.concept .diagram .lab{fill:var(--faint)}
+.concept .lit{font-family:var(--f-display); font-weight:calc(180 + var(--p) * 150); font-variation-settings:"opsz" 90; font-size:clamp(28px,3.4vw,44px); line-height:1.08; letter-spacing:-.01em; max-width:18ch}
+/* mini traces (sequences, previews) */
+.trace.mini .ctx{display:none}
+.trace.mini .lit{font-size:18px}
+.trace.mini.aph .lit{font-size:30px}
+.trace.mini .say,.trace.mini .body{font-size:16px}
+.trace.mini.concept .lit{font-size:24px}
+.trace.mini .diagram{max-width:260px; margin-bottom:12px}
+.trace.mini .line{font-size:16px}
+.trace.mini .res{font-size:14.5px}
+
+/* ---------- drift ---------- */
+.drift{display:grid; height:100%; grid-template-columns:minmax(120px, 210px) minmax(0,1fr) minmax(120px, 210px); grid-template-rows:96px minmax(0,1fr) 96px; gap:0 12px}
+.peri{background:none; border:0; padding:10px; cursor:pointer; position:relative; isolation:isolate; display:flex; flex-direction:column; gap:6px; color:var(--retina); min-width:0; border-radius:12px; transition:transform .4s var(--ease)}
+.peri::before{content:""; position:absolute; z-index:-1; inset:-10%; border-radius:50%; background:radial-gradient(closest-side, color-mix(in oklab, var(--g) 26%, transparent), transparent); filter:blur(10px); opacity:.75; transition:opacity .4s, transform .6s var(--ease)}
+.peri .dl{font-family:var(--f-ui); font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--retina); display:flex; align-items:center; gap:8px}
+.peri .dl kbd{font-family:var(--f-ui); font-size:11px; color:var(--faint); border-radius:4px; box-shadow:inset 0 0 0 1px var(--haze); padding:1px 5px}
+.peri .pt{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:19px; line-height:1.18; color:var(--murmur); filter:blur(1.4px); transition:filter .35s var(--ease), color .35s; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.peri .pf{font-family:var(--f-ui); font-size:12px; color:var(--faint)}
+.peri:hover .pt,.peri:focus-visible .pt{filter:none; color:var(--retina)}
+.peri:hover::before,.peri:focus-visible::before{opacity:1; transform:scale(1.1)}
+.peri.up{grid-column:2; grid-row:1; align-self:start; justify-self:center; align-items:center; text-align:center; max-width:460px; width:100%}
+.peri.down{grid-column:2; grid-row:3; align-self:end; justify-self:center; align-items:center; text-align:center; max-width:460px; width:100%}
+.peri.up .pt,.peri.down .pt{-webkit-line-clamp:1}
+.peri.left{grid-column:1; grid-row:2; align-self:center; text-align:left}
+.peri.right{grid-column:3; grid-row:2; align-self:center; text-align:right; align-items:flex-end}
+.peri.left:hover{transform:translateX(4px)} .peri.right:hover{transform:translateX(-4px)}
+.peri.up:hover{transform:translateY(3px)} .peri.down:hover{transform:translateY(-3px)}
+.fovea{grid-column:2; grid-row:2; min-height:0; overflow-x:hidden; overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:12px 8px; scrollbar-width:thin}
+.fovea{background:radial-gradient(closest-side, color-mix(in oklab, var(--fg, var(--ember)) calc(var(--fp, 1) * 17%), transparent), transparent) center / min(100%, 980px) 100% no-repeat}
+.fovea .trace::before{display:none}
+.fovea.kept-now{animation:bloomBg 1.5s var(--ease)}
+@keyframes bloomBg{0%{background-size:18% 26%} 100%{background-size:min(100%, 980px) 100%}}
+.trace .form .pub{letter-spacing:.04em; text-transform:none; font-size:12.5px}
+/* touch: the neighbour you pull follows your finger */
+.drift.dragging .peri{transition:none}
+.peri.pulling .pt{filter:none; color:var(--retina)}
+.peri.pulling::before{opacity:1; transform:scale(1.18)}
+.peri.ready .dl{color:color-mix(in oklab, var(--g) 70%, var(--retina))}
+.peri.ready::before{opacity:1; transform:scale(1.35)}
+@media (max-width:760px){ .drift.dragging .hint{position:absolute; left:52px; right:52px; bottom:80px; z-index:6; margin:0; text-shadow:0 0 14px var(--field), 0 0 5px var(--field), 0 0 2px var(--field)} }
+.fovea .moment .aura{inset:-6% -4%}
+.fovea-in{margin:auto 0; width:100%; max-width:640px; display:flex; flex-direction:column; gap:28px}
+.fovea .trace{cursor:default}
+.hint{font-family:var(--f-ui); font-size:13.5px; color:var(--faint); min-height:2.6em; display:flex; align-items:flex-start; gap:10px}
+.hint b{font-weight:500; color:var(--retina)}
+.hint .dotg{flex:none; width:8px; height:8px; margin-top:.45em; border-radius:50%; background:var(--g, var(--haze)); box-shadow:0 0 8px 2px color-mix(in oklab, var(--g, var(--haze)) 50%, transparent)}
+.actions{display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center}
+.act{font-family:var(--f-ui); font-size:14px; border:0; border-radius:999px; padding:9px 15px; min-height:40px; background:var(--dusk); color:var(--retina); cursor:pointer; transition:background .3s, transform .15s; display:inline-flex; align-items:center; gap:8px}
+.act:hover{background:var(--haze)}
+.act:active{transform:scale(.97)}
+.act.primary{background:var(--retina); color:var(--field)}
+.act.primary:hover{background:color-mix(in oklab, var(--retina) 88%, var(--ember))}
+.act i.o{width:8px; height:8px; border-radius:50%; background:var(--o, var(--ember)); box-shadow:0 0 8px 2px color-mix(in oklab, var(--o, var(--ember)) 55%, transparent)}
+
+/* ---------- dock ----------
+   Five equal slots, so the Keep orb is the exact centre whatever the words' lengths, and the words sit on the
+   orb's centre line (the 4px puts them on its light, not its box). Its caption hangs under it. A lit dot marks
+   where you are, the orb's included. The page already ends above the home bar, so the dock only tops that up
+   to 12px below its words (adding the safe area again floated it 34pt high on phones with a home bar). */
+.dock{display:grid; grid-template-columns:repeat(5, clamp(92px, 7.8vw, 112px)); justify-content:center; align-items:start; padding-block:6px max(0px, calc(12px - env(safe-area-inset-bottom,0px)))}
+.nav{background:none; border:0; cursor:pointer; font-family:var(--f-ui); font-size:15px; color:var(--faint); padding:10px 8px; min-height:44px; min-width:44px; position:relative; transition:color .3s; justify-self:center; margin-top:4px; white-space:nowrap}
+.nav:hover{color:var(--murmur)}
+.nav[aria-current="page"]{color:var(--retina)}
+.nav[aria-current="page"]::after, .keepbtn[aria-current="page"]::after{content:""; position:absolute; left:50%; bottom:2px; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--ember); box-shadow:0 0 8px 2px color-mix(in oklab, var(--ember) 55%, transparent)}
+.keepbtn[aria-current="page"]::after{bottom:-6px}
+.keepbtn{background:none; border:0; cursor:pointer; padding:0; display:flex; flex-direction:column; align-items:center; gap:0; font-family:var(--f-ui); font-size:12px; color:var(--murmur); margin:0; justify-self:center; position:relative}
+.keepbtn svg{width:54px; height:54px; transition:transform .4s var(--ease), filter .4s}
+.keepbtn:hover svg{transform:scale(1.06); filter:drop-shadow(0 0 10px color-mix(in oklab, var(--ember) 50%, transparent))}
+.keepbtn[aria-current="page"]{color:var(--retina)}
+
+/* ---------- open trace ---------- */
+.open{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:48px 72px; max-width:1180px; margin:0 auto; padding-block:28px 64px}
+@media (max-width:900px){ .open{grid-template-columns:minmax(0,1fr)} }
+.open .back{grid-column:1/-1}
+.open .bigtrace .passage .lit{font-size:clamp(21px,2.3vw,27px)}
+.side{display:flex; flex-direction:column; gap:36px; min-width:0}
+.side h3{font-family:var(--f-ui); font-weight:500; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:0 0 12px}
+.side .count{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:28px}
+.side .count small{font-family:var(--f-ui); font-size:13px; color:var(--faint); display:block}
+.resfield{width:100%; min-height:84px; resize:vertical; border:0; border-radius:10px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-style:italic; font-size:16px; line-height:1.5; padding:14px 16px}
+.resfield::placeholder{color:var(--faint)}
+.others{list-style:none; margin:0; padding:0; display:grid; gap:14px}
+.others li{font-family:var(--f-read); font-style:italic; font-size:15.5px; color:var(--murmur); padding-left:16px; position:relative}
+.others li::before{content:""; position:absolute; left:0; top:.6em; width:6px; height:6px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--faint)}
+.others li b{font-style:normal; font-family:var(--f-ui); font-weight:500; font-size:13px; color:var(--faint); display:block}
+.links{list-style:none; margin:0; padding:0; display:grid; gap:4px}
+.links button{all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:grid; grid-template-columns:86px minmax(0,1fr); gap:12px; padding:10px 0; border-top:1px solid var(--haze); align-items:baseline}
+.links button:focus-visible{outline:2px solid var(--ember); outline-offset:2px}
+.links .d{font-family:var(--f-ui); font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); display:flex; align-items:center; gap:8px}
+.links .d i{width:7px; height:7px; border-radius:50%; background:var(--g)}
+.links .w{font-family:var(--f-display); font-variation-settings:"opsz" 40; font-weight:350; font-size:18px; line-height:1.2}
+.links .w small{display:block; font-family:var(--f-ui); font-size:13px; color:var(--faint); margin-top:3px}
+.links button:hover .w{color:color-mix(in oklab, var(--g) 50%, var(--retina))}
+
+/* ---------- keep ---------- */
+.keep{max-width:820px; margin:0 auto; padding-block:5vh 64px; display:flex; flex-direction:column; gap:22px}
+.h-big{font-family:var(--f-display); font-weight:250; font-variation-settings:"opsz" 100; font-size:clamp(40px, 5.6vw, 68px); line-height:1.02; letter-spacing:-.015em; margin:0; text-wrap:balance}
+.sub{font-family:var(--f-ui); font-size:15.5px; color:var(--murmur); margin:0; max-width:60ch}
+.field-label{font-family:var(--f-ui); font-size:13px; color:var(--faint); display:block; margin-bottom:8px}
+.keepin{width:100%; min-height:170px; resize:vertical; border:0; border-radius:12px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-size:19px; line-height:1.55; padding:20px 22px; box-shadow:inset 0 0 0 1px transparent; transition:box-shadow .3s}
+.keepin:focus{outline:none; box-shadow:inset 0 0 0 1px var(--faint), 0 0 0 4px color-mix(in oklab, var(--ember) 18%, transparent)}
+.keepin::placeholder{color:var(--faint)}
+.samples{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.dev{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:40px; align-items:start; margin-top:12px}
+@media (max-width:760px){ .dev{grid-template-columns:minmax(0,1fr)} }
+.dev-out{transition:filter 1.4s var(--ease), opacity 1.4s var(--ease)}
+.dev-out.raw{filter:blur(7px) grayscale(1); opacity:.55}
+.steps{list-style:none; margin:0; padding:0; display:grid; gap:14px; font-family:var(--f-ui); font-size:14px}
+.steps li{display:grid; grid-template-columns:16px minmax(0,1fr); gap:10px; color:var(--faint)}
+.steps li i{width:8px; height:8px; margin-top:6px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--haze)}
+.steps li.run i{box-shadow:inset 0 0 0 1.5px var(--ember); animation:pulse 1s ease-in-out infinite}
+.steps li.ok{color:var(--murmur)} .steps li.ok i{background:var(--moss); box-shadow:0 0 8px 1px color-mix(in oklab, var(--moss) 50%, transparent)}
+.steps li b{display:block; color:var(--retina); font-weight:500}
+.steps li span{font-size:13px}
+@keyframes pulse{50%{opacity:.35}}
+.formpick{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.stayed{margin-top:8px}
+.stayed input{width:100%; border:0; border-radius:10px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-style:italic; font-size:17px; padding:14px 16px; min-height:48px}
+.stayed input::placeholder{color:var(--faint)}
+
+/* ---------- field ---------- */
+.fieldwrap{height:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:14px; padding-bottom:6px}
+.fhead{display:flex; flex-wrap:wrap; gap:14px 36px; align-items:flex-end; justify-content:space-between}
+.fhead h2{font-family:var(--f-display); font-weight:260; font-variation-settings:"opsz" 100; font-size:clamp(34px,4vw,52px); line-height:1; margin:0; letter-spacing:-.015em}
+.fstats{font-family:var(--f-ui); font-size:13.5px; color:var(--faint); margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 16px}
+.returned{display:flex; align-items:center; gap:14px; max-width:460px; background:none; border:0; padding:8px 0; cursor:pointer; text-align:left}
+.returned .sig{flex:none; width:120px; height:68px; border-radius:8px; background:var(--lid)}
+.returned b{font-family:var(--f-ui); font-weight:500; font-size:13px; color:var(--faint); display:block}
+.returned span{font-family:var(--f-read); font-size:15.5px; color:var(--retina)}
+.fctl{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.seg{display:inline-flex; gap:2px; padding:3px; border-radius:999px; box-shadow:inset 0 0 0 1px var(--haze)}
+.seg button{border:0; background:none; border-radius:999px; padding:6px 12px; min-height:32px; font-family:var(--f-ui); font-size:13px; color:var(--murmur); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--retina); color:var(--field)}
+.fmap{position:relative; overflow:auto; border-radius:12px; background:var(--lid); min-height:320px}
+.plane{position:relative; width:calc(100% * var(--z)); height:calc(100% * var(--z)); min-height:420px; min-width:100%; transition:width .6s var(--ease), height .6s var(--ease)}
+.region{position:absolute; transform:translate(-50%,-50%); width:46%; height:52%; border-radius:50%; background:radial-gradient(closest-side, color-mix(in oklab, var(--g) 15%, transparent), transparent); pointer-events:none}
+.rlabel{position:absolute; transform:translate(-50%,-50%); font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 80; font-size:28px; color:var(--murmur); white-space:nowrap; pointer-events:none; transition:opacity .5s, font-size .5s}
+.z1 .rlabel{font-size:20px; opacity:.55} .z2 .rlabel{font-size:18px; opacity:.3}
+.node{position:absolute; transform:translate(-50%,-50%); background:none; border:0; cursor:pointer; display:flex; gap:9px; align-items:center; padding:8px; border-radius:10px; color:var(--retina); text-align:left}
+.node .o{flex:none; width:calc(7px + var(--p) * 13px); aspect-ratio:1; border-radius:50%; background:var(--g); opacity:calc(.3 + var(--p) * .7); box-shadow:0 0 calc(var(--p) * 18px) calc(var(--p) * 4px) color-mix(in oklab, var(--g) 55%, transparent); transition:transform .3s}
+.node:hover .o,.node:focus-visible .o{transform:scale(1.25)}
+.node .nt{display:none; font-family:var(--f-ui); font-size:13px; color:var(--murmur); white-space:nowrap; opacity:calc(.5 + var(--p) * .5)}
+.node .nm{display:none; width:200px; font-family:var(--f-read); font-size:13.5px; line-height:1.4; color:var(--retina); opacity:calc(.45 + var(--p) * .55)}
+.node .nm small{display:block; font-family:var(--f-ui); font-size:12px; color:var(--faint); margin-top:4px}
+.z1 .node .nt{display:block}
+.z2 .node .nm{display:block}
+.node.new .o{outline:1.5px solid var(--retina); outline-offset:4px}
+.node.dim{opacity:.18}
+.tip{position:absolute; z-index:5; pointer-events:none; background:var(--dusk); border-radius:10px; padding:10px 12px; font-family:var(--f-ui); font-size:13px; color:var(--murmur); max-width:260px; box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tip b{display:block; font-family:var(--f-display); font-weight:350; font-variation-settings:"opsz" 40; font-size:17px; color:var(--retina); margin-bottom:4px; line-height:1.2}
+
+/* ---------- sequences ---------- */
+.seqwrap{height:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:6px}
+.shead{display:flex; flex-wrap:wrap; gap:12px 28px; align-items:flex-end; justify-content:space-between}
+.stabs{display:flex; flex-wrap:wrap; gap:6px}
+.stitle{font-family:var(--f-display); font-weight:260; font-variation-settings:"opsz" 100; font-size:clamp(32px,3.8vw,48px); line-height:1; margin:10px 0 6px; letter-spacing:-.015em}
+.smeta{font-family:var(--f-ui); font-size:13.5px; color:var(--faint)}
+.sbtns{display:flex; flex-wrap:wrap; gap:8px}
+.stripwrap{min-height:0; overflow-x:auto; overflow-y:auto; display:flex; align-items:flex-start; scrollbar-width:thin}
+.strip{display:flex; align-items:stretch; margin:auto 0; padding:32px 24px 32px 8px; min-height:100%}
+.sitem{flex:none; width:min(330px, 78vw); display:flex; flex-direction:column; justify-content:center; gap:16px; padding:8px 4px}
+.sitem .ctrl{display:flex; gap:4px; justify-content:flex-start; opacity:.5; transition:opacity .3s}
+.sitem:hover .ctrl,.sitem:focus-within .ctrl{opacity:1}
+.mini-btn{border:0; background:none; cursor:pointer; font-family:var(--f-ui); font-size:12.5px; color:var(--murmur); padding:6px 8px; min-height:32px; min-width:32px; border-radius:8px}
+.mini-btn:hover{background:var(--dusk); color:var(--retina)}
+.cut{flex:none; width:190px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 22px}
+.cut::before{content:""; position:absolute; left:50%; top:6%; bottom:6%; width:1px; background:linear-gradient(transparent, color-mix(in oklab, var(--g, var(--ember)) 70%, transparent) 30%, color-mix(in oklab, var(--g, var(--ember)) 70%, transparent) 70%, transparent); box-shadow:0 0 12px color-mix(in oklab, var(--g, var(--ember)) 40%, transparent)}
+.cut .lab{position:relative; font-family:var(--f-ui); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); background:var(--field); padding:4px 6px; margin-bottom:8px}
+.cut .note{position:relative; font-family:var(--f-read); font-style:italic; font-size:15px; line-height:1.45; text-align:center; color:var(--retina); background:var(--field); padding:10px 4px; border:0; cursor:text; width:100%; border-radius:8px}
+.cut .note:hover{background:var(--dusk)}
+.cut.ai .note{box-shadow:inset 0 0 0 1px var(--faint); color:var(--murmur); background:var(--field)}
+.cut.ai .note::before{content:"Suggested"; display:block; font-style:normal; font-family:var(--f-ui); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin-bottom:4px}
+.cut .aib{display:flex; gap:4px; margin-top:6px; position:relative; background:var(--field)}
+.cut.empty{width:92px}
+.cut.empty::before{background:linear-gradient(transparent, var(--haze) 30%, var(--haze) 70%, transparent); box-shadow:none}
+.cut .add{position:relative; width:44px; height:44px; border-radius:50%; border:0; cursor:pointer; background:var(--field); color:var(--faint); box-shadow:inset 0 0 0 1px var(--haze); font-family:var(--f-ui); font-size:20px; line-height:1}
+.cut .add:hover{color:var(--retina); box-shadow:inset 0 0 0 1px var(--murmur)}
+.cut textarea{position:relative; width:100%; min-height:110px; border:0; border-radius:8px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-style:italic; font-size:15px; line-height:1.45; padding:10px; text-align:center; resize:none}
+.endcap{flex:none; width:180px; display:flex; align-items:center; justify-content:center}
+/* print view */
+.print{max-width:1120px; margin:0 auto; padding-block:24px 80px}
+.print .ph{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 24px; margin-bottom:56px}
+.print h2{font-family:var(--f-display); font-weight:220; font-variation-settings:"opsz" 100; font-size:clamp(46px,7vw,96px); line-height:.95; letter-spacing:-.025em; margin:0; max-width:12ch}
+.pgrid{display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:64px 40px; align-items:center}
+.pgrid .pi{grid-column:span 7}
+.pgrid .pc{grid-column:span 5; font-family:var(--f-read); font-style:italic; font-size:clamp(18px,1.8vw,22px); line-height:1.45; color:var(--murmur); padding-left:20px; position:relative}
+.pgrid .pc::before{content:""; position:absolute; left:0; top:.3em; bottom:.3em; width:1px; background:color-mix(in oklab, var(--g) 70%, transparent)}
+.pgrid .alt.pi{grid-column:6 / span 7; grid-row:auto}
+.pgrid .alt.pc{grid-column:1 / span 5; text-align:right; padding-left:0; padding-right:20px}
+.pgrid .alt.pc::before{left:auto; right:0}
+@media (max-width:760px){ .pgrid .pi,.pgrid .pc,.pgrid .alt.pi,.pgrid .alt.pc{grid-column:1/-1; text-align:left; padding-left:20px; padding-right:0} .pgrid .alt.pc::before{left:0; right:auto} }
+
+/* ---------- first run ---------- */
+.arrive{min-height:100%; display:flex; flex-direction:column; justify-content:center; max-width:760px; margin:0 auto; padding-block:6vh; gap:26px}
+.arrive .l1{font-family:var(--f-display); font-weight:220; font-variation-settings:"opsz" 100; font-size:clamp(26px,3vw,36px); color:var(--murmur); margin:0}
+.arrive .l2{font-family:var(--f-display); font-weight:250; font-variation-settings:"opsz" 100; font-size:clamp(40px,5.6vw,70px); line-height:1.02; letter-spacing:-.015em; margin:0; text-wrap:balance}
+.fadein{animation:fadein 1.6s var(--ease) both}
+@keyframes fadein{from{opacity:0; filter:blur(10px)} to{opacity:1; filter:none}}
+.arrive .skip{align-self:flex-start}
+.four{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px}
+@media (max-width:600px){ .four{grid-template-columns:minmax(0,1fr)} }
+.four button{all:unset; box-sizing:border-box; cursor:pointer; padding:16px 18px; border-radius:12px; background:var(--lid); position:relative; isolation:isolate; overflow:hidden}
+.four button::before{content:""; position:absolute; z-index:-1; right:-30px; top:-30px; width:120px; height:120px; border-radius:50%; background:radial-gradient(closest-side, color-mix(in oklab, var(--g) 35%, transparent), transparent)}
+.four button:hover{background:var(--dusk)} .four button:focus-visible{outline:2px solid var(--ember)}
+.four .dl{font-family:var(--f-ui); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint)}
+.four .t{font-family:var(--f-display); font-weight:330; font-variation-settings:"opsz" 50; font-size:21px; line-height:1.2; margin-top:6px; display:block}
+.four .r{font-family:var(--f-ui); font-size:13px; color:var(--murmur); margin-top:6px; display:block}
+
+/* ---------- search ---------- */
+.overlay{position:fixed; inset:0; z-index:40; background:var(--scrim); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); display:flex; justify-content:center; align-items:flex-start; padding:calc(env(safe-area-inset-top,0px) + 10vh) max(16px, env(safe-area-inset-right,0px)) 24px max(16px, env(safe-area-inset-left,0px)); animation:fadein .4s var(--ease) both}
+.overlay[hidden]{display:none}
+.sbox{width:100%; max-width:680px; display:flex; flex-direction:column; gap:14px; max-height:100%}
+.sbox input{width:100%; border:0; border-radius:14px; background:var(--dusk); color:var(--retina); font-family:var(--f-display); font-variation-settings:"opsz" 60; font-weight:300; font-size:30px; padding:16px 20px; min-height:64px}
+.sbox input::placeholder{color:var(--faint)}
+.sbox .shint{font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.results{list-style:none; margin:0; padding:0; overflow:auto; display:grid; gap:2px}
+.results button{all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:grid; grid-template-columns:14px minmax(0,1fr); gap:14px; padding:12px 10px; border-radius:10px}
+.results button:hover,.results button:focus-visible{background:var(--dusk)}
+.results i{width:9px; height:9px; margin-top:8px; border-radius:50%; background:var(--g)}
+.results b{font-family:var(--f-display); font-variation-settings:"opsz" 40; font-weight:350; font-size:19px; display:block; line-height:1.25}
+.results small{font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+
+/* picker */
+.picker{width:100%; max-width:640px; background:var(--dusk); border-radius:16px; padding:22px; display:flex; flex-direction:column; gap:12px; max-height:80vh}
+.picker h3{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:28px; margin:0}
+
+/* ---------- why layer ---------- */
+.whymark{position:fixed; z-index:35; width:26px; height:26px; border-radius:50%; border:0; cursor:pointer; background:var(--ember); color:#16161D; font-family:var(--f-ui); font-weight:700; font-size:12.5px; box-shadow:0 0 0 4px color-mix(in oklab, var(--ember) 30%, transparent), 0 4px 14px rgba(0,0,0,.35); animation:fadein .4s var(--ease) both; display:grid; place-items:center; padding:0}
+.whymark.on{background:var(--retina); box-shadow:0 0 0 5px color-mix(in oklab, var(--ember) 55%, transparent)}
+.why-target{outline:1.5px dashed color-mix(in oklab, var(--ember) 80%, transparent)!important; outline-offset:6px; border-radius:6px}
+.whypanel{position:fixed; z-index:36; top:calc(env(safe-area-inset-top,0px) + 76px); right:max(16px, env(safe-area-inset-right,0px)); bottom:96px; width:min(390px, calc(100vw - 32px)); background:var(--dusk); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.45); display:flex; flex-direction:column; overflow:hidden; animation:fadein .4s var(--ease) both}
+.whypanel[hidden]{display:none}
+.wp-h{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 18px 12px; border-bottom:1px solid var(--haze)}
+.wp-h b{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:24px}
+.wp-h small{display:block; font-family:var(--f-ui); font-size:12.5px; color:var(--faint)}
+.wp-list{overflow:auto; padding:6px 18px 18px; display:grid; gap:0}
+.note{padding:16px 0; border-bottom:1px solid var(--haze); scroll-margin-top:12px}
+.note h4{margin:0 0 6px; display:flex; gap:10px; align-items:baseline; font-family:var(--f-display); font-weight:350; font-variation-settings:"opsz" 40; font-size:20px; line-height:1.2}
+.note h4 span{flex:none; font-family:var(--f-ui); font-weight:700; font-size:12px; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--haze); color:var(--retina)}
+.note.on h4 span{background:var(--ember); color:#16161D}
+.note p{margin:0; font-size:15px; line-height:1.55; color:var(--murmur)}
+.note .ref{font-family:var(--f-ui); font-size:12.5px; color:var(--faint); margin-top:8px}
+.note.on{background:linear-gradient(90deg, color-mix(in oklab, var(--ember) 8%, transparent), transparent)}
+
+.toast{position:fixed; z-index:45; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 96px); transform:translateX(-50%); background:var(--retina); color:var(--field); font-family:var(--f-ui); font-size:14.5px; padding:10px 18px; border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.35); transition:opacity .4s, transform .4s var(--ease); pointer-events:none}
+.toast.hide{opacity:0; transform:translate(-50%, 8px)}
+.sample-note{font-family:var(--f-ui); font-size:12.5px; color:var(--faint)}
+
+/* ---------- small screens ---------- */
+@media (max-width:980px){ .trail .tl, .dial .dl-t{display:none} }
+@media (max-width:760px){
+  .top{gap:10px; min-height:56px}
+  .firstrun{display:none}
+  .brand span{display:none}
+  .trail{justify-content:flex-start}
+  .trail .keeptrail{display:none}
+  .dial{display:none}
+  .drift{grid-template-columns:40px minmax(0,1fr) 40px; grid-template-rows:64px minmax(0,1fr) 72px; gap:0 6px}
+  .peri{padding:6px}
+  .peri.left,.peri.right{align-self:stretch; justify-content:center; align-items:center}
+  .peri.left .pt,.peri.right .pt,.peri.left .pf,.peri.right .pf{display:none}
+  .peri.left .dl,.peri.right .dl{writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:.14em}
+  .peri.right .dl{transform:none}
+  .peri .dl kbd{display:none}
+  .peri .pt{font-size:16px; filter:blur(.8px)}
+  .peri .pf{display:none}
+  .fovea{padding:4px 2px}
+  .dock{grid-template-columns:repeat(5, minmax(0,1fr)); margin-inline:calc(-1 * max(16px, env(safe-area-inset-left,0px))) calc(-1 * max(16px, env(safe-area-inset-right,0px)))} /* the slots span the whole width, so the outer words reach towards the edges as the header's Mark and chips do */
+  .nav{font-size:14px; padding:10px 0; justify-self:stretch}
+  .whypanel{top:auto; left:max(16px, env(safe-area-inset-left,0px)); right:max(16px, env(safe-area-inset-right,0px)); width:auto; bottom:calc(env(safe-area-inset-bottom,0px) + 84px); height:58vh}
+  .cut{width:150px; padding:0 14px}
+  /* field: everything stays inside the screen; closer zooms pan inside the map */
+  .fieldwrap{grid-template-columns:minmax(0,1fr)}
+  .fhead{gap:12px}
+  .fhead > *{max-width:100%; min-width:0}
+  .returned > div{min-width:0}
+  .returned .sig{width:96px; height:54px}
+  .fctl{width:100%; gap:8px}
+  .fctl > span{max-width:100%; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px}
+  .seg{max-width:100%; overflow-x:auto; scrollbar-width:none}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:none}
+  .plane.z0{min-height:0}
+  .z0 .rlabel{font-size:17px; white-space:normal; width:42%; text-align:center; line-height:1.12}
+  .z1 .rlabel{font-size:18px}
+  .plane.z1{width:1300px!important; height:640px!important}
+  .plane.z2{width:2200px!important; height:1100px!important}
+  /* sequence as a page: one column */
+  .pgrid{grid-template-columns:minmax(0,1fr); gap:36px}
+}
+@media (max-width:340px){ .nav{font-size:13px} } /* so "Sequences" keeps room either side in its fifth */
+@media (max-width:300px){ .nav{font-size:12px} }
+/* ---------- tap targets ----------
+   Phones and touch screens: small controls answer across 44pt (trail dots get all the room there is), and
+   nothing moves.
+   The area is a transparent ::after. Where a strip clips (trail, Show), the strip grows into padding that is
+   cancelled by negative margin, and a mask keeps the painted window where it was (masks don't affect taps).
+   Wrapped chip rows and Why markers get their room from fitTaps() and spreadMarks(). */
+.segbox{display:contents}
+.bare>.node::after{content:none!important}
+@media (max-width:760px), (pointer:coarse){
+  .brand,.chip,.act,.linkbtn,.mini-btn,.seg button,.trail .td,.dial button{position:relative}
+  .whypanel a{padding-block:14px; position:relative; z-index:1} /* inline, so this is tap room only, and it survives a line break */
+  .brand::after,.chip::after,.act::after,.linkbtn::after,.mini-btn::after,.seg button::after,.trail .td::after,.node::after,.whymark::after,.dial button::after{content:""; position:absolute; inset:min(0px, 50% - 22px)}
+  .mini-btn:disabled::after{content:none}
+  .brand::after{left:-8px; right:0}
+  /* the 22px after the newest dot is the last li's padding: as ol padding, Safari counts it twice when scrolling */
+  .trail ol{padding:11px 0 11px 10px; margin:-11px -22px -11px -10px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent 0); mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent 0); -webkit-mask-clip:content-box; mask-clip:content-box}
+  .trail li:last-child{padding-right:22px}
+  .trail .td::after{left:-7px; right:-7px}
+  .trail li:first-child .td::after{left:-10px}
+  .trail li:last-child .td::after{right:-22px}
+  .trail li:first-child:nth-last-child(2) .td::after{right:-12px}
+  .trail li:first-child:nth-last-child(2) + li .td::after{left:-2px}
+  .dial button::after{left:-1px; right:-1px}
+  .samples .chip::after,.formpick .chip::after,.stabs .chip::after{top:calc(-1 * var(--up, 4.6px)); bottom:calc(-1 * var(--down, 4.6px))}
+  .linkbtn.skip::after{top:-2px; bottom:-10px}
+  .mini-btn[data-d="-1"]{z-index:2}
+  .mini-btn[data-d="-1"]::after{left:-12px; right:0}
+  .mini-btn[data-d="1"]{z-index:1}
+  .mini-btn[data-d="1"]::after{left:-4px; right:-8.1px}
+  .aib .mini-btn::after{top:-5.4px; bottom:-6.8px}
+  #formSeg button:first-child{z-index:1}
+  #formSeg button:first-child::after{left:-3px; right:-3.2px}
+  .z0 .node::after{border-radius:50%}
+  .whymark::after{left:var(--l,0px); top:var(--t,0px); right:var(--r,0px); bottom:var(--b,0px); border-radius:50%}
+}
+@media (max-width:760px){
+  #zoomSeg{overflow:visible}
+  .segbox{display:block; position:relative; isolation:isolate; max-width:100%; min-width:0}
+  .segbox::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:999px; box-shadow:inset 0 0 0 1px var(--haze); pointer-events:none}
+  .peri.left::after,.peri.right::after{content:""; position:absolute; inset:0}
+  .peri.left::after{right:-4.1px}
+  .peri.right::after{left:-4.1px}
+  #formSeg{display:flex; padding:6px 0; margin:-6px 0; box-shadow:none; border-radius:19.1px / 25.1px; -webkit-mask-image:linear-gradient(#000,#000); mask-image:linear-gradient(#000,#000); -webkit-mask-clip:content-box; mask-clip:content-box}
+  #formSeg button{margin-block:3px}
+  #formSeg button:first-child{margin-left:3px}
+  #formSeg button:last-child{margin-right:3px}
+}
+@media (min-width:761px) and (pointer:coarse){
+  .sbtns .act::after{top:0; bottom:-4.2px} /* these sit on the screen's top edge */
+}
+/* ---------- short screens: phones held sideways ----------
+   Height is what's scarce, so the dock stands up as a rail under the Mark, Deeper and Closer become one-line edges,
+   and the words scroll on their own between them, so Open / Keep / Add stay put. Same parts, same light.
+   Portrait phones are never 520px wide and tablets and laptops are taller than 500px, so neither gets this.
+   The query is repeated in the script as SHORT. */
+.read{display:contents}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px){
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%}
+  .app{grid-template-columns:80px minmax(0,1fr); grid-template-rows:46px minmax(0,1fr); grid-template-areas:"top top" "dock main"; column-gap:8px}
+  .top{grid-area:top; min-height:0; padding:0; gap:10px}
+  .screens{grid-area:main}
+  .brand{margin:0 20px 0 22px}
+  .brand span,.firstrun{display:none}
+  .trail{justify-content:flex-start}
+  .trail .keeptrail{white-space:nowrap; flex:none}
+  .dial{display:flex; margin:0 6px 0 18px} /* original spacing, set apart so it can't read as more trail */
+  .dial .dl-t{display:none}
+
+  .dock{grid-area:dock; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; gap:0; margin-inline:0; min-height:0; padding:0; overflow-x:hidden; overflow-y:auto; scrollbar-width:none}
+  .dock::-webkit-scrollbar{display:none}
+  .dock > :first-child{margin-top:auto}
+  .dock > :last-child{margin-bottom:auto}
+  .nav{font-size:14px; padding:10px 6px; flex:none; margin-top:0}
+  .nav[aria-current="page"]::after{bottom:5px}
+  .keepbtn{margin:2px 0 8px; flex:none; line-height:1.2} /* the caption holds to its orb, with room after it, so it can't read as a sixth word */
+  .keepbtn svg{width:44px; height:44px; margin-bottom:-1px}
+
+  #s-drift{overflow:visible} /* so the edge glows fade out instead of being cut */
+  .drift{grid-template-rows:44px minmax(0,1fr) 44px}
+  .peri .dl kbd{display:none}
+  .peri::before{pointer-events:none}
+  .peri.up,.peri.down{flex-direction:row; justify-content:center; align-items:center; align-self:stretch; gap:10px; padding:0 8px; max-width:480px}
+  .peri.up::before,.peri.down::before{inset:-30% -6%}
+  .peri.up .dl,.peri.down .dl{flex:none}
+  .peri.up .pt,.peri.down .pt{display:block; min-width:0; white-space:nowrap; text-overflow:ellipsis; font-size:17px; filter:blur(.8px)}
+  .peri.up .pf,.peri.down .pf{display:none}
+
+  .fovea{overflow:hidden; padding:0}
+  .fovea-in{margin:0; height:100%; max-width:440px; gap:2px}
+  .read{display:flex; flex-direction:column; gap:12px; flex:1; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:none; padding:8px 4px 16px; scrollbar-width:none; -webkit-mask-image:linear-gradient(transparent, #000 8px, #000 calc(100% - 16px), transparent); mask-image:linear-gradient(transparent, #000 8px, #000 calc(100% - 16px), transparent)}
+  .read::-webkit-scrollbar{display:none}
+  .read > *{flex:none}
+  #centerWrap{margin-top:auto}
+  .read .hint{margin:0 0 auto; min-height:0}
+  .fovea .actions{flex:none; height:44px; flex-wrap:nowrap; gap:8px; padding:0 4px}
+  .fovea .act{white-space:nowrap; padding-inline:14px}
+  .drift.dragging .read{-webkit-mask-image:none; mask-image:none} /* the pinned reason is drawn over its edge */
+  .fovea .actions{transition:opacity .18s}
+  .drift.dragging .actions{opacity:0} /* the reason takes their row while you pull */
+  .drift.dragging .hint{position:absolute; left:52px; right:52px; bottom:44px; height:44px; justify-content:center; align-items:center; z-index:6; margin:0; pointer-events:none; text-shadow:0 0 14px var(--field), 0 0 5px var(--field), 0 0 2px var(--field)}
+
+  /* the line itself is in view at rest: only the nearest of its faded context stays with it.
+     .ghost is the afterimage, a copy of the trace outside Drift: it needs the same shape to land exactly */
+  :is(.fovea,.ghost) .form{margin-bottom:8px}
+  :is(.fovea .passage,.ghost.passage) .ctx{max-height:3.2em; overflow:hidden}
+  :is(.fovea .passage,.ghost.passage) .ctx.before{display:flex; flex-direction:column; justify-content:flex-end; margin-bottom:.3em}
+  :is(.fovea .concept,.ghost.concept) .diagram{max-width:min(240px, 48vh); margin-bottom:8px}
+  :is(.fovea,.ghost) :is(.tc,.slug,.direction,.stamp){margin-bottom:6px!important}
+  :is(.fovea,.ghost) .say{margin-top:8px}
+
+  /* Field and Sequences: the screen scrolls, so the map and the strip each get a whole screen */
+  .fieldwrap{height:auto}
+  .fctl{row-gap:13px}
+  .fmap{height:calc(100vh - env(safe-area-inset-bottom,0px) - 54px); height:calc(100dvh - env(safe-area-inset-bottom,0px) - 54px); min-height:0}
+  .plane.z0{min-height:0}
+  .z0 .rlabel{font-size:17px; white-space:normal; width:42%; text-align:center; line-height:1.12}
+  .z1 .rlabel{font-size:18px}
+  .plane.z1{width:1300px!important; height:640px!important}
+  .plane.z2{width:2200px!important; height:1100px!important}
+  .seqwrap{height:auto; grid-template-rows:auto auto}
+  .strip{padding-block:12px}
+
+  /* Why: the panel scrolls as one, with its title held */
+  .whypanel{display:block; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain}
+  .whypanel[hidden]{display:none}
+  .wp-h{position:sticky; top:0; z-index:2; background:var(--dusk)}
+  .wp-list{overflow:visible}
+  .note{scroll-margin-top:64px}
+  .whypanel{top:calc(env(safe-area-inset-top,0px) + 52px); left:auto; right:max(16px, env(safe-area-inset-right,0px)); bottom:calc(env(safe-area-inset-bottom,0px) + 8px); width:min(340px, 46vw); height:auto}
+  .wp-h{padding:8px 14px}
+  .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  .overlay{padding-top:calc(env(safe-area-inset-top,0px) + 14px); padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+  .sbox{gap:8px}
+  .sbox input{font-size:24px; min-height:52px; padding:10px 18px}
+  .picker{max-height:100%; padding:14px 18px}
+  .results{min-height:0}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-height:369px){
+  :is(.fovea .passage,.ghost.passage) .ctx{max-height:1.6em}
+  :is(.fovea .passage,.ghost.passage) .ctx.before{margin-bottom:0}
+  :is(.fovea .concept,.ghost.concept) .diagram{max-width:min(170px, 40vh); margin-bottom:4px}
+  .read{padding-top:5px}
+  :is(.fovea,.ghost) :is(.slug,.direction,.stamp){display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  :is(.fovea,.ghost) .stamp span{margin-right:12px}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-height:349px){
+  :is(.fovea,.ghost) .direction{display:none}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-height:309px){
+  :is(.fovea,.ghost) .slug{display:none}
+  :is(.fovea .passage,.ghost.passage) .ctx.before,:is(.fovea .concept,.ghost.concept) .diagram{display:none}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (min-width:840px){
+  .brand{margin-right:8px}
+  .brand span{display:inline}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (min-width:761px){
+  .drift.dragging .hint{left:calc(clamp(100px, 15vw, 150px) + 8px); right:calc(clamp(100px, 15vw, 150px) + 8px)}
+  .drift.dragging .hint .dotg{margin-top:0}
+  .drift{grid-template-columns:clamp(100px, 15vw, 150px) minmax(0,1fr) clamp(100px, 15vw, 150px); gap:0 8px}
+  .peri.left,.peri.right{align-self:stretch; justify-content:center; padding:6px}
+  .peri.left .pt,.peri.right .pt{font-size:17px; filter:blur(1px)}
+  .peri.left .pf,.peri.right .pf{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-width:839px){
+  .trail .keeptrail{display:none}
+}
+
+/* ================= GUIDE · the first run shows the controls one at a time ================= */
+:root{--gx-dim:rgba(9,9,12,.74)}
+:root.daylight{--gx-dim:rgba(225,224,232,.8)}
+.guide{position:fixed; inset:0; z-index:80}
+.guide[hidden]{display:none}
+.gx-hole{position:fixed; left:50%; top:50%; width:0; height:0; border-radius:18px; pointer-events:none;
+  box-shadow:0 0 0 200vmax var(--gx-dim), inset 0 0 0 1px rgba(255,255,255,.16), inset 3px 0 8px -4px rgba(90,166,242,.8), inset -3px 0 8px -4px rgba(242,166,90,.75);
+  transition:left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease), border-radius .5s var(--ease)}
+:root.daylight .gx-hole{box-shadow:0 0 0 200vmax var(--gx-dim), inset 0 0 0 1px rgba(22,22,29,.12), inset 3px 0 8px -4px rgba(90,166,242,.7), inset -3px 0 8px -4px rgba(242,166,90,.65)}
+.gx-card{position:fixed; left:16px; top:16px; width:min(344px, calc(100vw - 32px)); box-sizing:border-box; padding:16px 18px 14px; border-radius:20px; color:var(--retina);
+  background:var(--glass), color-mix(in oklab, var(--dusk) 86%, transparent); -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:var(--glass-edge), 0 18px 48px rgba(0,0,0,.35); transition:left .5s var(--ease), top .5s var(--ease)}
+:root.daylight .gx-card{box-shadow:var(--glass-edge), 0 18px 48px rgba(22,22,29,.16)}
+.gx-step{display:flex; align-items:center; justify-content:space-between; gap:12px; font-family:var(--f-ui); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint)}
+.gx-dots{display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+.gx-dots i{width:6px; height:6px; border-radius:50%; background:var(--haze); transition:background .3s, box-shadow .3s, transform .3s}
+.gx-dots i.done{background:var(--faint)}
+.gx-dots i.on{background:var(--ember); transform:scale(1.25); box-shadow:0 0 8px 2px color-mix(in oklab, var(--ember) 55%, transparent)}
+.gx-title{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:27px; line-height:1.08; margin:12px 0 6px; color:var(--retina)}
+.gx-body{font-family:var(--f-ui); font-size:14.5px; line-height:1.5; color:var(--murmur); margin:0}
+.gx-body b{color:var(--retina); font-weight:500}
+.gx-nav{display:flex; align-items:center; gap:8px; margin-top:14px}
+.gx-nav .gx-skip{margin-left:auto}
+.gx-nav #gxBack[disabled]{opacity:.35; cursor:default}
+@media (prefers-reduced-motion: reduce){ .gx-hole, .gx-card{transition:none} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="warm" cx="42%" cy="40%" r="58%"><stop offset="0" stop-color="#FFE7C8"/><stop offset=".42" stop-color="#F2A65A"/><stop offset=".78" stop-color="#F2A65A" stop-opacity=".25"/><stop offset="1" stop-color="#F2A65A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cool" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5AA6F2" stop-opacity=".32"/><stop offset="1" stop-color="#5AA6F2" stop-opacity="0"/></radialGradient>
+    <symbol id="mark" viewBox="0 0 120 120"><circle cx="70" cy="70" r="31" fill="url(#cool)"/><circle cx="70" cy="70" r="27" fill="none" stroke="#5AA6F2" stroke-opacity=".8" stroke-width="2.2"/><circle cx="50" cy="50" r="38" fill="url(#warm)"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="top">
+    <button class="brand" type="button" id="brand" data-why="g-field" aria-label="Afterimage, go to drift"><svg aria-hidden="true"><use href="#mark"/></svg><span class="silver">afterimage</span></button>
+    <div class="trail" id="trail" data-why="d-trail" aria-label="Your trail"></div>
+    <div class="controls">
+      <div class="dial" id="dial" data-why="d-dial"><span class="dl-t">How far</span><div class="dots" role="radiogroup" aria-label="How far the stranger goes"></div></div>
+      <button class="linkbtn firstrun" type="button" id="firstBtn">First run</button>
+      <button class="linkbtn" type="button" id="guideBtn">Guide</button>
+      <button class="chip why" type="button" id="whyBtn" aria-pressed="false" data-why="g-why">Why?</button>
+      <button class="chip" type="button" id="dayBtn" aria-pressed="false">Daylight</button>
+    </div>
+  </header>
+
+  <main class="screens" id="screens">
+    <section class="screen" id="s-drift" aria-label="Drift"></section>
+    <section class="screen" id="s-trace" aria-label="Trace" hidden></section>
+    <section class="screen" id="s-keep" aria-label="Keep something" hidden></section>
+    <section class="screen" id="s-field" aria-label="Your field" hidden></section>
+    <section class="screen" id="s-sequences" aria-label="Sequences" hidden></section>
+    <section class="screen" id="s-first-run" aria-label="First run" hidden></section>
+  </main>
+
+  <nav class="dock" aria-label="Main" data-why="g-nav">
+    <button class="nav" type="button" data-go="drift">Drift</button>
+    <button class="nav" type="button" data-go="field">Field</button>
+    <button class="keepbtn" type="button" data-go="keep" aria-label="Keep something"><svg aria-hidden="true"><use href="#mark"/></svg>Keep</button>
+    <button class="nav" type="button" data-go="sequences">Sequences</button>
+    <button class="nav" type="button" id="searchBtn">Search</button>
+  </nav>
+</div>
+
+<div class="overlay" id="search" hidden role="dialog" aria-modal="true" aria-label="Search your field">
+  <div class="sbox">
+    <label class="sr" for="q">Search by words or meaning</label>
+    <input id="q" type="search" placeholder="faces, the sea, a feeling…" autocomplete="off">
+    <div class="shint">Searches words and meaning. Try “faces”, “memory”, “slant”, “trains”. Esc to close.</div>
+    <ul class="results" id="results"></ul>
+  </div>
+</div>
+<div class="overlay" id="pick" hidden role="dialog" aria-modal="true" aria-label="Add a trace to this sequence">
+  <div class="picker"><h3>Add a trace</h3><ul class="results" id="pickList"></ul><div><button class="act" type="button" id="pickClose">Done</button></div></div>
+</div>
+<aside class="whypanel" id="whypanel" hidden aria-label="Design rationale">
+  <div class="wp-h"><div><b>Why it's like this</b><small id="wpScreen">Drift</small></div><button class="chip" type="button" id="wpClose">Close</button></div>
+  <div class="wp-list" id="wpList"></div>
+  <div style="padding:12px 18px 16px; border-top:1px solid var(--haze); font-family:var(--f-ui); font-size:13px; color:var(--faint)">The full reasoning, research and brand system are in the <a href="https://claude.ai/artifact/5Wxt2hJmcXj92GtqHbLtdW" target="_blank" rel="noopener" style="color:var(--retina)">identity book</a>. All traces are sample content from public-domain works or written for this prototype.</div>
+</aside>
+<div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+<div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="gxTitle" aria-describedby="gxBody">
+  <div class="gx-hole" id="gxHole"></div>
+  <div class="gx-card" id="gxCard">
+    <div class="gx-step"><span id="gxCount" aria-live="polite"></span><span class="gx-dots" id="gxDots" aria-hidden="true"></span></div>
+    <h3 class="gx-title" id="gxTitle"></h3>
+    <p class="gx-body" id="gxBody"></p>
+    <div class="gx-nav"><button class="act" type="button" id="gxBack">Back</button><button class="act primary" type="button" id="gxNext">Next</button><button class="linkbtn gx-skip" type="button" id="gxSkip">Skip guide</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var TOUCH = window.matchMedia('(max-width:760px), (pointer:coarse)'); // same query as the tap-target CSS
+var SHORT = window.matchMedia('(orientation:landscape) and (max-height:500px) and (min-width:520px)'); // phones held sideways, as in the CSS
+// Hover is for mice. On touch, changing the page on hover can make iOS spend the first tap on hovering.
+function onHover(el, on, off){
+  el.addEventListener('pointerenter', function(e){ if(e.pointerType==='mouse') on(); });
+  el.addEventListener('pointerleave', function(e){ if(e.pointerType==='mouse') off(); });
+}
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return [].slice.call((r||document).querySelectorAll(s)); }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function store(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+
+function toast(msg){ var t=$('#toast'); t.textContent=msg; t.classList.remove('hide'); clearTimeout(toast._t); toast._t=setTimeout(function(){ t.classList.add('hide'); }, 2600); }
+
+/* ================= DATA (sample content: public-domain works and passages written for this prototype) ================= */
+var F = {
+  joan:['radial-gradient(26% 46% at 36% 64%, #cfc7b8, transparent 72%), radial-gradient(60% 50% at 70% 20%, #e7e3db, transparent), linear-gradient(#dcd8d0, #b8b3aa)',
+        'radial-gradient(34% 58% at 52% 52%, #d6cdbd, transparent 70%), radial-gradient(9% 8% at 46% 44%, #3a3632, transparent), radial-gradient(9% 8% at 58% 44%, #3a3632, transparent), linear-gradient(#efece6, #c9c4ba)',
+        'radial-gradient(22% 40% at 30% 70%, #2a2724, transparent 70%), radial-gradient(22% 40% at 62% 74%, #2a2724, transparent 70%), radial-gradient(18% 34% at 84% 66%, #33302c, transparent 70%), linear-gradient(#ecebe7, #d2cec6)'],
+  vertov:['radial-gradient(circle at 50% 50%, #111 14%, #bdbdbd 15%, #bdbdbd 19%, #2b2b2b 21%, #2b2b2b 34%, transparent 36%), linear-gradient(#3a3a3a, #1d1d1d)',
+          'repeating-linear-gradient(90deg, #6b6b6b 0 3px, transparent 3px 22px), linear-gradient(transparent 55%, #2a2a2a 56%), linear-gradient(#cfcfcf, #8d8d8d)',
+          'radial-gradient(12% 24% at 20% 70%, #222, transparent 70%), radial-gradient(12% 24% at 40% 72%, #2a2a2a, transparent 70%), radial-gradient(12% 24% at 60% 70%, #222, transparent 70%), radial-gradient(12% 24% at 80% 73%, #2a2a2a, transparent 70%), linear-gradient(#dedede, #a9a9a9)'],
+  potemkin:['repeating-linear-gradient(165deg, #9a968f 0 9px, #5f5b55 9px 18px)',
+            'radial-gradient(9% 22% at 30% 40%, #1d1b19, transparent 70%), radial-gradient(9% 22% at 48% 55%, #1d1b19, transparent 70%), radial-gradient(9% 22% at 66% 70%, #1d1b19, transparent 70%), repeating-linear-gradient(165deg, #8f8b84 0 9px, #57534d 9px 18px)',
+            'radial-gradient(14% 30% at 55% 58%, #e9e5de, transparent 70%), radial-gradient(5% 10% at 50% 78%, #1a1816, transparent), radial-gradient(5% 10% at 61% 78%, #1a1816, transparent), repeating-linear-gradient(165deg, #847f78 0 9px, #4f4b46 9px 18px)'],
+  sunrise:['linear-gradient(90deg, transparent 0 10%, #d8d3c6 10% 42%, transparent 42% 58%, #d8d3c6 58% 90%, transparent 90%), linear-gradient(#2b2a27, #1a1917)',
+           'radial-gradient(18% 40% at 30% 66%, #1c1b19, transparent 70%), radial-gradient(18% 40% at 64% 66%, #1c1b19, transparent 70%), linear-gradient(90deg, #8f8a7e, #cdc8bb 40%, #8f8a7e)',
+           'repeating-linear-gradient(90deg, #4e4b45 0 2px, transparent 2px 30px), linear-gradient(transparent 60%, #2a2825 61%), linear-gradient(#e5e0d4, #b9b4a8)']
+};
+var DIAG = {
+  kuleshov:'<svg class="diagram" viewBox="0 0 420 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="40" cy="60" r="22"/><path d="M32 56h2M46 56h2M33 68q7 4 14 0"/><text class="lab" x="80" y="66" stroke="none" font-family="Familjen Grotesk, Arial" font-size="16">+</text><ellipse cx="128" cy="30" rx="18" ry="7"/><text class="lab" x="160" y="35" stroke="none" font-family="Familjen Grotesk, Arial" font-size="14">soup</text><text class="acc" x="300" y="35" stroke="none" font-family="Literata, Georgia" font-size="17" font-style="italic">hunger</text><path d="M210 30h70" stroke-dasharray="2 4"/><rect x="110" y="52" width="36" height="16" rx="2"/><text class="lab" x="160" y="65" stroke="none" font-family="Familjen Grotesk, Arial" font-size="14">coffin</text><text class="acc" x="300" y="65" stroke="none" font-family="Literata, Georgia" font-size="17" font-style="italic">grief</text><path d="M210 60h70" stroke-dasharray="2 4"/><path d="M118 98q10-14 20 0"/><text class="lab" x="160" y="97" stroke="none" font-family="Familjen Grotesk, Arial" font-size="14">child</text><text class="acc" x="300" y="97" stroke="none" font-family="Literata, Georgia" font-size="17" font-style="italic">tenderness</text><path d="M210 92h70" stroke-dasharray="2 4"/></svg>',
+  dual:'<svg class="diagram" viewBox="0 0 420 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="150" y="18" width="120" height="84" rx="2"/><circle cx="210" cy="48" r="9"/><path d="M210 57v22M198 66h24M210 79l-9 14M210 79l9 14"/><path d="M40 60q30-26 60 0q-30 26-60 0z"/><circle cx="70" cy="60" r="8"/><path d="M104 60h40" stroke-dasharray="2 4"/><path d="M316 60q30-26 60 0q-30 26-60 0z" opacity=".5"/><circle cx="346" cy="60" r="8" opacity=".5"/><path d="M276 60h36" stroke-dasharray="2 4" opacity=".5"/><text class="acc" x="210" y="116" stroke="none" text-anchor="middle" font-family="Literata, Georgia" font-size="14" font-style="italic">living it · watching it</text></svg>',
+  estrange:'<svg class="diagram" viewBox="0 0 420 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><g transform="translate(70 60)"><path d="M-22-18h44v30a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14z"/><path d="M22-8q14 0 14 10t-14 10"/></g><path d="M130 60h60" stroke-dasharray="2 4"/><path d="M182 54l8 6-8 6"/><g transform="translate(260 60) rotate(-118)"><path d="M-22-18h44v30a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14z"/><path d="M22-8q14 0 14 10t-14 10"/></g><text class="lab" x="70" y="112" stroke="none" text-anchor="middle" font-family="Familjen Grotesk, Arial" font-size="13">a cup</text><text class="acc" x="260" y="112" stroke="none" text-anchor="middle" font-family="Literata, Georgia" font-size="15" font-style="italic">seen again</text></svg>',
+  involuntary:'<svg class="diagram" viewBox="0 0 420 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M20 96h380" opacity=".4"/><path d="M40 96q40-4 80-30t80-50" stroke-dasharray="2 4"/><circle cx="40" cy="96" r="6"/><circle cx="200" cy="16" r="10"/><text class="lab" x="40" y="116" stroke="none" text-anchor="middle" font-family="Familjen Grotesk, Arial" font-size="13">a taste</text><text class="acc" x="218" y="22" stroke="none" font-family="Literata, Georgia" font-size="15" font-style="italic">a whole childhood</text><path d="M280 96q20-30 40 0" opacity=".45"/><text class="lab" x="300" y="116" stroke="none" text-anchor="middle" font-family="Familjen Grotesk, Arial" font-size="13">called on purpose: nothing</text></svg>'
+};
+var REG = {
+  outside:{name:'Watching yourself live', g:'ember', x:28, y:33},
+  slant:{name:'Telling it slant', g:'lilac', x:72, y:30},
+  faces:{name:'Faces and cuts', g:'bone', x:70, y:72},
+  senses:{name:'Memory through the senses', g:'moss', x:28, y:72}
+};
+var T = {
+ 'woolf':{form:'passage', glow:'ember', p:.95, mine:true, kept:1204, reg:'outside', x:22, y:24, title:'very, very dangerous to live even one day',
+   ctxB:'She felt very young; at the same time unspeakably aged. She sliced like a knife through everything; at the same time was outside, looking on.',
+   lit:'She had a perpetual sense, as she watched the taxi cabs, of being out, out, far out to sea and alone; she always had the feeling that it was very, very dangerous to live even one day.',
+   src:['Virginia Woolf','Mrs Dalloway','1925','p. 11'], res:'Being inside a life and watching it at the same time. That’s the narrator I need for the second book.',
+   others:[['meher','Read it the week my father was in hospital. Exactly this.'],['lucas.r','“Out, out, far out” is the rhythm of a swimmer losing the shore.'],['ana_k','I teach this sentence every year. Students always go quiet.']],
+   n:{kin:'hauz', stranger:'chemist', deeper:'dual', closer:'wedding'},
+   r:{kin:'Both: the danger hiding inside an ordinary day', stranger:'A leap through money: one line that holds a whole precarious life', deeper:'The principle underneath: living a moment while watching it', closer:'One instance: a wedding, lived and narrated at once'}},
+ 'hauz':{form:'moment', glow:'tide', glow2:'bone', p:.7, mine:true, reg:'outside', x:36, y:42, title:'Crossing the road after the scan results',
+   stamp:['3 Feb','11:40','Hauz Khas, Aurobindo Marg','Winter haze, 14°'], body:'Crossing the road after the scan results came back clear. Everything was so loud and so ordinary. A man was arguing about the price of guavas.',
+   res:'Relief feels like noise.', n:{kin:'woolf', stranger:'peanut', deeper:'estrange', closer:'monsoon'},
+   r:{kin:'Both: an ordinary day that suddenly feels dangerous', stranger:'A leap to another street detail kept for later', deeper:'Underneath: fear makes the familiar strange', closer:'Another moment where a whole city pauses'}},
+ 'dual':{form:'concept', glow:'bone', p:.8, mine:true, reg:'outside', x:30, y:16, title:'Living a moment and narrating it at once', diag:'dual',
+   lit:'Double awareness: living a moment and narrating it at the same time.', src:['A narrative stance','free indirect style','Austen to Woolf'],
+   res:'My narrator has this. So do I, at weddings.', n:{kin:'whitman', stranger:'vertov', deeper:'estrange', closer:'overheard'},
+   r:{kin:'Both: one person holding two positions at once', stranger:'A leap through attention: a camera that films itself filming', deeper:'Further up: attention that makes the familiar strange', closer:'One instance: someone performing a self mid-conversation'}},
+ 'wedding':{form:'moment', glow:'ember', glow2:'rose', p:.9, mine:true, reg:'outside', x:16, y:40, title:'Composing the sentence during the pheras',
+   stamp:['9 Dec','21:15','Sister’s wedding, Jaipur','Winter, marigold smoke'], body:'During the pheras I caught myself composing the sentence I’d use to describe it later. The fire, her hands, my mother pretending not to cry. I was there and already remembering it.',
+   res:'The writer’s curse, observed in the wild.', n:{kin:'woolf', stranger:'potemkin', deeper:'dual', closer:'peanut'},
+   r:{kin:'Both: inside the moment and outside it', stranger:'A leap through time: stretching the moment you can’t bear to end', deeper:'The principle: double awareness', closer:'Another small detail kept to use later'}},
+ 'whitman':{form:'passage', glow:'moss', p:.45, mine:true, reg:'outside', x:40, y:26, title:'I am large, I contain multitudes',
+   lit:'Do I contradict myself? Very well then I contradict myself, (I am large, I contain multitudes.)', src:['Walt Whitman','Song of Myself','1892 edition'],
+   res:'Permission for a contradictory narrator.', n:{kin:'overheard', stranger:'joan', deeper:'dual', closer:'wedding'},
+   r:{kin:'Both: a self made of contradictions', stranger:'A leap: a single face holding everything at once', deeper:'The principle: one person, two positions', closer:'An instance: being two people at a wedding'}},
+ 'chemist':{form:'dialogue', glow:'rose', p:.85, mine:true, reg:'slant', x:62, y:22, title:'Whichever one is cheaper',
+   slug:'Int. all-night chemist, Bandra · 3:10 a.m.', act:'Ruhi counts coins onto the counter. The chemist doesn’t look up.',
+   lines:[['Chemist','For sleep, or for pain?'],['Ruhi','Whichever one is cheaper.',1]], tag:'Turn',
+   res:'She answers the price question, not the medical one. That’s the whole character.', n:{kin:'overheard', stranger:'proust', deeper:'dickinson', closer:'peanut'},
+   r:{kin:'Both: a whole character in one line of dialogue', stranger:'A leap: what the body wants decides what the mouth says', deeper:'The principle: tell the truth, but slant', closer:'The same small economy, seen up close'}},
+ 'overheard':{form:'dialogue', glow:'rose', p:.6, mine:true, reg:'slant', x:56, y:38, title:'I want to be interesting',
+   slug:'Overheard · café, Pali Hill · Sunday', act:'Two women at the next table. One stirs a coffee she isn’t drinking.',
+   lines:[['Friend','Are you happy, though?'],['Woman','I don’t want to be happy. I want to be interesting.',1]], tag:'Reveal',
+   res:'Someone performing a self, even to a friend.', n:{kin:'chemist', stranger:'whitman', deeper:'dual', closer:'wedding'},
+   r:{kin:'Both: a character revealed in one line', stranger:'A leap through contradiction: a self made of positions', deeper:'Underneath: living a life while watching it', closer:'An instance: narrating your own sister’s wedding'}},
+ 'dickinson':{form:'passage', glow:'lilac', p:1, mine:true, reg:'slant', x:76, y:18, title:'Tell all the truth but tell it slant',
+   lit:'Tell all the truth but tell it slant —', src:['Emily Dickinson','Poem 1263','c. 1868'], res:'My whole method, in nine words.',
+   n:{kin:'chekhov', stranger:'joan', deeper:'estrange', closer:'chemist'},
+   r:{kin:'Both: a rule of craft in one sentence', stranger:'The opposite: truth told with no slant at all', deeper:'Further up: make things strange so they’re seen', closer:'An instance: an answer that tells the truth slant'}},
+ 'estrange':{form:'concept', glow:'lilac', p:.75, mine:false, reg:'slant', x:84, y:36, title:'Make the familiar strange', diag:'estrange',
+   lit:'Make the familiar strange so it can be seen again.', src:['Viktor Shklovsky','“Art as Device”','1917'], res:'Why the peanut cone works.',
+   n:{kin:'kuleshov', stranger:'peanut', deeper:'dual', closer:'vertov'},
+   r:{kin:'Both: meaning made by how something is framed', stranger:'A leap: an exam answer turned into a snack wrapper', deeper:'Underneath: attention as a kind of distance', closer:'An instance: a camera made strange by showing itself'}},
+ 'chekhov':{form:'passage', glow:'ember', p:.28, mine:false, reg:'slant', x:68, y:42, title:'If there is a pistol on the wall',
+   lit:'If in the first act you have hung a pistol on the wall, then in the following one it should be fired. Otherwise don’t put it there.', src:['Anton Chekhov','attributed, via I. Gurlyand','1904'],
+   res:'Ruhi’s coins are the pistol.', n:{kin:'dickinson', stranger:'wedding', deeper:'estrange', closer:'chemist'},
+   r:{kin:'Both: a rule of craft in one sentence', stranger:'A leap: noticing now what will matter later', deeper:'Further up: attention that makes things visible', closer:'An instance: the coins on the counter'}},
+ 'kuleshov':{form:'concept', glow:'lilac', p:.9, mine:true, reg:'faces', x:62, y:64, title:'The same face, three meanings', diag:'kuleshov',
+   lit:'The same face means three different things depending on what you cut to.', src:['The Kuleshov effect','Lev Kuleshov','c. 1918'], res:'Every edit is an argument.',
+   n:{kin:'potemkin', stranger:'chemist', deeper:'estrange', closer:'joan'},
+   r:{kin:'Both: the cut makes the meaning', stranger:'A leap: the same words mean different things depending on what surrounds them', deeper:'Further up: framing makes the familiar strange', closer:'An instance: a film told only in faces'}},
+ 'joan':{form:'scene', glow:'bone', p:.85, mine:true, kept:388, reg:'faces', x:78, y:62, title:'Dreyer never shows you the room', bw:1, frames:'joan',
+   film:'The Passion of Joan of Arc · Dreyer · 1928', tc:'00:14:52 · 41 s', rhythm:'1111191111111191111111111111911111111111119111111111',
+   say:'Dreyer never shows you the room. The trial is told entirely in faces, shot from below against white walls. You never know where anyone stands, only what they feel.',
+   res:'Cut the establishing shots from the interrogation. Faces only.',
+   others:[['kabir.ad','Showed this to my DP. We rewrote the shot list that night.'],['ines','The white walls do the work a score would do.']],
+   n:{kin:'vertov', stranger:'dickinson', deeper:'kuleshov', closer:'hauz'},
+   r:{kin:'Both: silent films about the act of looking', stranger:'The opposite of slant: everything shown, point blank', deeper:'The principle: a face takes its meaning from the cut', closer:'An instance: a face in a crowd after news'}},
+ 'vertov':{form:'scene', glow:'tide', p:.55, mine:false, reg:'faces', x:82, y:80, title:'An eye inside the lens', bw:1, frames:'vertov',
+   film:'Man with a Movie Camera · Vertov · 1929', tc:'01:02:14 · 18 s', rhythm:'2323232323332323232323232323332323232323232323232332',
+   say:'An eye is superimposed on the camera lens. The film keeps showing you the act of filming, until watching becomes the subject.',
+   res:'The camera is a character. So is the narrator’s attention.', n:{kin:'joan', stranger:'woolf', deeper:'estrange', closer:'peanut'},
+   r:{kin:'Both: silent films about looking', stranger:'A leap: watching your own life from outside', deeper:'Underneath: making the familiar strange', closer:'City life seen up close: the Dadar local'}},
+ 'potemkin':{form:'scene', glow:'rose', glow2:'bone', p:.65, mine:true, reg:'faces', x:60, y:82, title:'The steps that last too long', bw:1, frames:'potemkin',
+   film:'Battleship Potemkin · Eisenstein · 1925', tc:'00:48:20 · 6 min', rhythm:'3434391434343434934343434391343434349434343434343434',
+   say:'The Odessa steps. The descent lasts far longer than any real staircase could. A pram rolls loose. The terror is built from cuts, not from the camera.',
+   res:'Stretch time at the worst moment.', n:{kin:'joan', stranger:'wedding', deeper:'kuleshov', closer:'vertov'},
+   r:{kin:'Both: silent cinema built on faces and cuts', stranger:'A leap: stretching time at the moment that matters', deeper:'The principle: meaning is made in the cut', closer:'Another instance of montage from the same years'}},
+ 'proust':{form:'passage', glow:'ember', glow2:'bone', p:.32, mine:true, reg:'senses', x:20, y:62, title:'And suddenly the memory revealed itself',
+   ctxB:'I raised to my lips a spoonful of the tea in which I had soaked a morsel of the cake.',
+   lit:'And suddenly the memory revealed itself.', ctxA:'The taste was that of the little piece of madeleine which on Sunday mornings at Combray my aunt Léonie used to give me.',
+   src:['Marcel Proust','Swann’s Way, tr. Scott Moncrieff','1913'], res:'Memory doesn’t come when called. It comes through the mouth.',
+   n:{kin:'peanut', stranger:'kuleshov', deeper:'involuntary', closer:'monsoon'},
+   r:{kin:'Both: a sense opens a whole life', stranger:'A leap: meaning arrives from what comes next, not from the thing itself', deeper:'The principle: involuntary memory', closer:'An instance: first rain on hot stone'}},
+ 'peanut':{form:'moment', glow:'moss', glow2:'ember', p:.9, mine:true, reg:'senses', x:34, y:66, title:'Peanuts in a cone of exam paper',
+   stamp:['14 Aug','18:10','Dadar local, westbound','Monsoon, 27°'], body:'The peanut seller’s paper cones were folded from old exam sheets. On mine, in blue ballpoint, someone had explained photosynthesis and scored six out of ten.',
+   res:'A whole stranger’s life in a snack wrapper. Use it.', n:{kin:'proust', stranger:'chekhov', deeper:'estrange', closer:'monsoon'},
+   r:{kin:'Both: an everyday thing that opens someone’s life', stranger:'A leap: a detail planted now that pays off later', deeper:'Underneath: the familiar made strange', closer:'Another street moment from the same monsoon'}},
+ 'monsoon':{form:'moment', glow:'moss', glow2:'tide', p:.4, mine:true, reg:'senses', x:24, y:82, title:'First rain on hot stone',
+   stamp:['27 Jun','17:40','Chandni Chowk, Old Delhi','First rain, 31°'], body:'First rain on hot stone. The lane smelled of wet dust and cardamom from a single kettle under a sodium lamp. Everyone stopped for a second, even the rickshaws.',
+   res:'A city pausing together. Rare.', n:{kin:'peanut', stranger:'potemkin', deeper:'involuntary', closer:'hauz'},
+   r:{kin:'Both: the senses holding a whole street', stranger:'A leap: a crowd moving as one', deeper:'The principle: the senses bring the past back', closer:'An instance: a road that felt loud with relief'}},
+ 'involuntary':{form:'concept', glow:'bone', glow2:'ember', p:.6, mine:false, reg:'senses', x:40, y:80, title:'The past returns through the senses', diag:'involuntary',
+   lit:'The past returns through the senses, never when called.', src:['Involuntary memory','after Proust','1913'], res:'Also how this app should resurface things.',
+   n:{kin:'estrange', stranger:'vertov', deeper:'dual', closer:'proust'},
+   r:{kin:'Both: ways the mind sees something again', stranger:'A leap: a machine that remembers by looking', deeper:'Further up: attention as distance', closer:'An instance: a madeleine dipped in tea'}}
+};
+var SEQ = [
+  {title:'Faces only', meta:'For the interrogation rewrite · 4 traces', items:['joan','kuleshov','potemkin','hauz'],
+   cuts:[{t:'Both refuse the wide shot. The meaning lives in the face.'},{t:'Kuleshov explains why Dreyer works: the face is blank until the cut fills it.'},{t:'Both stretch a single moment far past real time.', ai:1},{t:''}]},
+  {title:'The narrator who watches', meta:'Second novel, chapter one · 5 traces', items:['woolf','dual','wedding','overheard','whitman'],
+   cuts:[{t:'Woolf names the feeling; the concept explains it.'},{t:'The theory, caught in the wild at my sister’s wedding.'},{t:''},{t:'Both perform a self while living it.'}]}
+];
+var DIRS = {kin:{lab:'Kin', key:'←', note:'feels alike'}, stranger:{lab:'Stranger', key:'→', note:'a leap'}, deeper:{lab:'Deeper', key:'↑', note:'the principle'}, closer:{lab:'Closer', key:'↓', note:'an example'}};
+var FORMS = ['passage','scene','dialogue','moment','concept'];
+
+/* ================= RATIONALE ================= */
+var WHY = {
+ 'g-field':{t:'Eigengrau at the centre, night at the edges', b:'Where your eye rests, the field is #16161D, the grey people see in total darkness. Towards the edges it falls to near-black, like the room around a lit screen. Ideas appear on it as light, the way afterimages do. Pure black everywhere makes light text halo; cream paper is now the default look of AI-made tools.', ref:'Eigengrau, Wikipedia · your gradient references'},
+ 'g-nav':{t:'Words in the dock, not icons', b:'Four destinations, written out. No icon set has a glyph anyone would read as “drift” or “field”, and icon-only navigation hurts discoverability. The one shape is Keep: a point of light with its ghost, which is the brand mark itself. Five items, the limit for bottom navigation.', ref:'Material Design navigation guidance'},
+ 'g-why':{t:'This layer', b:'Every decision on these screens has a reason. Turn this on to read it on the element itself instead of in a separate document. Numbers follow the screen from top to bottom.', ref:''},
+ 'd-center':{t:'One idea at a time', b:'Feeds show twenty items and let you take in none. Drift shows one trace, in its native form, at reading size. The centre works like the fovea, the small part of vision where we actually see detail; everything around it is periphery.', ref:'Weiser & Brown, Designing Calm Technology (1995) · research: depth-of-field tuner'},
+ 'd-peri':{t:'Four neighbours, four meanings', b:'Left is kin: the closest match from a different source. Right is a stranger: a deliberate leap. Up is deeper: the principle underneath. Down is closer: a concrete example. Up and down are Hayakawa’s ladder of abstraction; left and right are relevance against surprise. Every move is a small decision, so browsing becomes thinking. Arrow keys and swipes do the same. On a phone, the neighbour you pull follows your finger and says why it’s connected before you let go.', ref:'Hayakawa, Language in Action (1939) · Carbonell & Goldstein, MMR (1998)'},
+ 'd-blur':{t:'Out of focus until you look', b:'Neighbours sit slightly blurred, like peripheral vision. Hovering or focusing sharpens one and tells you why it’s connected. The screen stays calm while still promising more. Direction labels never blur, so you can always read where you can go.', ref:'Research: peripheral calm'},
+ 'd-reason':{t:'Every link says why', b:'The line under the trace explains the connection you’re about to follow. If the system can’t explain a link in one sentence, it doesn’t show it. People trust connections they can read.', ref:'Identity book, “Where AI fits”'},
+ 'd-residue':{t:'Your residue, right under the idea', b:'The residue is why the trace exists, so it is never hidden behind a tap. It’s set in italic Literata with a small glow, in your voice, clearly apart from the author’s words.', ref:'Principle: the residue is the idea'},
+ 'd-trail':{t:'Your path is a trail', b:'Vannevar Bush imagined saving the path through ideas as a “trail” you could revisit or hand to someone. Each drift adds a light here, coloured by the trace. Tap one to go back, or keep the whole trail as a sequence.', ref:'Bush, As We May Think (1945)'},
+ 'd-dial':{t:'How far the stranger goes', b:'The research’s serendipity slider, made small and physical. Near keeps the stranger inside the same region of your field. Far lets the system walk through shared concepts to another era or medium. You decide how surprising today should be.', ref:'Serendipity objective, research doc §5.2'},
+ 'd-actions':{t:'Three actions, one primary', b:'Open is the main action, because the next step after noticing is usually reading more. Keep and Add to sequence are secondary. Nothing else competes on the screen.', ref:'One primary action per screen'},
+ 'd-ghost':{t:'The afterimage on leaving', b:'When you drift away, the trace you left glows for a moment in its complementary colour, offset down and to the right. It is the system’s one decorative motion, and it still does a job: it marks where you came from. It switches off with reduced motion.', ref:'Hering, opponent-process theory'},
+ 'g-silver':{t:'Silver until it stays', b:'Ideas you haven’t kept glow silver, plain light. Keep one and it takes on its own colour, and its complementary afterimage flashes once. Colour means it stayed with you, so your own ideas stand out from everyone else’s at a glance.', ref:'Your gradient references · Hering, opponent-process theory'},
+ 't-form':{t:'Native form, full size', b:'Opened, a trace shows everything its form carries: context lines around a passage, frames and rhythm for a scene, the full exchange for dialogue. Nothing is truncated to fit a grid cell.', ref:'Research: adaptive media engines'},
+ 't-source':{t:'Source with a locator', b:'Author, work, year and page or timecode, in the interface face so it never competes with the idea. If the system isn’t sure of a source, it says so here. A wrong attribution costs more trust than none.', ref:'Research: context decay'},
+ 't-mine':{t:'Your residue, editable', b:'The one thing on this screen that is fully yours. Private by default. Changing it later is normal; what an idea means to you changes too.', ref:''},
+ 't-others':{t:'What stayed for others, not likes', b:'On public traces you can read other people’s residues. A like says “I saw this”. A residue says what it did to someone. The only number shown is how many people kept it.', ref:'Identity book, “What we turned down”'},
+ 't-links':{t:'The four directions, as a list', b:'The same connections as Drift, written out with their reasons so you can scan them. Choosing one takes you into Drift from here.', ref:''},
+ 'k-one':{t:'One box for everything', b:'Capture has to cost almost nothing or ideas are lost before they’re kept. One field takes a passage, a timestamp, a line of dialogue or something that happened. No folder, no tag, no type picker first.', ref:'Research: capture latency'},
+ 'k-samples':{t:'Try a sample', b:'Prototype helper. Each sample shows how a different form is detected and developed.', ref:''},
+ 'k-develop':{t:'Developing, not loading', b:'A new keep starts grey and blurred, then sharpens and takes its colour as each step finishes. Each step says what it found, so the wait shows real work and every guess can be corrected. Borrowed from the darkroom, where a print develops.', ref:'Identity book, “Light & motion”'},
+ 'k-form':{t:'Change the form in one tap', b:'Detection will sometimes be wrong. Fixing it is one tap here, not a settings page.', ref:''},
+ 'k-stayed':{t:'What stayed?', b:'The one question the app asks. Optional, one line. It stops context decay, because months later the reason you kept something is still attached. It’s also the strongest signal for connections.', ref:'Principle: the residue is the idea'},
+ 'f-memory':{t:'A field that behaves like memory', b:'Size and brightness show persistence. Traces you return to glow. Neglected ones dim. An archive keeps everything at the same volume, which is why archives go unvisited. The field shows you what’s alive.', ref:'Principle: memory, not archive'},
+ 'f-return':{t:'One came back today', b:'A dimmed trace comes back when something new relates to it, the way a taste brings back a summer. We reward returning. There are no streaks.', ref:'Proust, involuntary memory'},
+ 'f-sig':{t:'Your afterimage', b:'A small portrait made from the glow of everything you’ve kept. It replaces the profile photo and follower count as your identity on shared pages, and changes slowly as you do.', ref:''},
+ 'f-zoom':{t:'Three distances', b:'Semantic zoom. Far shows regions, middle shows titles, near shows the words themselves. Information condenses as you pull back instead of just getting smaller.', ref:'Research: semantic zoom tiers'},
+ 'f-regions':{t:'Regions named in plain words', b:'The system groups traces by meaning and names each region in ordinary language you can rename. Nobody has to maintain folders.', ref:'Research: taxonomy paralysis'},
+ 's-strip':{t:'Side by side, in order', b:'A trace takes meaning from what sits next to it. A sequence is a horizontal strip like an edit timeline, because order is information.', ref:'Kuleshov · research: montage strip'},
+ 's-cut':{t:'The cut is where you think', b:'The gap between two traces holds one sentence: what they mean together that neither means alone. This is where collecting turns into thinking, so it gets the most room on the screen.', ref:'Eisenstein, intellectual montage'},
+ 's-suggest':{t:'Suggestions look unfinished', b:'A suggested cut is outlined and labelled until you accept it. It is always clear which words are yours.', ref:'Principle: the machine finds, people make'},
+ 's-move':{t:'Reorder without dragging', b:'Every trace has move buttons. Dragging can be added, but it is never the only way.', ref:'WCAG 2.2, 2.5.7 Dragging movements'},
+ 's-print':{t:'A page, not a link', b:'A shared sequence becomes a composed page, so sending your thinking to a director or client feels like handing over a small publication.', ref:'Research: editorial zine spread'},
+ 'a-dark':{t:'Starting in the dark', b:'The app opens on eigengrau and one line, like the moment before a film starts. It teaches the visual language in a second: ideas are light.', ref:''},
+ 'a-one':{t:'One memory instead of five topics', b:'Picking interests from a grid tells the system nothing true. One thing you’ve never forgotten tells it a lot, and it’s the first trace in your field. Sign-up waits until your third keep.', ref:'Identity book, “The first five minutes”'},
+ 'a-four':{t:'Four neighbours straight away', b:'The first thing you see after your first keep is the compass. Choosing one is your first drift, so the core gesture is learned by doing it once.', ref:''}
+};
+
+/* ================= STATE ================= */
+var S = {cur:'woolf', trail:['woolf'], far:4, why:false, screen:'drift', seq:0, view:'strip', zoom:(window.innerWidth<=760?0:1), filter:'all', openId:'woolf', fresh:null};
+var SCREENS = ['drift','trace','keep','field','sequences','first-run'];
+
+/* ================= RENDER: TRACES ================= */
+function vars(t){ var g=t.mine?t.glow:'silver'; return '--glow:var(--'+g+');--ghost:var(--'+g+'-g);--glow2:var(--'+(t.mine?(t.glow2||t.glow):'silver')+');--p:'+t.p; }
+function gl(t){ return t.mine ? t.glow : 'silver'; }   // silver until it stays with you
+function words(s){ return (s||'').trim().split(/\s+/).length; }
+function src(t){ if(!t.src) return ''; return '<div class="src" data-why="t-source"><b>'+esc(t.src[0])+'</b>'+t.src.slice(1).map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>'; }
+function res(t, why){ return t.res && t.mine ? '<p class="res"'+(why?' data-why="d-residue"':'')+'>'+esc(t.res)+'</p>' : ''; }
+function formLab(t){ var n={passage:'Passage',scene:'Scene',dialogue:'Dialogue',moment:'Moment',concept:'Concept'}[t.form]; if(t.form==='passage' && isAph(t)) n+=' · short'; return '<div class="form">'+n+(t.mine?'<span class="kept">● kept</span>':'<span class="pub">not kept yet</span>')+'</div>'; }
+function isAph(t){ return t.form==='passage' && !t.ctxB && !t.ctxA && words(t.lit)<=18; }
+function rhythm(r){ return '<div class="rhythm" aria-hidden="true">'+r.split('').map(function(d){ var v=+d; return '<i'+(v>=8?' class="t"':'')+' style="height:'+(v*10)+'%"></i>'; }).join('')+'</div>'; }
+function renderTrace(t, mode, why){
+  var mini = mode==='mini', cls='trace '+t.form+(mini?' mini':'')+(isAph(t)?' aph':'')+(t.bw?' bw':''), h='';
+  if(t.form==='passage'){
+    h = formLab(t)+(t.ctxB && !mini?'<p class="ctx before">'+esc(t.ctxB)+'</p>':'')+'<p class="lit">'+esc(t.lit)+'</p>'+(t.ctxA && !mini?'<p class="ctx after">'+esc(t.ctxA)+'</p>':'')+src(t)+res(t, why);
+  } else if(t.form==='scene'){
+    var fr = F[t.frames]||F.joan;
+    h = formLab(t)+'<div class="tc"><span>'+esc(t.film)+'</span><span>'+esc(t.tc)+'</span></div><div class="frames" aria-hidden="true">'+fr.map(function(b){return '<div class="frame" style="background:'+b+'"></div>';}).join('')+'</div>'+rhythm(t.rhythm)+'<p class="say">'+esc(t.say)+'</p>'+res(t, why);
+  } else if(t.form==='dialogue'){
+    h = formLab(t)+'<p class="slug">'+esc(t.slug)+'</p>'+(mini?'':'<p class="direction">'+esc(t.act)+'</p>')+t.lines.map(function(l){ return '<p class="cue">'+esc(l[0])+'</p><p class="line'+(l[2]?' turn':'')+'">'+esc(l[1])+'</p>'; }).join('')+'<p class="tag">'+esc(t.tag)+'</p>'+res(t, why);
+  } else if(t.form==='moment'){
+    h = '<span class="aura" aria-hidden="true"></span>'+formLab(t)+'<div class="stamp">'+t.stamp.map(function(s){return '<span>'+esc(s)+'</span>';}).join('')+'</div><p class="body">'+esc(t.body)+'</p>'+res(t, why);
+  } else {
+    h = formLab(t)+(DIAG[t.diag]||'')+'<p class="lit">'+esc(t.lit)+'</p>'+src(t)+res(t, why);
+  }
+  return '<article class="'+cls+'" style="'+vars(t)+'">'+h+'</article>';
+}
+function snippet(t){
+  var s = t.form==='passage'||t.form==='concept' ? t.lit : t.form==='scene' ? t.say : t.form==='dialogue' ? (t.lines.filter(function(l){return l[2];})[0]||t.lines[0])[1] : t.body;
+  return s.length>92 ? s.slice(0,90).replace(/\s+\S*$/,'')+'…' : s;
+}
+function by(t){ return t.src ? t.src[0] : t.film ? t.film.split(' · ')[0] : t.stamp ? t.stamp.slice(0,2).join(', ') : t.slug; }
+function plabel(t){ return t.p>=.8?'Vivid · returned to often':t.p>=.5?'Steady':t.p>=.3?'Fading · not opened in weeks':'Faint · waiting to come back'; }
+
+/* ================= NEIGHBOURS ================= */
+function neighbour(id, d){
+  var t=T[id];
+  if(d==='stranger' && S.far<=2){
+    var used=[id,t.n.kin,t.n.deeper,t.n.closer];
+    var c=Object.keys(T).filter(function(k){ return T[k].reg===t.reg && used.indexOf(k)<0; });
+    if(c.length) return c[(S.far+id.length)%c.length];
+  }
+  return t.n[d];
+}
+function reason(id, d){
+  var t=T[id];
+  if(d==='stranger' && S.far<=2){ var nb=neighbour(id,d); if(nb!==t.n.stranger) return 'A short step, inside “'+REG[t.reg].name+'”'; }
+  return (t.r && t.r[d]) || ('Suggested · '+DIRS[d].note);
+}
+
+/* ================= DRIFT ================= */
+function renderDrift(enter){
+  var t=T[S.cur], el=$('#s-drift');
+  var peri = function(d, pos){ var nb=T[neighbour(S.cur,d)]; return '<button class="peri '+pos+'" type="button" data-dir="'+d+'" style="--g:var(--'+gl(nb)+')" aria-label="'+DIRS[d].lab+': '+esc(nb.title)+'. '+esc(reason(S.cur,d))+'"><span class="dl">'+DIRS[d].lab+' <kbd>'+DIRS[d].key+'</kbd></span><span class="pt">'+esc(nb.title)+'</span><span class="pf">'+esc(by(nb))+'</span></button>'; };
+  el.innerHTML = '<div class="drift" id="driftGrid">'+
+    peri('deeper','up')+peri('kin','left')+
+    '<div class="fovea" id="fovea" style="--fg:var(--'+gl(t)+');--fp:'+t.p+'"><div class="fovea-in" id="foveaIn">'+
+      '<div class="read" id="read">'+
+      '<div id="centerWrap" data-why="d-center">'+renderTrace(t,'full',true)+'</div>'+
+      '<p class="hint" id="hint" data-why="d-reason" aria-live="polite"><span class="dotg"></span><span>'+HINT0+'</span></p>'+
+      '</div>'+
+      '<div class="actions" data-why="d-actions"><button class="act primary" type="button" id="openBtn">Open</button><button class="act" type="button" id="keepBtn" data-why="g-silver"><i class="o" style="--o:var(--'+gl(t)+')"></i>'+(t.mine?'Kept':'Keep')+'</button><button class="act" type="button" id="addSeqBtn">Add to sequence</button></div>'+
+    '</div></div>'+
+    peri('stranger','right')+peri('closer','down')+
+  '</div>';
+  // why anchors on peripherals
+  $('.peri.left', el).setAttribute('data-why','d-peri');
+  $('.peri.up', el).setAttribute('data-why','d-blur');
+  $('.peri.right', el).setAttribute('data-why','d-ghost');
+  var cw=$('#centerWrap');
+  if(enter && !reduce){
+    var off={kin:[-70,0], stranger:[70,0], deeper:[0,-50], closer:[0,50], back:[0,0]}[enter]||[0,0];
+    cw.animate([{transform:'translate('+off[0]+'px,'+off[1]+'px)', opacity:0, filter:'blur(8px)'},{transform:'none', opacity:1, filter:'blur(0)'}], {duration:520, easing:'cubic-bezier(.2,.7,.2,1)'});
+  }
+  $$('.peri', el).forEach(function(b){
+    var d=b.dataset.dir;
+    b.addEventListener('click', function(){ drift(d); });
+    var show=function(){ var nb=T[neighbour(S.cur,d)]; setHint('<b>'+DIRS[d].lab+'</b> · '+esc(reason(S.cur,d)), gl(nb)); };
+    onHover(b, show, resetHint); b.addEventListener('focus', show); b.addEventListener('blur', resetHint);
+  });
+  $('#openBtn').addEventListener('click', function(){ S.openId=S.cur; go('trace'); });
+  $('#keepBtn').addEventListener('click', function(){
+    if(t.mine){ toast('Already in your field.'); return; }
+    t.mine=true; t.res=''; t.p=Math.max(t.p,.6); renderDrift(); placeWhy();
+    if(!reduce){ $('#fovea').classList.add('kept-now'); var a=$('#centerWrap .trace'); if(a) a.classList.add('ghosting'); }
+    toast('Kept. It’s yours now, so it takes its colour.');
+  });
+  $('#addSeqBtn').addEventListener('click', function(){ addToSeq(S.cur); });
+  bindSwipe($('#driftGrid'));
+  renderTrail();
+}
+function setHint(html, g){ var h=$('#hint'); if(!h) return; h.style.setProperty('--g','var(--'+g+')'); h.innerHTML='<span class="dotg"></span><span>'+html+'</span>'; }
+var HINT0 = window.matchMedia('(hover: none)').matches ? 'Swipe to drift. The neighbour you pull in says why it’s connected.' : 'Hover a neighbour to see why it’s connected. Use the arrow keys or swipe to drift.';
+function resetHint(){ var h=$('#hint'); if(!h) return; h.style.removeProperty('--g'); h.innerHTML='<span class="dotg"></span><span>'+HINT0+'</span>'; }
+var busy=false;
+function drift(d, fromDrag){
+  if(busy) return; var next=neighbour(S.cur,d); if(!next||!T[next]) return;
+  var cw=$('#centerWrap'), art=cw && cw.querySelector('.trace');
+  var finish=function(){ S.cur=next; S.trail.push(next); if(S.trail.length>14) S.trail.shift(); renderDrift(d); busy=false; placeWhy(); };
+  if(reduce || !cw){ finish(); return; }
+  busy=true;
+  // the afterimage: the trace you leave flashes its complementary ghost
+  var ghost = art.cloneNode(true); ghost.classList.add('ghosting','ghost'); ghost.setAttribute('aria-hidden','true');
+  var r=art.getBoundingClientRect(); ghost.style.cssText += ';position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;margin:0;pointer-events:none;z-index:20;color:transparent';
+  $$('*', ghost).forEach(function(n){ n.style.color='transparent'; });
+  $$('.aura,.frames,.rhythm,.diagram', ghost).forEach(function(n){ n.style.visibility='hidden'; });
+  ghost.style.setProperty('--glow','transparent');
+  if(SHORT.matches){ var q=$('#read').getBoundingClientRect(); ghost.style.clipPath='inset('+(q.top-r.top)+'px -40px '+(r.bottom-q.bottom)+'px -40px)'; }
+  document.body.appendChild(ghost);
+  ghost.animate([{opacity:1},{opacity:0}], {duration:1600, easing:'ease-out'}).onfinish=function(){ ghost.remove(); };
+  var off={kin:[60,0], stranger:[-60,0], deeper:[0,40], closer:[0,-40]}[d];
+  var from=cw.style.transform||'none', fo=+(cw.style.opacity||1); cw.style.transition='none';
+  cw.animate([{transform:from, opacity:fo},{transform:'translate('+off[0]+'px,'+off[1]+'px)', opacity:0}], {duration:fromDrag?170:260, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'}).onfinish=finish;
+}
+function goBack(){ if(busy || S.trail.length<2) return; S.trail.pop(); S.cur=S.trail[S.trail.length-1]; if(S.screen!=='drift') go('drift'); else { renderDrift('back'); placeWhy(); } }
+function jump(id){ if(!T[id]) return; S.cur=id; S.trail.push(id); if(S.trail.length>14) S.trail.shift(); if(S.screen!=='drift') go('drift'); else { renderDrift('back'); placeWhy(); } }
+function trailEnd(){ var ol=$('#trail ol'); if(ol) ol.scrollLeft=ol.scrollWidth; } // newest step stays in view
+function renderTrail(){
+  var el=$('#trail');
+  el.innerHTML='<span class="tl">Trail</span><ol>'+S.trail.map(function(id,i){ var t=T[id]; return '<li><button class="td'+(i===S.trail.length-1?' now':'')+'" type="button" data-i="'+i+'" style="--g:var(--'+gl(t)+')" title="'+esc(t.title)+'" aria-label="Go back to: '+esc(t.title)+'"><i></i></button></li>'; }).join('')+'</ol>'+(S.trail.length>2?'<button class="linkbtn keeptrail" type="button" id="keepTrail">Keep trail as a sequence</button>':'');
+  trailEnd();
+  $$('.td', el).forEach(function(b){ b.addEventListener('click', function(){ var i=+b.dataset.i; var id=S.trail[i]; S.trail=S.trail.slice(0,i+1); S.cur=id; if(S.screen!=='drift') go('drift'); else { renderDrift('back'); placeWhy(); } }); });
+  var kt=$('#keepTrail'); if(kt) kt.addEventListener('click', function(){
+    var items=S.trail.filter(function(v,i,a){ return a.indexOf(v)===i; });
+    items.forEach(function(k){ T[k].mine=true; });
+    SEQ.push({title:'Trail, '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'}), meta:'Kept from a drift · '+items.length+' traces', items:items, cuts:items.slice(1).map(function(){return {t:''};})});
+    S.seq=SEQ.length-1; S.view='strip'; toast('Trail kept as a sequence.'); go('sequences');
+  });
+}
+function bindSwipe(el){
+  // Touch only. The trace follows your finger, the neighbour you are pulling sharpens and leans in,
+  // and the hint says why it's connected. Past the line, letting go drifts; before it, everything springs back.
+  var x0=null, y0=null, axis=null, dir=null, k=0, inWords=false, st0=0;
+  var scroller=function(){ return $(SHORT.matches ? '#read' : '#fovea'); };
+  // Is this drag reading? Upright, any drag over a long trace is. Sideways nearly every trace is long, so a drag
+  // that starts on a glowing edge, or pulls on past the first or last line, drifts.
+  var reading=function(dy){
+    var f=scroller(); if(!f || f.scrollHeight<=f.clientHeight+4) return false;
+    if(!SHORT.matches) return true;
+    return inWords && (dy>0 ? st0>1 : st0+f.clientHeight<f.scrollHeight-2);
+  };
+  var POS={kin:'left', stranger:'right', deeper:'up', closer:'down'}, VEC={left:[1,0], right:[-1,0], up:[0,1], down:[0,-1]};
+  var th=function(){ return Math.max(70, Math.min(130, Math.min(el.clientWidth, el.clientHeight)*.18)); };
+  var lean=function(d, kk){ $$('.peri', el).forEach(function(p){ var on=p.dataset.dir===d, v=VEC[POS[p.dataset.dir]], m=Math.min(kk,1.25);
+    p.classList.toggle('pulling', on && kk>.05); p.classList.toggle('ready', on && kk>=1); p.style.transform = on ? 'translate('+(v[0]*m*40)+'px,'+(v[1]*m*26)+'px)' : ''; }); };
+  var reset=function(){ el.classList.remove('dragging'); var cw=$('#centerWrap'); if(cw){ cw.style.transition = reduce ? 'none' : 'transform .45s cubic-bezier(.2,.9,.25,1.2), opacity .35s, filter .35s'; cw.style.transform=''; cw.style.opacity=''; cw.style.filter=''; }
+    $$('.peri', el).forEach(function(p){ p.classList.remove('pulling','ready'); p.style.transform=''; }); resetHint(); };
+  el.addEventListener('touchstart', function(e){ if(busy || e.touches.length>1){ x0=null; return; } var p=e.touches[0]; x0=p.clientX; y0=p.clientY; axis=null; dir=null; k=0; var f=scroller(); inWords=!!f && f.contains(e.target); st0=f?f.scrollTop:0; }, {passive:true});
+  el.addEventListener('touchmove', function(e){
+    if(x0===null) return; var p=e.touches[0], dx=p.clientX-x0, dy=p.clientY-y0;
+    if(!axis){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<10){
+        // claim a pull past either end at once, or iOS starts to bounce and won't give the drag back
+        if(SHORT.matches && dy && Math.abs(dy)>=Math.abs(dx) && e.cancelable && !reading(dy)) e.preventDefault();
+        return;
+      }
+      axis = Math.abs(dx)>Math.abs(dy) ? 'x' : 'y';
+      if(axis==='y' && reading(dy)){ x0=null; axis=null; return; } // long traces scroll as normal
+      el.classList.add('dragging');
+    }
+    e.preventDefault();
+    var v = axis==='x' ? dx : dy, T0=th(), a=Math.abs(v);
+    var nd = axis==='x' ? (v>0?'kin':'stranger') : (v>0?'deeper':'closer');
+    if(nd!==dir){ dir=nd; var nb=T[neighbour(S.cur,dir)]; setHint('<b>'+DIRS[dir].lab+'</b> · '+esc(reason(S.cur,dir)), gl(nb)); }
+    k = a/T0; var moved = (a<=T0 ? a : T0+(a-T0)*.35) * (v<0?-1:1);
+    var cw=$('#centerWrap'); if(cw){ cw.style.transition='none'; cw.style.transform = axis==='x' ? 'translateX('+moved+'px)' : 'translateY('+moved+'px)'; cw.style.opacity=String(Math.max(.22, 1-Math.min(k,1)*.6)); cw.style.filter='blur('+(Math.min(k,1)*2.5)+'px)'; }
+    lean(dir, k);
+  }, {passive:false});
+  var end=function(cancel){ if(x0===null && !axis) return; var wasAxis=axis; x0=null; axis=null;
+    if(wasAxis && dir && !cancel && k>=1){ el.classList.remove('dragging'); drift(dir, true); } else if(wasAxis){ reset(); } };
+  el.addEventListener('touchend', function(){ end(false); }, {passive:true});
+  el.addEventListener('touchcancel', function(){ end(true); }, {passive:true});
+}
+
+/* ================= OPEN TRACE ================= */
+function renderOpen(){
+  var t=T[S.openId], el=$('#s-trace');
+  var links=['kin','stranger','deeper','closer'].map(function(d){ var nb=T[neighbour(S.openId,d)]; return '<li><button type="button" data-id="'+neighbour(S.openId,d)+'" style="--g:var(--'+gl(nb)+')"><span class="d"><i></i>'+DIRS[d].lab+'</span><span class="w">'+esc(nb.title)+'<small>'+esc(reason(S.openId,d))+'</small></span></button></li>'; }).join('');
+  var others = t.others ? t.others.map(function(o){ return '<li><b>@'+esc(o[0])+'</b>'+esc(o[1])+'</li>'; }).join('') : '';
+  el.innerHTML='<div class="open">'+
+    '<div class="back"><button class="linkbtn" type="button" id="backBtn">← Back to drift</button></div>'+
+    '<div class="bigtrace" data-why="t-form">'+renderTrace(t,'full',false).replace(' data-why="t-source"','')+'</div>'+
+    '<div class="side">'+
+      '<div data-why="t-mine"><h3>What stayed for you</h3><label class="sr" for="resEdit">Your residue</label><textarea class="resfield" id="resEdit" placeholder="One line, in your words">'+esc(t.res||'')+'</textarea></div>'+
+      (t.src||t.film?'<div data-why="t-source"><h3>Source</h3><p class="ui" style="font-family:var(--f-ui);font-size:15px;color:var(--murmur);margin:0">'+esc(t.src?t.src.join(' · '):t.film+' · '+t.tc)+'</p><p class="sample-note" style="margin-top:6px">Verified against Open Library · 97% sure</p></div>':'')+
+      '<div data-why="t-others"><h3>What stayed for others</h3>'+(others?'<p class="count">'+(t.kept||0).toLocaleString('en-GB')+'<small>people kept this</small></p><ul class="others" style="margin-top:16px">'+others+'</ul>':'<p class="sample-note">Private trace. Only you can see it.</p>')+'</div>'+
+      '<div data-why="t-links"><h3>Connections</h3><ul class="links">'+links+'</ul></div>'+
+      '<div class="actions"><button class="act" type="button" id="oAdd">Add to sequence</button><button class="act" type="button" id="oShare">Copy link</button></div>'+
+    '</div></div>';
+  $('#backBtn').addEventListener('click', function(){ go('drift'); });
+  $('#resEdit').addEventListener('change', function(e){ t.res=e.target.value.trim(); toast('Residue saved.'); });
+  $$('.links button', el).forEach(function(b){ b.addEventListener('click', function(){ jump(b.dataset.id); }); });
+  $('#oAdd').addEventListener('click', function(){ addToSeq(S.openId); });
+  $('#oShare').addEventListener('click', function(){ var u=location.href.split('#')[0]+'#trace'; try{ navigator.clipboard.writeText(u).then(function(){toast('Link copied.');}, function(){toast('Copy not available here.');}); }catch(e){ toast('Copy not available here.'); } });
+}
+
+/* ================= KEEP ================= */
+var SAMPLES = {
+  passage:'Call me Ishmael. Some years ago—never mind how long precisely—having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world.',
+  scene:'Sunrise (Murnau, 1927) 00:41:10 — the tram ride into the city. The couple sit in silence while the fields outside turn into streets.',
+  dialogue:'MOTHER: Did you eat?\nSON: (beat) I’m fine.\nMOTHER: That’s not what I asked.',
+  moment:'Power cut on results night. The whole building came out onto the stairs, every face lit by a phone, like a choir waiting to start.'
+};
+function renderKeep(){
+  var el=$('#s-keep');
+  el.innerHTML='<div class="keep">'+
+    '<h2 class="h-big">Keep something.</h2>'+
+    '<p class="sub">A passage, a film timestamp, a line of dialogue, or something that happened to you. Afterimage works out what it is.</p>'+
+    '<div data-why="k-one"><label class="field-label" for="keepIn">What do you want to keep?</label><textarea class="keepin" id="keepIn" placeholder="Paste it, type it, or describe it…"></textarea></div>'+
+    '<div class="samples" data-why="k-samples"><span>Try a sample:</span><button class="chip" type="button" data-s="passage">A passage</button><button class="chip" type="button" data-s="scene">A scene</button><button class="chip" type="button" data-s="dialogue">Dialogue</button><button class="chip" type="button" data-s="moment">A moment</button></div>'+
+    '<div class="actions"><button class="act primary" type="button" id="devBtn">Keep</button><span class="sample-note">Saved the moment you press Keep. The rest happens in the background.</span></div>'+
+    '<div id="devArea"></div>'+
+  '</div>';
+  $$('[data-s]', el).forEach(function(b){ b.addEventListener('click', function(){ $('#keepIn').value=SAMPLES[b.dataset.s]; $('#keepIn').focus(); }); });
+  $('#devBtn').addEventListener('click', function(){ var v=$('#keepIn').value.trim(); if(!v){ toast('Write or paste something first.'); $('#keepIn').focus(); return; } develop(v, $('#devArea'), false); });
+}
+function detect(text){
+  if(/^[A-Z][A-Z .’'-]{1,24}:\s/m.test(text) && text.split('\n').length>1) return 'dialogue';
+  if(/\b\d{1,2}:\d{2}(:\d{2})?\b/.test(text) && /(\(\s*[^)]*\d{4}\)|scene|shot|film|dir\.)/i.test(text)) return 'scene';
+  if(/\b(I|my|me|we|our)\b/i.test(text) && !/^call me/i.test(text) && words(text)<70 && !/["“”]/.test(text)) return 'moment';
+  if(/(^| )(I|my|me)( |$)/.test(text) && /night|morning|today|yesterday|building|train|street|road/i.test(text)) return 'moment';
+  if(/night|stairs|power cut|building|train|road|street/i.test(text) && words(text)<60 && !/^call me/i.test(text)) return 'moment';
+  if(words(text)<=12 && /\b(is|are|means|make)\b/i.test(text)) return 'concept';
+  return 'passage';
+}
+function glowFor(text){
+  var s=text.toLowerCase();
+  if(/sea|water|rain|blue|cold|ocean|shore|watery/.test(s)) return 'tide';
+  if(/night|dream|moon|stairs|choir/.test(s)) return 'lilac';
+  if(/love|anger|fight|blood|eat|asked|mother/.test(s)) return 'rose';
+  if(/tree|monsoon|green|field|garden|fields/.test(s)) return 'moss';
+  if(/face|silence|old|stone|tram/.test(s)) return 'bone';
+  return 'ember';
+}
+function build(text, form){
+  var id='new'+Date.now(), g=glowFor(text), t={form:form, glow:g, glow2:'bone', p:.85, mine:true, fresh:true, reg:'outside', x:50, y:50, res:''};
+  var sents=text.split(/(?<=[.!?])\s+/);
+  if(form==='passage'){
+    if(/call me ishmael/i.test(text)){ t.lit='Call me Ishmael.'; t.ctxA=sents.slice(1).join(' '); t.src=['Herman Melville','Moby-Dick','1851','ch. 1']; t.title='Call me Ishmael'; }
+    else { t.lit=sents[0]; if(sents.length>1) t.ctxA=sents.slice(1).join(' '); t.title=sents[0].slice(0,48); }
+    if(isAph(t) && t.ctxA){ /* keep context */ }
+    t.reg='slant';
+  } else if(form==='scene'){
+    var m=text.match(/^(.*?)\s*\(([^)]*?)(\d{4})\)/), tc=(text.match(/\b\d{1,2}:\d{2}(:\d{2})?\b/)||['00:00:00'])[0];
+    var title=m?m[1].trim():'Untitled film', dir=m?m[2].replace(/[,\s]+$/,'').trim():'', yr=m?m[3]:'';
+    t.film=title+(dir?' · '+dir:'')+(yr?' · '+yr:''); t.tc=tc+' · 2 min'; t.frames=/sunrise/i.test(text)?'sunrise':'joan'; t.bw=/19[0-4]\d/.test(yr)?1:0;
+    t.rhythm='1111111111111191111111111111111111111191111111111111'; t.say=(text.split(/—|–| - /)[1]||text).trim(); t.say=t.say.charAt(0).toUpperCase()+t.say.slice(1); t.title=title+', '+tc; t.reg='faces';
+  } else if(form==='dialogue'){
+    var lines=text.split('\n').filter(Boolean).map(function(l){ var mm=l.match(/^([A-Z][A-Z .’'-]{1,24}):\s*(.*)$/); return mm?[mm[1].trim(), mm[2].trim()]:['',l.trim()]; });
+    if(lines.length) lines[lines.length-1].push(1);
+    t.lines=lines; t.slug='Written · '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'}); t.act='Add a line of action, or leave it.'; t.tag='Turn'; t.title=lines[lines.length-1][1].slice(0,48); t.reg='slant';
+  } else if(form==='moment'){
+    var d=new Date(); t.stamp=[d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}), d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}), 'Add a place', 'Weather added if location is on']; t.body=text; t.title=sents[0].slice(0,48); t.reg='senses';
+  } else {
+    t.lit=text; t.diag='estrange'; t.src=['Your concept','written by you',String(new Date().getFullYear())]; t.title=text.slice(0,48); t.reg='slant';
+  }
+  var pool={passage:'woolf',scene:'joan',dialogue:'chemist',moment:'peanut',concept:'kuleshov'};
+  var kin=pool[form];
+  t.n={kin:kin, stranger:{passage:'vertov',scene:'dickinson',dialogue:'monsoon',moment:'chekhov',concept:'wedding'}[form], deeper:{passage:'dual',scene:'kuleshov',dialogue:'dickinson',moment:'involuntary',concept:'dual'}[form], closer:{passage:'hauz',scene:'potemkin',dialogue:'overheard',moment:'monsoon',concept:'joan'}[form]};
+  t.r={kin:'Suggested · closest in meaning, from a different source', stranger:'Suggested · a leap the system thinks you’ll like', deeper:'Suggested · the principle it seems to share', closer:'Suggested · a concrete example of the same idea'};
+  var spot={outside:[6,31], slant:[50,48], faces:[44,91], senses:[6,73]}[t.reg]; t.x=spot[0]; t.y=spot[1];
+  return {id:id, t:t};
+}
+var FORMN={passage:'Passage',scene:'Scene',dialogue:'Dialogue',moment:'Moment',concept:'Concept'};
+function develop(text, area, onboarding){
+  var form=detect(text), b=build(text, form), t=b.t;
+  var srcTxt = t.src ? t.src.slice(0,3).join(', ')+' · 96% sure' : t.film ? t.film+' · 88% sure' : (form==='moment'?'Your moment, no source needed':form==='dialogue'?'Written or overheard, no source needed':'No source found · add one');
+  area.scrollIntoView({behavior:reduce?'auto':'smooth', block:'start'});
+  area.innerHTML='<div class="dev">'+
+    '<div class="dev-out raw" id="devOut" data-why="k-develop">'+renderTrace(t,'full',false)+'</div>'+
+    '<div><ul class="steps" id="steps">'+
+      '<li><i></i><div><b>Reading the form</b><span>'+FORMN[form]+'</span></div></li>'+
+      '<li><i></i><div><b>Looking for the source</b><span>'+esc(srcTxt)+'</span></div></li>'+
+      '<li><i></i><div><b>Finding the line</b><span>'+(form==='passage'?'Lit: “'+esc(t.lit.slice(0,40))+(t.lit.length>40?'…':'')+'”':form==='scene'?'Rhythm measured from subtitles':form==='dialogue'?'Turn: last line':'Time and date stamped')+'</span></div></li>'+
+      '<li><i></i><div><b>Choosing a glow</b><span>'+t.glow.charAt(0).toUpperCase()+t.glow.slice(1)+'</span></div></li>'+
+    '</ul>'+
+    '<div id="after" hidden>'+
+      '<div data-why="k-form" style="margin-top:22px"><span class="field-label">Not a '+FORMN[form].toLowerCase()+'? Change it:</span><div class="formpick">'+FORMS.map(function(f){ return '<button class="chip" type="button" data-f="'+f+'" aria-pressed="'+(f===form)+'">'+FORMN[f]+'</button>'; }).join('')+'</div></div>'+
+      '<div class="stayed" data-why="k-stayed" style="margin-top:22px"><label class="field-label" for="stayedIn">What stayed?</label><input id="stayedIn" type="text" placeholder="One line, in your words. Optional." autocomplete="off"></div>'+
+      '<div class="actions" style="margin-top:18px"><button class="act primary" type="button" id="finishBtn">'+(onboarding?'Show me what belongs near it':'Done')+'</button></div>'+
+    '</div></div></div>';
+  var lis=$$('#steps li', area), i=0, step=reduce?60:620;
+  (function next(){
+    if(i>0) lis[i-1].className='ok';
+    if(i<lis.length){ lis[i].className='run'; i++; setTimeout(next, step); return; }
+    $('#devOut', area).classList.remove('raw');
+    var art=$('#devOut .trace', area); if(art && !reduce){ art.classList.add('ghosting'); }
+    $('#after', area).hidden=false; $('#stayedIn', area).focus({preventScroll:true}); placeWhy();
+  })();
+  $$('[data-f]', area).forEach(function(c){ c.addEventListener('click', function(){ var nb=build(text, c.dataset.f); b=nb; t=nb.t; $('#devOut', area).innerHTML=renderTrace(t,'full',false); $$('[data-f]', area).forEach(function(x){ x.setAttribute('aria-pressed', String(x===c)); }); }); });
+  $('#finishBtn', area).addEventListener('click', function(){
+    var r=$('#stayedIn', area).value.trim(); t.res=r; T[b.id]=t; S.fresh=b.id;
+    if(onboarding){ firstFour(b.id); return; }
+    toast('Kept.'); S.cur=b.id; S.trail.push(b.id); go('field');
+  });
+  return b;
+}
+
+/* ================= FIELD ================= */
+function renderField(){
+  var el=$('#s-field'), ids=Object.keys(T).filter(function(k){ return T[k].mine; }), fading=ids.filter(function(k){return T[k].p<.5;}).length;
+  el.innerHTML='<div class="fieldwrap">'+
+    '<div class="fhead">'+
+      '<div><h2>Your field</h2><div class="fstats"><span>'+ids.length+' traces</span><span>4 regions</span><span>'+fading+' fading</span></div></div>'+
+      '<button class="returned" type="button" id="cameBack" data-why="f-return"><canvas class="sig" id="sig" width="240" height="136" aria-hidden="true" data-why="f-sig"></canvas><div><b>One came back today</b><span>“And suddenly the memory revealed itself.” It relates to the moment you kept on Thursday.</span></div></button>'+
+      '<div class="fctl"><span data-why="f-zoom">Distance <span class="seg" id="zoomSeg">'+['Regions','Titles','Words'].map(function(z,i){return '<button type="button" data-z="'+i+'" aria-pressed="'+(S.zoom===i)+'">'+z+'</button>';}).join('')+'</span></span>'+
+      '<span>Show <span class="segbox"><span class="seg" id="formSeg">'+['all'].concat(FORMS).map(function(f){return '<button type="button" data-f="'+f+'" aria-pressed="'+(S.filter===f)+'">'+(f==='all'?'All':FORMN[f])+'</button>';}).join('')+'</span></span></span></div>'+
+    '</div>'+
+    '<div class="fmap" id="fmap" data-why="f-memory"><div class="plane z'+S.zoom+'" id="plane" style="--z:'+[1,1.15,1.8][S.zoom]+'">'+
+      Object.keys(REG).map(function(k){ var R=REG[k]; return '<div class="region" style="left:'+R.x+'%;top:'+R.y+'%;--g:var(--'+R.g+')"></div>'; }).join('')+
+      Object.keys(REG).map(function(k,i){ var R=REG[k]; return '<div class="rlabel"'+(i===0?' data-why="f-regions"':'')+' style="left:'+R.x+'%;top:'+(R.y<50?6:95)+'%">'+esc(R.name)+'</div>'; }).join('')+
+      ids.map(function(k){ var t=T[k], dim=S.filter!=='all' && t.form!==S.filter; return '<button class="node'+(dim?' dim':'')+(S.fresh===k?' new':'')+'" type="button" data-id="'+k+'" style="left:'+t.x+'%;top:'+t.y+'%;--g:var(--'+t.glow+');--p:'+t.p+'" aria-label="'+esc(t.title)+'. '+FORMN[t.form]+'. '+plabel(t)+'"><span class="o"></span><span class="nt">'+esc(t.title)+'</span><span class="nm">'+esc(snippet(t))+'<small>'+esc(by(t))+'</small></span></button>'; }).join('')+
+    '</div><div class="tip" id="tip" hidden></div></div>'+
+  '</div>';
+  drawSig($('#sig'));
+  $('#cameBack').addEventListener('click', function(){ jump('proust'); });
+  $$('#zoomSeg button').forEach(function(b){ b.addEventListener('click', function(){ S.zoom=+b.dataset.z; renderField(); placeWhy(); }); });
+  $$('#formSeg button').forEach(function(b){ b.addEventListener('click', function(){ S.filter=b.dataset.f; renderField(); placeWhy(); }); });
+  var tip=$('#tip'), fmap=$('#fmap');
+  $$('.node', el).forEach(function(n){
+    var t=T[n.dataset.id];
+    n.addEventListener('click', function(e){ jump(nearestNode(n, e).dataset.id); });
+    var show=function(){ if(S.zoom===2) return; var r=n.getBoundingClientRect(), m=fmap.getBoundingClientRect(); tip.innerHTML='<b>'+esc(t.title)+'</b>'+FORMN[t.form]+' · '+esc(by(t))+'<br>'+plabel(t); tip.hidden=false; var x=r.left-m.left+fmap.scrollLeft+r.width/2+14, y=r.top-m.top+fmap.scrollTop+r.height/2+14; if(x>fmap.scrollWidth-270) x-=290; tip.style.left=x+'px'; tip.style.top=y+'px'; };
+    var hide=function(){ tip.hidden=true; };
+    onHover(n, show, hide); n.addEventListener('focus', show); n.addEventListener('blur', hide);
+  });
+  if(S.zoom>0){
+    if(window.innerWidth<=760 || SHORT.matches){ // on a phone, land on the first region rather than the gap between regions
+      fmap.scrollLeft=Math.max(0, fmap.scrollWidth*REG.outside.x/100-fmap.clientWidth/2);
+      fmap.scrollTop=Math.max(0, fmap.scrollHeight*REG.outside.y/100-fmap.clientHeight/2);
+    } else { fmap.scrollLeft=(fmap.scrollWidth-fmap.clientWidth)/2; fmap.scrollTop=(fmap.scrollHeight-fmap.clientHeight)/2; }
+  }
+}
+function nearestNode(n, e){
+  if(!TOUCH.matches || !e.detail) return n; // keyboard clicks have no position
+  var x=e.clientX, y=e.clientY, all=$$('.node', n.parentNode);
+  // ask again without the extra margins: whatever you really touched keeps the tap
+  n.parentNode.classList.add('bare');
+  var hit=document.elementFromPoint(x, y), body=hit && hit.closest('.node');
+  n.parentNode.classList.remove('bare');
+  if(body) return body;
+  if(S.zoom!==0) return n;
+  var best=n, bd=Infinity;
+  all.forEach(function(o){
+    var r=o.getBoundingClientRect(), d=Math.pow(r.left+r.width/2-x, 2)+Math.pow(r.top+r.height/2-y, 2);
+    if(d<bd){ bd=d; best=o; }
+  });
+  return best;
+}
+var HEX={ember:'#F2A65A',rose:'#EF7A8C',moss:'#A8D57A',lilac:'#B8A1F0',tide:'#6FC3D9',bone:'#E8DCC4'};
+function drawSig(c){
+  if(!c||!c.getContext) return; var x=c.getContext('2d'), w=c.width, h=c.height;
+  var day=document.documentElement.classList.contains('daylight');
+  x.fillStyle=day?'#E1E0E8':'#0F0F14'; x.fillRect(0,0,w,h); x.globalCompositeOperation=day?'multiply':'lighter';
+  Object.keys(T).forEach(function(k){ var t=T[k], cx=t.x/100*w, cy=t.y/100*h, r=18+t.p*34, g=x.createRadialGradient(cx,cy,0,cx,cy,r), col=HEX[t.glow];
+    g.addColorStop(0, col+(day?'88':'66')); g.addColorStop(1, col+'00'); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); });
+  x.globalCompositeOperation='source-over';
+}
+
+/* ================= SEQUENCES ================= */
+function renderSeq(){
+  var el=$('#s-sequences'), q=SEQ[S.seq];
+  var tabs='<div class="stabs">'+SEQ.map(function(s,i){ return '<button class="chip" type="button" data-sq="'+i+'" aria-pressed="'+(i===S.seq)+'">'+esc(s.title)+'</button>'; }).join('')+'</div>';
+  var head='<div class="shead"><div>'+tabs+(S.view==='print'?'':'<h2 class="stitle">'+esc(q.title)+'</h2><div class="smeta">'+esc(q.meta)+'</div>')+'</div>'+
+    '<div class="sbtns"><button class="act" type="button" id="sAdd">Add a trace</button><button class="act" type="button" id="sSuggest">Suggest a cut</button><button class="act primary" type="button" id="sView" data-why="s-print">'+(S.view==='strip'?'View as a page':'Back to the strip')+'</button></div></div>';
+  if(S.view==='print'){
+    var g='<div class="print"><div class="ph"><h2>'+esc(q.title)+'</h2><div class="smeta">A sequence by Ira · '+q.items.length+' traces · shared '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'</div></div><div class="pgrid">';
+    q.items.forEach(function(id,i){ var t=T[id], alt=i%2?' alt':''; g+='<div class="pi'+alt+'">'+renderTrace(t,'full',false)+'</div>'; var c=q.cuts[i]; if(c && c.t && !c.ai){ g+='<p class="pc'+alt+'" style="--g:var(--'+t.glow+')">'+esc(c.t)+'</p>'; } else if(i<q.items.length-1){ g+='<div class="pc'+alt+'" aria-hidden="true" style="--g:transparent"></div>'; } });
+    g+='</div></div>';
+    el.innerHTML='<div style="display:flex;flex-direction:column;gap:6px">'+head+g+'</div>';
+  } else {
+    var s='<div class="strip" id="strip" data-why="s-strip">';
+    q.items.forEach(function(id,i){
+      var t=T[id];
+      s+='<div class="sitem"><div class="ctrl"'+(i===0?' data-why="s-move"':'')+'><button class="mini-btn" type="button" data-mv="'+i+'" data-d="-1" aria-label="Move earlier"'+(i===0?' disabled':'')+'>←</button><button class="mini-btn" type="button" data-mv="'+i+'" data-d="1" aria-label="Move later"'+(i===q.items.length-1?' disabled':'')+'>→</button><button class="mini-btn" type="button" data-rm="'+i+'" aria-label="Remove from sequence">Remove</button></div>'+renderTrace(t,'mini',false)+'</div>';
+      if(i<q.items.length-1){
+        var c=q.cuts[i]||{t:''}, nb=T[q.items[i+1]];
+        if(c.t){ s+='<div class="cut'+(c.ai?' ai':'')+'" style="--g:var(--'+t.glow+')"'+(c.ai?' data-why="s-suggest"':(i===0?' data-why="s-cut"':''))+'><span class="lab">Cut</span><button class="note" type="button" data-cut="'+i+'" aria-label="Edit cut: '+esc(c.t)+'">'+esc(c.t)+'</button>'+(c.ai?'<div class="aib"><button class="mini-btn" type="button" data-acc="'+i+'">Accept</button><button class="mini-btn" type="button" data-dis="'+i+'">Dismiss</button></div>':'')+'</div>'; }
+        else { s+='<div class="cut empty"><button class="add" type="button" data-cut="'+i+'" aria-label="Write the cut between these two traces">+</button></div>'; }
+      }
+    });
+    s+='<div class="endcap"><button class="act" type="button" id="sAdd2">+ Add a trace</button></div></div>';
+    el.innerHTML='<div class="seqwrap">'+head+'<div class="stripwrap">'+s+'</div></div>';
+  }
+  $$('[data-sq]', el).forEach(function(b){ b.addEventListener('click', function(){ S.seq=+b.dataset.sq; renderSeq(); placeWhy(); }); });
+  $('#sView').addEventListener('click', function(){ S.view=S.view==='strip'?'print':'strip'; renderSeq(); placeWhy(); });
+  $('#sAdd').addEventListener('click', openPicker); var a2=$('#sAdd2'); if(a2) a2.addEventListener('click', openPicker);
+  $('#sSuggest').addEventListener('click', function(){
+    var i=q.cuts.findIndex(function(c,ix){ return ix<q.items.length-1 && !c.t; });
+    if(i<0){ toast('Every cut is written. Nothing to suggest.'); return; }
+    var a=T[q.items[i]], b=T[q.items[i+1]];
+    q.cuts[i]={t:'Both '+(a.reg===b.reg?'sit in “'+REG[a.reg].name.toLowerCase()+'”':'reach for the same thing from different sides')+': '+(a.res?a.res.split(/[.!?]/)[0].toLowerCase():'one shows, one explains')+'.', ai:1};
+    if(S.view==='print') S.view='strip'; renderSeq(); placeWhy(); toast('Suggestion added. Accept or dismiss it.');
+  });
+  $$('[data-mv]', el).forEach(function(b){ b.addEventListener('click', function(){ var i=+b.dataset.mv, d=+b.dataset.d, j=i+d; if(j<0||j>=q.items.length) return; var t=q.items[i]; q.items[i]=q.items[j]; q.items[j]=t; renderSeq(); placeWhy(); }); });
+  $$('[data-rm]', el).forEach(function(b){ b.addEventListener('click', function(){ var i=+b.dataset.rm; q.items.splice(i,1); q.cuts.splice(Math.min(i, q.cuts.length-1),1); q.meta=q.meta.replace(/\d+ traces/, q.items.length+' traces'); renderSeq(); placeWhy(); toast('Removed from the sequence.'); }); });
+  $$('[data-acc]', el).forEach(function(b){ b.addEventListener('click', function(){ q.cuts[+b.dataset.acc].ai=0; renderSeq(); placeWhy(); toast('Cut accepted. It’s yours now.'); }); });
+  $$('[data-dis]', el).forEach(function(b){ b.addEventListener('click', function(){ q.cuts[+b.dataset.dis]={t:''}; renderSeq(); placeWhy(); }); });
+  $$('[data-cut]', el).forEach(function(b){ b.addEventListener('click', function(){
+    var i=+b.dataset.cut, cut=b.closest('.cut'); cut.classList.remove('empty','ai'); cut.style.width='220px';
+    cut.innerHTML='<span class="lab">Cut</span><label class="sr" for="cutEd">What do these two mean together?</label><textarea id="cutEd" placeholder="What do these two mean together?">'+esc(q.cuts[i].t||'')+'</textarea><div class="aib"><button class="mini-btn" type="button" id="cutSave">Save</button></div>';
+    var ta=$('#cutEd'); ta.focus();
+    var save=function(){ q.cuts[i]={t:ta.value.trim()}; renderSeq(); placeWhy(); };
+    $('#cutSave').addEventListener('click', save);
+    ta.addEventListener('keydown', function(e){ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); save(); } if(e.key==='Escape'){ e.stopPropagation(); renderSeq(); } });
+  }); });
+}
+function openPicker(){
+  var q=SEQ[S.seq], list=$('#pickList');
+  list.innerHTML=Object.keys(T).filter(function(k){ return q.items.indexOf(k)<0; }).map(function(k){ var t=T[k]; return '<li><button type="button" data-id="'+k+'" style="--g:var(--'+gl(t)+')"><i></i><span><b>'+esc(t.title)+'</b><small>'+FORMN[t.form]+' · '+esc(by(t))+'</small></span></button></li>'; }).join('') || '<li class="sample-note">Every trace is already in this sequence.</li>';
+  $$('button', list).forEach(function(b){ b.addEventListener('click', function(){ q.items.push(b.dataset.id); q.cuts.push({t:''}); while(q.cuts.length>q.items.length) q.cuts.pop(); q.meta=q.meta.replace(/\d+ traces/, q.items.length+' traces'); b.closest('li').remove(); renderSeq(); toast('Added to “'+q.title+'”.'); }); });
+  $('#pick').hidden=false; var f=$('button', list); if(f) f.focus();
+}
+function addToSeq(id){
+  var q=SEQ[S.seq]; if(q.items.indexOf(id)>=0){ toast('Already in “'+q.title+'”.'); return; }
+  q.items.push(id); while(q.cuts.length<q.items.length) q.cuts.push({t:''}); q.meta=q.meta.replace(/\d+ traces/, q.items.length+' traces'); toast('Added to “'+q.title+'”.');
+}
+
+/* ================= FIRST RUN ================= */
+function renderArrive(){
+  var el=$('#s-first-run');
+  el.innerHTML='<div class="arrive" id="arrive">'+
+    '<p class="l1 fadein" data-why="a-dark">Close your eyes for a second.</p>'+
+    '<h2 class="l2 fadein" style="animation-delay:1.4s">What’s something you’ve never been able to forget?</h2>'+
+    '<div class="fadein" style="animation-delay:2.4s" data-why="a-one"><label class="field-label" for="seedIn">A line, a scene, a moment. Anything.</label><textarea class="keepin" id="seedIn" style="min-height:120px" placeholder="The way my grandmother said goodnight in two languages…"></textarea>'+
+    '<div class="actions" style="margin-top:14px"><button class="act primary" type="button" id="seedBtn">Keep it</button><button class="chip" type="button" id="seedEx">Use an example</button><button class="linkbtn skip" type="button" id="skipBtn">Skip to the app</button></div></div>'+
+    '<div id="seedDev"></div></div>';
+  $('#seedEx').addEventListener('click', function(){ $('#seedIn').value='My grandmother said goodnight in two languages, Punjabi first and then English, as if the second one was for the house.'; });
+  $('#skipBtn').addEventListener('click', function(){ go('drift'); });
+  $('#seedBtn').addEventListener('click', function(){ var v=$('#seedIn').value.trim(); if(!v){ toast('Write one thing first. It can be short.'); $('#seedIn').focus(); return; } develop(v, $('#seedDev'), true); });
+}
+function firstFour(id){
+  var t=T[id], el=$('#seedDev');
+  el.innerHTML='<div class="fadein" style="margin-top:20px"><h3 class="l2" style="font-size:clamp(30px,3.6vw,44px)">Four things that belong near it.</h3><p class="sub" style="margin:10px 0 18px">Choose one. That’s drifting. Your account can wait until you’ve kept three.</p><div class="four" data-why="a-four">'+
+    ['kin','stranger','deeper','closer'].map(function(d){ var nb=T[t.n[d]]; return '<button type="button" data-id="'+t.n[d]+'" style="--g:var(--'+gl(nb)+')"><span class="dl">'+DIRS[d].lab+' · '+DIRS[d].note+'</span><span class="t">'+esc(nb.title)+'</span><span class="r">'+esc(by(nb))+'</span></button>'; }).join('')+'</div></div>';
+  $$('.four button', el).forEach(function(b){ b.addEventListener('click', function(){ S.trail=[id]; jump(b.dataset.id); }); });
+  el.scrollIntoView({behavior:reduce?'auto':'smooth', block:'start'}); placeWhy();
+}
+
+/* ================= SEARCH ================= */
+function openSearch(){ $('#search').hidden=false; var q=$('#q'); q.value=''; renderResults(''); setTimeout(function(){ q.focus(); }, 30); }
+function closeOverlays(){ $('#search').hidden=true; $('#pick').hidden=true; }
+var SYN={faces:['face','faces','kuleshov','dreyer','cut'], memory:['memory','remember','madeleine','taste','past'], slant:['slant','truth','indirect','answer'], trains:['local','train','dadar','tram'], sea:['sea','water','shore'], city:['street','road','lane','city','bandra','delhi']};
+function renderResults(q){
+  var s=q.toLowerCase().trim(), list=$('#results');
+  var ids=Object.keys(T).filter(function(k){ if(!s) return true; var t=T[k], blob=JSON.stringify(t).toLowerCase(); if(blob.indexOf(s)>=0) return true; var syn=SYN[s]; return syn && syn.some(function(w){ return blob.indexOf(w)>=0; }); });
+  list.innerHTML = ids.length ? ids.map(function(k){ var t=T[k]; return '<li><button type="button" data-id="'+k+'" style="--g:var(--'+gl(t)+')"><i></i><span><b>'+esc(t.title)+'</b><small>'+FORMN[t.form]+' · '+esc(by(t))+(t.res?' · “'+esc(t.res.slice(0,60))+(t.res.length>60?'…':'')+'”':'')+'</small></span></button></li>'; }).join('') : '<li class="sample-note" style="padding:12px 10px">Nothing matches “'+esc(q)+'” yet. Try a feeling or a place.</li>';
+  $$('button', list).forEach(function(b){ b.addEventListener('click', function(){ closeOverlays(); jump(b.dataset.id); }); });
+}
+
+/* ================= WHY LAYER ================= */
+function currentWhyEls(){
+  var scr=$('#s-'+S.screen);
+  var els=$$('[data-why]', scr).concat($$('.top [data-why], .dock[data-why]'));
+  return els.filter(function(e){ var r=e.getBoundingClientRect(); return r.width>0 && r.height>0 && WHY[e.dataset.why]; })
+    .filter(function(e, i, a){ return a.findIndex(function(o){ return o.dataset.why===e.dataset.why; })===i; })
+    .sort(function(a,b){ var ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect(); return (Math.round(ra.top/40)-Math.round(rb.top/40)) || (ra.left-rb.left); });
+}
+// The part of the window a thing can be seen in: its clipping ancestors' boxes, cut to the window.
+function seen(e){
+  var v=[0, 0, window.innerWidth, window.innerHeight];
+  for(var p=e.parentElement; p && p!==document.body; p=p.parentElement){
+    var cs=getComputedStyle(p); if(cs.overflowX==='visible' && cs.overflowY==='visible') continue;
+    var b=p.getBoundingClientRect();
+    if(cs.overflowX!=='visible'){ v[0]=Math.max(v[0], b.left); v[2]=Math.min(v[2], b.right); }
+    if(cs.overflowY!=='visible'){ v[1]=Math.max(v[1], b.top); v[3]=Math.min(v[3], b.bottom); }
+  }
+  return v;
+}
+function placeWhy(){
+  fitTaps();
+  $$('.whymark').forEach(function(m){ m.remove(); });
+  $$('.why-target').forEach(function(e){ e.classList.remove('why-target'); });
+  var panel=$('#whypanel');
+  if(!S.why){ panel.hidden=true; return; }
+  var els=currentWhyEls(), list=$('#wpList');
+  $('#wpScreen').textContent={drift:'Drift', trace:'Open trace', keep:'Keep', field:'Your field', sequences:'Sequences', 'first-run':'First run'}[S.screen]+' · '+els.length+' notes';
+  list.innerHTML=els.map(function(e,i){ var w=WHY[e.dataset.why]; return '<div class="note" id="note-'+i+'"><h4><span>'+(i+1)+'</span>'+esc(w.t)+'</h4><p>'+esc(w.b)+'</p>'+(w.ref?'<p class="ref">'+esc(w.ref)+'</p>':'')+'</div>'; }).join('');
+  panel.hidden=false;
+  els.forEach(function(e,i){
+    var r=e.getBoundingClientRect(), m=document.createElement('button');
+    m.className='whymark'; m.type='button'; m.textContent=i+1; m.setAttribute('aria-label','Why note '+(i+1)+': '+WHY[e.dataset.why].t);
+    var v=seen(e), x=r.left-10, y=r.top-10;
+    if(r.top>=v[3]-12) y=v[3]-26; else if(r.bottom<=v[1]+12) y=v[1]; // (all but) out of sight: wait at the edge it comes back from
+    if(r.left>=v[2]-12) x=v[2]-26; else if(r.right<=v[0]+12) x=v[0];
+    x=Math.max(6, Math.min(window.innerWidth-32, x)); y=Math.max(6, Math.min(window.innerHeight-32, y));
+    m.style.left=x+'px'; m.style.top=y+'px';
+    m.addEventListener('click', function(ev){ ev.stopPropagation(); focusNote(i, e); });
+    onHover(m, function(){ e.classList.add('why-target'); }, function(){ if(!m.classList.contains('on')) e.classList.remove('why-target'); });
+    document.body.appendChild(m);
+  });
+  spreadMarks();
+}
+/* ================= TAP TARGETS ================= */
+// Wrapped chips: the first row grows upward, the last downward, middle rows into both gaps.
+function fitTaps(){
+  if(!TOUCH.matches) return;
+  $$('.samples, .formpick, .stabs').forEach(function(g){
+    var c=$$('.chip', g).filter(function(b){ return b.getClientRects().length; }); if(!c.length) return;
+    var top=c[0].offsetTop, end=c[c.length-1].offsetTop, atEdge=g.classList.contains('stabs'); // tabs sit on the scroll edge
+    c.forEach(function(b){
+      var need=Math.max(0, 44.2-b.getBoundingClientRect().height), first=b.offsetTop===top, last=b.offsetTop===end;
+      var up = first&&atEdge ? 0 : first===last ? need/2 : first ? need : 0;
+      b.style.setProperty('--up', up+'px'); b.style.setProperty('--down', (need-up)+'px');
+    });
+  });
+}
+// Why markers float over the things they annotate, so they grow only into room no other control is using.
+function spreadMarks(){
+  if(!TOUCH.matches) return;
+  var box=function(e){ var r=e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  var marks=$$('.whymark'), hits=marks.map(box);
+  var others=$$('button, a[href], input, textarea').filter(function(b){
+    return !b.matches('.whymark, .peri') && b.getClientRects().length; // the four neighbours are big enough to lend room
+  }).map(box);
+  var shared=function(b, i){ return others.concat(hits).reduce(function(sum, o, j){
+    return j===others.length+i ? sum : sum+Math.max(0, Math.min(b[2],o[2])-Math.max(b[0],o[0]))*Math.max(0, Math.min(b[3],o[3])-Math.max(b[1],o[1])); }, 0); };
+  marks.forEach(function(m, i){
+    var r=hits[i], b=r.slice(), max=[window.innerWidth, window.innerHeight];
+    [0,1].forEach(function(a){
+      var open=[true,true];
+      for(var n=0; b[a+2]-b[a]<44 && (open[0]||open[1]); n++){
+        var k=n%2; if(!open[k]) continue;
+        var t=b.slice(); t[a+2*k]+= k?1:-1;
+        if(t[a]<0 || t[a+2]>max[a] || shared(t,i)>shared(b,i)) open[k]=false; else b=t;
+      }
+    });
+    ['--l','--t','--r','--b'].forEach(function(v, j){ m.style.setProperty(v, (j<2 ? b[j]-r[j] : r[j]-b[j])+'px'); });
+    hits[i]=b;
+  });
+}
+function focusNote(i, e){
+  $$('.whymark').forEach(function(m,j){ m.classList.toggle('on', j===i); });
+  $$('.note').forEach(function(n,j){ n.classList.toggle('on', j===i); });
+  $$('.why-target').forEach(function(x){ x.classList.remove('why-target'); }); if(e) e.classList.add('why-target');
+  var n=$('#note-'+i); if(n) n.scrollIntoView({behavior:reduce?'auto':'smooth', block:'nearest'});
+}
+var wt=null; function rewhy(){ if(!S.why) return; clearTimeout(wt); wt=setTimeout(placeWhy, 120); }
+window.addEventListener('resize', function(){ fitTaps(); rewhy(); });
+if(document.fonts) document.fonts.addEventListener('loadingdone', function(){ fitTaps(); }); // fonts change how chips wrap
+window.addEventListener('resize', trailEnd);
+document.addEventListener('scroll', rewhy, true);
+
+/* ================= ROUTING ================= */
+function go(name, fromHash){
+  if(SCREENS.indexOf(name)<0) name='drift';
+  S.screen=name;
+  SCREENS.forEach(function(s){ $('#s-'+s).hidden = s!==name; });
+  ({drift:function(){renderDrift();}, trace:renderOpen, keep:renderKeep, field:renderField, sequences:renderSeq, 'first-run':renderArrive})[name]();
+  $$('.dock [data-go]').forEach(function(b){ if(b.dataset.go===name) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  if(!fromHash && location.hash!=='#'+name){ try{ history.replaceState(null,'','#'+name); }catch(e){ location.hash=name; } }
+  var scr=$('#s-'+name); scr.scrollTop=0;
+  var h=scr.querySelector('h2, .trace'); if(h && name!=='drift'){ h.setAttribute('tabindex','-1'); h.focus({preventScroll:true}); }
+  renderTrail();
+  setTimeout(placeWhy, 60);
+  if(name==='drift' && typeof gxMaybe==='function') gxMaybe();
+}
+window.addEventListener('hashchange', function(){ var h=location.hash.slice(1); if(h && h!==S.screen) go(h, true); });
+
+/* ================= GLOBAL CONTROLS ================= */
+var dots=$('#dial .dots');
+dots.innerHTML=[1,2,3,4,5].map(function(n){ return '<button type="button" role="radio" aria-checked="'+(n===S.far)+'" aria-label="'+['Very near','Near','Middle','Far','Very far'][n-1]+'" data-far="'+n+'"><i></i></button>'; }).join('');
+function syncDial(){ $$('#dial button').forEach(function(b){ var n=+b.dataset.far; b.setAttribute('aria-checked', String(n===S.far)); b.classList.toggle('lit', n<S.far); }); }
+$$('#dial button').forEach(function(b){ b.addEventListener('click', function(){ S.far=+b.dataset.far; syncDial(); toast(S.far<=2?'Strangers stay close: same region of your field.':'Strangers come from further away.'); if(S.screen==='drift'){ renderDrift(); placeWhy(); } }); });
+syncDial();
+$('#brand').addEventListener('click', function(){ go('drift'); });
+$('#firstBtn').addEventListener('click', function(){ go('first-run'); });
+$$('.dock [data-go]').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.go); }); });
+$('#searchBtn').addEventListener('click', openSearch);
+$('#q').addEventListener('input', function(e){ renderResults(e.target.value); });
+$('#pickClose').addEventListener('click', closeOverlays);
+$$('.overlay').forEach(function(o){ o.addEventListener('click', function(e){ if(e.target===o) closeOverlays(); }); });
+var whyBtn=$('#whyBtn');
+whyBtn.addEventListener('click', function(){ S.why=!S.why; whyBtn.setAttribute('aria-pressed', String(S.why)); store('ai-why', S.why?'1':'0'); placeWhy(); if(S.why) toast('Numbers mark each decision. Tap one to read why.'); });
+$('#wpClose').addEventListener('click', function(){ S.why=false; whyBtn.setAttribute('aria-pressed','false'); store('ai-why','0'); placeWhy(); });
+var dayBtn=$('#dayBtn');
+function setDay(on){ document.documentElement.classList.toggle('daylight', on); dayBtn.setAttribute('aria-pressed', String(on)); store('ai-day', on?'1':'0'); if(S.screen==='field') drawSig($('#sig')); }
+dayBtn.addEventListener('click', function(){ setDay(!document.documentElement.classList.contains('daylight')); });
+document.addEventListener('keydown', function(e){
+  if(e.key==='Escape'){ if(!$('#search').hidden || !$('#pick').hidden){ closeOverlays(); return; } if(S.why){ S.why=false; whyBtn.setAttribute('aria-pressed','false'); placeWhy(); return; } if(S.screen==='trace') go('drift'); return; }
+  var tag=(e.target.tagName||'').toLowerCase(); if(tag==='input'||tag==='textarea'||e.metaKey||e.ctrlKey||e.altKey) return;
+  if(S.screen==='drift'){ var m={ArrowLeft:'kin',ArrowRight:'stranger',ArrowUp:'deeper',ArrowDown:'closer'}[e.key]; if(m){ e.preventDefault(); drift(m); return; } if(e.key==='Backspace'){ e.preventDefault(); goBack(); return; } if(e.key==='Enter' && e.target===document.body){ S.openId=S.cur; go('trace'); } }
+  if(e.key==='/'){ e.preventDefault(); openSearch(); }
+});
+
+/* ================= GUIDE ================= */
+// The first time the app opens it shows its controls one at a time, instead of every Why note at once.
+// Each step: what to point at, a title, and words for touch [0] and for a mouse and keyboard [1].
+var GUIDE = [
+  {sel:'#centerWrap', t:'This is Drift', b:'One idea at a time, in the middle. Everything you keep becomes a trace like this one.'},
+  {sel:'.peri.left', t:'Kin', b:['Something that <b>feels alike</b>, from another source. Swipe right to bring it in.', 'Something that <b>feels alike</b>, from another source. Click it or press ←.']},
+  {sel:'.peri.right', t:'Stranger', b:['<b>A leap</b> it thinks you’ll like. Swipe left to bring it in.', '<b>A leap</b> it thinks you’ll like. Click it or press →.']},
+  {sel:'.peri.up', t:'Deeper', b:['<b>The principle</b> underneath it. Pull down from the top.', '<b>The principle</b> underneath it. Click it or press ↑.']},
+  {sel:'.peri.down', t:'Closer', b:['<b>A concrete example</b> of the same idea. Pull up from the bottom.', '<b>A concrete example</b> of the same idea. Click it or press ↓.']},
+  {sel:'#hint', t:'Why it’s connected', b:['As you pull toward a neighbour, the reason shows here before you let go.', 'Hover a neighbour and the reason shows here before you move.']},
+  {sel:'#trail', t:'Your trail', b:'Every step is remembered. Tap a dot to go back, or keep the whole trail as a sequence.'},
+  {sel:'#dial', t:'How far', b:'How far a Stranger can travel. Near stays in the same corner of your field; far jumps across it.'},
+  {sel:'#driftGrid .actions', t:'Open, Keep, Add', b:'<b>Open</b> shows the whole trace and what stayed for others. <b>Keep</b> makes it yours. <b>Add</b> puts it in a sequence.'},
+  {sel:'.dock .keepbtn', t:'Keep something', b:'A line, a scene, a moment. Afterimage works out what it is and finds where it came from.', round:true},
+  {sel:'.dock [data-go="field"]', t:'Your field', b:'Everything you keep, grouped by meaning into regions with plain names.'},
+  {sel:'.dock [data-go="sequences"]', t:'Sequences', b:'Put traces in order. The meaning lives in the cuts between them.'},
+  {sel:'#whyBtn', t:'Why?', b:'The thinking behind every part of the screen, whenever you want it. <b>Guide</b> brings this tour back.'}
+];
+var GX = {i:0, list:[], on:false};
+function gxVisible(e){ if(!e) return false; var r=e.getBoundingClientRect(); return r.width>0 && r.height>0 && getComputedStyle(e).visibility!=='hidden'; }
+function startGuide(){
+  if(GX.on) return;
+  if(S.screen!=='drift') go('drift');
+  closeOverlays();
+  if(S.why){ S.why=false; whyBtn.setAttribute('aria-pressed','false'); placeWhy(); }
+  GX.list=GUIDE.filter(function(s){ return gxVisible($(s.sel)); });
+  if(!GX.list.length) return;
+  GX.i=0; GX.on=true; $('#guide').hidden=false;
+  $('#gxDots').innerHTML=GX.list.map(function(){ return '<i></i>'; }).join('');
+  gxShow();
+}
+function endGuide(){ if(!GX.on) return; GX.on=false; $('#guide').hidden=true; store('ai-guided','1'); var b=$('#guideBtn'); if(b && gxVisible(b)) b.focus({preventScroll:true}); }
+function gxShow(){
+  var s=GX.list[GX.i], n=GX.list.length, e=$(s.sel);
+  if(e) e.scrollIntoView({block:'nearest', inline:'nearest'});
+  $('#gxCount').textContent=(GX.i+1)+' of '+n;
+  $('#gxTitle').textContent=s.t;
+  $('#gxBody').innerHTML=Array.isArray(s.b) ? s.b[TOUCH.matches ? 0 : 1] : s.b;
+  $$('#gxDots i').forEach(function(d, j){ d.className = j<GX.i ? 'done' : j===GX.i ? 'on' : ''; });
+  $('#gxBack').disabled = GX.i===0;
+  $('#gxNext').textContent = GX.i===n-1 ? 'Done' : 'Next';
+  gxPlace();
+  $('#gxNext').focus({preventScroll:true});
+}
+// The spotlight hugs the control; the card sits below it if there is room, else above, else beside.
+function gxPlace(){
+  if(!GX.on) return;
+  var s=GX.list[GX.i], e=$(s.sel); if(!e) return;
+  var r=e.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight, pad=s.round ? 8 : 10;
+  var x=Math.max(6, r.left-pad), y=Math.max(6, r.top-pad), w=Math.min(vw-6, r.right+pad)-x, h=Math.min(vh-6, r.bottom+pad)-y;
+  var hole=$('#gxHole'), card=$('#gxCard');
+  hole.style.left=x+'px'; hole.style.top=y+'px'; hole.style.width=w+'px'; hole.style.height=h+'px';
+  hole.style.borderRadius=(s.round ? Math.min(w, h)/2 : Math.min(20, h/2))+'px';
+  var cw=card.offsetWidth, ch=card.offsetHeight, g=14, m=12, cx=Math.max(m, Math.min(vw-cw-m, x+w/2-cw/2)), cy;
+  if(y+h+g+ch<=vh-m) cy=y+h+g;
+  else if(y-g-ch>=m) cy=y-g-ch;
+  else {
+    cy=Math.max(m, Math.min(vh-ch-m, y+h/2-ch/2));
+    if(x+w+g+cw<=vw-m) cx=x+w+g; else if(x-g-cw>=m) cx=x-g-cw; else cy=vh-ch-m;
+  }
+  card.style.left=cx+'px'; card.style.top=cy+'px';
+}
+function gxNext(){ if(GX.i<GX.list.length-1){ GX.i++; gxShow(); } else endGuide(); }
+function gxBack(){ if(GX.i>0){ GX.i--; gxShow(); } }
+$('#gxNext').addEventListener('click', gxNext);
+$('#gxBack').addEventListener('click', gxBack);
+$('#gxSkip').addEventListener('click', endGuide);
+$('#guideBtn').addEventListener('click', startGuide);
+window.addEventListener('resize', function(){ if(GX.on) requestAnimationFrame(gxPlace); });
+// While the guide is up it owns the keyboard (capture phase, so Drift's arrows don't move underneath it).
+document.addEventListener('keydown', function(e){
+  if(!GX.on) return;
+  var inCard=e.target && e.target.closest && e.target.closest('#gxCard');
+  if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); endGuide(); return; }
+  if(e.key==='ArrowRight' || (e.key==='Enter' && !inCard)){ e.preventDefault(); e.stopImmediatePropagation(); gxNext(); return; }
+  if(e.key==='ArrowLeft'){ e.preventDefault(); e.stopImmediatePropagation(); gxBack(); return; }
+  if(e.key==='Tab'){ var f=$$('#gxCard button').filter(function(b){ return !b.disabled; }), k=f.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); f[(k + (e.shiftKey ? f.length-1 : 1) + f.length) % f.length].focus(); return; }
+  if(['ArrowUp','ArrowDown','Backspace','/'].indexOf(e.key)>=0){ e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+/* ================= BOOT ================= */
+if(store('ai-day')==='1') setDay(true);
+var h0=location.hash.slice(1);
+go(SCREENS.indexOf(h0)>=0 ? h0 : 'drift', true);
+// first open: the guide waits for the first visit to Drift (after First run, if you start there)
+function gxMaybe(){ if(store('ai-guided')!=='1' && S.screen==='drift' && !GX.on) setTimeout(function(){ if(S.screen==='drift' && store('ai-guided')!=='1') startGuide(); }, 750); }
+gxMaybe();
+})();
+</script>
