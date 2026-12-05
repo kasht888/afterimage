@@ -306,8 +306,8 @@ Rules:
 
     const res = await llm.askJSON({
       task: 'afterimage_drift_expand',
-      maxTokens: 1250,
-      effort: llm.config.reasoning || 'none',
+      maxTokens: 920,
+      effort: llm.config.reasoning || 'minimal',
       temperature: 0.65,
       models: QUALITY.length ? QUALITY : undefined,
       skipCache: force,
@@ -412,8 +412,8 @@ Rules:
 
     const res = await llm.askJSON({
       task: 'afterimage_stranger_dial',
-      maxTokens: 480,
-      effort: llm.config.reasoning || 'none',
+      maxTokens: 340,
+      effort: llm.config.reasoning || 'minimal',
       temperature: 0.7,
       models: QUALITY.length ? QUALITY : undefined,
       skipCache: true,

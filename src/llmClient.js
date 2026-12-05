@@ -10,7 +10,7 @@ export function loadEnv(rootDir) {
   const defaultFallbacks = baseUrl.includes('groq.com')
     ? 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b'
     : baseUrl.includes('googleapis.com')
-      ? 'gemini-3.5-flash,gemini-3.5-flash-lite'
+      ? 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash'
       : '';
   const fallbacks = (process.env.LLM_FALLBACK_MODELS ?? defaultFallbacks)
     .split(',')
@@ -164,7 +164,11 @@ export function createLLMClient(rootDir) {
         body.reasoning_effort = isQwen38(model) ? 'none' : (isOss(model) && effort === 'none' ? 'low' : effort);
         if (isQwen38(model)) body.reasoning_format = 'parsed';
       } else if (isGemini) {
-        if (!/flash-lite/i.test(model)) body.reasoning_effort = effort === 'none' ? 'none' : effort;
+        if (/flash-lite/i.test(model)) {
+          body.reasoning_effort = (effort === 'none' || effort === 'minimal' || !effort) ? 'minimal' : effort;
+        } else {
+          body.reasoning_effort = effort === 'minimal' ? 'none' : effort;
+        }
       }
 
       const res = await fetch(`${cfg.baseUrl}/chat/completions`, {

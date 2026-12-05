@@ -182,8 +182,8 @@ export function createPipeline(rootDir, store, llm, driftStore = null) {
     // ----- Single-pass Stage 1 (Deeper spine generated first -> Closer, Kin, Stranger conditioned on it) -----
     const s1Res = await llm.askJSON({
       task: 'afterimage_stage1_unified',
-      maxTokens: 1200,
-      effort: llm.config.reasoning || 'none',
+      maxTokens: 900,
+      effort: llm.config.reasoning || 'minimal',
       models: QUALITY.length ? QUALITY : undefined,
       system: `Run Stage 1 of After Image (External Cultural Synthesis only — ignore user history). Obey all 4 live skills:
 [DEEPER ↑] ${skills.deeper.compact}
@@ -192,16 +192,16 @@ export function createPipeline(rootDir, store, llm, driftStore = null) {
 [STRANGER →] ${skills.stranger.compact}
 
 Prompt judgment & honesty:
-- Judge what the input actually is: a famous film/book/poem line (Hindi or English, even half-remembered or misspelt), a film scene, a spoken dialogue, a personal lived memory, an abstract thesis/concept, or an obscure/original/made-up fragment.
-- Put a real source & speaker in source_attribution ONLY when you genuinely know it (e.g. "Deewaar (Yash Chopra, 1975) · Shashi Kapoor" or "Herman Melville, Moby-Dick (1851)"). If it is a personal lived moment, an original thought, or unknown/made-up, set source_attribution to "" — NEVER invent a source or speaker.
-- Do NOT add images constantly: set show_image=true ONLY when the external reference is a specific, visually iconic film scene, painting/artwork, photograph, architecture, or documented visual artifact where a picture genuinely adds context (at most 1-2 of the 4 directions; almost always false for Deeper principles/theories and pure prose/aphorisms).`,
+- Judge what the input is (famous film/book/poem line in Hindi or English, film scene, spoken dialogue, personal lived memory, abstract concept, or original/made-up).
+- Set source_attribution ONLY when genuinely known (e.g. "Deewaar (Yash Chopra, 1975) · Shashi Kapoor"); for personal memories or unknown/original text, set "". NEVER invent a source or speaker.
+- Restraint on images: set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, or architecture (at most 1-2 of 4; almost always false for Deeper).`,
       user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}
-Generate fields in order:
-1. essence (1-2 crisp sentences reading the keep with care), keep_form ("passage" for book/poem/essay quote, "scene" for film/visual shot or timestamped scene, "dialogue" for spoken exchange/script/famous spoken film line, "moment" for personal lived memory/feeling/sensory glimpse, "concept" for abstract thesis/rule/principle), is_personal_moment (true if a personal lived memory or private observation), source_attribution (real work/author/film/speaker ONLY if genuinely known, else ""), altitude ("abstract" | "concrete" | "mixed"), is_real_example (true if concrete OR a famous film line/scene/lived observation), convo_topics (1-3), execution_signature ({medium,tone,domain,framing}).
-2. deeper: thread_title (3-6 words naming a REAL look-up-able concept/principle/craft device — NEVER a vague theme word like "Memory" or "Time"), what_this_is_really_about (starts with "Underneath:" — 1-2 crisp sentences explaining how it works or where it comes from), base_proposition (1 tone-and-noun-scrubbed sentence with zero surface nouns), lineage (real external thinkers/works), show_image (almost always false unless it is a named visual work).
-3. closer (same feeling, SAME technique/device): 1-2 strictly REAL verifiable scenes/passages/songs/works (<12 words; proof starts with "An instance:" and <=28 words; ZERO hypotheticals; show_image=true only if visually iconic film/artwork/artifact). If is_real_example=true, note what concrete specimen the Keep itself is in self_specimen_note.
-4. kin (same feeling/topic, DIFFERENT angle or device — distinct from Closer): scrub ALL surface Keep nouns from feeling_tension & scrubbed_texture; format feeling_tension as "[State A] against/under [Force B]"; BAN lazy adjectives ("sad","happy","deep","inspiring","nostalgic","thought-provoking"); 1-2 external touchstones from DIFFERENT devices/domains (why starts with "Both:" and <=28 words; show_image=true only if visually iconic).
-5. stranger (the leap away — everything matches EXCEPT the key element, or same base with key element inverted): lock deeper.base_proposition honestly; 1-2 real contrasting external works diverging on >=2 of ["domain","tone","medium","framing"] (list in divergent_axes; why_it_surprises starts with "A leap:" and names what is missing or flipped in <=28 words; show_image=true only if visually iconic).`,
+Be concise (short sharp sentences). Generate fields in order:
+1. essence (1 crisp sentence), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2), execution_signature ({medium,tone,domain,framing}).
+2. deeper: thread_title (3-6 words naming a REAL look-up-able concept/principle — never vague words like "Memory"), what_this_is_really_about (starts with "Underneath:", <=22 words), base_proposition (1 noun-scrubbed sentence), lineage (real thinkers/works), show_image (usually false).
+3. closer (same feeling, SAME technique): exactly 1 strictly REAL verifiable scene/passage/song/work (<10 words; proof starts with "An instance:", <=22 words; ZERO hypotheticals; show_image bool). If concrete, note it in self_specimen_note.
+4. kin (same feeling/topic, DIFFERENT device/angle): topic-scrubbed feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture, NO lazy adjectives; exactly 1 external touchstone (why starts with "Both:", <=22 words; show_image bool).
+5. stranger (key element missing/inverted): lock deeper.base_proposition; exactly 1 real contrasting work diverging on >=2 of ["domain","tone","medium","framing"] (list in divergent_axes; why_it_surprises starts with "A leap:", <=22 words; show_image bool).`,
       schema: STAGE_1_UNIFIED_SCHEMA,
     });
     const stage1 = s1Res.data;
@@ -223,77 +223,22 @@ Generate fields in order:
         }).catch((e) => { console.error('Converter warning:', e.message); return null; })
       : Promise.resolve(null);
 
-    let stage2Promise;
-    if (currentDoc.ledger.length === 0) {
-      stage2Promise = Promise.resolve({
-        primary_status: 'baseline',
-        links: [],
-        kin_merge_constellation: null,
-        kin_user_note: stage1.kin.feeling_tension,
-        kin_cross_lens_note: `Establishes initial constellation under base "${s1a.deeper.base_proposition}".`,
-        stranger_merge_base: null,
-        stranger_collisions: [],
-        deeper_merge_thread: null,
-        deeper_evolution_note: `Initial take: ${s1a.essence}`,
-        closer_merge_grounding: null,
-        closer_grounds_keep_ids: [],
-        closer_grounding_note: '',
-      });
-    } else {
-      const priorSummary = summarizeSynthesis(currentDoc);
-      stage2Promise = llm.askJSON({
-        task: 'afterimage_stage2_overlay',
-        maxTokens: 1100,
-        effort: llm.config.reasoning || 'none',
-        temperature: 0.2,
-        models: STAGE2_MODELS.length ? STAGE2_MODELS : undefined,
-        system: `You are running Stage 2 of After Image: comparing a fully synthesized Keep (Stage 1) against the user's previous takes in data/synthesis.md.
-Evaluate ALL FOUR LENSES independently — one new Keep often produces multiple lens links at once (for example, BOTH a kin_echo AND a stranger_collision / deeper_evolution / closer_grounding).
-Look honestly for real structural, emotional, thematic, or grounding matches across domains (do NOT stay overly conservative when a cross-domain resonance clearly exists):
-- kin_echo: shares topic-scrubbed felt tension or emotional posture with an existing Kin Constellation / earlier Keep (even across completely different domains like family vs childhood place).
-- stranger_collision: shares the SAME underlying root truth or mirror premise with an earlier Keep (e.g., "material scarcity only sells hollow status" ↔ "true worth cannot be bought or performed through status") whose execution_signature differs on >=2 of {domain, tone, medium, framing}.
-- deeper_evolution: deepens, sharpens, or pivots an existing Deeper Thread.
-- closer_grounding: either a new concrete Keep grounds an earlier abstract Keep in "needs_grounding", OR an earlier concrete Keep illustrates this new abstract Keep.`,
-        user: `NEW KEEP (${keepId}):
-${JSON.stringify({
-  keep_id: keepId,
-  raw_keep: rawKeep,
-  essence: stage1.essence,
-  altitude: stage1.altitude,
-  is_real_example: stage1.is_real_example,
-  feeling_tension: stage1.kin.feeling_tension,
-  scrubbed_texture: stage1.kin.scrubbed_texture,
-  base_proposition: stage1.deeper.base_proposition,
-  execution_signature: stage1.execution_signature,
-  deeper_thread: stage1.deeper.thread_title,
-  kin_constellation: stage1.kin.constellation_name,
-}, null, 2)}
+    const baselineStage2 = {
+      primary_status: 'baseline',
+      links: [],
+      kin_merge_constellation: null,
+      kin_user_note: stage1.kin.feeling_tension,
+      kin_cross_lens_note: `Establishes initial constellation under base "${s1a.deeper.base_proposition}".`,
+      stranger_merge_base: null,
+      stranger_collisions: [],
+      deeper_merge_thread: null,
+      deeper_evolution_note: `Initial take: ${s1a.essence}`,
+      closer_merge_grounding: null,
+      closer_grounds_keep_ids: [],
+      closer_grounding_note: '',
+    };
 
-EXISTING SYNTHESIS FILE (data/synthesis.md):
-${JSON.stringify(priorSummary, null, 2)}
-
-Instructions (every JSON field is required; put "" only when genuinely unmatched):
-1. Check EVERY prior Keep in "ledger" across all 4 lenses:
-   - In "links", every item's "keep_id" MUST be an EXISTING prior keep_id from "ledger" (NEVER ${keepId}). Include EVERY valid lens link found across kin, stranger, deeper, closer.
-2. KIN: Compare the new Keep's "feeling_tension" and "scrubbed_texture" against EVERY prior Keep's "feeling_tension" in "ledger" AND every Constellation in "kin_constellations". Match on emotional posture rather than surface nouns (for example, an intimate personal anchor vs external status comparison, OR quiet remembered simplicity vs dazzling triumph — both share grounded inner worth rendering external status hollow). Only leave unmatched if the emotional posture truly differs (such as anxious yearning/deficit vs serene sufficiency). Whenever it matches an earlier Keep or Constellation, set "kin_merge_constellation" to the exact Constellation "name" containing that matching Keep (check "kin_constellations[].user_keeps") AND add a link with lens="kin" to that Keep's keep_id; otherwise "".
-3. STRANGER: Check EVERY prior Keep in "ledger": whenever the new Keep shares the same underlying structural truth OR inverse/mirror premise as a prior Keep (e.g., exposing how scarcity monetizes insecurity vs declaring an unbuyable intrinsic bond renders status irrelevant — do NOT skip because surface nouns or critical vs defiant polarity differ!) AND execution_signature differs on >=2 of [domain, tone, medium, framing], you MUST set "stranger_merge_base" to that existing Stranger "base", record it in "stranger_collisions" (with divergent_axes), AND add a link with lens="stranger"; otherwise "".
-4. DEEPER: Set "deeper_merge_thread" to an exact existing Deeper Thread "title" if this continues/sharpens that thread; otherwise "".
-5. CLOSER: Set "closer_merge_grounding" to an exact existing Closer "title" if related (otherwise ""), and list any earlier abstract keep_ids from "needs_grounding" that this new concrete Keep now proves in "closer_grounds_keep_ids".
-6. Set "primary_status" to the strongest relation found ("stranger_collision" > "kin_echo" > "deeper_evolution" > "closer_grounding" > "baseline").`,
-        schema: STAGE_2_SCHEMA,
-      }).then((stage2Res) => {
-        const s2 = stage2Res.data;
-        s2.kin_merge_constellation = s2.kin_merge_constellation || null;
-        s2.stranger_merge_base = s2.stranger_merge_base || null;
-        s2.deeper_merge_thread = s2.deeper_merge_thread || null;
-        s2.closer_merge_grounding = s2.closer_merge_grounding || null;
-        s2.links = (s2.links || []).filter((l) => l.keep_id && l.keep_id !== keepId);
-        s2.stranger_collisions = (s2.stranger_collisions || []).filter((c) => c.keep_id && c.keep_id !== keepId);
-        return s2;
-      });
-    }
-
-    const [converted, stage2] = await Promise.all([convertPromise, stage2Promise]);
+    const converted = await convertPromise;
     if (converted && driftStore) driftStore.saveConverted(keepId, converted.cards);
     if (driftStore?.saveStage1Images) {
       driftStore.saveStage1Images(keepId, {
@@ -318,17 +263,38 @@ Instructions (every JSON field is required; put "" only when genuinely unmatched
       convo_topics: stage1.convo_topics,
       is_real_example: stage1.is_real_example,
       previous_takes_diff: {
-        status: stage2.primary_status,
-        links: stage2.links,
+        status: baselineStage2.primary_status,
+        links: baselineStage2.links,
       },
     };
 
-    const updatedDoc = await store.applyKeep(keepEntry, stage1, stage2);
+    const updatedDoc = await store.applyKeep(keepEntry, stage1, baselineStage2);
+
+    // Run Stage 2 memory diff asynchronously in the background so the user doesn't wait for 2 sequential LLM calls
+    if (currentDoc.ledger.length > 0 && store.applyStage2Overlay) {
+      const priorSummary = summarizeSynthesis(currentDoc);
+      llm.askJSON({
+        task: 'afterimage_stage2_overlay',
+        maxTokens: 700,
+        effort: llm.config.reasoning || 'minimal',
+        temperature: 0.2,
+        models: STAGE2_MODELS.length ? STAGE2_MODELS : undefined,
+        system: `Compare a newly synthesized Keep against prior keeps in data/synthesis.md across kin, stranger, deeper, and closer. Only include genuine cross-domain or structural links.`,
+        user: `NEW KEEP (${keepId}): ${JSON.stringify({ keep_id: keepId, raw_keep: rawKeep, essence: stage1.essence, feeling_tension: stage1.kin.feeling_tension, base_proposition: stage1.deeper.base_proposition, execution_signature: stage1.execution_signature })}
+PRIOR: ${JSON.stringify(priorSummary)}
+Return every required field (use "" when unmatched). Never reference ${keepId} in links.`,
+        schema: STAGE_2_SCHEMA,
+      }).then((stage2Res) => {
+        const s2 = stage2Res.data;
+        s2.links = (s2.links || []).filter((l) => l.keep_id && l.keep_id !== keepId);
+        return store.applyStage2Overlay(keepId, s2);
+      }).catch((e) => console.error('Stage 2 background overlay warning:', e.message));
+    }
 
     return {
       keep: keepEntry,
       stage1,
-      stage2,
+      stage2: baselineStage2,
       converted: converted?.cards || null,
       synthesis: updatedDoc,
     };

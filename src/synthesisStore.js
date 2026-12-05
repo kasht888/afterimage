@@ -539,7 +539,16 @@ export function createSynthesisStore(rootDir, customFilePath = null) {
     k.keep_form = form;
   });
 
-  return { filePath, read, applyKeep, updateKeepForm, reset: () => serial(async () => {
+  const applyStage2Overlay = (keepId, stage2) => mergeAndWrite((doc) => {
+    const k = doc.ledger.find((item) => item.keep_id === keepId);
+    if (!k || !stage2) return;
+    k.previous_takes_diff = {
+      status: stage2.primary_status || 'baseline',
+      links: Array.isArray(stage2.links) ? stage2.links : [],
+    };
+  });
+
+  return { filePath, read, applyKeep, updateKeepForm, applyStage2Overlay, reset: () => serial(async () => {
     const empty = createEmptySynthesis();
     if (existsSync(filePath)) copyFileSync(filePath, `${filePath}.bak`);
     const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
