@@ -32,21 +32,24 @@ const STEP_1A_SCHEMA = obj({
   }),
 });
 
+const formEnum = { type: 'string', enum: KEEP_FORMS };
+
 const STEP_1B_CLOSER_SCHEMA = obj({
   self_specimen_note: str,
-  external_examples: arr(obj({ specimen: str, proof: str, show_image: bool })),
+  external_examples: arr(obj({ form: formEnum, specimen: str, proof: str, show_image: bool })),
 });
 
 const STEP_1B_KIN_SCHEMA = obj({
   constellation_name: str,
   feeling_tension: str,
   scrubbed_texture: str,
-  external_touchstones: arr(obj({ work: str, why: str, show_image: bool })),
+  external_touchstones: arr(obj({ form: formEnum, work: str, why: str, show_image: bool })),
 });
 
 const STEP_1B_STRANGER_SCHEMA = obj({
   shared_engine: str,
   external_executions: arr(obj({
+    form: formEnum,
     domain: str,
     tone: str,
     medium: str,
@@ -60,7 +63,7 @@ const STEP_1B_STRANGER_SCHEMA = obj({
 
 const STAGE_1_UNIFIED_SCHEMA = obj({
   essence: str,
-  keep_form: { type: 'string', enum: KEEP_FORMS },
+  keep_form: formEnum,
   is_personal_moment: bool,
   source_attribution: str,
   altitude: { type: 'string', enum: ALTITUDES },
@@ -68,6 +71,7 @@ const STAGE_1_UNIFIED_SCHEMA = obj({
   convo_topics: arr(str),
   execution_signature: obj({ medium: str, tone: str, domain: str, framing: str }),
   deeper: obj({
+    form: formEnum,
     thread_title: str,
     what_this_is_really_about: str,
     base_proposition: str,
@@ -198,10 +202,11 @@ Prompt judgment & honesty:
       user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}
 Be concise (short sharp sentences). Generate fields in order:
 1. essence (1 crisp sentence), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2), execution_signature ({medium,tone,domain,framing}).
-2. deeper: thread_title (3-6 words naming a REAL look-up-able concept/principle — never vague words like "Memory"), what_this_is_really_about (starts with "Underneath:", <=22 words), base_proposition (1 noun-scrubbed sentence), lineage (real thinkers/works), show_image (usually false).
-3. closer (same feeling, SAME technique): exactly 1 strictly REAL verifiable scene/passage/song/work (<10 words; proof starts with "An instance:", <=22 words; ZERO hypotheticals; show_image bool). If concrete, note it in self_specimen_note.
-4. kin (same feeling/topic, DIFFERENT device/angle): topic-scrubbed feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture, NO lazy adjectives; exactly 1 external touchstone (why starts with "Both:", <=22 words; show_image bool).
-5. stranger (key element missing/inverted): lock deeper.base_proposition; exactly 1 real contrasting work diverging on >=2 of ["domain","tone","medium","framing"] (list in divergent_axes; why_it_surprises starts with "A leap:", <=22 words; show_image bool).`,
+2. deeper: form ("concept"|"passage"|"dialogue"|"scene"|"moment"), thread_title (3-6 words naming a REAL look-up-able concept/principle — never vague words like "Memory"), what_this_is_really_about (starts with "Underneath:", <=22 words), base_proposition (1 noun-scrubbed sentence), lineage (real thinkers/works), show_image (usually false).
+3. closer (same feeling, SAME technique): exactly 1 strictly REAL verifiable scene/passage/song/work with form ("passage"|"scene"|"dialogue"|"moment"|"concept", <10 words; proof starts with "An instance:", <=22 words; ZERO hypotheticals; show_image bool). If concrete, note it in self_specimen_note.
+4. kin (same feeling/topic, DIFFERENT device/angle): topic-scrubbed feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture, NO lazy adjectives; exactly 1 external touchstone with varied form (why starts with "Both:", <=22 words; show_image bool).
+5. stranger (key element missing/inverted): lock deeper.base_proposition; exactly 1 real contrasting work with varied form diverging on >=2 of ["domain","tone","medium","framing"] (list in divergent_axes; why_it_surprises starts with "A leap:", <=22 words; show_image bool).
+Vary "form" naturally across all 4 directions (mix concept, scene, dialogue, moment, and passage rather than making them all passages).`,
       schema: STAGE_1_UNIFIED_SCHEMA,
     });
     const stage1 = s1Res.data;
@@ -246,6 +251,14 @@ Be concise (short sharp sentences). Generate fields in order:
         closer: Boolean(stage1.closer?.external_examples?.[0]?.show_image),
         kin: Boolean(stage1.kin?.external_touchstones?.[0]?.show_image),
         stranger: Boolean(stage1.stranger?.external_executions?.[0]?.show_image),
+      });
+    }
+    if (driftStore?.saveStage1Forms) {
+      driftStore.saveStage1Forms(keepId, {
+        deeper: stage1.deeper?.form || 'concept',
+        closer: stage1.closer?.external_examples?.[0]?.form || 'passage',
+        kin: stage1.kin?.external_touchstones?.[0]?.form || 'passage',
+        stranger: stage1.stranger?.external_executions?.[0]?.form || 'passage',
       });
     }
 

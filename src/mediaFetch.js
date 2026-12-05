@@ -147,34 +147,71 @@ export function createMediaFetcher(rootDir) {
 
   const srcMem = new Map();
 
-  async function lookupSource({ title = '', source = '' }) {
+  async function searchOpenAlex(query) {
+    const u = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=3&select=title,doi,open_access,primary_location`;
+    const json = await fetchJSON(u);
+    const works = (json?.results || []).filter((w) => w.title && titleMatches(query, w.title));
+    for (const w of works) {
+      const url = w.open_access?.oa_url || w.primary_location?.landing_page_url || w.doi;
+      if (url && /^https?:\/\//i.test(url) && !/wikipedia\.org/i.test(url)) {
+        return { url, label: `Read paper · ${String(w.title).slice(0, 48)}` };
+      }
+    }
+    return null;
+  }
+
+  async function searchOpenLibrary(query) {
+    const u = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=3&fields=key,title,author_name`;
+    const json = await fetchJSON(u);
+    const docs = (json?.docs || []).filter((d) => d.key && d.title && titleMatches(query, d.title));
+    if (docs.length) {
+      const d = docs[0];
+      return {
+        url: `https://openlibrary.org${d.key}`,
+        label: `Read work · ${String(d.title).slice(0, 48)}`,
+      };
+    }
+    return null;
+  }
+
+  async function lookupSource({ title = '', source = '', form = '' }) {
     const queries = candidateQueries(title, source);
     if (!queries.length) return { url: null, label: '' };
-    const key = createHash('sha256').update('src|' + queries.join('|').toLowerCase()).digest('hex').slice(0, 24);
+    const f = String(form || '').toLowerCase();
+    const key = createHash('sha256').update(`src2|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
     if (srcMem.has(key)) return srcMem.get(key);
 
-    for (const q of queries) {
+    // 1. Prefer real scholarly essays/papers (OpenAlex) and books/works (Open Library) — never surface-level Wikipedia
+    for (const q of queries.slice(0, 2)) {
       try {
-        const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json`;
-        const sJson = await fetchJSON(sUrl);
-        const hits = (sJson?.query?.search || []).filter((h) => titleMatches(q, h.title));
-        if (hits.length) {
-          const hit = hits[0];
-          const res = {
-            url: `https://en.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`,
-            label: `Read more · ${hit.title}`,
-          };
-          srcMem.set(key, res);
-          return res;
-        }
+        const oa = await searchOpenAlex(q);
+        if (oa) { srcMem.set(key, oa); return oa; }
+      } catch {}
+      try {
+        const ol = await searchOpenLibrary(q);
+        if (ol) { srcMem.set(key, ol); return ol; }
       } catch {}
     }
 
-    const fallbackQ = queries[0];
-    const fallback = {
-      url: `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(fallbackQ)}`,
-      label: 'Read more',
-    };
+    // 2. Deep non-Wikipedia fallback tailored to the card's form
+    const q0 = queries[0];
+    let fallback;
+    if (f === 'concept') {
+      fallback = {
+        url: `https://scholar.google.com/scholar?q=${encodeURIComponent(q0)}`,
+        label: `Read deeper · ${q0.slice(0, 40)}`,
+      };
+    } else if (f === 'scene' || f === 'dialogue') {
+      fallback = {
+        url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} film analysis OR essay -site:wikipedia.org`)}`,
+        label: `Read essay · ${q0.slice(0, 40)}`,
+      };
+    } else {
+      fallback = {
+        url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} essay OR criticism OR article -site:wikipedia.org`)}`,
+        label: `Read article · ${q0.slice(0, 40)}`,
+      };
+    }
     srcMem.set(key, fallback);
     return fallback;
   }

@@ -194,21 +194,50 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     const linkFor = (lens) => links.find((l) => l.lens === lens && T[l.keep_id]);
 
     const imgFlags = driftData?.stage1Images?.[kid] || {};
+    const formFlags = driftData?.stage1Forms?.[kid] || {};
+    const shapeExt = (base, chosenForm, mainText, subText, srcA, srcB) => {
+      const f = ['passage', 'scene', 'dialogue', 'moment', 'concept'].includes(chosenForm) ? chosenForm : base.form;
+      base.form = f;
+      if (f === 'dialogue') {
+        const rawLines = String(mainText || '').split(/\n|\s*\|\s*/).map((x) => x.trim()).filter(Boolean);
+        const lines = rawLines.map((l) => {
+          const m = l.match(/^([A-Za-z][A-Za-z .’'-]{0,22}):\s*(.*)$/);
+          return m ? [m[1].trim(), m[2].trim()] : ['', l];
+        });
+        if (lines.length) lines[lines.length - 1].push(1);
+        Object.assign(base, { lines, slug: srcA || 'Dialogue', act: subText || '', tag: srcB || '' });
+      } else if (f === 'scene') {
+        Object.assign(base, {
+          film: srcA || 'Scene',
+          tc: srcB || '',
+          frames: 'joan',
+          bw: 0,
+          rhythm: '1111111111111191111111111111111111111191111111111111',
+          say: subText ? `${mainText} — ${subText}` : mainText,
+        });
+      } else if (f === 'moment') {
+        Object.assign(base, { stamp: [srcA, srcB].filter(Boolean), body: subText ? `${mainText} — ${subText}` : mainText });
+      } else if (f === 'concept') {
+        Object.assign(base, { lit: mainText, src: [srcA, srcB].filter(Boolean) });
+      } else {
+        Object.assign(base, { lit: mainText, ctxA: subText || '', src: [srcA, srcB].filter(Boolean) });
+      }
+      return base;
+    };
 
     // External silver nodes for this keep (every external node can expand onward via /api/drift/expand)
     const extDeeperId = `ext_${kid}_deeper`;
-    T[extDeeperId] = {
+    T[extDeeperId] = shapeExt({
       form: 'concept', glow: 'lilac', p: 0.72, mine: false, reg: 'outside', x: 20, y: 22, res: '',
       title: clip(deeperThread?.title || k.base_proposition, 48),
-      lit: deeperThread?.what_about || k.base_proposition,
-      src: ['[External · Deeper]', clip(deeperThread?.lineage || 'Cultural lineage', 44)],
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.deeper),
       meta: {
         lens: 'deeper', root: kid, parent: kid, depth: 1,
         why: deeperThread?.what_about || k.base_proposition,
         base: k.base_proposition, feeling: k.feeling_tension, domain: k.execution_signature?.domain || '',
+        source: deeperThread?.lineage || deeperThread?.title || '',
       },
-    };
+    }, formFlags.deeper || 'concept', deeperThread?.what_about || k.base_proposition, '', '[External · Deeper]', clip(deeperThread?.lineage || 'Cultural lineage', 44));
 
     const pickForKeep = (items = [], refs = [], stride = 1) => {
       if (!items.length) return [];
@@ -223,35 +252,31 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
 
     const [clSpec, clProof] = splitPair(pickForKeep(closerBank?.external_examples, [...(closerBank?.user_keeps || []), ...(closerBank?.needs_grounding || [])], 1)[0] || k.essence);
     const extCloserId = `ext_${kid}_closer`;
-    T[extCloserId] = {
+    T[extCloserId] = shapeExt({
       form: 'passage', glow: 'moss', p: 0.72, mine: false, reg: 'faces', x: 74, y: 74, res: '',
       title: clip(clSpec || 'Real-world specimen', 48),
-      lit: clSpec || k.essence,
-      ctxA: clProof,
-      src: ['[External · Closer]', 'Real-world specimen'],
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.closer),
       meta: {
         lens: 'closer', root: kid, parent: kid, depth: 1,
         why: clProof || clSpec || k.essence,
         base: k.base_proposition, feeling: k.feeling_tension, domain: k.execution_signature?.domain || '',
+        source: clSpec || '',
       },
-    };
+    }, formFlags.closer || 'passage', clSpec || k.essence, clProof && clProof !== clSpec ? clProof : '', '[External · Closer]', 'Real-world specimen');
 
     const [kinWork, kinWhy] = splitPair(pickForKeep(kinConst?.external_touchstones, kinConst?.user_keeps, 1)[0] || k.feeling_tension);
     const extKinId = `ext_${kid}_kin`;
-    T[extKinId] = {
+    T[extKinId] = shapeExt({
       form: 'passage', glow: 'ember', p: 0.72, mine: false, reg: 'senses', x: 26, y: 74, res: '',
       title: clip(kinWork || 'Cultural touchstone', 48),
-      lit: kinWork || k.feeling_tension,
-      ctxA: kinWhy,
-      src: ['[External · Kin]', clip(kinConst?.feeling_tension || k.feeling_tension, 42)],
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.kin),
       meta: {
         lens: 'kin', root: kid, parent: kid, depth: 1,
         why: kinWhy || kinConst?.feeling_tension || k.feeling_tension,
         base: k.base_proposition, feeling: kinConst?.feeling_tension || k.feeling_tension, domain: '',
+        source: kinWork || '',
       },
-    };
+    }, formFlags.kin || 'passage', kinWork || k.feeling_tension, kinWhy && kinWhy !== kinWork ? kinWhy : '', '[External · Kin]', clip(kinConst?.feeling_tension || k.feeling_tension, 42));
 
     const strangerPair = pickForKeep(strangerBase?.external_executions, strangerBase?.user_collisions, 2);
     const rawExecLine = stripTicks(strangerPair[0] || '');
@@ -260,19 +285,17 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     const strangerDomain = execMeta.split('|')[0]?.trim() || '';
     const cleanSurprise = rawSurpriseLine.replace(/^\*{0,2}Why It Surprises:\*{0,2}\s*/i, '').trim();
     const extStrangerId = `ext_${kid}_stranger`;
-    T[extStrangerId] = {
+    T[extStrangerId] = shapeExt({
       form: 'passage', glow: 'tide', p: 0.72, mine: false, reg: 'slant', x: 76, y: 24, res: '',
       title: clip(execText || rawExecLine || 'Contrasting execution', 48),
-      lit: execText || rawExecLine || k.base_proposition,
-      ctxA: cleanSurprise,
-      src: ['[External · Stranger]', clip(execMeta || 'Execution flip', 44)],
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.stranger),
       meta: {
         lens: 'stranger', root: kid, parent: kid, depth: 1,
         why: cleanSurprise || execText,
         base: k.base_proposition, feeling: k.feeling_tension, domain: strangerDomain,
+        source: execText || rawExecLine || '',
       },
-    };
+    }, formFlags.stranger || 'passage', execText || rawExecLine || k.base_proposition, cleanSurprise && cleanSurprise !== execText ? cleanSurprise : '', '[External · Stranger]', clip(execMeta || 'Execution flip', 44));
 
     // Always point Keep -> Stage 1 external directions so drifting moves forward into fresh external ideas;
     // Stage 2 previous-take echoes overlay cleanly in the reason text without redirecting away from Stage 1.

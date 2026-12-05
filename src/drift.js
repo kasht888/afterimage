@@ -9,7 +9,7 @@ import { applyConvertedTrace, synthesisToUiState } from './uiAdapter.js';
 
 export function createDriftStore(rootDir, customFilePath = null) {
   const filePath = customFilePath || (process.env.DRIFT_FILE ? join(rootDir, process.env.DRIFT_FILE) : join(rootDir, 'data', 'drift.json'));
-  const empty = () => ({ version: 1, nodes: {}, links: {}, converted: {}, stage1Images: {} });
+  const empty = () => ({ version: 1, nodes: {}, links: {}, converted: {}, stage1Images: {}, stage1Forms: {} });
   let cached = null;
   let cachedMtime = 0;
 
@@ -25,6 +25,7 @@ export function createDriftStore(rootDir, customFilePath = null) {
         links: d.links || {},
         converted: d.converted || {},
         stage1Images: d.stage1Images || {},
+        stage1Forms: d.stage1Forms || {},
       };
       cachedMtime = mt;
       return cached;
@@ -43,6 +44,7 @@ export function createDriftStore(rootDir, customFilePath = null) {
       links: data.links || {},
       converted: data.converted || {},
       stage1Images: data.stage1Images || {},
+      stage1Forms: data.stage1Forms || {},
     };
     writeFileSync(tmp, JSON.stringify(normData, null, 1), 'utf8');
     renameSync(tmp, filePath);
@@ -62,7 +64,13 @@ export function createDriftStore(rootDir, customFilePath = null) {
     write(d);
   };
 
-  return { filePath, read, write, saveConverted, saveStage1Images, reset: () => write(empty()) };
+  const saveStage1Forms = (keepId, map) => {
+    const d = read();
+    d.stage1Forms[keepId] = map;
+    write(d);
+  };
+
+  return { filePath, read, write, saveConverted, saveStage1Images, saveStage1Forms, reset: () => write(empty()) };
 }
 
 // ---------- Schemas ----------
@@ -83,7 +91,7 @@ const EXPAND_SCHEMA = obj({
     altitude: { type: 'string', enum: ['concrete', 'mixed', 'abstract'] },
     execution_signature: obj({ medium: str, tone: str, domain: str, framing: str }),
   }),
-  deeper: obj({ title: str, text: str, source: str, why: str, base_proposition: str, show_image: bool }),
+  deeper: obj({ form: formEnum, title: str, text: str, source: str, why: str, base_proposition: str, show_image: bool }),
   closer: obj({ form: formEnum, title: str, text: str, source: str, why: str, show_image: bool }),
   kin: obj({ form: formEnum, title: str, text: str, source: str, why: str, feeling_tension: str, show_image: bool }),
   stranger: obj({ form: formEnum, title: str, text: str, source: str, why: str, domain: str, tone: str, medium: str, divergent_axes: arr(str), show_image: bool }),
@@ -152,7 +160,7 @@ function continuationRule(cameFrom, streak) {
 function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain, rootKeep, depth, T }) {
   const L = LENS_UI[lens];
   const cardTitle = convCard?.title || item.title;
-  const chosenForm = lens === 'deeper' ? 'concept' : (FORMS.includes(item.form) ? item.form : L.form);
+  const chosenForm = FORMS.includes(item.form) ? item.form : L.form;
   let nid = `x_${hash(`${id}|${lens}|${norm(cardTitle)}`)}`;
   if (T[nid]) nid = `x_${hash(`${id}|${lens}|${norm(cardTitle)}|${Date.now()}`)}`;
   const h = parseInt(hash(nid), 16);
@@ -297,7 +305,7 @@ AVOID TITLES (never repeat any of these or any user keep): ${JSON.stringify(avoi
 
 Rules:
 - title: 3-7 words naming the real idea/work itself (must NOT be identical to text); text: 1-2 crisp sentences (<=30 words) showing the actual scene/passage/dialogue/concept; source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") or "Principle" — NEVER invent a fake work; why: <=18 words.
-- form (for closer, kin, stranger): pick the best native form ("passage" | "scene" | "dialogue" | "moment" | "concept"). For KIN especially, vary forms naturally (from concept to story/passage, film scene, moment, or spoken dialogue — if "dialogue", format text as 2 short lines separated by " | " like "SPEAKER: line | SPEAKER2: line").
+- form (for ALL 4 directions — deeper, closer, kin, stranger): pick the best native form ("passage" | "scene" | "dialogue" | "moment" | "concept") and actively vary forms across the 4 directions so they feel rich and distinct (mix concept, scene, dialogue, moment, and passage naturally — if "dialogue", format text as 2 short lines separated by " | " like "SPEAKER: line | SPEAKER2: line").
 - DEEPER: real named concept/mechanism you could look up (never vague words like "memory" or "time") + own noun-scrubbed base_proposition; why MUST start with "Underneath:".
 - CLOSER: specific real scene/passage/song/artwork creating the SAME feeling with the SAME technique/device, ZERO hypotheticals; why MUST start with "An instance:".
 - KIN: nearest neighbour reaching the SAME feeling/topic through a DIFFERENT device/angle (distinct from Closer), topic-scrubbed "[State A] against/under [Force B]", NO lazy adjectives; why MUST start with "Both:".

@@ -1,6 +1,6 @@
 {
   "name": "after-image",
-  "version": "neo",
+  "version": "0.12",
   "private": true,
   "description": "After Image (version neo) — original Afterimage UI wired to the 4-lens interpretive synthesis system (data/synthesis.md + skills/*).",
   "type": "module",

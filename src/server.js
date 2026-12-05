@@ -112,7 +112,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/api/source') {
       const q = url.searchParams.get('q') || '';
       const src = url.searchParams.get('src') || '';
-      const info = await media.lookupSource({ title: q, source: src });
+      const form = url.searchParams.get('form') || '';
+      const info = await media.lookupSource({ title: q, source: src, form });
       return send(req, res, 200, info, 'application/json; charset=utf-8', 'public, max-age=3600');
     }
 

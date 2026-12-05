@@ -174,7 +174,7 @@
       if(id in srcCache) return Promise.resolve(srcCache[id]);
       if(srcInflight[id]) return srcInflight[id];
       var q = t.title || '';
-      var p = api('GET', '/api/source?q=' + encodeURIComponent(q) + '&src=' + encodeURIComponent(rawSrc)).then(function(r){
+      var p = api('GET', '/api/source?q=' + encodeURIComponent(q) + '&src=' + encodeURIComponent(rawSrc) + '&form=' + encodeURIComponent(t.form || '')).then(function(r){
         var res = (r && r.url) ? r : null;
         srcCache[id] = res;
         delete srcInflight[id];
