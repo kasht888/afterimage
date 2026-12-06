@@ -220,10 +220,10 @@ Vary "form" naturally across all 4 directions (mix concept, scene, dialogue, mom
           rawKeep,
           sig: stage1.execution_signature,
           cards: {
-            deeper: { title: stage1.deeper.thread_title, text: stage1.deeper.what_this_is_really_about, source: stage1.deeper.lineage },
-            closer: { title: stage1.closer.external_examples[0]?.specimen || '', text: stage1.closer.external_examples[0]?.proof || '', source: stage1.closer.external_examples[0]?.specimen || '' },
-            kin: { title: stage1.kin.external_touchstones[0]?.work || '', text: stage1.kin.external_touchstones[0]?.why || '', source: stage1.kin.external_touchstones[0]?.work || '' },
-            stranger: { title: stage1.stranger.external_executions[0]?.execution || '', text: stage1.stranger.external_executions[0]?.why_it_surprises || '', source: `${stage1.stranger.external_executions[0]?.domain || ''} | ${stage1.stranger.external_executions[0]?.tone || ''}` },
+            deeper: { form: stage1.deeper.form || 'concept', title: stage1.deeper.thread_title, text: stage1.deeper.what_this_is_really_about, source: stage1.deeper.lineage },
+            closer: { form: stage1.closer.external_examples[0]?.form || 'passage', title: stage1.closer.external_examples[0]?.specimen || '', text: stage1.closer.external_examples[0]?.proof || '', source: stage1.closer.external_examples[0]?.specimen || '' },
+            kin: { form: stage1.kin.external_touchstones[0]?.form || 'passage', title: stage1.kin.external_touchstones[0]?.work || '', text: stage1.kin.external_touchstones[0]?.why || '', source: stage1.kin.external_touchstones[0]?.work || '' },
+            stranger: { form: stage1.stranger.external_executions[0]?.form || 'passage', title: stage1.stranger.external_executions[0]?.execution || '', text: stage1.stranger.external_executions[0]?.why_it_surprises || '', source: `${stage1.stranger.external_executions[0]?.domain || ''} | ${stage1.stranger.external_executions[0]?.tone || ''}` },
           },
         }).catch((e) => { console.error('Converter warning:', e.message); return null; })
       : Promise.resolve(null);

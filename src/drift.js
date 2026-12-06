@@ -331,10 +331,10 @@ Rules:
           rawKeep: rootKeep?.raw_keep || currentText || node.title,
           sig: rootKeep?.execution_signature || out.current_reading?.execution_signature || {},
           cards: {
-            deeper: { title: out.deeper.title, text: out.deeper.text, source: out.deeper.source },
-            closer: { title: out.closer.title, text: out.closer.text, source: out.closer.source },
-            kin: { title: out.kin.title, text: out.kin.text, source: out.kin.source },
-            stranger: { title: out.stranger.title, text: out.stranger.text, source: out.stranger.source },
+            deeper: { form: out.deeper.form || 'concept', title: out.deeper.title, text: out.deeper.text, source: out.deeper.source },
+            closer: { form: out.closer.form || 'passage', title: out.closer.title, text: out.closer.text, source: out.closer.source },
+            kin: { form: out.kin.form || 'passage', title: out.kin.title, text: out.kin.text, source: out.kin.source },
+            stranger: { form: out.stranger.form || 'passage', title: out.stranger.title, text: out.stranger.text, source: out.stranger.source },
           },
         }).catch(() => null)
       : null;
@@ -437,7 +437,7 @@ Rules:
         llm,
         rawKeep: rootKeep?.raw_keep || currentText || node.title,
         sig: rootKeep?.execution_signature || {},
-        cards: { stranger: { title: item.title, text: item.text, source: item.source } },
+        cards: { stranger: { form: item.form || 'passage', title: item.title, text: item.text, source: item.source } },
       }).catch(() => null);
       convCard = cr?.cards?.stranger || null;
     }

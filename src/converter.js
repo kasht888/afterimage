@@ -1,11 +1,11 @@
 /**
- * Post-Synthesis Converter (src/converter.js)
+ * Post-Synthesis Human Voice Converter (src/converter.js)
  *
  * Runs AFTER Stage 1 / Drift synthesis (never during factual retrieval):
- * takes raw sourced material (Wikipedia summaries, encyclopedic trivia, cultural quotes,
- * real-world specimens, execution flips) and reformats its presentation, cadence, form,
- * casing, and writing manner to match the user's Keep prompt while keeping real
- * attribution intact in source metadata.
+ * takes raw sourced material (cultural works, films, poems, real-world specimens,
+ * named concepts) and rewrites them so they read like a real human jotting a
+ * sharp, lived-in note — concrete, tactile, zero AI-slop, zero textbook stiffness —
+ * while keeping real attribution and each card's native form intact.
  */
 
 const FAST_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'];
@@ -19,25 +19,10 @@ const obj = (properties) => ({
 const str = { type: 'string' };
 const arr = (items) => ({ type: 'array', items });
 
-const TEXT_CARD_SCHEMA = obj({ title: str, text: str });
-const DIALOGUE_CARD_SCHEMA = obj({
+const HUMAN_CARD_SCHEMA = obj({
   title: str,
   text: str,
   lines: arr(obj({ speaker: str, line: str })),
-});
-
-const BATCH_TEXT_SCHEMA = obj({
-  deeper: TEXT_CARD_SCHEMA,
-  closer: TEXT_CARD_SCHEMA,
-  kin: TEXT_CARD_SCHEMA,
-  stranger: TEXT_CARD_SCHEMA,
-});
-
-const BATCH_DIALOGUE_SCHEMA = obj({
-  deeper: DIALOGUE_CARD_SCHEMA,
-  closer: DIALOGUE_CARD_SCHEMA,
-  kin: DIALOGUE_CARD_SCHEMA,
-  stranger: DIALOGUE_CARD_SCHEMA,
 });
 
 const SINGLE_CONVERT_SCHEMA = obj({
@@ -48,10 +33,26 @@ const SINGLE_CONVERT_SCHEMA = obj({
   preserved_source: str,
 });
 
+const HUMAN_VOICE_SYSTEM = `You are a human editor with great taste rewriting rough notes for a personal notebook of ideas, films, books, and moments (Afterimage).
+The facts and sources are ALREADY real and chosen — NEVER invent facts, titles, or quotes.
+
+Your job is to strip away every trace of AI-sounding, academic, or Wikipedia phrasing and write like a sharp, observant person talking to a friend:
+- Use plain, concrete, everyday words over Latinate jargon ("taste" not "gustatory stimulus", "forgets" not "cognitive erasure", "still" not "static presence", "loud" not "auditory intensity", "breaks down" not "systemic failure").
+- Show the thing directly instead of summarizing it from outside. BAD: "This scene illustrates how nostalgia can be triggered by food." GOOD: "One bite of ratatouille and the critic is seven again in his mother's kitchen."
+- Use natural contractions ("don't", "can't", "it's", "won't") and natural cadence. Keep it concise (1-2 crisp sentences, <=28 words).
+- Titles should sound like a real human named them (3-7 words), never like a textbook chapter or corporate whitepaper.
+- STRICTLY BANNED AI-SLOP WORDS & PATTERNS: never use "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "realm", "serves as", "in essence", "ultimately", "not just X, but Y", "it's not about X, it's about Y", or "Wikipedia says".
+- Preserve each card's own form:
+  - "dialogue": put 2-3 natural spoken turns in "lines" ({speaker, line}) and join them in "text" as "SPEAKER: line\\nSPEAKER: line".
+  - "scene": crisp present-tense visual beat — what the camera sees and hears. Set "lines": [].
+  - "moment": intimate, unvarnished lived-in observation. Set "lines": [].
+  - "concept": one sharp, plain-English thought you'd actually remember. Set "lines": [].
+  - "passage": clean, human literary line or observation. Set "lines": [].`;
+
 const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
 
 /**
- * Inspect the user's Keep prompt to extract its exact structural form & writing manner.
+ * Inspect the user's Keep prompt to extract its register & casing feel.
  */
 export function profilePromptStyle(rawKeep, sig = {}) {
   const text = String(rawKeep || '').trim();
@@ -84,14 +85,14 @@ export function profilePromptStyle(rawKeep, sig = {}) {
     wordCount: wCount,
     sentenceCount,
     lineCount: nonEmptyLines.length,
-    tone: sig.tone || (allLower ? 'unvarnished personal' : 'concise'),
+    tone: sig.tone || (allLower ? 'unvarnished personal' : 'natural human'),
     medium: sig.medium || form,
     framing: sig.framing || form,
     sample: text.slice(0, 260),
   };
 }
 
-/** Deterministic casing & punctuation normalization so converted prose always obeys the prompt's surface rules. */
+/** Light formatting cleanup without making prose look robotic. */
 export function mirrorFormatting(text, profile) {
   let out = String(text || '').replace(/\s+/g, ' ').trim();
   if (!out) return '';
@@ -104,26 +105,11 @@ export function mirrorFormatting(text, profile) {
   return out;
 }
 
-function formatRuleSummary(profile) {
-  switch (profile.form) {
-    case 'dialogue':
-      return `Match this DIALOGUE script format: put 2-3 tight speaker turns into "lines" ({speaker, line} with short UPPERCASE speaker names like "A", "B", or the historical figure's short name) AND join them cleanly in "text" as "SPEAKER: line\\nSPEAKER: line".`;
-    case 'scene':
-      return `Match this CINEMA SCENE format: write "text" as crisp present-tense visual camera/action beats (e.g. "<Work/Place> (year) — <visual shot beat>" or terse visual sentences using em-dash "${profile.hasEmDash ? '—' : '-'}"). Set "lines": [].`;
-    case 'moment':
-      return `Match this INTIMATE MOMENT fragment: write in the prompt's exact personal/observational cadence (~${Math.max(8, Math.min(28, profile.wordCount + 8))} words, ${profile.casing === 'lowercase' ? 'strictly all-lowercase, no trailing period if prompt omits it' : 'direct lived voice'}), turning dry Wikipedia facts into an unvarnished human glimpse. Set "lines": [].`;
-    case 'concept':
-      return `Match this SHARP CONCEPT / APHORISM format: compress each sourced insight into 1 crisp, punchy claim (~${Math.max(8, Math.min(24, profile.wordCount + 6))} words, ${profile.casing === 'lowercase' ? 'all-lowercase' : 'sentence case'}, zero textbook preamble). Set "lines": [].`;
-    default:
-      return `Match this LITERARY PASSAGE cadence (~${Math.max(12, Math.min(38, profile.wordCount + 10))} words, ${profile.sentenceCount} sentence(s), ${profile.casing === 'lowercase' ? 'all-lowercase' : 'polished prose'}, zero Wikipedia-style encyclopedic filler). Set "lines": [].`;
-  }
-}
-
-function toLineTuples(card, profile) {
-  if (profile.form !== 'dialogue') return null;
+function toLineTuples(card, cardForm) {
+  if (cardForm !== 'dialogue') return null;
   const rawLines = Array.isArray(card.lines) && card.lines.length
     ? card.lines.map((l) => [String(l.speaker || '').toUpperCase().trim() || 'VOICE', String(l.line || '').trim()])
-    : String(card.text || '').split(/\r?\n/).filter(Boolean).map((l) => {
+    : String(card.text || '').split(/\r?\n|\s*\|\s*/).filter(Boolean).map((l) => {
         const m = l.match(/^([A-Za-z][A-Za-z .’'-]{0,22}):\s*(.*)$/);
         return m ? [m[1].toUpperCase().trim(), m[2].trim()] : ['VOICE', l.trim()];
       });
@@ -134,48 +120,49 @@ function toLineTuples(card, profile) {
 }
 
 /**
- * Post-synthesis converter for 4 synthesised lens cards (`deeper`, `closer`, `kin`, `stranger`).
- * Runs in a single fast batched LLM call + deterministic formatting pass.
+ * Post-synthesis human voice converter for 1 to 4 synthesised lens cards.
+ * Preserves each card's own form while making every title & sentence sound genuinely human.
  */
 export async function convertLensCards({ llm, rawKeep, sig, cards }) {
   const profile = profilePromptStyle(rawKeep, sig);
   const prefer = FAST_MODELS.filter((m) => llm.config.models.includes(m));
-  const isDlg = profile.form === 'dialogue';
+  const lensKeys = Object.keys(cards || {}).filter((k) => cards[k]);
+  if (!lensKeys.length) return { profile, cards: {}, model: '', cached: false };
+
+  const schemaProps = {};
+  for (const k of lensKeys) schemaProps[k] = HUMAN_CARD_SCHEMA;
+  const dynamicSchema = obj(schemaProps);
 
   const res = await llm.askJSON({
-    task: isDlg ? 'afterimage_post_converter_dlg' : 'afterimage_post_converter_txt',
-    maxTokens: isDlg ? 900 : 720,
-    effort: 'low',
-    temperature: 0.4,
+    task: `afterimage_human_conv_${lensKeys.join('_')}`,
+    maxTokens: lensKeys.length === 1 ? 260 : 760,
+    effort: llm.config.reasoning || 'minimal',
+    temperature: 0.65,
     models: prefer.length ? prefer : undefined,
-    system: `You are After Image's Post-Synthesis Converter.
-Synthesis has ALREADY finished and found real external sources (Wikipedia facts, thinkers, films, poems, scenes).
-Your ONLY job: rewrite each card's wording and structure as complete grammatical thoughts whose formatting and writing manner strictly mirror the user's prompt — NEVER invent facts, NEVER trail off mid-sentence, NEVER add meta commentary like "Wikipedia says".`,
-    user: `TARGET PROMPT STYLE (${profile.form}, casing=${profile.casing}, endPunct=${profile.endPunctuation}, tone=${profile.tone}):
+    system: HUMAN_VOICE_SYSTEM,
+    user: `USER'S OWN PROMPT (match their warmth, directness, and ${profile.casing === 'lowercase' ? 'casual lowercase feel' : 'natural human register'} — do NOT copy their words):
 ${JSON.stringify(profile.sample)}
 
-CONVERSION RULE:
-${formatRuleSummary(profile)}
-
-SYNTHESISED SOURCE CARDS TO CONVERT:
+CARDS TO REWRITE INTO NATURAL HUMAN VOICE (preserve each card's "form" and real facts):
 ${JSON.stringify(cards)}
 
-Return {"deeper","closer","kin","stranger"}, each with {"title" (3-7 words matching target casing), "text" (complete finished sentence matching target format & manner)${isDlg ? ', "lines" (2-3 {speaker, line} turns)' : ''}}.`,
-    schema: isDlg ? BATCH_DIALOGUE_SCHEMA : BATCH_TEXT_SCHEMA,
+Return ${JSON.stringify(lensKeys)}, each with {"title", "text", "lines"} (put [] for "lines" unless that card's form is "dialogue").`,
+    schema: dynamicSchema,
   });
 
   const out = {};
-  for (const lens of ['deeper', 'closer', 'kin', 'stranger']) {
+  for (const lens of lensKeys) {
+    const srcCard = cards[lens] || {};
     const conv = res.data[lens] || {};
-    const lines = toLineTuples(conv, profile);
+    const cardForm = srcCard.form || profile.form;
+    const lines = toLineTuples(conv, cardForm);
     const bodyText = lines
       ? lines.map(([sp, ln]) => `${sp}: ${ln}`).join('\n')
-      : mirrorFormatting(conv.text || cards[lens]?.text || '', profile);
-    const title = profile.casing === 'lowercase'
-      ? String(conv.title || cards[lens]?.title || '').toLowerCase().trim()
-      : String(conv.title || cards[lens]?.title || '').trim();
+      : mirrorFormatting(conv.text || srcCard.text || '', profile);
+    const rawTitle = String(conv.title || srcCard.title || '').trim();
+    const title = profile.casing === 'lowercase' ? rawTitle.toLowerCase() : rawTitle;
     out[lens] = {
-      form: profile.form,
+      form: cardForm,
       title,
       text: bodyText,
       lines,
@@ -185,36 +172,34 @@ Return {"deeper","closer","kin","stranger"}, each with {"title" (3-7 words match
 }
 
 /**
- * Standalone post-synthesis converter (`POST /api/convert`) for any Wikipedia/external snippet.
+ * Standalone post-synthesis converter (`POST /api/convert`) for any external snippet.
  */
 export async function convertSource({ llm, prompt, source_text, source_title = '' }) {
   const profile = profilePromptStyle(prompt);
   const prefer = FAST_MODELS.filter((m) => llm.config.models.includes(m));
 
   const res = await llm.askJSON({
-    task: 'afterimage_post_converter_single',
-    maxTokens: 380,
-    effort: 'low',
-    temperature: 0.4,
+    task: 'afterimage_human_conv_single',
+    maxTokens: 340,
+    effort: llm.config.reasoning || 'minimal',
+    temperature: 0.65,
     models: prefer.length ? prefer : undefined,
-    system: `You are After Image's Post-Synthesis Converter. Reformat encyclopedic/Wikipedia/source quotes so their format and writing manner match the target prompt without losing factual truth or attribution.`,
-    user: `TARGET PROMPT (form=${profile.form}, casing=${profile.casing}, endPunct=${profile.endPunctuation}):
+    system: HUMAN_VOICE_SYSTEM,
+    user: `USER'S PROMPT (${profile.form}, casing=${profile.casing}):
 ${JSON.stringify(profile.sample)}
-
-RULE: ${formatRuleSummary(profile)}
 
 SOURCE (${source_title || 'external source'}):
 ${JSON.stringify(String(source_text || '').slice(0, 1200))}
 
-Return {form, title, converted_text, lines, preserved_source}.`,
+Return {form, title, converted_text, lines, preserved_source} in a genuinely human, non-AI voice.`,
     schema: SINGLE_CONVERT_SCHEMA,
   });
 
   const d = res.data;
-  const lines = toLineTuples({ text: d.converted_text, lines: d.lines }, profile);
+  const lines = toLineTuples({ text: d.converted_text, lines: d.lines }, d.form);
   return {
     style_profile: profile,
-    form: profile.form,
+    form: d.form,
     title: profile.casing === 'lowercase' ? d.title.toLowerCase() : d.title,
     converted_text: lines ? lines.map(([s, l]) => `${s}: ${l}`).join('\n') : mirrorFormatting(d.converted_text, profile),
     lines,
