@@ -27,5 +27,9 @@ services:
         value: "30"
       - key: DAILY_DRIFT_LIMIT
         value: "60"
+      - key: ADMIN_LOG_KEY
+        sync: false
+      - key: LOG_WEBHOOK_URL
+        sync: false
     # Note: Render persistent disks require Starter plan ($7/mo).
     # On the free plan, visitor data lives in /data until the container restarts.

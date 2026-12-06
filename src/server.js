@@ -4,6 +4,7 @@ import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { convertSource } from './converter.js';
+import { createEventLogger } from './eventLog.js';
 import { createLLMClient, loadEnv } from './llmClient.js';
 import { createMediaFetcher } from './mediaFetch.js';
 import { createSessionManager } from './sessions.js';
@@ -21,6 +22,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const llm = createLLMClient(ROOT);
 const media = createMediaFetcher(ROOT);
 const sessions = createSessionManager(ROOT, llm);
+const eventLog = createEventLogger(ROOT);
 
 const LS = String.fromCharCode(0x2028);
 const PS = String.fromCharCode(0x2029);
@@ -125,6 +127,41 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'POST' && path === '/admin/logs/login') {
+      const body = await readJSON(req);
+      const cookie = eventLog.verifyPassword(body.password || '', req);
+      if (!cookie) return send(req, res, 401, { error: 'Incorrect password.' });
+      return send(req, res, 200, { ok: true }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': cookie });
+    }
+
+    if (req.method === 'POST' && path === '/admin/logs/logout') {
+      return send(req, res, 200, { ok: true }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': eventLog.clearCookieHeader() });
+    }
+
+    if (req.method === 'GET' && (path === '/admin/logs' || path === '/admin/logs.json' || path === '/admin/logs.jsonl' || path === '/admin/logs.csv')) {
+      const auth = eventLog.isAuthorized(req, url);
+      if (!auth.ok) {
+        if (path === '/admin/logs' && auth.configured) {
+          return send(req, res, 200, eventLog.renderLoginHtml(), 'text/html; charset=utf-8', 'no-store');
+        }
+        return send(req, res, auth.status, { error: auth.error });
+      }
+      if (path === '/admin/logs.json') {
+        return send(req, res, 200, eventLog.summaryData(500), 'application/json; charset=utf-8', 'no-store');
+      }
+      if (path === '/admin/logs.jsonl') {
+        return send(req, res, 200, eventLog.readRawJsonl(), 'application/x-ndjson; charset=utf-8', 'no-store', {
+          'Content-Disposition': 'attachment; filename="afterimage-logs.jsonl"',
+        });
+      }
+      if (path === '/admin/logs.csv') {
+        return send(req, res, 200, eventLog.toCsv(), 'text/csv; charset=utf-8', 'no-store', {
+          'Content-Disposition': 'attachment; filename="afterimage-logs.csv"',
+        });
+      }
+      return send(req, res, 200, eventLog.renderAdminHtml(), 'text/html; charset=utf-8', 'no-store');
+    }
+
     if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/licenses.txt')) {
       if (serveStatic(req, res, path)) return;
       return send(req, res, 404, { error: 'Asset not found.' });
@@ -191,17 +228,37 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'raw_keep is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       ctx.checkLimit('keep');
+      const t0 = Date.now();
       const out = await ctx.pipeline.ingestKeep({
         raw_keep: body.raw_keep,
         convo_topic: body.convo_topic || '',
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
+      });
+      const resp = synthesisResponse(out.synthesis, ctx.driftStore);
+      const kid = out.keep.keep_id;
+      eventLog.record({
+        type: 'keep',
+        sid: ctx.sid,
+        keep_id: kid,
+        raw_keep: out.keep.raw_keep,
+        keep_form: out.keep.keep_form,
+        source_attribution: out.keep.source_attribution || '',
+        essence: out.keep.essence,
+        feeling_tension: out.keep.feeling_tension,
+        base_proposition: out.keep.base_proposition,
+        deeper_title: resp.ui.T[`ext_${kid}_deeper`]?.title || '',
+        closer_title: resp.ui.T[`ext_${kid}_closer`]?.title || '',
+        kin_title: resp.ui.T[`ext_${kid}_kin`]?.title || '',
+        stranger_title: resp.ui.T[`ext_${kid}_stranger`]?.title || '',
+        converted: Boolean(out.converted),
+        ms: Date.now() - t0,
       });
       return send(req, res, 200, {
         keep: out.keep,
         stage1: out.stage1,
         stage2: out.stage2,
         converted: out.converted || null,
-        ...synthesisResponse(out.synthesis, ctx.driftStore),
+        ...resp,
       }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
@@ -212,6 +269,7 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'Valid keep_id and form are required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       const doc = await ctx.store.updateKeepForm(String(body.keep_id), String(body.form));
+      eventLog.record({ type: 'form_change', sid: ctx.sid, keep_id: String(body.keep_id), new_form: String(body.form) });
       return send(req, res, 200, { ok: true, ...synthesisResponse(doc, ctx.driftStore) }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
@@ -233,6 +291,7 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       ctx.checkLimit('drift');
+      const t0 = Date.now();
       const out = await ctx.drift.expand({
         node_id: body.node_id,
         trail: Array.isArray(body.trail) ? body.trail : [],
@@ -240,6 +299,20 @@ const server = http.createServer(async (req, res) => {
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
         force: Boolean(body.force),
       });
+      if (!out.already) {
+        eventLog.record({
+          type: 'drift_expand',
+          sid: ctx.sid,
+          node_id: String(body.node_id),
+          trail_len: Array.isArray(body.trail) ? body.trail.length : 0,
+          far: Number(body.far || 4),
+          force: Boolean(body.force),
+          came_from: out.came_from || '',
+          model: out.model || '',
+          outputs: Object.values(out.nodes || {}).map((n) => ({ lens: n.meta?.lens || '', form: n.form || '', title: n.title || '' })),
+          ms: Date.now() - t0,
+        });
+      }
       return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
@@ -249,11 +322,22 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       ctx.checkLimit('drift');
+      const t0 = Date.now();
       const out = await ctx.drift.resynthStranger({
         node_id: body.node_id,
         trail: Array.isArray(body.trail) ? body.trail : [],
         far: Number(body.far || 4),
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
+      });
+      eventLog.record({
+        type: 'stranger_dial',
+        sid: ctx.sid,
+        node_id: String(body.node_id),
+        far: Number(body.far || 4),
+        model: out.model || '',
+        form: out.node?.form || '',
+        title: out.node?.title || '',
+        ms: Date.now() - t0,
       });
       return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
@@ -268,6 +352,9 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     const status = err.status || 500;
     console.error(`[${req.method} ${path}]`, err.message);
+    if (path.startsWith('/api/')) {
+      eventLog.record({ type: 'error', route: `${req.method} ${path}`, status, message: err.message || 'Internal server error.' });
+    }
     return send(req, res, status, { error: err.message || 'Internal server error.' });
   }
 });
