@@ -13,6 +13,7 @@ import {
   apiResynthStranger,
   apiSource,
   apiImage,
+  showErrorPopup,
 } from './traces.js';
 import { createTrail } from './trail.js';
 import { createKeeper } from './keep.js';
@@ -222,10 +223,14 @@ function maybeExpand(id) {
       renderNeighbours();
       showHint();
     }
-  }, () => {
+  }, (err) => {
     if (isDrift() && here === curId) {
       renderNeighbours();
       showHint();
+      showErrorPopup('Could not synthesise next directions', err, () => {
+        clearExpandError(curId);
+        maybeExpand(curId);
+      });
     }
   });
   renderNeighbours();
@@ -557,8 +562,12 @@ $('#refresh').addEventListener('click', () => {
   apiExpand(curId, trailIds(), far(), true).then(() => {
     drawThoughts();
     if (isDrift() && here === curId) { renderNeighbours(); showHint(); }
-  }, () => {
-    if (isDrift() && here === curId) { renderNeighbours(); showHint(); }
+  }, (err) => {
+    if (isDrift() && here === curId) {
+      renderNeighbours();
+      showHint();
+      showErrorPopup('Could not refresh directions', err, () => $('#refresh').click());
+    }
   });
   renderNeighbours();
   showHint();
@@ -572,8 +581,12 @@ for (const radio of document.querySelectorAll('[name=far]')) {
     apiResynthStranger(curId, trailIds(), far()).then(() => {
       drawThoughts();
       if (isDrift() && here === curId) { renderNeighbours(); showHint(); }
-    }, () => {
-      if (isDrift() && here === curId) { renderNeighbours(); showHint(); }
+    }, (err) => {
+      if (isDrift() && here === curId) {
+        renderNeighbours();
+        showHint();
+        showErrorPopup('Could not refresh Stranger', err, () => radio.dispatchEvent(new Event('change')));
+      }
     });
     renderNeighbours();
     showHint();

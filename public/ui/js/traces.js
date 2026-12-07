@@ -238,3 +238,54 @@ export async function apiImage(id, t) {
 if (typeof window !== 'undefined' && window.__AI) {
   applyServerState(window.__AI);
 }
+
+// ---------- User-friendly Error Popup ----------
+
+function friendlyReason(raw) {
+  const msg = String(raw?.message || raw || '').trim();
+  if (/Daily limit reached/i.test(msg)) return { reason: msg, showDetail: false };
+  if (/503|high demand|overloaded/i.test(msg)) return { reason: 'The AI model is temporarily overloaded due to high demand. Wait a few seconds and try again.', showDetail: true };
+  if (/429|rate.?limit|quota/i.test(msg)) return { reason: 'We hit a temporary API rate limit. Give it a few seconds and try again.', showDetail: true };
+  if (/timeout|aborted/i.test(msg)) return { reason: 'The AI took too long to respond and timed out. Try again — it usually succeeds on the next attempt.', showDetail: true };
+  if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return { reason: 'Could not reach the server. Check your internet connection or wait a moment if the server is waking up.', showDetail: false };
+  if (/not in enum|missing|expected|JSON/i.test(msg)) return { reason: 'The AI returned an unexpected response format. Try again to generate a fresh reading.', showDetail: true };
+  return { reason: msg || 'An unexpected error interrupted synthesis. Please try again.', showDetail: false };
+}
+
+let activeRetry = null;
+let popupWired = false;
+
+export function hideErrorPopup() {
+  const modal = document.getElementById('err-modal');
+  if (modal) modal.hidden = true;
+  activeRetry = null;
+}
+
+export function showErrorPopup(title, err, onRetry = null) {
+  const modal = document.getElementById('err-modal');
+  if (!modal) return;
+  if (!popupWired) {
+    popupWired = true;
+    document.getElementById('err-close')?.addEventListener('click', hideErrorPopup);
+    document.getElementById('err-retry')?.addEventListener('click', () => {
+      const fn = activeRetry;
+      hideErrorPopup();
+      if (fn) fn();
+    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) hideErrorPopup(); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) hideErrorPopup(); });
+  }
+  const rawMsg = String(err?.message || err || '').trim();
+  const { reason, showDetail } = friendlyReason(err);
+  document.getElementById('err-title').textContent = title || 'Synthesis failed';
+  document.getElementById('err-reason').textContent = reason;
+  const detailEl = document.getElementById('err-detail');
+  if (detailEl) {
+    detailEl.textContent = rawMsg;
+    detailEl.hidden = !showDetail || !rawMsg || rawMsg === reason;
+  }
+  const retryBtn = document.getElementById('err-retry');
+  activeRetry = typeof onRetry === 'function' ? onRetry : null;
+  if (retryBtn) retryBtn.hidden = !activeRetry;
+  modal.hidden = false;
+}

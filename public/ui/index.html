@@ -96,6 +96,19 @@
     <button disabled title="Not designed yet">Search</button>
   </nav>
 
+  <div class="err-backdrop" id="err-modal" role="alertdialog" aria-modal="true" aria-labelledby="err-title" aria-describedby="err-reason" hidden>
+    <div class="err-card">
+      <p class="err-kicker">Something went wrong</p>
+      <h3 id="err-title"></h3>
+      <p class="err-reason" id="err-reason"></p>
+      <p class="err-detail" id="err-detail" hidden></p>
+      <div class="err-actions">
+        <button class="action primary" id="err-retry" type="button" hidden>Try again</button>
+        <button class="action" id="err-close" type="button">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
   <script>window.__AI=/*STATE*/null;</script>
   <script type="module" src="/js/app.js"></script>
 </body>

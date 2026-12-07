@@ -1,5 +1,5 @@
 // The Keep page: submit a prompt to the live 4-lens synthesis pipeline, inspect the AI-selected form & 4 directions, adjust form if desired.
-import { traces, neighbour, starColor, FORMS, apiKeep, apiSetForm } from './traces.js';
+import { traces, neighbour, starColor, FORMS, apiKeep, apiSetForm, showErrorPopup } from './traces.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -35,6 +35,7 @@ export function createKeeper({ draw, safe, changed, done }) {
         say(`Changed to ${name}.`);
       } catch (err) {
         say(err.message || 'Could not update form.');
+        showErrorPopup('Could not change form', err);
       }
     });
     return button;
@@ -104,6 +105,7 @@ export function createKeeper({ draw, safe, changed, done }) {
     } catch (err) {
       say(err.message || 'Could not save keep.');
       $('#result').hidden = true;
+      showErrorPopup('Could not keep this thought', err, () => form.requestSubmit());
     } finally {
       busy = false;
       keepBtn.disabled = false;
