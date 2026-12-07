@@ -31,7 +31,7 @@ export function loadEnv(rootDir) {
   const vertexSA = parseVertexServiceAccount(rootDir);
   const vertexProject = (process.env.VERTEX_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || vertexSA?.project_id || '').trim();
   const vertexLocation = (process.env.VERTEX_LOCATION || 'global').trim();
-  const vertexModels = (process.env.VERTEX_MODELS || 'gemini-3.5-flash,gemini-4-hydrogen')
+  const vertexModels = (process.env.VERTEX_MODELS || 'gemini-3.5-flash,gemini-3.5-flash-lite')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -290,7 +290,7 @@ export function createLLMClient(rootDir) {
     return {
       ok: okRpm && okTpm && okOtpm,
       wait: Math.max(400, 60000 - (now - slots[0].t) + 150),
-      load: active * 10 + slots.length,
+      load: active * 10 + (slots.length >= Math.floor(rpmCap * 0.6) ? slots.length : 0),
     };
   }
 
