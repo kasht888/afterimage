@@ -327,7 +327,7 @@ export function createLLMClient(rootDir) {
     }
   }
 
-  async function callOnce({ candidates, system, user, schemaName, schema, maxTokens, effort, temp, strict = false }) {
+  async function callOnce({ candidates, system, user, schemaName, schema, maxTokens, effort, temp, strict = false, ground = false }) {
     const estIn = Math.ceil((system.length + user.length) / 4);
     const slot = await acquireSlot(estIn, maxTokens, candidates);
     const poolId = slot.model;
@@ -366,15 +366,19 @@ export function createLLMClient(rootDir) {
         } else if (/2\.5-flash/i.test(model) && (effort === 'none' || effort === 'minimal' || !effort)) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
-        const timeoutMs = /hydrogen/i.test(model) ? 28000 : 16000;
+        const timeoutMs = /hydrogen/i.test(model) ? 28000 : ground ? 22000 : 16000;
+        const vertexBody = {
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig,
+        };
+        if (ground && process.env.VERTEX_GROUNDING !== '0') {
+          vertexBody.tools = [{ googleSearch: {} }];
+        }
         const res = await fetch(url, {
           method: 'POST',
           headers,
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: user }] }],
-            generationConfig,
-          }),
+          body: JSON.stringify(vertexBody),
           signal: AbortSignal.timeout(timeoutMs),
         });
 
@@ -475,7 +479,7 @@ export function createLLMClient(rootDir) {
     }
   }
 
-  async function askJSON({ task, system, user, schema, maxTokens = 650, effort = cfg.reasoning, temperature = 0.5, models, skipCache = false }) {
+  async function askJSON({ task, system, user, schema, maxTokens = 650, effort = cfg.reasoning, temperature = 0.5, models, skipCache = false, ground = false }) {
     const prefer = models && models.length ? models : defaultPool;
     const cacheFileFor = (model) => {
       const cacheKey = createHash('sha256')
@@ -496,6 +500,7 @@ export function createLLMClient(rootDir) {
     let curEffort = effort;
     let curTemp = temperature;
     let curMax = maxTokens;
+    let curGround = ground;
 
     for (let attempt = 0; ; attempt++) {
       const soonestOpen = Math.min(...prefer.map((m) => cooldownUntil.get(m) || 0));
@@ -506,7 +511,7 @@ export function createLLMClient(rootDir) {
       try {
         const res = await callOnce({
           candidates: prefer, system, user, schemaName: task, schema,
-          maxTokens: curMax, effort: curEffort, temp: curTemp, strict: false,
+          maxTokens: curMax, effort: curEffort, temp: curTemp, strict: false, ground: curGround,
         });
         validateSchema(schema, res.data);
         if (cfg.cache) {
@@ -518,10 +523,12 @@ export function createLLMClient(rootDir) {
         const truncated = (e.status === 400 && /max completion tokens reached|truncated/i.test(e.message)) || /MAX_TOKENS/i.test(e.message || '');
         const badJson = (e.status === 400 && /generat\w* JSON|json_validate|expected schema/i.test(e.message)) || e instanceof SyntaxError;
         const schemaMismatch = /:\s*(expected|missing|unexpected|not in enum)/i.test(e.message);
+        const toolUnsupported = curGround && e.status === 400 && /tool|search|mime_type|grounding/i.test(e.message || '');
         const notFound = e.status === 404;
         const rateLimit = e.status === 429 || e.status === 503;
         const timeout = /timeout|aborted/i.test(e.message || '') || e.name === 'TimeoutError';
 
+        if (toolUnsupported) { curGround = false; continue; }
         if ((rateLimit || timeout || notFound) && e.model) {
           const isDaily = e.status === 429 && (/per day|PerDay|TPD|RPD|exceeded your current quota/i.test(e.message) || (e.retryAfter || 0) > 65);
           const waitMs = notFound ? 30 * 60 * 1000 : (e.status === 503 || timeout) ? 15000 : Math.max(isDaily ? 10 * 60 * 1000 : 3000, (e.retryAfter || 5) * 1000);

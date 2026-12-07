@@ -195,23 +195,26 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     const now = new Date().toISOString();
     const chosenModels = llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined);
 
-    // ----- Single-pass Stage 1: Reference Check + 4-Lens Synthesis + Human Voice in ONE fast LLM call -----
+    // ----- Single-pass Stage 1: Grounded Reference/Lyric/Character Check + 4-Lens Synthesis in ONE fast LLM call -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_unified_v3',
-      maxTokens: 900,
+      task: 'afterimage_stage1_unified_v4',
+      maxTokens: 950,
       effort: llm.config.reasoning || 'minimal',
-      temperature: 0.55,
+      temperature: 0.5,
       models: chosenModels,
+      ground: true,
       system: `Run Stage 1 of After Image in ONE fast pass (External Cultural Synthesis only). Obey all 4 live skills:
 [DEEPER ↑] ${skills.deeper.compact}
 [CLOSER ↓] ${skills.closer.compact}
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-STEP A — Reference & Quote Detection (fill "reference_check" FIRST):
-- Check if the prompt is a real quote, dialogue, lore line, or scene from ANY medium — especially VIDEO GAMES (Red Dead Redemption 2, Mass Effect, Undertale, BioShock, God of War, Half-Life, Fallout, Elden Ring, Metal Gear Solid, Disco Elysium, Hollow Knight, Last of Us, Cyberpunk 2077, Portal, Skyrim, etc.), films (Hindi & international), TV, anime, books, poems, songs, or plays.
-- If recognized, anchor ALL 4 lenses on that exact scene's dramatic weight and set source_attribution to "Work (Year) · Speaker".
-- If personal memory or unknown/original, set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="", source_attribution="". NEVER fabricate a source.
+STEP A — Reference, Character Outfit & Lyric Deduction (fill "reference_check" FIRST — use Google Search whenever the prompt might be a real character, lyric, quote, or scene):
+- CARTOON / ANIME / COMIC / GAME CHARACTERS BY DESCRIPTION: If the prompt describes a character's outfit, colors, accessories, hair, pet/sidekick, gadget, or visual trope (e.g. "red shirt yellow shorts", "green jacket alien watch", "blue robot cat with pocket", "orange gi spiky hair", "pink dog scared of everything"), SEARCH and pinpoint the exact character and show/game!
+- RAP, HIP-HOP & SONG LYRICS: If the prompt contains a bar, hook, or paraphrased lyric from ANY rapper or musician (US/UK rap, Desi/Indian hip-hop like Seedhe Maut, KR$NA, Raftaar, Divine, Hanumankind, Kanye, Kendrick, MF DOOM, Tyler, Frank Ocean, Hindi/Bollywood, pop, rock), SEARCH and pinpoint the exact song title and artist!
+- VIDEO GAMES, FILMS, TV, BOOKS, PLAYS: Also detect quotes, lore lines, and scenes from any game, movie, anime, TV show, book, or poem.
+- NEVER LATCH ONTO 2 LITERAL SURFACE WORDS: Do not ignore the real reference and riff literally on random words like "jacket", "shoes", or one isolated word from a lyric. Identify the WHOLE referent first, set source_attribution to "Work (Year) · Character/Artist", and anchor ALL 4 directions (Deeper, Closer, Kin, Stranger) on that real character/song/work's actual meaning and world.
+- If it is genuinely a personal memory or original thought (no real work matches), set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="", source_attribution="". NEVER invent a fake source.
 
 STEP B — Natural Human Voice (ZERO AI-slop):
 - Write crisp, plain, concrete everyday words with natural contractions — never academic/AI-slop ("delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y").
