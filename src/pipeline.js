@@ -194,46 +194,36 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     const keepId = nextKeepId(currentDoc.ledger);
     const now = new Date().toISOString();
 
-    // Fast optional Wikiquote/Wikipedia lookup (hard-capped at 700ms so it never stalls Keeps)
-    const quoteClues = media?.lookupQuoteContext
-      ? await Promise.race([
-          media.lookupQuoteContext(rawKeep).catch(() => []),
-          new Promise((r) => setTimeout(() => r([]), 700)),
-        ])
-      : [];
-
     // ----- Single-pass Stage 1: Reference Check + 4-Lens Synthesis + Human Voice in ONE fast LLM call -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_unified_v2',
-      maxTokens: 1150,
+      task: 'afterimage_stage1_unified_v3',
+      maxTokens: 900,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.55,
       models: QUALITY.length ? QUALITY : undefined,
-      system: `Run Stage 1 of After Image in ONE pass (External Cultural Synthesis only — ignore user history). Obey all 4 live skills:
+      system: `Run Stage 1 of After Image in ONE fast pass (External Cultural Synthesis only). Obey all 4 live skills:
 [DEEPER ↑] ${skills.deeper.compact}
 [CLOSER ↓] ${skills.closer.compact}
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
 STEP A — Reference & Quote Detection (fill "reference_check" FIRST):
-- Check if the prompt is a real quotation, famous dialogue, lore line, or iconic scene from ANY medium — paying special attention to VIDEO GAMES (Red Dead Redemption 2, Mass Effect, Undertale, BioShock, God of War, Half-Life, Fallout, Elden Ring, Metal Gear Solid, Disco Elysium, Hollow Knight, Last of Us, Cyberpunk 2077, Portal, Skyrim, etc.), films (Hindi & international), TV, anime, books, poems, songs, or plays — even if slightly misspelt or paraphrased.
-- If recognized, anchor ALL 4 lenses on the actual scene context and dramatic weight of that moment (NOT just literal words) and set source_attribution to "Work (Year) · Speaker".
-- If it is a personal lived memory or unknown/original thought, set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="", source_attribution="". NEVER fabricate a source or speaker.
+- Check if the prompt is a real quote, dialogue, lore line, or scene from ANY medium — especially VIDEO GAMES (Red Dead Redemption 2, Mass Effect, Undertale, BioShock, God of War, Half-Life, Fallout, Elden Ring, Metal Gear Solid, Disco Elysium, Hollow Knight, Last of Us, Cyberpunk 2077, Portal, Skyrim, etc.), films (Hindi & international), TV, anime, books, poems, songs, or plays.
+- If recognized, anchor ALL 4 lenses on that exact scene's dramatic weight and set source_attribution to "Work (Year) · Speaker".
+- If personal memory or unknown/original, set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="", source_attribution="". NEVER fabricate a source.
 
 STEP B — Natural Human Voice (ZERO AI-slop):
-- Write every title and sentence like a sharp, observant human jotting a note they love — plain, concrete, tactile everyday words, natural contractions ("don't", "can't", "it's"), showing the scene directly instead of summarizing it.
-- BANNED AI-SLOP WORDS/PATTERNS: never use "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "realm", "serves as", "in essence", "ultimately", or "not just X, but Y".
-- Restraint on images: set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, or architecture (at most 1-2 of 4; almost always false for Deeper).`,
+- Write crisp, plain, concrete everyday words with natural contractions — never academic/AI-slop ("delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y").
+- Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, or architecture (at most 1-2 of 4; false for Deeper).`,
       user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}
-${quoteClues.length ? `OPEN ENCYCLOPEDIA CLUES (verify carefully; ignore if unrelated): ${JSON.stringify(quoteClues)}` : ''}
-Be concise and human. Generate fields in order:
-0. reference_check: {is_known_reference, reference_medium, work_title, speaker_or_creator, scene_context (1-2 crisp sentences of what happens in that exact moment, or ""), confidence ("high"|"medium"|"none")}.
-1. essence (1 crisp human sentence), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2), execution_signature ({medium,tone,domain,framing}).
-2. deeper: form ("concept"|"passage"|"dialogue"|"scene"|"moment"), thread_title (3-6 human words naming a real look-up-able idea — never vague words like "Memory"), what_this_is_really_about (starts with "Underneath:", <=22 words), base_proposition (1 noun-scrubbed sentence), lineage (real thinkers/works), show_image (usually false).
-3. closer (same feeling, SAME technique): exactly 1 strictly REAL verifiable scene/passage/song/work with form ("passage"|"scene"|"dialogue"|"moment"|"concept", <10 words; proof starts with "An instance:", <=22 words; ZERO hypotheticals; show_image bool). If concrete, note it in self_specimen_note.
-4. kin (same feeling/topic, DIFFERENT device/angle): topic-scrubbed feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture, NO lazy adjectives; exactly 1 external touchstone with varied form (why starts with "Both:", <=22 words; show_image bool).
-5. stranger (key element missing/inverted): lock deeper.base_proposition; exactly 1 real contrasting work with varied form diverging on >=2 of ["domain","tone","medium","framing"] (list in divergent_axes; why_it_surprises starts with "A leap:", <=22 words; show_image bool).
-Vary "form" naturally across all 4 directions (mix concept, scene, dialogue, moment, and passage rather than making them all passages).`,
+Keep EVERY string ultra-crisp and short. Generate in order:
+0. reference_check: {is_known_reference, reference_medium, work_title, speaker_or_creator, scene_context (<=18 words or ""), confidence ("high"|"medium"|"none")}.
+1. essence (<=16 words), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2 short words), execution_signature ({medium,tone,domain,framing}).
+2. deeper: form, thread_title (3-5 human words, real named idea), what_this_is_really_about (starts with "Underneath:", <=18 words), base_proposition (<=14 words, noun-scrubbed), lineage (1-2 real names), show_image (false unless iconic visual).
+3. closer (same feeling, SAME technique): 1 real scene/passage/song/work with form, specimen (<8 words), proof (starts with "An instance:", <=18 words), show_image.
+4. kin (same feeling, DIFFERENT device): feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture (<=6 words), 1 external touchstone with varied form, work (<8 words), why (starts with "Both:", <=18 words), show_image.
+5. stranger (key element missing/inverted): 1 contrasting work with varied form, divergent_axes (>=2 of domain/tone/medium/framing), execution (<12 words), why_it_surprises (starts with "A leap:", <=18 words), show_image.
+Vary "form" naturally across all 4 directions.`,
       schema: STAGE_1_UNIFIED_SCHEMA,
     });
     const stage1 = s1Res.data;

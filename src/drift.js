@@ -314,8 +314,8 @@ Rules:
 - show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, architecture, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_drift_expand',
-      maxTokens: 920,
+      task: 'afterimage_drift_expand_v2',
+      maxTokens: 760,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.65,
       models: QUALITY.length ? QUALITY : undefined,

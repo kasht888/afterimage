@@ -10,7 +10,7 @@ export function loadEnv(rootDir) {
   const defaultFallbacks = baseUrl.includes('groq.com')
     ? 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b'
     : baseUrl.includes('googleapis.com')
-      ? 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.1-flash-lite'
+      ? 'gemini-flash-lite-latest,gemini-3.5-flash-lite,gemini-3.1-flash-lite'
       : '';
   const fallbacks = (process.env.LLM_FALLBACK_MODELS ?? defaultFallbacks)
     .split(',')
@@ -165,9 +165,9 @@ export function createLLMClient(rootDir) {
         body.reasoning_effort = isQwen38(model) ? 'none' : (isOss(model) && effort === 'none' ? 'low' : effort);
         if (isQwen38(model)) body.reasoning_format = 'parsed';
       } else if (isGemini) {
-        if (/flash-lite/i.test(model)) {
+        if (/3\.(1|5)-flash-lite/i.test(model)) {
           body.reasoning_effort = (effort === 'none' || effort === 'minimal' || !effort) ? 'minimal' : effort;
-        } else {
+        } else if (/3\.5-flash$/i.test(model)) {
           body.reasoning_effort = effort === 'minimal' ? 'none' : effort;
         }
       }
@@ -270,7 +270,7 @@ export function createLLMClient(rootDir) {
 
     let curEffort = effort;
     let curTemp = temperature;
-    let curStrict = true;
+    let curStrict = !isGemini;
     let curMax = maxTokens;
 
     for (let attempt = 0; ; attempt++) {
