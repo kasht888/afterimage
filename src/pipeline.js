@@ -197,10 +197,10 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 
     // ----- Single-pass Stage 1: Grounded Reference/Lyric/Character Check + 4-Lens Synthesis in ONE fast LLM call -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_unified_v4',
+      task: 'afterimage_stage1_unified_v5',
       maxTokens: 950,
       effort: llm.config.reasoning || 'minimal',
-      temperature: 0.5,
+      temperature: 0.35,
       models: chosenModels,
       ground: true,
       system: `Run Stage 1 of After Image in ONE fast pass (External Cultural Synthesis only). Obey all 4 live skills:
@@ -226,7 +226,7 @@ Keep EVERY string ultra-crisp and short. Generate in order:
 2. deeper: form, thread_title (3-5 human words, real named idea), what_this_is_really_about (starts with "Underneath:", <=18 words), base_proposition (<=14 words, noun-scrubbed), lineage (1-2 real names), show_image (false unless iconic visual).
 3. closer (same feeling, SAME technique): 1 real scene/passage/song/work with form, specimen (<8 words), proof (starts with "An instance:", <=18 words), show_image.
 4. kin (same feeling, DIFFERENT device): feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture (<=6 words), 1 external touchstone with varied form, work (<8 words), why (starts with "Both:", <=18 words), show_image.
-5. stranger (key element missing/inverted): 1 contrasting work with varied form, divergent_axes (>=2 of domain/tone/medium/framing), execution (<12 words), why_it_surprises (starts with "A leap:", <=18 words), show_image.
+5. stranger (key element missing/inverted): MUST be a REAL, look-up-able cultural work, film, book, game, song, or historical figure (NEVER invent a generic hypothetical like "A child hides from..."), with varied form, divergent_axes (>=2 of domain/tone/medium/framing), execution (<12 words naming the real work/scene), why_it_surprises (starts with "A leap:", <=18 words), show_image.
 Vary "form" naturally across all 4 directions.`,
       schema: STAGE_1_UNIFIED_SCHEMA,
     });

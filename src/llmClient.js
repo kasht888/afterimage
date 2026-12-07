@@ -361,6 +361,8 @@ export function createLLMClient(rootDir) {
         };
         if (/hydrogen/i.test(model)) {
           generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+        } else if (/3\.5-flash$/i.test(model)) {
+          generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
         } else if (/3\.(1|5)-flash/i.test(model)) {
           generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
         } else if (/2\.5-flash/i.test(model) && (effort === 'none' || effort === 'minimal' || !effort)) {
