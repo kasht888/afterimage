@@ -1,11 +1,45 @@
-import { createHash } from 'node:crypto';
+import { createHash, createSign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+function parseVertexServiceAccount(rootDir) {
+  const rawEnv = (process.env.VERTEX_SERVICE_ACCOUNT_JSON || '').trim();
+  const pathEnv = (process.env.VERTEX_SERVICE_ACCOUNT_PATH || '').trim();
+  let raw = '';
+  if (rawEnv) {
+    raw = rawEnv.startsWith('{') ? rawEnv : Buffer.from(rawEnv, 'base64').toString('utf8');
+  } else if (pathEnv) {
+    const full = existsSync(pathEnv) ? pathEnv : join(rootDir, pathEnv);
+    if (existsSync(full)) raw = readFileSync(full, 'utf8');
+  }
+  if (!raw) return null;
+  try {
+    const sa = JSON.parse(raw);
+    if (!sa.client_email || !sa.private_key) return null;
+    sa.private_key = String(sa.private_key).replace(/\\n/g, '\n');
+    return sa;
+  } catch {
+    return null;
+  }
+}
 
 export function loadEnv(rootDir) {
   const envFile = join(rootDir, '.env');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
-  const model = (process.env.LLM_MODEL || 'gemini-flash-lite-latest').trim();
+  const vertexUseMetadata = process.env.VERTEX_USE_METADATA === '1' || (Boolean(process.env.K_SERVICE) && process.env.VERTEX_USE_METADATA !== '0');
+  const vertexApiKey = (process.env.VERTEX_API_KEY || '').trim();
+  const vertexSA = parseVertexServiceAccount(rootDir);
+  const vertexProject = (process.env.VERTEX_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || vertexSA?.project_id || '').trim();
+  const vertexLocation = (process.env.VERTEX_LOCATION || 'global').trim();
+  const vertexModels = (process.env.VERTEX_MODELS || 'gemini-3.5-flash,gemini-4-hydrogen')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const useVertex = Boolean(vertexUseMetadata || vertexApiKey || (vertexSA && vertexProject));
+
+  const model = useVertex
+    ? vertexModels[0]
+    : (process.env.LLM_MODEL || 'gemini-flash-lite-latest').trim();
   const baseUrl = (process.env.LLM_BASE_URL || 'https://api.groq.com/openai/v1').trim().replace(/\/+$/, '');
   const defaultFallbacks = baseUrl.includes('groq.com')
     ? 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b'
@@ -16,17 +50,21 @@ export function loadEnv(rootDir) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const models = [...new Set([model, ...fallbacks])];
-  const groqBackupKey = (process.env.GROQ_BACKUP_API_KEY || (baseUrl.includes('googleapis.com') ? (process.env.GROQ_API_KEY || '') : '')).trim();
+  const models = useVertex
+    ? vertexModels.map((m) => `vertex:${m}`)
+    : [...new Set([model, ...fallbacks])];
+  const groqBackupKey = (process.env.GROQ_BACKUP_API_KEY || (useVertex || baseUrl.includes('googleapis.com') ? (process.env.GROQ_API_KEY || '') : '')).trim();
   return {
     apiKey: (process.env.LLM_API_KEY || process.env.GROQ_API_KEY || '').trim(),
     groqBackupKey,
+    vertex: useVertex ? { useMetadata: vertexUseMetadata, apiKey: vertexApiKey || null, sa: vertexSA, project: vertexProject, location: vertexLocation, models: vertexModels } : null,
+    provider: useVertex ? 'vertex' : (baseUrl.includes('groq.com') ? 'groq' : 'openai-compat'),
     model,
     models,
     baseUrl,
     reasoning: (process.env.LLM_REASONING || 'minimal').trim(),
-    rpm: Number(process.env.LLM_RPM || 15),
-    tpm: Number(process.env.LLM_TPM || 250000),
+    rpm: Number(process.env.LLM_RPM || (useVertex ? 120 : 15)),
+    tpm: Number(process.env.LLM_TPM || (useVertex ? 1000000 : 250000)),
     otpm: Number(process.env.LLM_OTPM || 0),
     cache: process.env.LLM_CACHE !== '0',
   };
@@ -120,15 +158,98 @@ export function createLLMClient(rootDir) {
   const waiters = new Set();
   const cooldownUntil = new Map();
 
-  const isGroqEntry = (m) => m.startsWith('groq:') || cfg.baseUrl.includes('groq.com');
-  const isGeminiEntry = (m) => !m.startsWith('groq:') && cfg.baseUrl.includes('googleapis.com');
-  const rawModel = (m) => (m.startsWith('groq:') ? m.slice(5) : m);
+  const isVertexEntry = (m) => m.startsWith('vertex:');
+  const isGroqEntry = (m) => m.startsWith('groq:') || (!isVertexEntry(m) && cfg.baseUrl.includes('groq.com'));
+  const isGeminiEntry = (m) => !isGroqEntry(m) && !isVertexEntry(m) && cfg.baseUrl.includes('googleapis.com');
+  const rawModel = (m) => (m.startsWith('groq:') ? m.slice(5) : m.startsWith('vertex:') ? m.slice(7) : m);
   const isOss = (m) => /gpt-oss/i.test(m);
   const isQwen38 = (m) => /qwen3\.8/i.test(m);
   const win = (m) => { if (!windows.has(m)) windows.set(m, []); return windows.get(m); };
   const available = (list, now = Date.now()) => list.filter((m) => (cooldownUntil.get(m) || 0) <= now);
 
-  // Combine primary models + Groq pool into one load-balanced pool when GROQ_BACKUP_API_KEY is set
+  // Zero-dependency Google OAuth2 token: Cloud Run Metadata Server OR Service Account JWT (cached ~50 min)
+  let vertexToken = null;
+  let vertexTokenExp = 0;
+  let vertexTokenInflight = null;
+  let resolvedVertexProject = cfg.vertex?.project || '';
+
+  const b64u = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  async function getVertexProject() {
+    if (resolvedVertexProject) return resolvedVertexProject;
+    if (cfg.vertex?.useMetadata) {
+      const res = await fetch('http://metadata.google.internal/computeMetadata/v1/project/project-id', {
+        headers: { 'Metadata-Flavor': 'Google' },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) {
+        resolvedVertexProject = (await res.text()).trim();
+        return resolvedVertexProject;
+      }
+    }
+    throw new Error('VERTEX_PROJECT_ID is missing.');
+  }
+
+  async function getVertexAccessToken() {
+    const now = Date.now();
+    if (vertexToken && now < vertexTokenExp - 120000) return vertexToken;
+    if (vertexTokenInflight) return vertexTokenInflight;
+    vertexTokenInflight = (async () => {
+      try {
+        if (cfg.vertex?.useMetadata && !cfg.vertex?.sa) {
+          const res = await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', {
+            headers: { 'Metadata-Flavor': 'Google' },
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!res.ok) {
+            const text = await res.text();
+            throw Object.assign(new Error(`GCP Metadata Token HTTP ${res.status}: ${text.slice(0, 200)}`), { status: res.status });
+          }
+          const json = await res.json();
+          vertexToken = json.access_token;
+          vertexTokenExp = Date.now() + (Number(json.expires_in) || 3600) * 1000;
+          return vertexToken;
+        }
+        if (!cfg.vertex?.sa) throw new Error('VERTEX_SERVICE_ACCOUNT_JSON is missing.');
+        const sa = cfg.vertex.sa;
+        const iat = Math.floor(Date.now() / 1000);
+        const header = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+        const payload = b64u(JSON.stringify({
+          iss: sa.client_email,
+          scope: 'https://www.googleapis.com/auth/cloud-platform',
+          aud: sa.token_uri || 'https://oauth2.googleapis.com/token',
+          iat,
+          exp: iat + 3600,
+        }));
+        const unsigned = `${header}.${payload}`;
+        const signer = createSign('RSA-SHA256');
+        signer.update(unsigned);
+        const sig = b64u(signer.sign(sa.private_key));
+        const res = await fetch(sa.token_uri || 'https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+            assertion: `${unsigned}.${sig}`,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) {
+          const text = await res.text();
+          throw Object.assign(new Error(`Vertex OAuth HTTP ${res.status}: ${text.slice(0, 240)}`), { status: res.status });
+        }
+        const json = await res.json();
+        vertexToken = json.access_token;
+        vertexTokenExp = Date.now() + (Number(json.expires_in) || 3600) * 1000;
+        return vertexToken;
+      } finally {
+        vertexTokenInflight = null;
+      }
+    })();
+    return vertexTokenInflight;
+  }
+
+  // Combine primary models (Vertex AI or OpenAI-compat) + Groq backup pool
   const groqPool = cfg.groqBackupKey && !cfg.baseUrl.includes('groq.com')
     ? ['groq:openai/gpt-oss-120b', 'groq:openai/gpt-oss-20b']
     : [];
@@ -157,8 +278,8 @@ export function createLLMClient(rootDir) {
     if (!slots.length) return { ok: true, wait: 0, load: 0 };
     const usedTotal = slots.reduce((a, x) => a + x.tokens, 0);
     const usedOut = slots.reduce((a, x) => a + x.outTokens, 0);
-    const rpmCap = isGroqEntry(m) ? 26 : Math.max(1, Math.floor(cfg.rpm * 0.9));
-    const tpmCap = isGroqEntry(m) ? 6800 : Math.floor(cfg.tpm * 0.85);
+    const rpmCap = isVertexEntry(m) ? Math.max(60, Math.floor(cfg.rpm * 0.9)) : isGroqEntry(m) ? 26 : Math.max(1, Math.floor(cfg.rpm * 0.9));
+    const tpmCap = isVertexEntry(m) ? Math.max(800000, Math.floor(cfg.tpm * 0.85)) : isGroqEntry(m) ? 6800 : Math.floor(cfg.tpm * 0.85);
     const otpmLimit = isQwen38(rawModel(m)) ? cfg.otpm : 0;
     const okRpm = slots.length < rpmCap;
     const okTpm = usedTotal + estIn + maxOut <= tpmCap;
@@ -209,21 +330,83 @@ export function createLLMClient(rootDir) {
     const slot = await acquireSlot(estIn, maxTokens, candidates);
     const poolId = slot.model;
     const model = rawModel(poolId);
+    const useVertex = isVertexEntry(poolId);
     const useGroq = poolId.startsWith('groq:');
-    const endpoint = useGroq ? 'https://api.groq.com/openai/v1' : cfg.baseUrl;
-    const apiKey = useGroq ? cfg.groqBackupKey : cfg.apiKey;
-
-    if (!apiKey) {
-      slot.settled = true;
-      notifyWaiters();
-      throw new Error('LLM_API_KEY is missing in .env.');
-    }
 
     try {
-      const useStrict = strict && !isGeminiEntry(poolId) && !useGroq;
+      const useStrict = strict && !useVertex && !isGeminiEntry(poolId) && !useGroq;
       const sysPrompt = useStrict
         ? system
         : `${system}\n\nReturn ONLY one valid JSON object matching this exact shape (all keys required):\n${schemaToCompactHint(schema)}`;
+
+      if (useVertex) {
+        let url;
+        const headers = { 'Content-Type': 'application/json' };
+        if (cfg.vertex.apiKey) {
+          url = `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
+          headers['x-goog-api-key'] = cfg.vertex.apiKey;
+        } else {
+          const [token, project] = await Promise.all([getVertexAccessToken(), getVertexProject()]);
+          const loc = cfg.vertex.location || 'global';
+          const host = loc === 'global' ? 'aiplatform.googleapis.com' : `${loc}-aiplatform.googleapis.com`;
+          url = `https://${host}/v1/projects/${encodeURIComponent(project)}/locations/${encodeURIComponent(loc)}/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const generationConfig = {
+          temperature: temp,
+          maxOutputTokens: slot.maxOut,
+          responseMimeType: 'application/json',
+        };
+        if (/hydrogen/i.test(model)) {
+          generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+        } else if (/3\.(1|5)-flash/i.test(model)) {
+          generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+        } else if (/2\.5-flash/i.test(model) && (effort === 'none' || effort === 'minimal' || !effort)) {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+        const res = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: user }] }],
+            generationConfig,
+          }),
+          signal: AbortSignal.timeout(14000),
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          if (res.status === 401) { vertexToken = null; vertexTokenExp = 0; }
+          if (res.status !== 429) { slot.tokens = 0; slot.outTokens = 0; }
+          const headerRetry = Number(res.headers.get('retry-after')) || null;
+          const err = new Error(`Vertex HTTP ${res.status} (${poolId}): ${text.slice(0, 300)}`);
+          err.status = res.status;
+          err.model = poolId;
+          err.retryAfter = headerRetry;
+          throw err;
+        }
+
+        const json = await res.json();
+        const u = json.usageMetadata;
+        if (u) {
+          slot.tokens = (u.promptTokenCount || 0) + (u.candidatesTokenCount || 0);
+          slot.outTokens = u.candidatesTokenCount || 0;
+        }
+        const parts = json.candidates?.[0]?.content?.parts || [];
+        const content = parts.map((p) => p.text || '').join('').trim();
+        if (!content) throw new Error(`Vertex returned empty content (${json.candidates?.[0]?.finishReason || 'unknown'})`);
+        const cleaned = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+        return {
+          data: JSON.parse(cleaned),
+          model: poolId,
+          usage: u ? { prompt_tokens: u.promptTokenCount || 0, completion_tokens: u.candidatesTokenCount || 0 } : null,
+        };
+      }
+
+      const endpoint = useGroq ? 'https://api.groq.com/openai/v1' : cfg.baseUrl;
+      const apiKey = useGroq ? cfg.groqBackupKey : cfg.apiKey;
+      if (!apiKey) throw new Error('LLM_API_KEY is missing in .env.');
 
       const body = {
         model,

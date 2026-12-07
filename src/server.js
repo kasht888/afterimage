@@ -122,7 +122,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/health') {
       return send(req, res, 200, {
         ok: true,
+        provider: llm.config.provider,
         model: llm.config.model,
+        vertex: Boolean(llm.config.vertex),
+        vertex_location: llm.config.vertex?.location || null,
         groq_backup: Boolean(llm.config.groqBackupKey),
         uptime_s: Math.round(process.uptime()),
       });
