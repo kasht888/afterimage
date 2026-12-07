@@ -13,8 +13,18 @@ const arr = (items) => ({ type: 'array', items });
 
 const ALTITUDES = ['concrete', 'mixed', 'abstract'];
 const KEEP_FORMS = ['passage', 'scene', 'dialogue', 'moment', 'concept'];
+const REF_MEDIUMS = ['video_game', 'film', 'tv', 'anime', 'book', 'poem', 'song', 'play', 'speech', 'personal_moment', 'original_thought', 'unknown'];
 const DIFF_STATUSES = ['kin_echo', 'stranger_collision', 'deeper_evolution', 'closer_grounding', 'baseline'];
 const LENSES = ['kin', 'stranger', 'deeper', 'closer'];
+
+const REF_CHECK_SCHEMA = obj({
+  is_known_reference: bool,
+  reference_medium: { type: 'string', enum: REF_MEDIUMS },
+  work_title: str,
+  speaker_or_creator: str,
+  scene_context: str,
+  confidence: { type: 'string', enum: ['high', 'medium', 'none'] },
+});
 
 // ---------- Strict Structured Schemas ----------
 
@@ -153,7 +163,7 @@ function summarizeSynthesis(doc) {
 
 // ---------- Pipeline ----------
 
-export function createPipeline(rootDir, store, llm, driftStore = null) {
+export function createPipeline(rootDir, store, llm, driftStore = null, media = null) {
   let ingestQueue = Promise.resolve();
   const QUALITY = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].filter((m) => llm.config.models.includes(m));
   const STAGE2_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'].filter((m) => llm.config.models.includes(m));
@@ -183,10 +193,62 @@ export function createPipeline(rootDir, store, llm, driftStore = null) {
     const keepId = nextKeepId(currentDoc.ledger);
     const now = new Date().toISOString();
 
+    // ----- Step 0: Reference & Source Recognition Check (video games, films, TV, anime, books, poems, songs, etc.) -----
+    const quoteClues = media?.lookupQuoteContext
+      ? await Promise.race([
+          media.lookupQuoteContext(rawKeep).catch(() => []),
+          new Promise((r) => setTimeout(() => r([]), 1800)),
+        ])
+      : [];
+
+    let refCheck = {
+      is_known_reference: false,
+      reference_medium: 'unknown',
+      work_title: '',
+      speaker_or_creator: '',
+      scene_context: '',
+      confidence: 'none',
+    };
+    try {
+      const rcRes = await llm.askJSON({
+        task: 'afterimage_ref_check',
+        maxTokens: 240,
+        effort: llm.config.reasoning || 'minimal',
+        temperature: 0.1,
+        models: QUALITY.length ? QUALITY : undefined,
+        system: `You are Afterimage's Reference & Quote Detector.
+Identify whether the user's input is a real quotation, famous dialogue, iconic scene, lore line, or reference from ANY cultural medium — paying special attention to VIDEO GAMES (e.g. Red Dead Redemption 2, BioShock, Undertale, Mass Effect, God of War, Half-Life, Fallout, Elden Ring, Metal Gear Solid, Cyberpunk 2077, Disco Elysium, Hollow Knight, Last of Us, Halo, Skyrim, GTA, Witcher, Portal, etc.), as well as films (Hindi/Indian & international), TV, anime, books, poems, songs, plays, and historical speeches — even if slightly misspelt, paraphrased, or half-remembered.
+
+STRICT HONESTY RULE:
+- If it IS a real recognizable reference, set is_known_reference=true, name the exact work_title (with year), speaker_or_creator (character/author), and write 1-2 crisp sentences in scene_context explaining what is actually happening in that exact moment and why it hits so hard.
+- If it is a personal lived memory ("my grandmother's dal..."), an original personal thought, or genuinely unknown/made-up, set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="". NEVER invent or force a fake match.`,
+        user: `USER INPUT: ${JSON.stringify(rawKeep)}
+${quoteClues.length ? `OPEN ENCYCLOPEDIA CLUES (verify carefully; ignore if unrelated): ${JSON.stringify(quoteClues)}` : 'OPEN ENCYCLOPEDIA CLUES: none'}
+Return {is_known_reference, reference_medium, work_title, speaker_or_creator, scene_context, confidence}.`,
+        schema: REF_CHECK_SCHEMA,
+      });
+      refCheck = rcRes.data || refCheck;
+    } catch (e) {
+      console.error('Reference check warning:', e.message);
+    }
+
+    const hasDetectedRef = Boolean(refCheck.is_known_reference && refCheck.confidence !== 'none' && refCheck.work_title);
+    const detectedAttr = hasDetectedRef
+      ? `${refCheck.work_title}${refCheck.speaker_or_creator ? ` · ${refCheck.speaker_or_creator}` : ''}`
+      : '';
+    const refContextBlock = hasDetectedRef
+      ? `\nDETECTED CULTURAL REFERENCE (USE THIS AS YOUR ANCHOR BASE FOR ALL 4 LENSES):
+- Medium: ${refCheck.reference_medium}
+- Work: ${refCheck.work_title}
+- Speaker / Creator: ${refCheck.speaker_or_creator || 'unknown'}
+- Exact Moment / Scene Context: ${refCheck.scene_context}
+Synthesise Deeper, Closer, Kin, and Stranger from the true dramatic, emotional, and thematic weight of THIS exact ${refCheck.reference_medium.replace('_', ' ')} moment — NOT just the literal surface words. Keep source_attribution set to ${JSON.stringify(detectedAttr)}.`
+      : `\nNO KNOWN EXTERNAL REFERENCE DETECTED (${refCheck.reference_medium}): Read the prompt directly with care as a personal moment, original thought, or standalone fragment. Do NOT invent a source or speaker.`;
+
     // ----- Single-pass Stage 1 (Deeper spine generated first -> Closer, Kin, Stranger conditioned on it) -----
     const s1Res = await llm.askJSON({
       task: 'afterimage_stage1_unified',
-      maxTokens: 900,
+      maxTokens: 1150,
       effort: llm.config.reasoning || 'minimal',
       models: QUALITY.length ? QUALITY : undefined,
       system: `Run Stage 1 of After Image (External Cultural Synthesis only — ignore user history). Obey all 4 live skills:
@@ -195,11 +257,12 @@ export function createPipeline(rootDir, store, llm, driftStore = null) {
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-Prompt judgment & honesty:
-- Judge what the input is (famous film/book/poem line in Hindi or English, film scene, spoken dialogue, personal lived memory, abstract concept, or original/made-up).
-- Set source_attribution ONLY when genuinely known (e.g. "Deewaar (Yash Chopra, 1975) · Shashi Kapoor"); for personal memories or unknown/original text, set "". NEVER invent a source or speaker.
+Core Afterimage ideals:
+- Honor the true weight of the keep (whether it's a video game line, a film scene, a book passage, a song lyric, or a personal memory).
+- Every direction must do its own distinct job: Deeper = real named idea/mechanism ("Underneath:"), Closer = same feeling made with the SAME technique ("An instance:"), Kin = same feeling reached through a DIFFERENT device/angle ("Both:"), Stranger = everything matches EXCEPT the key element ("A leap:").
+- Never invent a source or speaker; set source_attribution to "" for personal memories or unknown/original text.
 - Restraint on images: set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, or architecture (at most 1-2 of 4; almost always false for Deeper).`,
-      user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}
+      user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}${refContextBlock}
 Be concise (short sharp sentences). Generate fields in order:
 1. essence (1 crisp sentence), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2), execution_signature ({medium,tone,domain,framing}).
 2. deeper: form ("concept"|"passage"|"dialogue"|"scene"|"moment"), thread_title (3-6 words naming a REAL look-up-able concept/principle — never vague words like "Memory"), what_this_is_really_about (starts with "Underneath:", <=22 words), base_proposition (1 noun-scrubbed sentence), lineage (real thinkers/works), show_image (usually false).
@@ -268,7 +331,8 @@ Vary "form" naturally across all 4 directions (mix concept, scene, dialogue, mom
       raw_keep: rawKeep,
       essence: stage1.essence,
       keep_form: stage1.keep_form,
-      source_attribution: stage1.is_personal_moment ? '' : String(stage1.source_attribution || '').trim(),
+      reference_medium: hasDetectedRef ? refCheck.reference_medium : (stage1.is_personal_moment ? 'personal_moment' : refCheck.reference_medium),
+      source_attribution: hasDetectedRef ? detectedAttr : (stage1.is_personal_moment ? '' : String(stage1.source_attribution || '').trim()),
       altitude: stage1.altitude,
       feeling_tension: stage1.kin.feeling_tension,
       base_proposition: stage1.deeper.base_proposition,

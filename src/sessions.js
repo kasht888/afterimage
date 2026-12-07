@@ -31,7 +31,7 @@ function utcDay() {
  *   <DATA_DIR>/sessions/<sid>/synthesis.md
  *   <DATA_DIR>/sessions/<sid>/drift.json
  */
-export function createSessionManager(rootDir, llm) {
+export function createSessionManager(rootDir, llm, media = null) {
   const rawDataDir = (process.env.DATA_DIR || '').trim();
   const dataDir = rawDataDir
     ? (isAbsolute(rawDataDir) ? rawDataDir : join(rootDir, rawDataDir))
@@ -49,7 +49,7 @@ export function createSessionManager(rootDir, llm) {
     const driftPath = singleUser ? null : join(dataDir, 'sessions', sid, 'drift.json');
     const store = createSynthesisStore(rootDir, synthPath);
     const driftStore = createDriftStore(rootDir, driftPath);
-    const pipeline = createPipeline(rootDir, store, llm, driftStore);
+    const pipeline = createPipeline(rootDir, store, llm, driftStore, media);
     const drift = createDrift(rootDir, store, driftStore, llm);
     return { sid, store, driftStore, pipeline, drift };
   }

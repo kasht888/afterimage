@@ -21,7 +21,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 const llm = createLLMClient(ROOT);
 const media = createMediaFetcher(ROOT);
-const sessions = createSessionManager(ROOT, llm);
+const sessions = createSessionManager(ROOT, llm, media);
 const eventLog = createEventLogger(ROOT);
 
 const LS = String.fromCharCode(0x2028);
@@ -242,6 +242,7 @@ const server = http.createServer(async (req, res) => {
         keep_id: kid,
         raw_keep: out.keep.raw_keep,
         keep_form: out.keep.keep_form,
+        reference_medium: out.keep.reference_medium || '',
         source_attribution: out.keep.source_attribution || '',
         essence: out.keep.essence,
         feeling_tension: out.keep.feeling_tension,

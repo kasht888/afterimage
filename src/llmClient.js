@@ -265,14 +265,14 @@ export function createLLMClient(rootDir) {
         if (attempt >= 5 || (!truncated && !badJson && !schemaMismatch && !rateLimit && !timeout)) throw e;
         if (rateLimit && prefer.every((m) => (cooldownUntil.get(m) || 0) > Date.now() + 70000)) throw e;
         if (truncated) {
-          curEffort = 'low';
+          curEffort = isGemini ? 'minimal' : 'low';
           curStrict = false;
-          curMax = Math.max(curMax, 1200);
+          curMax = Math.max(curMax, 1400);
           curTemp = 0.4;
         } else if (badJson || schemaMismatch) {
           curStrict = false;
-          curEffort = 'low';
-          curMax = Math.max(curMax, 1050);
+          curEffort = isGemini ? 'minimal' : 'low';
+          curMax = Math.max(curMax, 1300);
           curTemp = Math.max(0.3, curTemp);
         }
       }

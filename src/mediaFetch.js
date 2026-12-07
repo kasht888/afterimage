@@ -216,5 +216,32 @@ export function createMediaFetcher(rootDir) {
     return fallback;
   }
 
-  return { lookup, lookupSource };
+  async function lookupQuoteContext(rawText) {
+    const q = String(rawText || '').replace(/[“”"'`]/g, '').replace(/\s+/g, ' ').trim();
+    if (!q || q.length < 6 || q.length > 180) return [];
+    // Skip clearly private personal diary entries
+    if (/\b(my grandmother|my grandfather|my mom|my dad|yesterday I|last night I|at 2am)\b/i.test(q)) return [];
+    const results = [];
+    try {
+      const wq = `https://en.wikiquote.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`"${q.slice(0, 90)}"`)}&srlimit=3&format=json`;
+      const j = await fetchJSON(wq);
+      for (const h of (j?.query?.search || []).slice(0, 2)) {
+        const snippet = String(h.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        results.push({ source: 'Wikiquote', title: h.title, snippet: snippet.slice(0, 180) });
+      }
+    } catch {}
+    if (!results.length) {
+      try {
+        const wp = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`${q.slice(0, 80)} video game OR film OR quote`)}&srlimit=3&format=json`;
+        const j = await fetchJSON(wp);
+        for (const h of (j?.query?.search || []).slice(0, 2)) {
+          const snippet = String(h.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+          results.push({ source: 'Wikipedia', title: h.title, snippet: snippet.slice(0, 180) });
+        }
+      } catch {}
+    }
+    return results;
+  }
+
+  return { lookup, lookupSource, lookupQuoteContext };
 }
