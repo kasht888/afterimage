@@ -533,5 +533,41 @@ export function createLLMClient(rootDir) {
     }
   }
 
-  return { config: cfg, askJSON };
+  const FRIENDLY_LABELS = {
+    'vertex:gemini-3.5-flash': 'Gemini 3.5 Flash',
+    'vertex:gemini-4-hydrogen': 'Gemini 4 Hydrogen',
+    'vertex:gemini-2.5-flash': 'Gemini 2.5 Flash',
+    'vertex:gemini-2.5-flash-lite': 'Gemini 2.5 Flash-Lite',
+    'gemini-flash-lite-latest': 'Flash-Lite Latest',
+    'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
+    'gemini-3.1-flash-lite': 'Gemini 3.1 Flash-Lite',
+    'groq:openai/gpt-oss-120b': 'Groq GPT-OSS 120B',
+    'groq:openai/gpt-oss-20b': 'Groq GPT-OSS 20B',
+  };
+
+  function labelFor(id) {
+    if (FRIENDLY_LABELS[id]) return FRIENDLY_LABELS[id];
+    return id.replace(/^(vertex|groq):/, '');
+  }
+
+  function listModels() {
+    const extras = cfg.vertex
+      ? ['vertex:gemini-3.5-flash', 'vertex:gemini-4-hydrogen', 'vertex:gemini-2.5-flash', 'vertex:gemini-2.5-flash-lite']
+      : [];
+    const unique = [...new Set([...defaultPool, ...extras])];
+    return [
+      { id: '', label: `Auto (${labelFor(defaultPool[0] || cfg.model)})` },
+      ...unique.map((id) => ({ id, label: labelFor(id) })),
+    ];
+  }
+
+  function resolveModels(preferred) {
+    const p = String(preferred || '').trim();
+    if (!p) return null;
+    const allowed = new Set(listModels().map((m) => m.id).filter(Boolean));
+    if (!allowed.has(p)) return null;
+    return [p, ...defaultPool.filter((m) => m !== p)];
+  }
+
+  return { config: cfg, askJSON, listModels, resolveModels };
 }

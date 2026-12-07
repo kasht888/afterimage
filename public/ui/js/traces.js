@@ -10,6 +10,18 @@ export let keepIds = [];
 export const converterOn = () => true;
 export function setConverter() { return true; }
 
+// Model selection (persisted per browser in localStorage)
+const MODEL_KEY = 'afterimage_model';
+export let availableModels = [];
+let currentModel = '';
+try { currentModel = localStorage.getItem(MODEL_KEY) || ''; } catch {}
+export const selectedModel = () => currentModel;
+export function setSelectedModel(id) {
+  currentModel = String(id || '').trim();
+  try { localStorage.setItem(MODEL_KEY, currentModel); } catch {}
+  return currentModel;
+}
+
 function hashNum(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -71,6 +83,11 @@ function adaptNode(id, raw) {
 
 export function applyServerState(ui) {
   if (!ui || !ui.T) return;
+  if (Array.isArray(ui.models) && ui.models.length) {
+    availableModels = ui.models;
+    const validIds = new Set(availableModels.map((m) => m.id));
+    if (currentModel && !validIds.has(currentModel)) setSelectedModel('');
+  }
   for (const k of Object.keys(traces)) {
     if (!ui.T[k]) delete traces[k];
   }
@@ -144,7 +161,7 @@ export const expandError = (id) => expandErrors.get(id) || '';
 export const clearExpandError = (id) => { if (id) expandErrors.delete(id); };
 
 export async function apiKeep(rawKeep) {
-  const out = await api('POST', '/api/keeps', { raw_keep: rawKeep, convert: converterOn() });
+  const out = await api('POST', '/api/keeps', { raw_keep: rawKeep, convert: converterOn(), model: selectedModel() });
   applyServerState(out.ui);
   return out;
 }
@@ -167,6 +184,7 @@ export function apiExpand(nodeId, trail, far, force = false) {
     far,
     convert: converterOn(),
     force: Boolean(force),
+    model: selectedModel(),
   }).then((r) => {
     mergeExpandedNodes(nodeId, r);
     inflightExpand.delete(nodeId);
@@ -187,6 +205,7 @@ export function apiResynthStranger(nodeId, trail, far) {
     trail,
     far,
     convert: converterOn(),
+    model: selectedModel(),
   }).then((r) => {
     mergeStrangerNode(nodeId, r);
     if (inflightStranger.get(nodeId) === p) inflightStranger.delete(nodeId);

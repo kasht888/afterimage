@@ -14,6 +14,9 @@ import {
   apiSource,
   apiImage,
   showErrorPopup,
+  availableModels,
+  selectedModel,
+  setSelectedModel,
 } from './traces.js';
 import { createTrail } from './trail.js';
 import { createKeeper } from './keep.js';
@@ -703,6 +706,19 @@ addEventListener('pointerup', lift);
 addEventListener('pointercancel', lift);
 
 /* ── Boot ── */
+
+const modelSelect = $('#model-select');
+if (modelSelect) {
+  const list = availableModels.length ? availableModels : [{ id: '', label: 'Auto' }];
+  modelSelect.replaceChildren(...list.map((m) => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.label;
+    return opt;
+  }));
+  modelSelect.value = selectedModel();
+  modelSelect.addEventListener('change', () => setSelectedModel(modelSelect.value));
+}
 
 drawThoughts();
 if (here && traces[here]) {

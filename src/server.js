@@ -171,6 +171,10 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 404, { error: 'Asset not found.' });
     }
 
+    if (req.method === 'GET' && path === '/api/models') {
+      return send(req, res, 200, { models: llm.listModels() });
+    }
+
     if (req.method === 'GET' && path === '/api/skills') {
       return send(req, res, 200, { skills: loadSkills(ROOT) });
     }
@@ -210,6 +214,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
       const uiState = synthesisToUiState(ctx.store.read(), ctx.driftStore.read());
+      uiState.models = llm.listModels();
       const html = uiIndexTemplate.replace('/*STATE*/null', inlineJSON(uiState));
       return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
     }
@@ -237,6 +242,7 @@ const server = http.createServer(async (req, res) => {
         raw_keep: body.raw_keep,
         convo_topic: body.convo_topic || '',
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
+        model: body.model || '',
       });
       const ui = synthesisToUiState(out.synthesis, ctx.driftStore.read());
       const kid = out.keep.keep_id;
@@ -300,6 +306,7 @@ const server = http.createServer(async (req, res) => {
         far: Number(body.far || 4),
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
         force: Boolean(body.force),
+        model: body.model || '',
       });
       if (!out.already) {
         eventLog.record({
@@ -330,6 +337,7 @@ const server = http.createServer(async (req, res) => {
         trail: Array.isArray(body.trail) ? body.trail : [],
         far: Number(body.far || 4),
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
+        model: body.model || '',
       });
       eventLog.record({
         type: 'stranger_dial',

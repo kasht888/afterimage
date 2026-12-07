@@ -184,7 +184,7 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     return serialIngest(() => runIngestKeep(payload));
   }
 
-  async function runIngestKeep({ raw_keep, convo_topic = '', convert = false }) {
+  async function runIngestKeep({ raw_keep, convo_topic = '', convert = false, model = '' }) {
     const rawKeep = String(raw_keep || '').trim();
     if (!rawKeep) throw new Error('raw_keep is required.');
     const topic = String(convo_topic || '').trim();
@@ -193,6 +193,7 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     const currentDoc = store.read();
     const keepId = nextKeepId(currentDoc.ledger);
     const now = new Date().toISOString();
+    const chosenModels = llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined);
 
     // ----- Single-pass Stage 1: Reference Check + 4-Lens Synthesis + Human Voice in ONE fast LLM call -----
     const s1Res = await llm.askJSON({
@@ -200,7 +201,7 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
       maxTokens: 900,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.55,
-      models: QUALITY.length ? QUALITY : undefined,
+      models: chosenModels,
       system: `Run Stage 1 of After Image in ONE fast pass (External Cultural Synthesis only). Obey all 4 live skills:
 [DEEPER ↑] ${skills.deeper.compact}
 [CLOSER ↓] ${skills.closer.compact}

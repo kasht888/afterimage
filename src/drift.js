@@ -268,15 +268,15 @@ export function createDrift(rootDir, store, driftStore, llm) {
     ].filter(Boolean))].slice(-28);
   }
 
-  async function expand({ node_id, trail = [], far = 4, convert = false, force = false }) {
-    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}`;
+  async function expand({ node_id, trail = [], far = 4, convert = false, force = false, model = '' }) {
+    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}:${model}`;
     if (inflight.has(key)) return inflight.get(key);
-    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force)).finally(() => inflight.delete(key));
+    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model).finally(() => inflight.delete(key));
     inflight.set(key, job);
     return job;
   }
 
-  async function runExpand(id, trail, far, convert, force) {
+  async function runExpand(id, trail, far, convert, force, model = '') {
     const ui = uiState();
     const T = ui.T;
     const node = T[id];
@@ -325,7 +325,7 @@ Rules:
       maxTokens: 760,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.65,
-      models: QUALITY.length ? QUALITY : undefined,
+      models: llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
       system,
       user,
@@ -376,16 +376,16 @@ Rules:
   }
 
   /** Re-synthesise ONLY the Stranger direction when the user adjusts the "How far" (1–5) dial. */
-  async function resynthStranger({ node_id, trail = [], far = 4, convert = false }) {
+  async function resynthStranger({ node_id, trail = [], far = 4, convert = false, model = '' }) {
     const id = String(node_id || '');
-    const key = `stranger:${id}:${far}:${convert ? 1 : 0}`;
+    const key = `stranger:${id}:${far}:${convert ? 1 : 0}:${model}`;
     if (inflight.has(key)) return inflight.get(key);
-    const job = runResynthStranger(id, trail, far, Boolean(convert)).finally(() => inflight.delete(key));
+    const job = runResynthStranger(id, trail, far, Boolean(convert), model).finally(() => inflight.delete(key));
     inflight.set(key, job);
     return job;
   }
 
-  async function runResynthStranger(id, trail, far, convert) {
+  async function runResynthStranger(id, trail, far, convert, model = '') {
     const ui = uiState();
     const T = ui.T;
     const node = T[id];
@@ -419,7 +419,7 @@ Rules:
       maxTokens: 340,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.7,
-      models: QUALITY.length ? QUALITY : undefined,
+      models: llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined),
       skipCache: true,
       system,
       user,
