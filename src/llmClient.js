@@ -10,7 +10,7 @@ export function loadEnv(rootDir) {
   const defaultFallbacks = baseUrl.includes('groq.com')
     ? 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b'
     : baseUrl.includes('googleapis.com')
-      ? 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash'
+      ? 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.1-flash-lite'
       : '';
   const fallbacks = (process.env.LLM_FALLBACK_MODELS ?? defaultFallbacks)
     .split(',')
@@ -19,6 +19,7 @@ export function loadEnv(rootDir) {
   const models = [...new Set([model, ...fallbacks])];
   return {
     apiKey: (process.env.LLM_API_KEY || process.env.GROQ_API_KEY || '').trim(),
+    groqBackupKey: (process.env.GROQ_BACKUP_API_KEY || (baseUrl.includes('googleapis.com') ? (process.env.GROQ_API_KEY || '') : '')).trim(),
     model,
     models,
     baseUrl,
@@ -178,7 +179,7 @@ export function createLLMClient(rootDir) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(14000),
       });
 
       if (!res.ok) {
@@ -200,7 +201,8 @@ export function createLLMClient(rootDir) {
       }
       const content = json.choices?.[0]?.message?.content;
       if (!content) throw new Error('LLM returned empty content');
-      return { data: JSON.parse(content), model, usage: json.usage || null };
+      const cleaned = String(content).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+      return { data: JSON.parse(cleaned), model, usage: json.usage || null };
     } catch (err) {
       if (!err.status) { slot.tokens = 0; slot.outTokens = 0; }
       err.model = err.model || model;
@@ -209,6 +211,43 @@ export function createLLMClient(rootDir) {
       slot.settled = true;
       notifyWaiters();
     }
+  }
+
+  async function callGroqBackup({ system, user, schema, maxTokens, temp }) {
+    if (!cfg.groqBackupKey) return null;
+    const groqModels = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b'];
+    const sysPrompt = `${system}\n\nReturn ONLY a single valid JSON object matching this JSON Schema exactly (all required fields present, no extra keys):\n${JSON.stringify(schema)}`;
+    for (const gm of groqModels) {
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfg.groqBackupKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: gm,
+            temperature: temp,
+            max_completion_tokens: Math.min(1300, maxTokens + 150),
+            messages: [
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: user },
+            ],
+            response_format: { type: 'json_object' },
+          }),
+          signal: AbortSignal.timeout(14000),
+        });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const content = json.choices?.[0]?.message?.content;
+        if (!content) continue;
+        const cleaned = String(content).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+        const parsed = JSON.parse(cleaned);
+        validateSchema(schema, parsed);
+        return { data: parsed, cached: false, model: `groq:${gm}`, usage: json.usage || null };
+      } catch {}
+    }
+    return null;
   }
 
   async function askJSON({ task, system, user, schema, maxTokens = 650, effort = cfg.reasoning, temperature = 0.5, models, skipCache = false }) {
@@ -260,9 +299,14 @@ export function createLLMClient(rootDir) {
 
         if (rateLimit && e.model) {
           const isDaily = e.status === 429 && (/per day|PerDay|TPD|RPD|exceeded your current quota/i.test(e.message) || (e.retryAfter || 0) > 65);
-          cooldownUntil.set(e.model, Date.now() + Math.max(isDaily ? 10 * 60 * 1000 : 3000, (e.retryAfter || 8) * 1000));
+          const waitMs = e.status === 503 ? 1500 : Math.max(isDaily ? 10 * 60 * 1000 : 3000, (e.retryAfter || 5) * 1000);
+          cooldownUntil.set(e.model, Date.now() + waitMs);
         }
-        if (attempt >= 5 || (!truncated && !badJson && !schemaMismatch && !rateLimit && !timeout)) throw e;
+        if ((rateLimit || timeout) && attempt >= 1 && cfg.groqBackupKey) {
+          const backup = await callGroqBackup({ system, user, schema, maxTokens: curMax, temp: curTemp });
+          if (backup) return backup;
+        }
+        if (attempt >= 4 || (!truncated && !badJson && !schemaMismatch && !rateLimit && !timeout)) throw e;
         if (rateLimit && prefer.every((m) => (cooldownUntil.get(m) || 0) > Date.now() + 70000)) throw e;
         if (truncated) {
           curEffort = isGemini ? 'minimal' : 'low';
