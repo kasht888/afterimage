@@ -288,12 +288,12 @@ kbd { padding: 1px 5px; border: 1px solid var(--haze); border-radius: 4px; color
   max-height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--haze) transparent;
+  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: clamp(10px, 2.2vh, 24px);
 }
+.fovea::-webkit-scrollbar { display: none; }
 .trace { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 14px); padding: clamp(10px, 2vh, 24px); }
 .afterimage { position: fixed; z-index: 1; margin: 0; overflow: hidden; pointer-events: none; }
 .afterimage.burn { filter: blur(1.5px); text-shadow: 0 0 14px currentColor; }
