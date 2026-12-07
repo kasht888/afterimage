@@ -257,6 +257,7 @@ export function createLLMClient(rootDir) {
 
   const outFor = (m, maxTokens) => {
     const rm = rawModel(m);
+    if (/hydrogen/i.test(rm)) return Math.max(4096, maxTokens + 2400);
     if (isQwen38(rm) && cfg.otpm) return Math.min(maxTokens, Math.max(250, cfg.otpm - 80));
     if (isOss(rm)) return Math.min(1300, maxTokens + 180);
     return maxTokens;
@@ -512,7 +513,7 @@ export function createLLMClient(rootDir) {
         }
         return { data: res.data, cached: false, model: res.model, usage: res.usage };
       } catch (e) {
-        const truncated = e.status === 400 && /max completion tokens reached|truncated/i.test(e.message);
+        const truncated = (e.status === 400 && /max completion tokens reached|truncated/i.test(e.message)) || /MAX_TOKENS/i.test(e.message || '');
         const badJson = (e.status === 400 && /generat\w* JSON|json_validate|expected schema/i.test(e.message)) || e instanceof SyntaxError;
         const schemaMismatch = /:\s*(expected|missing|unexpected|not in enum)/i.test(e.message);
         const rateLimit = e.status === 429 || e.status === 503;
