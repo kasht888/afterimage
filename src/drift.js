@@ -70,7 +70,14 @@ export function createDriftStore(rootDir, customFilePath = null) {
     write(d);
   };
 
-  return { filePath, read, write, saveConverted, saveStage1Images, saveStage1Forms, reset: () => write(empty()) };
+  const saveStage1Meta = (keepId, { images, forms }) => {
+    const d = read();
+    if (images) d.stage1Images[keepId] = images;
+    if (forms) d.stage1Forms[keepId] = forms;
+    write(d);
+  };
+
+  return { filePath, read, write, saveConverted, saveStage1Images, saveStage1Forms, saveStage1Meta, reset: () => write(empty()) };
 }
 
 // ---------- Schemas ----------

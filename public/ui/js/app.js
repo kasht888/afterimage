@@ -218,7 +218,7 @@ function maybeExpand(id) {
   if (!id || !canExpand(id)) return;
   const curId = id;
   apiExpand(curId, trailIds(), far(), false).then(() => {
-    drawThoughts();
+    markThoughtsDirty();
     if (isDrift() && here === curId) {
       renderNeighbours();
       showHint();
@@ -253,6 +253,7 @@ function render() {
 /* ── The glows in characters ── */
 
 const RAMP = ' .·:-=+';
+const glowCache = new WeakMap();
 let shimmering = 0;
 
 function drawGlow(box) {
@@ -260,18 +261,35 @@ function drawGlow(box) {
   const cols = Math.round(box.offsetWidth / 4.8);
   const rows = Math.round(box.offsetHeight / 8);
   if (cols <= 0 || rows <= 0) return;
-  let text = '';
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = (c + 0.5) / cols * 2 - 1;
+  let cached = glowCache.get(box);
+  if (!cached || cached.cols !== cols || cached.rows !== rows) {
+    const lights = new Float32Array(rows * cols);
+    for (let r = 0; r < rows; r++) {
       const y = (r + 0.5) / rows * 2 - 1;
-      const d = Math.min(x * x + y * y, 1);
-      const light = Math.exp(-2.2 * d) * (1 - d);
-      text += RAMP[Math.min(RAMP.length - 1, Math.max(0, Math.floor(light * RAMP.length + Math.random() - 0.5)))];
+      const yy = y * y;
+      const base = r * cols;
+      for (let c = 0; c < cols; c++) {
+        const x = (c + 0.5) / cols * 2 - 1;
+        const d = Math.min(x * x + yy, 1);
+        lights[base + c] = Math.exp(-2.2 * d) * (1 - d) * RAMP.length - 0.5;
+      }
     }
-    text += '\n';
+    cached = { cols, rows, lights };
+    glowCache.set(box, cached);
   }
-  box.textContent = text;
+  const { lights } = cached;
+  const maxIdx = RAMP.length - 1;
+  const lines = new Array(rows);
+  for (let r = 0; r < rows; r++) {
+    let rowStr = '';
+    const base = r * cols;
+    for (let c = 0; c < cols; c++) {
+      const idx = Math.floor(lights[base + c] + Math.random());
+      rowStr += RAMP[idx <= 0 ? 0 : idx >= maxIdx ? maxIdx : idx];
+    }
+    lines[r] = rowStr;
+  }
+  box.textContent = lines.join('\n');
 }
 
 function shimmer() {
@@ -279,11 +297,11 @@ function shimmer() {
   const box = ($('.neighbour:hover') ?? $('.neighbour:focus-visible'))?.querySelector('.ascii');
   if (!box) return;
   drawGlow(box);
-  if (!still.matches) shimmering = setInterval(drawGlow, 140, box);
+  if (!still.matches) shimmering = setInterval(drawGlow, 180, box);
 }
 
 drawGlow($('.glow .ascii'));
-if (!still.matches) setInterval(() => { if (isDrift() && !document.hidden) drawGlow($('.glow .ascii')); }, 300);
+if (!still.matches) setInterval(() => { if (isDrift() && !document.hidden) drawGlow($('.glow .ascii')); }, 500);
 
 /* ── The trail ── */
 
@@ -461,9 +479,12 @@ function setView(view) {
   }
   space?.setCalm(view !== 'field');
   space?.setAwake(true);
-  const idx = Math.max(0, ids().indexOf(here));
-  if (view === 'field') space?.leave(idx);
-  else space?.enter(idx);
+  if (view === 'field') {
+    if (thoughtsDirty) drawThoughts();
+    space?.leave(Math.max(0, ids().indexOf(here)));
+  } else {
+    space?.enter(Math.max(0, ids().indexOf(here)));
+  }
 }
 
 function setOpen(open) {
@@ -483,8 +504,15 @@ function setOff() {
 
 const stars = () => ids().map((id) => ({ at: traces[id].star, color: starColor(traces[id]) }));
 let thoughts = [];
+let thoughtsDirty = true;
+
+function markThoughtsDirty() {
+  thoughtsDirty = true;
+  if (isField()) drawThoughts();
+}
 
 function drawThoughts() {
+  thoughtsDirty = false;
   thoughts = ids().map((id) => {
     const { title, text, source, star: [x, y] } = traces[id];
     const button = document.createElement('button');
@@ -522,7 +550,7 @@ const keeper = createKeeper({
   draw: drawTrace,
   safe,
   changed() {
-    drawThoughts();
+    markThoughtsDirty();
     if (isDrift() && here && traces[here]) render();
   },
   done(id) {
@@ -560,7 +588,7 @@ $('#refresh').addEventListener('click', () => {
   traces[curId].x_open = true;
   clearExpandError(curId);
   apiExpand(curId, trailIds(), far(), true).then(() => {
-    drawThoughts();
+    markThoughtsDirty();
     if (isDrift() && here === curId) { renderNeighbours(); showHint(); }
   }, (err) => {
     if (isDrift() && here === curId) {
@@ -579,7 +607,7 @@ for (const radio of document.querySelectorAll('[name=far]')) {
     if (!isDrift() || !here || !traces[here]) return;
     const curId = here;
     apiResynthStranger(curId, trailIds(), far()).then(() => {
-      drawThoughts();
+      markThoughtsDirty();
       if (isDrift() && here === curId) { renderNeighbours(); showHint(); }
     }, (err) => {
       if (isDrift() && here === curId) {

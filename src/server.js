@@ -235,7 +235,7 @@ const server = http.createServer(async (req, res) => {
         convo_topic: body.convo_topic || '',
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
       });
-      const resp = synthesisResponse(out.synthesis, ctx.driftStore);
+      const ui = synthesisToUiState(out.synthesis, ctx.driftStore.read());
       const kid = out.keep.keep_id;
       eventLog.record({
         type: 'keep',
@@ -248,19 +248,16 @@ const server = http.createServer(async (req, res) => {
         essence: out.keep.essence,
         feeling_tension: out.keep.feeling_tension,
         base_proposition: out.keep.base_proposition,
-        deeper_title: resp.ui.T[`ext_${kid}_deeper`]?.title || '',
-        closer_title: resp.ui.T[`ext_${kid}_closer`]?.title || '',
-        kin_title: resp.ui.T[`ext_${kid}_kin`]?.title || '',
-        stranger_title: resp.ui.T[`ext_${kid}_stranger`]?.title || '',
+        deeper_title: ui.T[`ext_${kid}_deeper`]?.title || '',
+        closer_title: ui.T[`ext_${kid}_closer`]?.title || '',
+        kin_title: ui.T[`ext_${kid}_kin`]?.title || '',
+        stranger_title: ui.T[`ext_${kid}_stranger`]?.title || '',
         converted: Boolean(out.converted),
         ms: Date.now() - t0,
       });
       return send(req, res, 200, {
         keep: out.keep,
-        stage1: out.stage1,
-        stage2: out.stage2,
-        converted: out.converted || null,
-        ...resp,
+        ui,
       }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
@@ -272,7 +269,7 @@ const server = http.createServer(async (req, res) => {
       }
       const doc = await ctx.store.updateKeepForm(String(body.keep_id), String(body.form));
       eventLog.record({ type: 'form_change', sid: ctx.sid, keep_id: String(body.keep_id), new_form: String(body.form) });
-      return send(req, res, 200, { ok: true, ...synthesisResponse(doc, ctx.driftStore) }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      return send(req, res, 200, { ok: true, ui: synthesisToUiState(doc, ctx.driftStore.read()) }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
     if (req.method === 'POST' && path === '/api/interpret') {

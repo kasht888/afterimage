@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const SKILL_ORDER = ['deeper', 'closer', 'kin', 'stranger'];
@@ -48,13 +48,23 @@ function parseSkillMarkdown(raw, id, filePath) {
   return { id, name, description, body, compact: compactSkillBody(body, description), raw, path: filePath };
 }
 
-/** Dynamically load all 4 SKILL.md files from disk on every call so live edits apply immediately. */
+const skillCache = new Map();
+
+/** Load all 4 SKILL.md files with mtimeMs caching so hot requests do zero disk reads while live edits apply immediately. */
 export function loadSkills(rootDir) {
   const skills = {};
   for (const id of SKILL_ORDER) {
     const filePath = join(rootDir, 'skills', id, 'SKILL.md');
-    const raw = readFileSync(filePath, 'utf8');
-    skills[id] = parseSkillMarkdown(raw, id, filePath);
+    const mt = statSync(filePath).mtimeMs;
+    const hit = skillCache.get(filePath);
+    if (hit && hit.mt === mt) {
+      skills[id] = hit.parsed;
+    } else {
+      const raw = readFileSync(filePath, 'utf8');
+      const parsed = parseSkillMarkdown(raw, id, filePath);
+      skillCache.set(filePath, { mt, parsed });
+      skills[id] = parsed;
+    }
   }
   return skills;
 }

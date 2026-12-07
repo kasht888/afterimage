@@ -251,20 +251,20 @@ Vary "form" naturally across all 4 directions.`,
     };
 
     const converted = null;
-    if (driftStore?.saveStage1Images) {
-      driftStore.saveStage1Images(keepId, {
-        deeper: Boolean(stage1.deeper?.show_image),
-        closer: Boolean(stage1.closer?.external_examples?.[0]?.show_image),
-        kin: Boolean(stage1.kin?.external_touchstones?.[0]?.show_image),
-        stranger: Boolean(stage1.stranger?.external_executions?.[0]?.show_image),
-      });
-    }
-    if (driftStore?.saveStage1Forms) {
-      driftStore.saveStage1Forms(keepId, {
-        deeper: stage1.deeper?.form || 'concept',
-        closer: stage1.closer?.external_examples?.[0]?.form || 'passage',
-        kin: stage1.kin?.external_touchstones?.[0]?.form || 'passage',
-        stranger: stage1.stranger?.external_executions?.[0]?.form || 'passage',
+    if (driftStore?.saveStage1Meta) {
+      driftStore.saveStage1Meta(keepId, {
+        images: {
+          deeper: Boolean(stage1.deeper?.show_image),
+          closer: Boolean(stage1.closer?.external_examples?.[0]?.show_image),
+          kin: Boolean(stage1.kin?.external_touchstones?.[0]?.show_image),
+          stranger: Boolean(stage1.stranger?.external_executions?.[0]?.show_image),
+        },
+        forms: {
+          deeper: stage1.deeper?.form || 'concept',
+          closer: stage1.closer?.external_examples?.[0]?.form || 'passage',
+          kin: stage1.kin?.external_touchstones?.[0]?.form || 'passage',
+          stranger: stage1.stranger?.external_executions?.[0]?.form || 'passage',
+        },
       });
     }
 
@@ -290,8 +290,8 @@ Vary "form" naturally across all 4 directions.`,
 
     const updatedDoc = await store.applyKeep(keepEntry, stage1, baselineStage2);
 
-    // Run Stage 2 memory diff asynchronously in the background so the user doesn't wait for 2 sequential LLM calls
-    if (currentDoc.ledger.length > 0 && store.applyStage2Overlay) {
+    // Background Stage 2 memory diff is opt-in (ENABLE_STAGE2_DIFF=1) so it doesn't double token burn or steal live RPM slots
+    if (process.env.ENABLE_STAGE2_DIFF === '1' && currentDoc.ledger.length > 0 && store.applyStage2Overlay) {
       const priorSummary = summarizeSynthesis(currentDoc);
       llm.askJSON({
         task: 'afterimage_stage2_overlay',

@@ -26,10 +26,10 @@ function candidateQueries(title, source) {
   return [...new Set(out.filter((q) => q && q.length >= 3))].slice(0, 3);
 }
 
-async function fetchJSON(url) {
+async function fetchJSON(url, timeoutMs = 2600) {
   const res = await fetch(url, {
     headers: { 'User-Agent': UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(4500),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) return null;
   return res.json();
@@ -98,8 +98,14 @@ async function searchCommonsImage(query) {
 
 export function createMediaFetcher(rootDir) {
   const cacheDir = join(rootDir, '.cache', 'img');
+  const MAX_CACHE = 400;
   const mem = new Map();
   const inflight = new Map();
+  const lruSet = (map, k, v) => {
+    if (map.has(k)) map.delete(k);
+    map.set(k, v);
+    if (map.size > MAX_CACHE) map.delete(map.keys().next().value);
+  };
 
   async function lookup({ title = '', source = '' }) {
     const queries = candidateQueries(title, source);
@@ -133,7 +139,7 @@ export function createMediaFetcher(rootDir) {
         } catch {}
       }
       const result = found || { url: null };
-      mem.set(key, result);
+      lruSet(mem, key, result);
       try {
         mkdirSync(cacheDir, { recursive: true });
         writeFileSync(cacheFile, JSON.stringify(result), 'utf8');
@@ -146,10 +152,11 @@ export function createMediaFetcher(rootDir) {
   }
 
   const srcMem = new Map();
+  const srcInflight = new Map();
 
   async function searchOpenAlex(query) {
     const u = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=3&select=title,doi,open_access,primary_location`;
-    const json = await fetchJSON(u);
+    const json = await fetchJSON(u, 2200);
     const works = (json?.results || []).filter((w) => w.title && titleMatches(query, w.title));
     for (const w of works) {
       const url = w.open_access?.oa_url || w.primary_location?.landing_page_url || w.doi;
@@ -162,7 +169,7 @@ export function createMediaFetcher(rootDir) {
 
   async function searchOpenLibrary(query) {
     const u = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=3&fields=key,title,author_name`;
-    const json = await fetchJSON(u);
+    const json = await fetchJSON(u, 2200);
     const docs = (json?.docs || []).filter((d) => d.key && d.title && titleMatches(query, d.title));
     if (docs.length) {
       const d = docs[0];
@@ -180,40 +187,42 @@ export function createMediaFetcher(rootDir) {
     const f = String(form || '').toLowerCase();
     const key = createHash('sha256').update(`src2|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
     if (srcMem.has(key)) return srcMem.get(key);
+    if (srcInflight.has(key)) return srcInflight.get(key);
 
-    // 1. Prefer real scholarly essays/papers (OpenAlex) and books/works (Open Library) — never surface-level Wikipedia
-    for (const q of queries.slice(0, 2)) {
-      try {
-        const oa = await searchOpenAlex(q);
-        if (oa) { srcMem.set(key, oa); return oa; }
-      } catch {}
-      try {
-        const ol = await searchOpenLibrary(q);
-        if (ol) { srcMem.set(key, ol); return ol; }
-      } catch {}
-    }
+    const job = (async () => {
+      // Run OpenAlex and Open Library in parallel (max ~2.2s instead of sequential 18s!)
+      const q0 = queries[0];
+      const [oaRes, olRes] = await Promise.allSettled([searchOpenAlex(q0), searchOpenLibrary(q0)]);
+      const hit = (oaRes.status === 'fulfilled' && oaRes.value)
+        || (olRes.status === 'fulfilled' && olRes.value);
+      if (hit) {
+        lruSet(srcMem, key, hit);
+        return hit;
+      }
 
-    // 2. Deep non-Wikipedia fallback tailored to the card's form
-    const q0 = queries[0];
-    let fallback;
-    if (f === 'concept') {
-      fallback = {
-        url: `https://scholar.google.com/scholar?q=${encodeURIComponent(q0)}`,
-        label: `Read deeper · ${q0.slice(0, 40)}`,
-      };
-    } else if (f === 'scene' || f === 'dialogue') {
-      fallback = {
-        url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} film analysis OR essay -site:wikipedia.org`)}`,
-        label: `Read essay · ${q0.slice(0, 40)}`,
-      };
-    } else {
-      fallback = {
-        url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} essay OR criticism OR article -site:wikipedia.org`)}`,
-        label: `Read article · ${q0.slice(0, 40)}`,
-      };
-    }
-    srcMem.set(key, fallback);
-    return fallback;
+      let fallback;
+      if (f === 'concept') {
+        fallback = {
+          url: `https://scholar.google.com/scholar?q=${encodeURIComponent(q0)}`,
+          label: `Read deeper · ${q0.slice(0, 40)}`,
+        };
+      } else if (f === 'scene' || f === 'dialogue') {
+        fallback = {
+          url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} film analysis OR essay -site:wikipedia.org`)}`,
+          label: `Read essay · ${q0.slice(0, 40)}`,
+        };
+      } else {
+        fallback = {
+          url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} essay OR criticism OR article -site:wikipedia.org`)}`,
+          label: `Read article · ${q0.slice(0, 40)}`,
+        };
+      }
+      lruSet(srcMem, key, fallback);
+      return fallback;
+    })().finally(() => srcInflight.delete(key));
+
+    srcInflight.set(key, job);
+    return job;
   }
 
   async function lookupQuoteContext(rawText) {

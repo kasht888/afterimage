@@ -32,6 +32,17 @@ export function loadEnv(rootDir) {
   };
 }
 
+function schemaToCompactHint(schema) {
+  if (!schema || typeof schema !== 'object') return 'any';
+  if (schema.enum) return schema.enum.map((v) => JSON.stringify(v)).join('|');
+  if (schema.type === 'array') return `[${schemaToCompactHint(schema.items)}]`;
+  if (schema.type === 'object' && schema.properties) {
+    const entries = Object.entries(schema.properties).map(([k, v]) => `${k}:${schemaToCompactHint(v)}`);
+    return `{${entries.join(',')}}`;
+  }
+  return Array.isArray(schema.type) ? schema.type.join('|') : (schema.type || 'string');
+}
+
 function coerceEnum(val, allowed) {
   const s = String(val || '').toLowerCase().trim();
   const exact = allowed.find((a) => a.toLowerCase() === s);
@@ -212,7 +223,7 @@ export function createLLMClient(rootDir) {
       const useStrict = strict && !isGeminiEntry(poolId) && !useGroq;
       const sysPrompt = useStrict
         ? system
-        : `${system}\n\nReturn ONLY a single valid JSON object matching this JSON Schema exactly (all required fields present, no extra keys):\n${JSON.stringify(schema)}`;
+        : `${system}\n\nReturn ONLY one valid JSON object matching this exact shape (all keys required):\n${schemaToCompactHint(schema)}`;
 
       const body = {
         model,
