@@ -258,6 +258,7 @@ export function createLLMClient(rootDir) {
   const outFor = (m, maxTokens) => {
     const rm = rawModel(m);
     if (/hydrogen/i.test(rm)) return Math.max(4096, maxTokens + 2400);
+    if (isVertexEntry(m)) return Math.max(2048, maxTokens + 1000);
     if (isQwen38(rm) && cfg.otpm) return Math.min(maxTokens, Math.max(250, cfg.otpm - 80));
     if (isOss(rm)) return Math.min(1300, maxTokens + 180);
     return maxTokens;
@@ -365,6 +366,7 @@ export function createLLMClient(rootDir) {
         } else if (/2\.5-flash/i.test(model) && (effort === 'none' || effort === 'minimal' || !effort)) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
+        const timeoutMs = /hydrogen/i.test(model) ? 28000 : 16000;
         const res = await fetch(url, {
           method: 'POST',
           headers,
@@ -373,7 +375,7 @@ export function createLLMClient(rootDir) {
             contents: [{ role: 'user', parts: [{ text: user }] }],
             generationConfig,
           }),
-          signal: AbortSignal.timeout(14000),
+          signal: AbortSignal.timeout(timeoutMs),
         });
 
         if (!res.ok) {
@@ -516,15 +518,16 @@ export function createLLMClient(rootDir) {
         const truncated = (e.status === 400 && /max completion tokens reached|truncated/i.test(e.message)) || /MAX_TOKENS/i.test(e.message || '');
         const badJson = (e.status === 400 && /generat\w* JSON|json_validate|expected schema/i.test(e.message)) || e instanceof SyntaxError;
         const schemaMismatch = /:\s*(expected|missing|unexpected|not in enum)/i.test(e.message);
+        const notFound = e.status === 404;
         const rateLimit = e.status === 429 || e.status === 503;
         const timeout = /timeout|aborted/i.test(e.message || '') || e.name === 'TimeoutError';
 
-        if ((rateLimit || timeout) && e.model) {
+        if ((rateLimit || timeout || notFound) && e.model) {
           const isDaily = e.status === 429 && (/per day|PerDay|TPD|RPD|exceeded your current quota/i.test(e.message) || (e.retryAfter || 0) > 65);
-          const waitMs = (e.status === 503 || timeout) ? 15000 : Math.max(isDaily ? 10 * 60 * 1000 : 3000, (e.retryAfter || 5) * 1000);
+          const waitMs = notFound ? 30 * 60 * 1000 : (e.status === 503 || timeout) ? 15000 : Math.max(isDaily ? 10 * 60 * 1000 : 3000, (e.retryAfter || 5) * 1000);
           cooldownUntil.set(e.model, Date.now() + waitMs);
         }
-        if (attempt >= 4 || (!truncated && !badJson && !schemaMismatch && !rateLimit && !timeout)) throw e;
+        if (attempt >= 4 || (!truncated && !badJson && !schemaMismatch && !rateLimit && !timeout && !notFound)) throw e;
         if (rateLimit && prefer.every((m) => (cooldownUntil.get(m) || 0) > Date.now() + 70000)) throw e;
         if (truncated || badJson || schemaMismatch) {
           curMax = Math.max(curMax, 1250);
@@ -536,9 +539,8 @@ export function createLLMClient(rootDir) {
 
   const FRIENDLY_LABELS = {
     'vertex:gemini-3.5-flash': 'Gemini 3.5 Flash',
+    'vertex:gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
     'vertex:gemini-4-hydrogen': 'Gemini 4 Hydrogen',
-    'vertex:gemini-2.5-flash': 'Gemini 2.5 Flash',
-    'vertex:gemini-2.5-flash-lite': 'Gemini 2.5 Flash-Lite',
     'gemini-flash-lite-latest': 'Flash-Lite Latest',
     'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
     'gemini-3.1-flash-lite': 'Gemini 3.1 Flash-Lite',
@@ -553,7 +555,7 @@ export function createLLMClient(rootDir) {
 
   function listModels() {
     const extras = cfg.vertex
-      ? ['vertex:gemini-3.5-flash', 'vertex:gemini-4-hydrogen', 'vertex:gemini-2.5-flash', 'vertex:gemini-2.5-flash-lite']
+      ? ['vertex:gemini-3.5-flash', 'vertex:gemini-3.5-flash-lite', 'vertex:gemini-4-hydrogen']
       : [];
     const unique = [...new Set([...defaultPool, ...extras])];
     return [
