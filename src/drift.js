@@ -292,7 +292,8 @@ export function createDrift(rootDir, store, driftStore, llm) {
 [KIN ←]\n${skills.kin.compact}
 [STRANGER →]\n${skills.stranger.compact}
 Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
-CRITICAL: Suggest ONLY real external cultural works, thinkers, scenes, dialogues, moments, or ideas. NEVER output any of the user's own keeps or previous keeps.`;
+CRITICAL: Suggest ONLY real external cultural works (films, video games, books, poems, songs, art, thinkers, scenes, dialogues, moments). NEVER output any of the user's own keeps.
+HUMAN VOICE: Write every title and sentence like a sharp, observant person jotting a note they love — plain concrete everyday words, natural contractions, showing the moment directly. NEVER use AI-slop ("delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y").`;
 
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
     const user = `ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
@@ -324,20 +325,7 @@ Rules:
       schema: EXPAND_SCHEMA,
     });
     const out = res.data;
-
-    const convResult = convert
-      ? await convertLensCards({
-          llm,
-          rawKeep: rootKeep?.raw_keep || currentText || node.title,
-          sig: rootKeep?.execution_signature || out.current_reading?.execution_signature || {},
-          cards: {
-            deeper: { form: out.deeper.form || 'concept', title: out.deeper.title, text: out.deeper.text, source: out.deeper.source },
-            closer: { form: out.closer.form || 'passage', title: out.closer.title, text: out.closer.text, source: out.closer.source },
-            kin: { form: out.kin.form || 'passage', title: out.kin.title, text: out.kin.text, source: out.kin.source },
-            stranger: { form: out.stranger.form || 'passage', title: out.stranger.title, text: out.stranger.text, source: out.stranger.source },
-          },
-        }).catch(() => null)
-      : null;
+    const convResult = null;
 
     const depth = (meta.depth || 0) + 1;
     const newNodes = {};
@@ -406,7 +394,8 @@ Rules:
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
     const system = `You are the After Image Stranger synthesiser. Obey the Stranger skill (live from skills/stranger/SKILL.md):
 [STRANGER →]\n${skills.stranger.compact}
-CRITICAL: Output ONLY a real external cultural work, scene, passage, dialogue, moment, or idea. NEVER output any of the user's own keeps.`;
+CRITICAL: Output ONLY a real external cultural work (film, video game, book, poem, song, art, scene, dialogue, moment). NEVER output any of the user's own keeps.
+HUMAN VOICE: Write like a sharp human jotting a note — plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "systemic").`;
 
     const user = `ORIGINAL ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
 CURRENT NODE: ${JSON.stringify({ title: node.title, text: currentText, base: meta.base || rootKeep?.base_proposition || '', feeling: meta.feeling || rootKeep?.feeling_tension || '' })}
@@ -430,17 +419,7 @@ Rules:
       schema: STRANGER_ONLY_SCHEMA,
     });
     const item = res.data.stranger;
-
-    let convCard = null;
-    if (convert) {
-      const cr = await convertLensCards({
-        llm,
-        rawKeep: rootKeep?.raw_keep || currentText || node.title,
-        sig: rootKeep?.execution_signature || {},
-        cards: { stranger: { form: item.form || 'passage', title: item.title, text: item.text, source: item.source } },
-      }).catch(() => null);
-      convCard = cr?.cards?.stranger || null;
-    }
+    const convCard = null;
 
     const depth = (meta.depth || 0) + 1;
     const { nid, traceNode } = buildTraceNode({

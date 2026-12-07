@@ -72,6 +72,7 @@ const STEP_1B_STRANGER_SCHEMA = obj({
 });
 
 const STAGE_1_UNIFIED_SCHEMA = obj({
+  reference_check: REF_CHECK_SCHEMA,
   essence: str,
   keep_form: formEnum,
   is_personal_moment: bool,
@@ -193,79 +194,42 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     const keepId = nextKeepId(currentDoc.ledger);
     const now = new Date().toISOString();
 
-    // ----- Step 0: Reference & Source Recognition Check (video games, films, TV, anime, books, poems, songs, etc.) -----
+    // Fast optional Wikiquote/Wikipedia lookup (hard-capped at 700ms so it never stalls Keeps)
     const quoteClues = media?.lookupQuoteContext
       ? await Promise.race([
           media.lookupQuoteContext(rawKeep).catch(() => []),
-          new Promise((r) => setTimeout(() => r([]), 1800)),
+          new Promise((r) => setTimeout(() => r([]), 700)),
         ])
       : [];
 
-    let refCheck = {
-      is_known_reference: false,
-      reference_medium: 'unknown',
-      work_title: '',
-      speaker_or_creator: '',
-      scene_context: '',
-      confidence: 'none',
-    };
-    try {
-      const rcRes = await llm.askJSON({
-        task: 'afterimage_ref_check',
-        maxTokens: 240,
-        effort: llm.config.reasoning || 'minimal',
-        temperature: 0.1,
-        models: QUALITY.length ? QUALITY : undefined,
-        system: `You are Afterimage's Reference & Quote Detector.
-Identify whether the user's input is a real quotation, famous dialogue, iconic scene, lore line, or reference from ANY cultural medium — paying special attention to VIDEO GAMES (e.g. Red Dead Redemption 2, BioShock, Undertale, Mass Effect, God of War, Half-Life, Fallout, Elden Ring, Metal Gear Solid, Cyberpunk 2077, Disco Elysium, Hollow Knight, Last of Us, Halo, Skyrim, GTA, Witcher, Portal, etc.), as well as films (Hindi/Indian & international), TV, anime, books, poems, songs, plays, and historical speeches — even if slightly misspelt, paraphrased, or half-remembered.
-
-STRICT HONESTY RULE:
-- If it IS a real recognizable reference, set is_known_reference=true, name the exact work_title (with year), speaker_or_creator (character/author), and write 1-2 crisp sentences in scene_context explaining what is actually happening in that exact moment and why it hits so hard.
-- If it is a personal lived memory ("my grandmother's dal..."), an original personal thought, or genuinely unknown/made-up, set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="". NEVER invent or force a fake match.`,
-        user: `USER INPUT: ${JSON.stringify(rawKeep)}
-${quoteClues.length ? `OPEN ENCYCLOPEDIA CLUES (verify carefully; ignore if unrelated): ${JSON.stringify(quoteClues)}` : 'OPEN ENCYCLOPEDIA CLUES: none'}
-Return {is_known_reference, reference_medium, work_title, speaker_or_creator, scene_context, confidence}.`,
-        schema: REF_CHECK_SCHEMA,
-      });
-      refCheck = rcRes.data || refCheck;
-    } catch (e) {
-      console.error('Reference check warning:', e.message);
-    }
-
-    const hasDetectedRef = Boolean(refCheck.is_known_reference && refCheck.confidence !== 'none' && refCheck.work_title);
-    const detectedAttr = hasDetectedRef
-      ? `${refCheck.work_title}${refCheck.speaker_or_creator ? ` · ${refCheck.speaker_or_creator}` : ''}`
-      : '';
-    const refContextBlock = hasDetectedRef
-      ? `\nDETECTED CULTURAL REFERENCE (USE THIS AS YOUR ANCHOR BASE FOR ALL 4 LENSES):
-- Medium: ${refCheck.reference_medium}
-- Work: ${refCheck.work_title}
-- Speaker / Creator: ${refCheck.speaker_or_creator || 'unknown'}
-- Exact Moment / Scene Context: ${refCheck.scene_context}
-Synthesise Deeper, Closer, Kin, and Stranger from the true dramatic, emotional, and thematic weight of THIS exact ${refCheck.reference_medium.replace('_', ' ')} moment — NOT just the literal surface words. Keep source_attribution set to ${JSON.stringify(detectedAttr)}.`
-      : `\nNO KNOWN EXTERNAL REFERENCE DETECTED (${refCheck.reference_medium}): Read the prompt directly with care as a personal moment, original thought, or standalone fragment. Do NOT invent a source or speaker.`;
-
-    // ----- Single-pass Stage 1 (Deeper spine generated first -> Closer, Kin, Stranger conditioned on it) -----
+    // ----- Single-pass Stage 1: Reference Check + 4-Lens Synthesis + Human Voice in ONE fast LLM call -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_unified',
+      task: 'afterimage_stage1_unified_v2',
       maxTokens: 1150,
       effort: llm.config.reasoning || 'minimal',
+      temperature: 0.55,
       models: QUALITY.length ? QUALITY : undefined,
-      system: `Run Stage 1 of After Image (External Cultural Synthesis only — ignore user history). Obey all 4 live skills:
+      system: `Run Stage 1 of After Image in ONE pass (External Cultural Synthesis only — ignore user history). Obey all 4 live skills:
 [DEEPER ↑] ${skills.deeper.compact}
 [CLOSER ↓] ${skills.closer.compact}
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-Core Afterimage ideals:
-- Honor the true weight of the keep (whether it's a video game line, a film scene, a book passage, a song lyric, or a personal memory).
-- Every direction must do its own distinct job: Deeper = real named idea/mechanism ("Underneath:"), Closer = same feeling made with the SAME technique ("An instance:"), Kin = same feeling reached through a DIFFERENT device/angle ("Both:"), Stranger = everything matches EXCEPT the key element ("A leap:").
-- Never invent a source or speaker; set source_attribution to "" for personal memories or unknown/original text.
+STEP A — Reference & Quote Detection (fill "reference_check" FIRST):
+- Check if the prompt is a real quotation, famous dialogue, lore line, or iconic scene from ANY medium — paying special attention to VIDEO GAMES (Red Dead Redemption 2, Mass Effect, Undertale, BioShock, God of War, Half-Life, Fallout, Elden Ring, Metal Gear Solid, Disco Elysium, Hollow Knight, Last of Us, Cyberpunk 2077, Portal, Skyrim, etc.), films (Hindi & international), TV, anime, books, poems, songs, or plays — even if slightly misspelt or paraphrased.
+- If recognized, anchor ALL 4 lenses on the actual scene context and dramatic weight of that moment (NOT just literal words) and set source_attribution to "Work (Year) · Speaker".
+- If it is a personal lived memory or unknown/original thought, set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="", source_attribution="". NEVER fabricate a source or speaker.
+
+STEP B — Natural Human Voice (ZERO AI-slop):
+- Write every title and sentence like a sharp, observant human jotting a note they love — plain, concrete, tactile everyday words, natural contractions ("don't", "can't", "it's"), showing the scene directly instead of summarizing it.
+- BANNED AI-SLOP WORDS/PATTERNS: never use "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "realm", "serves as", "in essence", "ultimately", or "not just X, but Y".
 - Restraint on images: set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, or architecture (at most 1-2 of 4; almost always false for Deeper).`,
-      user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}${refContextBlock}
-Be concise (short sharp sentences). Generate fields in order:
-1. essence (1 crisp sentence), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2), execution_signature ({medium,tone,domain,framing}).
-2. deeper: form ("concept"|"passage"|"dialogue"|"scene"|"moment"), thread_title (3-6 words naming a REAL look-up-able concept/principle — never vague words like "Memory"), what_this_is_really_about (starts with "Underneath:", <=22 words), base_proposition (1 noun-scrubbed sentence), lineage (real thinkers/works), show_image (usually false).
+      user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}
+${quoteClues.length ? `OPEN ENCYCLOPEDIA CLUES (verify carefully; ignore if unrelated): ${JSON.stringify(quoteClues)}` : ''}
+Be concise and human. Generate fields in order:
+0. reference_check: {is_known_reference, reference_medium, work_title, speaker_or_creator, scene_context (1-2 crisp sentences of what happens in that exact moment, or ""), confidence ("high"|"medium"|"none")}.
+1. essence (1 crisp human sentence), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2), execution_signature ({medium,tone,domain,framing}).
+2. deeper: form ("concept"|"passage"|"dialogue"|"scene"|"moment"), thread_title (3-6 human words naming a real look-up-able idea — never vague words like "Memory"), what_this_is_really_about (starts with "Underneath:", <=22 words), base_proposition (1 noun-scrubbed sentence), lineage (real thinkers/works), show_image (usually false).
 3. closer (same feeling, SAME technique): exactly 1 strictly REAL verifiable scene/passage/song/work with form ("passage"|"scene"|"dialogue"|"moment"|"concept", <10 words; proof starts with "An instance:", <=22 words; ZERO hypotheticals; show_image bool). If concrete, note it in self_specimen_note.
 4. kin (same feeling/topic, DIFFERENT device/angle): topic-scrubbed feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture, NO lazy adjectives; exactly 1 external touchstone with varied form (why starts with "Both:", <=22 words; show_image bool).
 5. stranger (key element missing/inverted): lock deeper.base_proposition; exactly 1 real contrasting work with varied form diverging on >=2 of ["domain","tone","medium","framing"] (list in divergent_axes; why_it_surprises starts with "A leap:", <=22 words; show_image bool).
@@ -275,21 +239,11 @@ Vary "form" naturally across all 4 directions (mix concept, scene, dialogue, mom
     const stage1 = s1Res.data;
     if (stage1.altitude === 'concrete') stage1.is_real_example = true;
     const s1a = stage1;
-
-    // ----- Pass 2 (optional Post-Synthesis Converter in parallel with Stage 2 when convert=true) -----
-    const convertPromise = convert
-      ? convertLensCards({
-          llm,
-          rawKeep,
-          sig: stage1.execution_signature,
-          cards: {
-            deeper: { form: stage1.deeper.form || 'concept', title: stage1.deeper.thread_title, text: stage1.deeper.what_this_is_really_about, source: stage1.deeper.lineage },
-            closer: { form: stage1.closer.external_examples[0]?.form || 'passage', title: stage1.closer.external_examples[0]?.specimen || '', text: stage1.closer.external_examples[0]?.proof || '', source: stage1.closer.external_examples[0]?.specimen || '' },
-            kin: { form: stage1.kin.external_touchstones[0]?.form || 'passage', title: stage1.kin.external_touchstones[0]?.work || '', text: stage1.kin.external_touchstones[0]?.why || '', source: stage1.kin.external_touchstones[0]?.work || '' },
-            stranger: { form: stage1.stranger.external_executions[0]?.form || 'passage', title: stage1.stranger.external_executions[0]?.execution || '', text: stage1.stranger.external_executions[0]?.why_it_surprises || '', source: `${stage1.stranger.external_executions[0]?.domain || ''} | ${stage1.stranger.external_executions[0]?.tone || ''}` },
-          },
-        }).catch((e) => { console.error('Converter warning:', e.message); return null; })
-      : Promise.resolve(null);
+    const refCheck = stage1.reference_check || {};
+    const hasDetectedRef = Boolean(refCheck.is_known_reference && refCheck.confidence !== 'none' && refCheck.work_title);
+    const detectedAttr = hasDetectedRef
+      ? `${refCheck.work_title}${refCheck.speaker_or_creator ? ` · ${refCheck.speaker_or_creator}` : ''}`
+      : '';
 
     const baselineStage2 = {
       primary_status: 'baseline',
@@ -306,8 +260,7 @@ Vary "form" naturally across all 4 directions (mix concept, scene, dialogue, mom
       closer_grounding_note: '',
     };
 
-    const converted = await convertPromise;
-    if (converted && driftStore) driftStore.saveConverted(keepId, converted.cards);
+    const converted = null;
     if (driftStore?.saveStage1Images) {
       driftStore.saveStage1Images(keepId, {
         deeper: Boolean(stage1.deeper?.show_image),
