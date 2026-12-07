@@ -123,6 +123,7 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, {
         ok: true,
         model: llm.config.model,
+        groq_backup: Boolean(llm.config.groqBackupKey),
         uptime_s: Math.round(process.uptime()),
       });
     }

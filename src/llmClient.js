@@ -215,7 +215,7 @@ export function createLLMClient(rootDir) {
 
   async function callGroqBackup({ system, user, schema, maxTokens, temp }) {
     if (!cfg.groqBackupKey) return null;
-    const groqModels = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b'];
+    const groqModels = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
     const sysPrompt = `${system}\n\nReturn ONLY a single valid JSON object matching this JSON Schema exactly (all required fields present, no extra keys):\n${JSON.stringify(schema)}`;
     for (const gm of groqModels) {
       try {
