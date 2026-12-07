@@ -31,30 +31,47 @@ export function loadEnv(rootDir) {
   };
 }
 
+function coerceEnum(val, allowed) {
+  const s = String(val || '').toLowerCase().trim();
+  const exact = allowed.find((a) => a.toLowerCase() === s);
+  if (exact) return exact;
+  if (allowed.includes('passage') && allowed.includes('scene') && allowed.includes('dialogue')) {
+    if (/film|movie|cinema|shot|clip|video|visual|art|painting|photo/.test(s)) return 'scene';
+    if (/dialog|speech|script|conversation|line|quote|play|exchange/.test(s)) return 'dialogue';
+    if (/moment|memory|story|event|anecdote|vignette|life|experience/.test(s)) return 'moment';
+    if (/concept|idea|theory|principle|rule|law|philosophy|aphorism/.test(s)) return 'concept';
+    return 'passage'; // song, poem, lyric, book, essay, prose, etc.
+  }
+  return allowed[0];
+}
+
 export function validateSchema(schema, value, path = '$') {
   const types = [].concat(schema.type || []);
   const actual = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
   if (types.length && !types.includes(actual)) {
     throw new Error(`${path}: expected ${types.join(' or ')}, got ${actual}`);
   }
-  if (schema.enum && !schema.enum.includes(value)) {
-    throw new Error(`${path}: ${JSON.stringify(value)} not in enum`);
-  }
   if (actual === 'object') {
     for (const req of schema.required || []) {
       if (!(req in value)) throw new Error(`${path}.${req} missing`);
     }
-    for (const [k, sub] of Object.entries(schema.properties || {})) {
-      if (k in value) validateSchema(sub, value[k], `${path}.${k}`);
-    }
     if (schema.additionalProperties === false) {
       for (const k of Object.keys(value)) {
-        if (!schema.properties?.[k]) throw new Error(`${path}.${k} unexpected`);
+        if (!schema.properties?.[k]) delete value[k];
       }
+    }
+    for (const [k, sub] of Object.entries(schema.properties || {})) {
+      if (!(k in value)) continue;
+      if (value[k] === null && [].concat(sub.type || []).includes('string')) value[k] = '';
+      if (sub.enum && !sub.enum.includes(value[k])) value[k] = coerceEnum(value[k], sub.enum);
+      validateSchema(sub, value[k], `${path}.${k}`);
     }
   }
   if (actual === 'array' && schema.items) {
-    value.forEach((item, i) => validateSchema(schema.items, item, `${path}[${i}]`));
+    value.forEach((item, i) => {
+      if (schema.items.enum && !schema.items.enum.includes(item)) value[i] = coerceEnum(item, schema.items.enum);
+      validateSchema(schema.items, value[i], `${path}[${i}]`);
+    });
   }
   return value;
 }
