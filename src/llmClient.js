@@ -31,7 +31,7 @@ export function loadEnv(rootDir) {
   const vertexSA = parseVertexServiceAccount(rootDir);
   const vertexProject = (process.env.VERTEX_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || vertexSA?.project_id || '').trim();
   const vertexLocation = (process.env.VERTEX_LOCATION || 'global').trim();
-  const vertexModels = (process.env.VERTEX_MODELS || 'gemini-3.5-flash,gemini-3.5-flash-lite')
+  const vertexModels = (process.env.VERTEX_MODELS || 'gemini-3.5-flash-lite,gemini-3.5-flash')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -582,5 +582,14 @@ export function createLLMClient(rootDir) {
     return [p, ...defaultPool.filter((m) => m !== p)];
   }
 
-  return { config: cfg, askJSON, listModels, resolveModels };
+  function resolveFastDriftModels(preferred) {
+    const explicit = resolveModels(preferred);
+    if (explicit) return explicit;
+    if (groqPool.length && cfg.vertex) {
+      return [...groqPool, ...cfg.models];
+    }
+    return null;
+  }
+
+  return { config: cfg, askJSON, listModels, resolveModels, resolveFastDriftModels };
 }
