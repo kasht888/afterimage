@@ -36,7 +36,9 @@ const directions = {
   closer: { key: 'ArrowDown', arrow: '↓', name: 'Closer', star: '#ff5b4d', turn: [0, 0], forward: 3, slide: [0, 1] },
 };
 const DIR_LABELS = { deeper: '↑ Deeper', closer: '↓ Closer', kin: '← Kin', stranger: '→ Stranger' };
-const HINT = 'Hover a neighbour to see why it’s connected. Use the arrow keys or swipe to drift.';
+const HINT = matchMedia('(pointer: coarse)').matches
+  ? 'Tap any direction below or swipe to drift.'
+  : 'Hover a neighbour to see why it’s connected. Use the arrow keys or swipe to drift.';
 const STARTED = '#ffdc5e';
 
 let here = latestKeepId();
