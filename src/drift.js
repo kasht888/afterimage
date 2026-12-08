@@ -316,13 +316,13 @@ Rules:
 - show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, architecture, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_drift_expand_v4',
-      maxTokens: 600,
+      task: 'afterimage_drift_expand_v5',
+      maxTokens: 560,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.45,
       models: (prefetch ? llm.resolvePrefetchModels?.(model) : llm.resolveFastDriftModels?.(model)) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
-      ground: true,
+      ground: false,
       system,
       user,
       schema: EXPAND_SCHEMA,
@@ -411,13 +411,13 @@ Rules:
 - show_image: true ONLY for a visually iconic film/scene, painting/artwork, photograph, or architecture; otherwise false.`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_stranger_dial_v3',
-      maxTokens: 280,
+      task: 'afterimage_stranger_dial_v4',
+      maxTokens: 260,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.5,
       models: llm.resolveFastDriftModels?.(model) || (QUALITY.length ? QUALITY : undefined),
       skipCache: true,
-      ground: true,
+      ground: false,
       system,
       user,
       schema: STRANGER_ONLY_SCHEMA,

@@ -245,21 +245,22 @@ let prefetchGen = 0;
 let prefetchKick = null;
 
 // Silently pre-synthesise the 4 immediate neighbours 1 step ahead on fast flash-lite (2 at a time, never touches current card)
-function prefetchAhead(centerId) {
+function prefetchAhead(centerId, allowOffDrift = false) {
   if (!centerId || !traces[centerId]) return;
   const gen = ++prefetchGen;
   clearTimeout(prefetchKick);
   prefetchKick = setTimeout(async () => {
-    if (gen !== prefetchGen || !isDrift() || here !== centerId) return;
+    if (gen !== prefetchGen) return;
+    if (!allowOffDrift && (!isDrift() || here !== centerId)) return;
     const dirs = ['deeper', 'closer', 'kin', 'stranger'];
     const queue = dirs
       .map((d) => neighbour(centerId, d).id)
       .filter((nid) => nid && canExpand(nid) && !isExpanding(nid));
     if (!queue.length) return;
-    const baseTrail = trailIds();
+    const baseTrail = allowOffDrift ? [centerId] : trailIds();
     const curFar = far();
     const runNext = async () => {
-      while (queue.length && gen === prefetchGen && isDrift() && here === centerId) {
+      while (queue.length && gen === prefetchGen && (allowOffDrift || (isDrift() && here === centerId))) {
         const nid = queue.shift();
         if (!nid || !canExpand(nid) || isExpanding(nid)) continue;
         try {
@@ -586,8 +587,9 @@ function arriveAt(id, resetTrail = false) {
 const keeper = createKeeper({
   draw: drawTrace,
   safe,
-  changed() {
+  changed(newKeepId) {
     markThoughtsDirty();
+    if (newKeepId) prefetchAhead(newKeepId, true);
     if (isDrift() && here && traces[here]) render();
   },
   done(id) {

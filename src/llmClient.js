@@ -164,6 +164,15 @@ export function createLLMClient(rootDir) {
   const windows = new Map(); // poolId -> slots[]
   const waiters = new Set();
   const cooldownUntil = new Map();
+  const memCache = new Map(); // fast RAM LRU cache (zero disk I/O)
+  const MEM_CACHE_MAX = 400;
+  const putMem = (k, v) => {
+    if (memCache.size >= MEM_CACHE_MAX) {
+      const first = memCache.keys().next().value;
+      if (first !== undefined) memCache.delete(first);
+    }
+    memCache.set(k, v);
+  };
 
   const isVertexEntry = (m) => m.startsWith('vertex:');
   const isCerebrasEntry = (m) => m.startsWith('cerebras:') || (!isVertexEntry(m) && !m.startsWith('groq:') && cfg.baseUrl.includes('cerebras.ai'));
@@ -273,6 +282,7 @@ export function createLLMClient(rootDir) {
     const rm = rawModel(m);
     if (/hydrogen/i.test(rm)) return Math.max(4096, maxTokens + 2400);
     if (/3\.5-flash$/i.test(rm)) return Math.max(2048, maxTokens + 1200);
+    if (/3\.5-flash-lite/i.test(rm)) return Math.max(850, maxTokens + 250);
     if (isVertexEntry(m)) return Math.max(1200, maxTokens + 450);
     if (isQwen38(rm) && cfg.otpm) return Math.min(maxTokens, Math.max(250, cfg.otpm - 80));
     if (isOss(rm)) return Math.min(1300, maxTokens + 180);
@@ -501,19 +511,23 @@ export function createLLMClient(rootDir) {
 
   async function askJSON({ task, system, user, schema, maxTokens = 650, effort = cfg.reasoning, temperature = 0.5, models, skipCache = false, ground = false }) {
     const prefer = models && models.length ? models : defaultPool;
-    const cacheFileFor = (model) => {
-      const cacheKey = createHash('sha256')
-        .update(JSON.stringify({ model, baseUrl: cfg.baseUrl, task, system, user, schema, temperature }))
-        .digest('hex')
-        .slice(0, 32);
-      return join(cacheDir, `${cacheKey}.json`);
-    };
+    const cacheKeyFor = (model) => createHash('sha256')
+      .update(JSON.stringify({ model, baseUrl: cfg.baseUrl, task, system, user, schema, temperature }))
+      .digest('hex')
+      .slice(0, 32);
+    const cacheFileFor = (key) => join(cacheDir, `${key}.json`);
     if (cfg.cache && !skipCache) {
       const open = available(prefer);
       const cacheList = open.length ? [open[0]] : prefer;
       for (const m of cacheList) {
-        const f = cacheFileFor(m);
-        if (existsSync(f)) return { data: JSON.parse(readFileSync(f, 'utf8')), cached: true, model: m };
+        const key = cacheKeyFor(m);
+        if (memCache.has(key)) return { data: memCache.get(key), cached: true, model: m };
+        const f = cacheFileFor(key);
+        if (existsSync(f)) {
+          const parsed = JSON.parse(readFileSync(f, 'utf8'));
+          putMem(key, parsed);
+          return { data: parsed, cached: true, model: m };
+        }
       }
     }
 
@@ -535,8 +549,10 @@ export function createLLMClient(rootDir) {
         });
         validateSchema(schema, res.data);
         if (cfg.cache) {
+          const key = cacheKeyFor(res.model);
+          putMem(key, res.data);
           mkdirSync(cacheDir, { recursive: true });
-          writeFileSync(cacheFileFor(res.model), JSON.stringify(res.data), 'utf8');
+          writeFileSync(cacheFileFor(key), JSON.stringify(res.data), 'utf8');
         }
         return { data: res.data, cached: false, model: res.model, usage: res.usage };
       } catch (e) {

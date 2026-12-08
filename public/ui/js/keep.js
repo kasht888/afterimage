@@ -100,7 +100,7 @@ export function createKeeper({ draw, safe, changed, done }) {
       const res = await apiKeep(text);
       draft = res.keep.keep_id;
       say(`Saved as ${draft}.`);
-      changed();
+      changed(draft);
       showResult();
     } catch (err) {
       say(err.message || 'Could not save keep.');
