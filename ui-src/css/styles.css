@@ -237,23 +237,36 @@ body:not([data-view="drift"]) .dial { opacity: 0; visibility: hidden; }
 .trail .action { margin-left: -10px; translate: 0 -5.5px; min-height: 35px; font-size: 15px; text-underline-offset: 6px; pointer-events: auto; }
 .action[hidden] { display: none; }
 
-/* ── Drift ── */
+/* ── Drift (fluid proportional 3×3 compass grid: looks full-screen at every desktop/laptop/split-screen size) ── */
 
-#drift { position: fixed; inset: 0; pointer-events: none; transition: opacity .5s, visibility .5s; }
+#drift {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(120px, 18vw) minmax(0, 1fr) minmax(120px, 18vw);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  padding: clamp(50px, 6.8vh, 76px) clamp(12px, 2vw, 24px) clamp(88px, 11.5vh, 126px);
+  gap: clamp(6px, 1.4vh, 18px) clamp(10px, 1.8vw, 26px);
+  pointer-events: none;
+  transition: opacity .5s, visibility .5s;
+}
 body[data-from="cosmos"] #drift { transition: opacity .8s 2.3s, visibility .8s 2.3s; } /* the words come as the dive into the star settles */
 #drift > * { pointer-events: auto; }
 
 .neighbour {
-  position: absolute;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  width: 440px;
-  padding: 10px;
+  gap: clamp(3px, .6vh, 6px);
+  width: 100%;
+  max-width: min(440px, 100%);
+  padding: clamp(6px, 1vh, 10px);
   border-radius: 12px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: clamp(11px, 1.15vmin, 12px);
   text-align: center;
   isolation: isolate; /* keeps the glow behind the words */
   transition: opacity .5s, visibility .5s;
@@ -282,43 +295,46 @@ body[data-from="cosmos"] #drift { transition: opacity .8s 2.3s, visibility .8s 2
 .neighbour:is(:hover, :has(:focus-visible), .pulled) .ascii { opacity: .13; }
 .glow .ascii { position: absolute; inset: 0; color: var(--tint); opacity: .35; }
 .boom { position: fixed; z-index: 3; }
-.neighbour[data-dir="deeper"] { --near: var(--deeper); top: 72px; left: calc(50% - 220px); }
-.neighbour[data-dir="closer"] { --near: var(--closer); bottom: 120px; left: calc(50% - 220px); }
-.neighbour[data-dir="kin"], .neighbour[data-dir="stranger"] { top: calc(50% - 54px); width: 220px; }
-.neighbour[data-dir="kin"] { --near: var(--kin); left: 16px; align-items: flex-start; text-align: left; }
-.neighbour[data-dir="stranger"] { --near: var(--stranger); right: 16px; align-items: flex-end; text-align: right; }
+.neighbour[data-dir="deeper"] { --near: var(--deeper); grid-column: 2; grid-row: 1; }
+.neighbour[data-dir="closer"] { --near: var(--closer); grid-column: 2; grid-row: 3; }
+.neighbour[data-dir="kin"], .neighbour[data-dir="stranger"] { grid-row: 2; max-width: 240px; }
+.neighbour[data-dir="kin"] { --near: var(--kin); grid-column: 1; justify-self: start; align-items: flex-start; text-align: left; }
+.neighbour[data-dir="stranger"] { --near: var(--stranger); grid-column: 3; justify-self: end; align-items: flex-end; text-align: right; }
 
 .neighbour .label { display: flex; align-items: center; gap: 8px; color: var(--retina); }
-.neighbour .go { display: flex; flex-direction: column; align-items: inherit; gap: 6px; text-align: inherit; }
+.neighbour .go { display: flex; flex-direction: column; align-items: inherit; gap: clamp(3px, .6vh, 6px); text-align: inherit; }
 /* Refresh, where the arrow key was: another thought in that direction. */
 .again { position: relative; display: grid; place-items: center; width: 22px; height: 18px; border: 1px solid var(--haze); border-radius: 4px; color: var(--faint); transition: color .2s, border-color .2s; }
 .again::after { content: ""; position: absolute; inset: -13px -11px; } /* 44pt hit area */
-.neighbour .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--murmur); font: 300 19px/1.18 var(--title); filter: blur(.7px); transition: filter .25s, color .25s, text-shadow .25s; }
+.neighbour .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--murmur); font: 300 clamp(14px, 1.85vmin, 19px)/1.18 var(--title); filter: blur(.7px); transition: filter .25s, color .25s, text-shadow .25s; }
 .neighbour:is(:hover, :has(:focus-visible), .pulled) .title { filter: none; color: var(--retina); text-shadow: 0 0 18px color-mix(in srgb, var(--near) 70%, transparent); }
 .neighbour:is(:hover, :has(:focus-visible), .pulled) .again { border-color: var(--faint); color: var(--retina); }
 .neighbour .again:is(:hover, :focus-visible) { border-color: var(--retina); }
 
 .fovea {
-  position: absolute;
-  left: calc(50% - 320px);
-  top: calc(50% - 13.5px);
-  translate: 0 -50%;
-  width: 640px;
+  grid-column: 2;
+  grid-row: 2;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: clamp(10px, 2vh, 24px);
 }
-.trace { display: flex; flex-direction: column; gap: 14px; padding: 24px; }
+.fovea::-webkit-scrollbar { display: none; }
+.trace { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 14px); padding: clamp(8px, 1.8vh, 24px); }
 .afterimage { position: fixed; z-index: 1; margin: 0; overflow: hidden; pointer-events: none; }
 .afterimage.burn { filter: blur(1.5px); text-shadow: 0 0 14px currentColor; } /* the words leave sharp; what stays is a smear of light */
 .form { color: var(--faint); }
 .kept-tag { margin-left: 6px; color: var(--ember-text); }
 .unkept-tag { margin-left: 6px; color: var(--faint); font-weight: 400; } /* as the old build said of what isn't yours yet */
-.context { color: var(--faint); opacity: .65; font: 400 16px/1.6 var(--reading); transition: opacity .5s; }
-blockquote { max-width: 460px; font: 400 24px/1.42 var(--reading); white-space: pre-line; overflow-wrap: anywhere; }
-blockquote.long { max-width: 560px; font-size: 17px; line-height: 1.55; }
+.context { color: var(--faint); opacity: .65; font: 400 clamp(13.5px, 1.5vmin, 16px)/1.55 var(--reading); transition: opacity .5s; }
+blockquote { max-width: min(480px, 100%); font: 400 clamp(17px, 2.3vmin, 24px)/1.42 var(--reading); white-space: pre-line; overflow-wrap: anywhere; }
+blockquote.long { max-width: min(560px, 100%); font-size: clamp(14.5px, 1.7vmin, 17px); line-height: 1.55; }
 .said, body[data-distance="words"] .thought .words.said { font-family: "Courier New", Courier, monospace; } /* dialogue, as a script sets it */
-#trace:has(.long) { max-height: calc(100vh - 510px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--haze) transparent; }
+#trace:has(.long) { max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--haze) transparent; }
 /* A film scene's stills, as the old build showed them: three soft frames in a strip. */
 .frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; max-width: 460px; aspect-ratio: 5.4 / 1; }
 .frames span { filter: blur(1.3px) saturate(.9); -webkit-mask-image: radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%); }
@@ -349,7 +365,7 @@ blockquote.long { max-width: 560px; font-size: 17px; line-height: 1.55; }
 .neighbour .go:disabled { cursor: default; }
 .neighbour .again:disabled { opacity: .35; cursor: default; }
 .retry { margin-left: 2px; color: inherit; font: inherit; text-decoration: underline 1px currentColor; text-underline-offset: 5px; }
-.lines { display: flex; flex-direction: column; gap: 8px; max-width: 460px; color: var(--murmur); font-size: 20px; line-height: 1.45; } /* Courier, from .said */
+.lines { display: flex; flex-direction: column; gap: 8px; max-width: min(460px, 100%); color: var(--murmur); font-size: clamp(15px, 1.9vmin, 20px); line-height: 1.45; } /* Courier, from .said */
 .lines .turn { color: var(--retina); }
 .lines .speaker { margin-right: 6px; color: var(--faint); font: 500 12px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
 .arrival { display: flex; flex-direction: column; gap: 2px; padding-left: 24px; color: var(--faint); font: italic 400 13.5px/1.45 var(--reading); }
@@ -363,8 +379,8 @@ blockquote.long { max-width: 560px; font-size: 17px; line-height: 1.55; }
 
 /* Opened: the thought, and beside it what stayed for you and for others, and where it leads. */
 #about { display: none; }
-.open #about { position: absolute; right: 24px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 26px; width: 280px; max-height: calc(100vh - 240px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--haze) transparent; animation: surface .8s cubic-bezier(.16, 1, .3, 1) backwards; }
-.open .fovea { left: min(50% - 320px, 100% - 992px); transition: left .5s cubic-bezier(.16, 1, .3, 1); } /* clear of the panel */
+.open #about { position: fixed; right: clamp(14px, 2vw, 24px); top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: clamp(16px, 2.2vh, 26px); width: clamp(220px, 22vw, 280px); max-height: calc(100vh - 180px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--haze) transparent; animation: surface .8s cubic-bezier(.16, 1, .3, 1) backwards; }
+.open .fovea { transform: translateX(clamp(-120px, -8vw, -40px)); transition: transform .5s cubic-bezier(.16, 1, .3, 1); } /* clear of the panel */
 #about h3 { margin: 0 0 10px; color: var(--faint); }
 #about textarea { display: block; width: 100%; padding: 12px 14px; border: 1px solid var(--haze); border-radius: 10px; background: var(--well); color: var(--retina); caret-color: var(--ember); font: italic 400 16px/1.5 var(--reading); resize: vertical; outline: 0; }
 #about textarea:focus { border-color: var(--faint); }
@@ -637,65 +653,48 @@ body[data-view="trails"] #trails { opacity: 1; visibility: visible; transition: 
 
 /* ── Smaller windows ── */
 
-@media (max-height: 920px) {
-  .neighbour[data-dir="deeper"] { top: 46px; }
-  .neighbour[data-dir="closer"] { bottom: 114px; }
-  .neighbour { gap: 3px; }
-  .fovea { gap: 12px; top: calc(50% - 20px); }
-  .trace { gap: 10px; padding-block: 8px; }
-  .hint { min-height: 20px; }
-  #trace:has(.long) { max-height: calc(100vh - 420px); }
-}
-
-/* Too narrow for side neighbours, or too short for everything: the page scrolls. */
-@media (max-width: 1100px), (max-height: 740px) {
+/* Mobile phones only: all desktop/laptop/split-screen sizes (> 640px) keep the full-screen 3×3 compass layout */
+@media (max-width: 640px) {
   #drift {
     position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 20px 12px;
-    padding: 84px max(24px, 50vw - 320px) 124px;
+    grid-template-rows: auto;
+    align-items: start;
+    justify-items: stretch;
+    gap: 16px 10px;
+    padding: 108px 20px 156px;
     touch-action: pan-y;
   }
-  .trail { position: relative; top: auto; left: auto; flex-wrap: wrap; justify-content: center; padding-top: 72px; }
+  .trail { position: relative; top: auto; left: auto; flex-wrap: wrap; justify-content: center; padding-top: 92px; }
   .trail + #drift { padding-top: 8px; }
   .trail .sky { max-width: min(400px, 100vw - 32px); }
   #space { touch-action: pan-y; }
   body[data-view="cosmos"] #space { touch-action: none; }
   body:not([data-view="drift"]) { height: 100%; overflow: hidden; }
   #trace:has(.long) { max-height: none; }
-  .fovea { position: static; width: auto; translate: none; }
+  .fovea { grid-column: 1 / -1; grid-row: auto; order: 1; width: auto; max-height: none; overflow: visible; transform: none !important; }
   .open #about { position: static; translate: none; width: auto; max-height: none; grid-column: 1 / -1; order: 1; }
-  .neighbour[data-dir] { position: relative; inset: auto; width: auto; }
-  .neighbour[data-dir="deeper"], .neighbour[data-dir="closer"], .fovea { grid-column: 1 / -1; }
-  .fovea { order: 1; }
-  .neighbour[data-dir="kin"], .neighbour[data-dir="stranger"] { order: 2; justify-content: flex-start; }
-  .neighbour[data-dir="closer"] { order: 3; }
+  .neighbour[data-dir] { max-width: none; }
+  .neighbour[data-dir="deeper"] { grid-column: 1 / -1; grid-row: auto; order: 0; }
+  .neighbour[data-dir="kin"] { grid-column: 1; grid-row: auto; order: 2; justify-self: stretch; }
+  .neighbour[data-dir="stranger"] { grid-column: 2; grid-row: auto; order: 2; justify-self: stretch; }
+  .neighbour[data-dir="closer"] { grid-column: 1 / -1; grid-row: auto; order: 3; }
   .trace { padding-inline: 0; }
   .actions { padding-left: 0; }
-  header { padding-bottom: 12px; }
-  #cosmos-head, #trails { top: 164px; } /* under the trail, which sits at the top here, in every view */
-  #keeping, #arrive { padding-top: 172px; }
-  .four { grid-template-columns: 1fr; }
-  header, .dock { background: linear-gradient(var(--ground) 60%, transparent); }
-  .dock { width: 100%; justify-content: center; background: linear-gradient(transparent, var(--ground) 40%); }
-}
-@media (max-width: 640px) {
-  .dock { padding-inline: 8px; }
-  .dock { grid-template-columns: repeat(3, minmax(0, 30%)); }
-  .dock button { width: 100%; padding-inline: 0; }
-  .dock .keep { width: auto; padding-inline: 16px; } /* only the mark and its word, not the whole row */
-  header { flex-wrap: wrap; gap: 4px 12px; padding-top: 12px; }
+  header { flex-wrap: wrap; gap: 4px 12px; padding-top: 12px; padding-bottom: 12px; background: linear-gradient(var(--ground) 60%, transparent); }
   .controls { flex: 1 0 100%; justify-content: space-between; gap: 6px; }
   .dial input { width: 18px; }
-  #drift { padding: 108px 20px 156px; }
-  .trail { padding-top: 92px; }
-  blockquote { font-size: 22px; }
-  #keeping, #arrive { padding: 222px 20px 172px; }
+  .dock { width: 100%; justify-content: center; padding-inline: 8px; grid-template-columns: repeat(3, minmax(0, 30%)); background: linear-gradient(transparent, var(--ground) 40%); }
+  .dock button { width: 100%; padding-inline: 0; }
+  .dock .keep { width: auto; padding-inline: 16px; }
+  blockquote { font-size: 20px; }
+  #keeping, #arrive { padding: 210px 20px 172px; }
   #why-panel { inset: auto 12px 128px; width: auto; max-height: 40vh; }
   #trails { inset: 214px 16px 156px; }
-  #cosmos-head { top: 214px; inset-inline: 16px; } /* under the header and the trail */
-  .corner, body[data-distance] .corner { width: 36vw; font-size: 15px; white-space: normal; text-align: center; } /* as the old build did on phones */
+  #cosmos-head { top: 214px; inset-inline: 16px; }
+  .corner, body[data-distance] .corner { width: 36vw; font-size: 15px; white-space: normal; text-align: center; }
+  .four { grid-template-columns: 1fr; }
   #result { grid-template-columns: 1fr; gap: 28px; margin-top: 32px; }
   #develop { grid-template-columns: 1fr; gap: 28px; }
 }
