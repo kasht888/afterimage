@@ -15,11 +15,28 @@ for ROLE in roles/cloudbuild.builds.builder roles/storage.objectAdmin roles/arti
     --quiet >/dev/null
 done
 
+# Create permanent GCS bucket for /data (logs + sessions) and grant app SA access
+BUCKET="afterimage-data-${PNUM}"
+if ! gcloud storage buckets describe "gs://${BUCKET}" --project="$PROJECT" >/dev/null 2>&1; then
+  gcloud storage buckets create "gs://${BUCKET}" \
+    --project="$PROJECT" \
+    --location="$REGION" \
+    --uniform-bucket-level-access \
+    --quiet
+fi
+gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" \
+  --member="serviceAccount:${SA}" \
+  --role="roles/storage.objectAdmin" \
+  --quiet >/dev/null
+
 gcloud run deploy afterimage \
   --source . \
   --region "$REGION" \
   --project "$PROJECT" \
   --service-account "$SA" \
+  --execution-environment gen2 \
+  --add-volume "name=data-vol,type=cloud-storage,bucket=${BUCKET}" \
+  --add-volume-mount "volume=data-vol,mount-path=/data" \
   --allow-unauthenticated \
   --memory 512Mi \
   --concurrency 40 \
