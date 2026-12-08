@@ -173,6 +173,18 @@ export async function apiSetForm(keepId, formLabel) {
   return out;
 }
 
+function nodeSnapshot(id) {
+  const t = traces[id];
+  if (!t) return null;
+  return {
+    title: t.title || '',
+    lit: t.text || '',
+    src: Array.isArray(t.source) ? t.source : [],
+    form: t.formKey || 'passage',
+    meta: t.meta || {},
+  };
+}
+
 export function apiExpand(nodeId, trail, far, force = false, prefetch = false) {
   if (!nodeId || !traces[nodeId]) return Promise.resolve(null);
   if (!force && !traces[nodeId].x_open) return Promise.resolve({ id: nodeId, already: true });
@@ -180,6 +192,7 @@ export function apiExpand(nodeId, trail, far, force = false, prefetch = false) {
   if (!prefetch) expandErrors.delete(nodeId);
   const p = api('POST', '/api/drift/expand', {
     node_id: nodeId,
+    node_snapshot: nodeSnapshot(nodeId),
     trail,
     far,
     convert: converterOn(),
@@ -203,6 +216,7 @@ export function apiResynthStranger(nodeId, trail, far) {
   if (!nodeId || !traces[nodeId]) return Promise.resolve(null);
   const p = api('POST', '/api/drift/stranger', {
     node_id: nodeId,
+    node_snapshot: nodeSnapshot(nodeId),
     trail,
     far,
     convert: converterOn(),

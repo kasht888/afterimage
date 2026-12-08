@@ -263,18 +263,36 @@ export function createDrift(rootDir, store, driftStore, llm) {
     ].filter(Boolean))].slice(-28);
   }
 
-  async function expand({ node_id, trail = [], far = 4, convert = false, force = false, model = '', prefetch = false }) {
+  async function expand({ node_id, node_snapshot = null, trail = [], far = 4, convert = false, force = false, model = '', prefetch = false }) {
     const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}`;
     if (inflight.has(key)) return inflight.get(key);
-    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch)).finally(() => inflight.delete(key));
+    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch), node_snapshot).finally(() => inflight.delete(key));
     inflight.set(key, job);
     return job;
   }
 
-  async function runExpand(id, trail, far, convert, force, model = '', prefetch = false) {
+  function hydrateMissingNode(T, id, snap) {
+    if (T[id]) return T[id];
+    if (!snap || typeof snap !== 'object' || (!snap.title && !snap.lit)) return null;
+    const hydrated = {
+      id,
+      form: FORMS.includes(snap.form) ? snap.form : 'passage',
+      title: String(snap.title || snap.lit || 'Untitled').slice(0, 120),
+      lit: String(snap.lit || snap.title || '').slice(0, 500),
+      src: Array.isArray(snap.src) ? snap.src.slice(0, 4).map(String) : [],
+      n: {},
+      r: {},
+      x_open: true,
+      meta: snap.meta && typeof snap.meta === 'object' ? snap.meta : {},
+    };
+    T[id] = hydrated;
+    return hydrated;
+  }
+
+  async function runExpand(id, trail, far, convert, force, model = '', prefetch = false, nodeSnapshot = null) {
     const ui = uiState();
     const T = ui.T;
-    const node = T[id];
+    const node = hydrateMissingNode(T, id, nodeSnapshot);
     if (!node) throw Object.assign(new Error(`Unknown node "${id}".`), { status: 404 });
     if (!force && !node.x_open) return { id, already: true, node: { n: node.n, r: node.r }, nodes: {} };
 
@@ -372,19 +390,19 @@ Rules:
   }
 
   /** Re-synthesise ONLY the Stranger direction when the user adjusts the "How far" (1–5) dial. */
-  async function resynthStranger({ node_id, trail = [], far = 4, convert = false, model = '' }) {
+  async function resynthStranger({ node_id, node_snapshot = null, trail = [], far = 4, convert = false, model = '' }) {
     const id = String(node_id || '');
     const key = `stranger:${id}:${far}:${convert ? 1 : 0}:${model}`;
     if (inflight.has(key)) return inflight.get(key);
-    const job = runResynthStranger(id, trail, far, Boolean(convert), model).finally(() => inflight.delete(key));
+    const job = runResynthStranger(id, trail, far, Boolean(convert), model, node_snapshot).finally(() => inflight.delete(key));
     inflight.set(key, job);
     return job;
   }
 
-  async function runResynthStranger(id, trail, far, convert, model = '') {
+  async function runResynthStranger(id, trail, far, convert, model = '', nodeSnapshot = null) {
     const ui = uiState();
     const T = ui.T;
-    const node = T[id];
+    const node = hydrateMissingNode(T, id, nodeSnapshot);
     if (!node) throw Object.assign(new Error(`Unknown node "${id}".`), { status: 404 });
 
     const doc = store.read();

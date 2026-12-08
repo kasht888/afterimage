@@ -306,6 +306,7 @@ const server = http.createServer(async (req, res) => {
       const t0 = Date.now();
       const out = await ctx.drift.expand({
         node_id: body.node_id,
+        node_snapshot: body.node_snapshot || null,
         trail: Array.isArray(body.trail) ? body.trail : [],
         far: Number(body.far || 4),
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
@@ -339,6 +340,7 @@ const server = http.createServer(async (req, res) => {
       const t0 = Date.now();
       const out = await ctx.drift.resynthStranger({
         node_id: body.node_id,
+        node_snapshot: body.node_snapshot || null,
         trail: Array.isArray(body.trail) ? body.trail : [],
         far: Number(body.far || 4),
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
