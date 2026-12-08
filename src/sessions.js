@@ -100,15 +100,19 @@ export function createSessionManager(rootDir, llm, media = null) {
       return { ...ctx, setCookie: null, checkLimit: (kind) => checkLimit('default', kind) };
     }
     const cookies = parseCookies(req.headers?.cookie);
-    let sid = cookies[COOKIE_NAME];
+    const sessRaw = String(cookies.__session || '');
+    const mSid = sessRaw.match(/(?:^|\.)s\.([a-f0-9]{16,32})(?:\.|$)/);
+    const mAdm = sessRaw.match(/(?:^|\.)a\.([a-f0-9]{64})(?:\.|$)/);
+    let sid = (mSid && mSid[1]) || cookies[COOKIE_NAME];
     let minted = false;
     if (!sid || !SID_RE.test(sid)) {
       sid = randomBytes(12).toString('hex');
       minted = true;
     }
     const isHttps = String(req.headers?.['x-forwarded-proto'] || '').includes('https') || process.env.FORCE_SECURE_COOKIE === '1';
-    const setCookie = minted
-      ? `${COOKIE_NAME}=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${isHttps ? '; Secure' : ''}`
+    const nextVal = `s.${sid}${mAdm ? `.a.${mAdm[1]}` : ''}`;
+    const setCookie = (minted || !mSid)
+      ? `__session=${nextVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${isHttps ? '; Secure' : ''}`
       : null;
     const ctx = getContext(sid);
     return { ...ctx, setCookie, checkLimit: (kind) => checkLimit(sid, kind) };

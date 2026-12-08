@@ -156,7 +156,9 @@ export function createEventLogger(rootDir) {
     const secret = adminSecret();
     if (!secret) return { ok: false, configured: false, status: 404, error: 'Not found.' };
     const cookies = parseCookies(req.headers?.cookie);
-    if (cookies[ADMIN_COOKIE] && safeEqual(cookies[ADMIN_COOKIE], tokenFor(secret))) {
+    const mAdm = String(cookies.__session || '').match(/(?:^|\.)a\.([a-f0-9]{64})(?:\.|$)/);
+    const tok = (mAdm && mAdm[1]) || cookies[ADMIN_COOKIE] || '';
+    if (tok && safeEqual(tok, tokenFor(secret))) {
       return { ok: true, configured: true };
     }
     const provided = url.searchParams.get('key') || req.headers['x-admin-key'] || '';
@@ -169,12 +171,15 @@ export function createEventLogger(rootDir) {
   function verifyPassword(password, req) {
     const secret = adminSecret();
     if (!secret || !safeEqual(password, secret)) return null;
+    const cookies = parseCookies(req.headers?.cookie);
+    const mSid = String(cookies.__session || '').match(/(?:^|\.)s\.([a-f0-9]{16,32})(?:\.|$)/);
+    const sidPart = mSid ? `s.${mSid[1]}.` : '';
     const isHttps = String(req.headers?.['x-forwarded-proto'] || '').includes('https') || process.env.FORCE_SECURE_COOKIE === '1';
-    return `${ADMIN_COOKIE}=${tokenFor(secret)}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age=604800${isHttps ? '; Secure' : ''}`;
+    return `__session=${sidPart}a.${tokenFor(secret)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${isHttps ? '; Secure' : ''}`;
   }
 
   function clearCookieHeader() {
-    return `${ADMIN_COOKIE}=; Path=/admin; HttpOnly; SameSite=Lax; Max-Age=0`;
+    return `__session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
   }
 
   function renderLoginHtml(errMsg = '') {
