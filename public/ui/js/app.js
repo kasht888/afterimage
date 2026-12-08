@@ -570,9 +570,28 @@ const keeper = createKeeper({
 
 /* ── Buttons & Controls ── */
 
+let prefetchTimer = null;
+function schedulePrefetch(dir) {
+  clearTimeout(prefetchTimer);
+  prefetchTimer = setTimeout(() => {
+    if (!isDrift() || !here || isExpanding(here)) return;
+    const nextId = neighbour(here, dir).id;
+    if (!nextId || !canExpand(nextId) || isExpanding(nextId)) return;
+    apiExpand(nextId, [...trailIds(), nextId], far()).then(() => {
+      markThoughtsDirty();
+      if (isDrift() && here === nextId) { renderNeighbours(); showHint(); }
+    }, () => {});
+  }, 220);
+}
+
 for (const button of neighbours) {
-  button.addEventListener('click', (event) => go(button.dataset.dir, event.detail ? { x: event.clientX, y: event.clientY } : null));
-  for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) button.addEventListener(type, () => { showHint(); shimmer(); });
+  button.addEventListener('click', (event) => {
+    clearTimeout(prefetchTimer);
+    go(button.dataset.dir, event.detail ? { x: event.clientX, y: event.clientY } : null);
+  });
+  button.addEventListener('pointerenter', () => { showHint(); shimmer(); schedulePrefetch(button.dataset.dir); });
+  button.addEventListener('pointerleave', () => { clearTimeout(prefetchTimer); showHint(); shimmer(); });
+  for (const type of ['focus', 'blur']) button.addEventListener(type, () => { showHint(); shimmer(); });
 }
 
 for (const button of document.querySelectorAll('.dock [data-view]')) {
