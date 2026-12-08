@@ -54,11 +54,18 @@ export function loadEnv(rootDir) {
     ? vertexModels.map((m) => `vertex:${m}`)
     : [...new Set([model, ...fallbacks])];
   const groqBackupKey = (process.env.GROQ_BACKUP_API_KEY || (useVertex || baseUrl.includes('googleapis.com') ? (process.env.GROQ_API_KEY || '') : '')).trim();
+  const cerebrasApiKey = (process.env.CEREBRAS_API_KEY || '').trim();
+  const cerebrasModels = (process.env.CEREBRAS_MODELS || 'gpt-oss-120b,llama-3.3-70b')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return {
     apiKey: (process.env.LLM_API_KEY || process.env.GROQ_API_KEY || '').trim(),
     groqBackupKey,
+    cerebrasApiKey,
+    cerebrasModels,
     vertex: useVertex ? { useMetadata: vertexUseMetadata, apiKey: vertexApiKey || null, sa: vertexSA, project: vertexProject, location: vertexLocation, models: vertexModels } : null,
-    provider: useVertex ? 'vertex' : (baseUrl.includes('groq.com') ? 'groq' : 'openai-compat'),
+    provider: useVertex ? 'vertex' : cerebrasApiKey ? 'cerebras' : (baseUrl.includes('groq.com') ? 'groq' : 'openai-compat'),
     model,
     models,
     baseUrl,
@@ -159,9 +166,10 @@ export function createLLMClient(rootDir) {
   const cooldownUntil = new Map();
 
   const isVertexEntry = (m) => m.startsWith('vertex:');
-  const isGroqEntry = (m) => m.startsWith('groq:') || (!isVertexEntry(m) && cfg.baseUrl.includes('groq.com'));
-  const isGeminiEntry = (m) => !isGroqEntry(m) && !isVertexEntry(m) && cfg.baseUrl.includes('googleapis.com');
-  const rawModel = (m) => (m.startsWith('groq:') ? m.slice(5) : m.startsWith('vertex:') ? m.slice(7) : m);
+  const isCerebrasEntry = (m) => m.startsWith('cerebras:') || (!isVertexEntry(m) && !m.startsWith('groq:') && cfg.baseUrl.includes('cerebras.ai'));
+  const isGroqEntry = (m) => m.startsWith('groq:') || (!isVertexEntry(m) && !isCerebrasEntry(m) && cfg.baseUrl.includes('groq.com'));
+  const isGeminiEntry = (m) => !isGroqEntry(m) && !isVertexEntry(m) && !isCerebrasEntry(m) && cfg.baseUrl.includes('googleapis.com');
+  const rawModel = (m) => (m.startsWith('groq:') ? m.slice(5) : m.startsWith('vertex:') ? m.slice(7) : m.startsWith('cerebras:') ? m.slice(9) : m);
   const isOss = (m) => /gpt-oss/i.test(m);
   const isQwen38 = (m) => /qwen3\.8/i.test(m);
   const win = (m) => { if (!windows.has(m)) windows.set(m, []); return windows.get(m); };
@@ -249,11 +257,17 @@ export function createLLMClient(rootDir) {
     return vertexTokenInflight;
   }
 
-  // Combine primary models (Vertex AI or OpenAI-compat) + Groq backup pool
+  // Combine primary models + Cerebras (sub-1s!) + Groq backup pool
+  const cerebrasPool = cfg.cerebrasApiKey
+    ? cfg.cerebrasModels.map((m) => `cerebras:${m}`)
+    : [];
   const groqPool = cfg.groqBackupKey && !cfg.baseUrl.includes('groq.com')
     ? ['groq:openai/gpt-oss-120b', 'groq:openai/gpt-oss-20b']
     : [];
-  const defaultPool = [...cfg.models, ...groqPool];
+  // On non-Vertex hosts (Render), put ultra-fast Cerebras FIRST when configured; on Vertex, keep Vertex primary
+  const defaultPool = cfg.vertex
+    ? [...cfg.models, ...cerebrasPool, ...groqPool]
+    : [...cerebrasPool, ...cfg.models, ...groqPool];
 
   const outFor = (m, maxTokens) => {
     const rm = rawModel(m);
@@ -281,8 +295,8 @@ export function createLLMClient(rootDir) {
     if (!slots.length) return { ok: true, wait: 0, load: 0 };
     const usedTotal = slots.reduce((a, x) => a + x.tokens, 0);
     const usedOut = slots.reduce((a, x) => a + x.outTokens, 0);
-    const rpmCap = isVertexEntry(m) ? Math.max(60, Math.floor(cfg.rpm * 0.9)) : isGroqEntry(m) ? 26 : Math.max(1, Math.floor(cfg.rpm * 0.9));
-    const tpmCap = isVertexEntry(m) ? Math.max(800000, Math.floor(cfg.tpm * 0.85)) : isGroqEntry(m) ? 6800 : Math.floor(cfg.tpm * 0.85);
+    const rpmCap = isVertexEntry(m) ? Math.max(60, Math.floor(cfg.rpm * 0.9)) : isCerebrasEntry(m) ? 28 : isGroqEntry(m) ? 26 : Math.max(1, Math.floor(cfg.rpm * 0.9));
+    const tpmCap = isVertexEntry(m) ? Math.max(800000, Math.floor(cfg.tpm * 0.85)) : isCerebrasEntry(m) ? 55000 : isGroqEntry(m) ? 6800 : Math.floor(cfg.tpm * 0.85);
     const otpmLimit = isQwen38(rawModel(m)) ? cfg.otpm : 0;
     const okRpm = slots.length < rpmCap;
     const okTpm = usedTotal + estIn + maxOut <= tpmCap;
@@ -334,10 +348,11 @@ export function createLLMClient(rootDir) {
     const poolId = slot.model;
     const model = rawModel(poolId);
     const useVertex = isVertexEntry(poolId);
+    const useCerebras = poolId.startsWith('cerebras:');
     const useGroq = poolId.startsWith('groq:');
 
     try {
-      const useStrict = strict && !useVertex && !isGeminiEntry(poolId) && !useGroq;
+      const useStrict = strict && !useVertex && !isGeminiEntry(poolId) && !useGroq && !useCerebras;
       const sysPrompt = useStrict
         ? system
         : `${system}\n\nReturn ONLY one valid JSON object matching this exact shape (all keys required):\n${schemaToCompactHint(schema)}`;
@@ -414,8 +429,8 @@ export function createLLMClient(rootDir) {
         };
       }
 
-      const endpoint = useGroq ? 'https://api.groq.com/openai/v1' : cfg.baseUrl;
-      const apiKey = useGroq ? cfg.groqBackupKey : cfg.apiKey;
+      const endpoint = useCerebras ? 'https://api.cerebras.ai/v1' : useGroq ? 'https://api.groq.com/openai/v1' : cfg.baseUrl;
+      const apiKey = useCerebras ? cfg.cerebrasApiKey : useGroq ? cfg.groqBackupKey : cfg.apiKey;
       if (!apiKey) throw new Error('LLM_API_KEY is missing in .env.');
 
       const body = {
@@ -430,7 +445,9 @@ export function createLLMClient(rootDir) {
           ? { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } }
           : { type: 'json_object' },
       };
-      if (isGroqEntry(poolId)) {
+      if (isCerebrasEntry(poolId)) {
+        if (isOss(model)) body.reasoning_effort = 'low';
+      } else if (isGroqEntry(poolId)) {
         body.reasoning_effort = isQwen38(model) ? 'none' : (isOss(model) && (effort === 'none' || effort === 'minimal') ? 'low' : effort);
         if (isQwen38(model)) body.reasoning_format = 'parsed';
       } else if (isGeminiEntry(poolId)) {
@@ -551,6 +568,9 @@ export function createLLMClient(rootDir) {
     'vertex:gemini-3.5-flash': 'Gemini 3.5 Flash',
     'vertex:gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
     'vertex:gemini-4-hydrogen': 'Gemini 4 Hydrogen',
+    'cerebras:gpt-oss-120b': 'Cerebras GPT-OSS 120B',
+    'cerebras:llama-3.3-70b': 'Cerebras Llama 3.3 70B',
+    'cerebras:qwen-3.8-27b': 'Cerebras Qwen 3.8 27B',
     'gemini-flash-lite-latest': 'Flash-Lite Latest',
     'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
     'gemini-3.1-flash-lite': 'Gemini 3.1 Flash-Lite',
@@ -560,7 +580,7 @@ export function createLLMClient(rootDir) {
 
   function labelFor(id) {
     if (FRIENDLY_LABELS[id]) return FRIENDLY_LABELS[id];
-    return id.replace(/^(vertex|groq):/, '');
+    return id.replace(/^(vertex|groq|cerebras):/, '');
   }
 
   function listModels() {
@@ -585,8 +605,8 @@ export function createLLMClient(rootDir) {
   function resolveFastDriftModels(preferred) {
     const explicit = resolveModels(preferred);
     if (explicit) return explicit;
-    if (groqPool.length && cfg.vertex) {
-      return [...groqPool, ...cfg.models];
+    if ((cerebrasPool.length || groqPool.length) && cfg.vertex) {
+      return [...cerebrasPool, ...groqPool, ...cfg.models];
     }
     return null;
   }

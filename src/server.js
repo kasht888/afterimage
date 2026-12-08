@@ -10,6 +10,7 @@ import { createMediaFetcher } from './mediaFetch.js';
 import { createSessionManager } from './sessions.js';
 import { loadSkills } from './skillLoader.js';
 import { synthesisToUiState } from './uiAdapter.js';
+import { webSearchProvider } from './webSearch.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const UI_DIR = resolve(ROOT, 'public', 'ui');
@@ -126,7 +127,9 @@ const server = http.createServer(async (req, res) => {
         model: llm.config.model,
         vertex: Boolean(llm.config.vertex),
         vertex_location: llm.config.vertex?.location || null,
+        cerebras: Boolean(llm.config.cerebrasApiKey),
         groq_backup: Boolean(llm.config.groqBackupKey),
+        web_search: webSearchProvider(),
         uptime_s: Math.round(process.uptime()),
       });
     }

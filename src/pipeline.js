@@ -1,5 +1,6 @@
 import { convertLensCards } from './converter.js';
 import { loadSkills } from './skillLoader.js';
+import { fastWebGround } from './webSearch.js';
 
 const obj = (properties) => ({
   type: 'object',
@@ -205,6 +206,10 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     const keepId = nextKeepId(currentDoc.ledger);
     const now = new Date().toISOString();
     const chosenModels = llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined);
+    const firstModel = (chosenModels && chosenModels[0]) || llm.config.models[0] || '';
+    const usesNativeVertex = firstModel.startsWith('vertex:') || (!chosenModels && Boolean(llm.config.vertex));
+    // For ultra-fast non-Vertex providers (Cerebras / Groq / AI Studio), fetch 250ms Serper/Tavily Google snippets
+    const webGrounding = usesNativeVertex ? '' : await fastWebGround(rawKeep);
 
     // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + 4-Lens Synthesis (~45% fewer tokens) -----
     const s1Res = await llm.askJSON({
@@ -220,14 +225,14 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-DEDUCTION (use Google Search whenever prompt might be a real character, lyric, quote, or scene):
+DEDUCTION (use Google Search or WEB_GROUNDING whenever prompt might be a real character, lyric, quote, or scene):
 - Cartoon/anime/game characters by outfit, colors, accessories, gadget, or pet -> pinpoint exact Character & Show.
 - Rap/hip-hop/song lyrics (US/UK, Desi hip-hop like Seedhe Maut/KR$NA/Raftaar/Divine/Hanumankind, Kendrick, Kanye, MF DOOM, Hindi, pop) -> pinpoint exact Song & Artist.
 - Video games, films, TV, books -> pinpoint exact Work & Speaker.
 - NEVER riff literally on 2 surface words when it's a real reference. Set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original — never fabricate).
 - HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").
 - show_image=true ONLY for visually iconic films/artworks/photos (<=2 of 4; false for Deeper).`,
-      user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}
+      user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}
 Ultra-crisp JSON:
 - reference_medium, source_attribution ("" if personal/original), essence (<=15 words), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
 - deeper: form, thread_title (3-5 words, real named idea), what_this_is_really_about ("Underneath: ...", <=16 words), base_proposition (<=12 words, noun-scrubbed), show_image.
