@@ -1,0 +1,21 @@
+{
+  "name": "afterimage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174 --strictPort",
+    "dev:soft": "vite --port 5176 --strictPort --mode soft",
+    "dev:live": "vite --port 5177 --strictPort --mode live",
+    "build": "vite build --base=./",
+    "build:soft": "vite build --base=./ --mode soft --outDir dist-soft",
+    "preview": "vite preview --port 5175 --strictPort",
+    "test": "node js/traces.test.mjs && node js/server.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}

@@ -5,27 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>afterimage</title>
   <meta name="description" content="Keep the passages, moments and ideas that stay with you, and drift between them by what connects them." />
-  <meta name="theme-color" content="#09090e" />
+  <meta name="theme-color" content="#000" />
   <meta property="og:title" content="afterimage" />
   <meta property="og:description" content="Keep the passages, moments and ideas that stay with you, and drift between them by what connects them." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="/assets/icons/mark.svg" type="image/svg+xml" />
-  <link rel="preload" href="/assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/assets/fonts/literata-italic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/assets/fonts/imbue.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="icon" href="./assets/mark-D9Q9jAy8.svg" type="image/svg+xml" />
+  <link rel="preload" href="./assets/literata-B0pUSL-e.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/familjen-grotesk-BTM57Ev2.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/literata-italic-CPMUsEzY.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/imbue-JLHfdPsV.woff2" as="font" type="font/woff2" crossorigin />
+  <script>window.__AI = /*STATE*/null;</script>
+  <script src="/live-extras.js"></script>
+  <script type="module" crossorigin src="./assets/index-5oLg74Xp.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-JzOnxtmW.css">
 </head>
 <body data-view="drift">
   <canvas id="space" aria-hidden="true"></canvas>
   <div class="glow" aria-hidden="true"><div class="ascii"></div></div>
 
   <header>
-    <h1 class="brand"><img src="/assets/icons/mark.svg" width="28" height="28" alt="" /><span>afterimage</span></h1>
+    <h1 class="brand"><img src="data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='120'%20height='120'%20viewBox='0%200%20120%20120'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Mark'%3e%3ccircle%20id='Ghost%20glow'%20cx='70'%20cy='70'%20r='31'%20fill='url(%23paint0_radial_0_107)'/%3e%3ccircle%20id='Ghost%20ring'%20cx='70'%20cy='70'%20r='25.9'%20stroke-width='2.2'%20stroke='%235AA6F2'%20stroke-opacity='0.8'/%3e%3ccircle%20id='Trace'%20cx='50'%20cy='50'%20r='38'%20fill='url(%23paint1_radial_0_107)'/%3e%3c/g%3e%3cdefs%3e%3cradialGradient%20id='paint0_radial_0_107'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(70%2070)%20scale(31)'%3e%3cstop%20stop-color='%235AA6F2'%20stop-opacity='0.32'/%3e%3cstop%20offset='1'%20stop-color='%235AA6F2'%20stop-opacity='0'/%3e%3c/radialGradient%3e%3cradialGradient%20id='paint1_radial_0_107'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(43.92%2042.4)%20scale(38)'%3e%3cstop%20stop-color='%23FFE7C8'/%3e%3cstop%20offset='0.42'%20stop-color='%23F2A65A'/%3e%3cstop%20offset='0.78'%20stop-color='%23F2A65A'%20stop-opacity='0.25'/%3e%3cstop%20offset='1'%20stop-color='%23F2A65A'%20stop-opacity='0'/%3e%3c/radialGradient%3e%3c/defs%3e%3c/svg%3e" width="28" height="28" alt="" /><span>afterimage</span></h1>
     <div class="controls">
-      <label class="model-picker" title="Choose AI model">
-        <select id="model-select" aria-label="AI Model"></select>
-      </label>
+      <nav class="extras" aria-label="Help">
+        <button type="button" id="first-run">First run</button>
+        <button type="button" id="guide-button">Guide</button>
+        <button type="button" id="why-toggle" aria-pressed="false">Why?</button>
+      </nav>
       <fieldset class="dial">
         <legend>How far</legend>
         <input type="radio" name="far" value="1" aria-label="1 of 5" />
@@ -43,27 +48,48 @@
   </section>
 
   <main id="drift">
-    <button class="neighbour" data-dir="deeper"></button>
-    <button class="neighbour" data-dir="kin"></button>
+    <div class="neighbour" data-dir="deeper"></div>
+    <div class="neighbour" data-dir="kin"></div>
 
     <section class="fovea">
-      <figure class="trace-img" id="trace-img" hidden></figure>
+      <figure class="trace-img" id="trace-img" hidden></figure> <!-- with the server: a picture of it -->
       <article class="trace" id="trace" aria-live="polite"></article>
-      <div class="arrival" id="arrival" hidden></div>
+      <div class="arrival" id="arrival" hidden></div> <!-- with the server: how you got here -->
       <p class="hint"><span id="hint" role="status"></span></p>
       <div class="actions">
         <button class="action primary" id="open" aria-expanded="false">Open</button>
-        <button class="action" id="refresh" type="button" title="Re-synthesise all four directions">Refresh</button>
+        <button class="action" id="kept"></button>
+        <button class="action" id="sequence"></button>
+        <button class="action" id="edit" hidden>Edit</button>
+        <button class="action" id="refresh-all" type="button" title="Make all four directions again" hidden>Refresh all</button> <!-- with the server -->
         <a class="action" id="read-more" target="_blank" rel="noopener" hidden>Read more ↗</a>
-        <button class="action" id="sequence" type="button"></button>
       </div>
     </section>
 
-    <button class="neighbour" data-dir="stranger"></button>
-    <button class="neighbour" data-dir="closer"></button>
+    <!-- Opened: everything about the thought, as the old build's open page had it -->
+    <aside id="about" aria-label="About this thought">
+      <section>
+        <h3 class="label"><label for="note">What stayed for you</label></h3>
+        <textarea id="note" rows="3" maxlength="300" placeholder="One line, in your words"></textarea>
+        <p class="quiet" id="note-said" role="status"></p>
+      </section>
+      <section>
+        <h3 class="label">What stayed for others</h3>
+        <div id="others"></div>
+      </section>
+      <section>
+        <h3 class="label">Connections</h3>
+        <ul class="links" id="links"></ul>
+      </section>
+      <div class="say"><button class="action" id="copy-link">Copy link</button><span id="copied" role="status"></span></div>
+    </aside>
+
+    <div class="neighbour" data-dir="stranger"></div>
+    <div class="neighbour" data-dir="closer"></div>
   </main>
 
   <section id="thoughts" aria-label="Your thoughts"></section>
+  <div id="cosmos-head"></div> <!-- the old build's, js/old-ui.js -->
 
   <section id="keeping" aria-labelledby="keeping-title">
     <h2 id="keeping-title">Keep something.</h2>
@@ -71,7 +97,8 @@
     <form id="keep-form">
       <label for="thought">What do you want to keep?</label>
       <textarea id="thought" rows="5" maxlength="1500" required></textarea>
-      <div class="say"><button class="action primary" id="keep-button" type="submit">Keep</button><span id="keep-note" role="status"></span></div>
+      <p class="samples">Try a sample: <button type="button" class="action" data-sample="Passage">A passage</button><button type="button" class="action" data-sample="Scene">A scene</button><button type="button" class="action" data-sample="Dialogue">A dialogue</button><button type="button" class="action" data-sample="Moment">A moment</button></p>
+      <div class="say"><button class="action primary" id="keep-button">Keep</button><span id="keep-note" role="status"></span></div>
     </form>
     <div id="result" hidden>
       <article class="trace" id="preview"></article>
@@ -79,40 +106,59 @@
         <ol id="found" aria-live="polite"></ol>
         <p id="change"></p>
         <div id="forms" role="group" aria-labelledby="change"></div>
-        <label for="essence">Essence extracted</label>
-        <input id="essence" maxlength="300" autocomplete="off" readonly />
-        <div class="say"><button class="action primary" id="done" type="button">Done</button></div>
+        <label for="essence">Its essence, in your words</label>
+        <input id="essence" maxlength="300" autocomplete="off" />
+        <label for="from">Where it’s from</label>
+        <input id="from" maxlength="120" autocomplete="off" />
+        <div class="say"><button class="action primary" id="done">Done</button><button class="action" id="remove">Remove</button></div>
       </div>
     </div>
   </section>
 
-  <p class="field-hint">
-    <span class="mouse">Click a bright star to fly into that thought.</span>
-    <span class="touch">Tap a star to see the thought, and again to fly into it.</span>
+  <!-- First run: one thing you've never forgotten, then the four that belong near it -->
+  <section id="arrive" aria-labelledby="arrive-title">
+    <p class="dark">Close your eyes for a second.</p>
+    <h2 id="arrive-title">What’s something you’ve never been able to forget?</h2>
+    <form id="seed-form">
+      <label for="seed">A line, a scene, a moment. Anything.</label>
+      <textarea id="seed" rows="4" maxlength="1500" placeholder="The way my grandmother said goodnight in two languages…"></textarea>
+      <div class="say"><button class="action primary">Keep it</button><button type="button" class="action" id="seed-example">Use an example</button><button type="button" class="action" id="seed-skip">Skip to the app</button><span id="seed-note" role="status"></span></div>
+    </form>
+    <div id="develop" hidden>
+      <article class="trace raw" id="seed-trace"></article>
+      <div class="about">
+        <ol id="seed-steps" aria-live="polite"></ol>
+        <div id="seed-after" hidden>
+          <p id="seed-change"></p>
+          <div id="seed-forms" role="group" aria-labelledby="seed-change"></div>
+          <label for="seed-stayed">What stayed?</label>
+          <input id="seed-stayed" maxlength="300" autocomplete="off" placeholder="One line, in your words. Optional." />
+          <div class="say"><button type="button" class="action primary" id="seed-next">Show me what belongs near it</button></div>
+        </div>
+      </div>
+    </div>
+    <div id="four" hidden>
+      <h3>Four things that belong near it.</h3>
+      <p class="intro">Choose one. That’s drifting.</p>
+      <ol class="four"></ol>
+    </div>
+  </section>
+
+  <!-- Trails and Search, as they were in the old build (js/old-ui.js) -->
+  <section id="trails" aria-label="Trails"></section>
+  <div id="old-overlays"></div>
+
+  <p class="cosmos-hint">
+    <span class="mouse">Click a bright star to fly into that thought. Scroll to zoom.</span>
+    <span class="touch">Tap a star to see the thought, and again to fly into it. Pinch to zoom.</span>
   </p>
 
   <nav class="dock" aria-label="Main">
     <button data-view="drift" aria-current="page">Drift</button>
-    <button data-view="field">Field</button>
-    <button class="keep" data-view="keep"><img src="/assets/icons/mark.svg" width="54" height="54" alt="" />Keep</button>
-    <button disabled title="Not designed yet">Sequences</button>
-    <button disabled title="Not designed yet">Search</button>
+    <button data-view="cosmos">Cosmos</button>
+    <button class="keep" data-view="keep"><img src="data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='120'%20height='120'%20viewBox='0%200%20120%20120'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Mark'%3e%3ccircle%20id='Ghost%20glow'%20cx='70'%20cy='70'%20r='31'%20fill='url(%23paint0_radial_0_107)'/%3e%3ccircle%20id='Ghost%20ring'%20cx='70'%20cy='70'%20r='25.9'%20stroke-width='2.2'%20stroke='%235AA6F2'%20stroke-opacity='0.8'/%3e%3ccircle%20id='Trace'%20cx='50'%20cy='50'%20r='38'%20fill='url(%23paint1_radial_0_107)'/%3e%3c/g%3e%3cdefs%3e%3cradialGradient%20id='paint0_radial_0_107'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(70%2070)%20scale(31)'%3e%3cstop%20stop-color='%235AA6F2'%20stop-opacity='0.32'/%3e%3cstop%20offset='1'%20stop-color='%235AA6F2'%20stop-opacity='0'/%3e%3c/radialGradient%3e%3cradialGradient%20id='paint1_radial_0_107'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(43.92%2042.4)%20scale(38)'%3e%3cstop%20stop-color='%23FFE7C8'/%3e%3cstop%20offset='0.42'%20stop-color='%23F2A65A'/%3e%3cstop%20offset='0.78'%20stop-color='%23F2A65A'%20stop-opacity='0.25'/%3e%3cstop%20offset='1'%20stop-color='%23F2A65A'%20stop-opacity='0'/%3e%3c/radialGradient%3e%3c/defs%3e%3c/svg%3e" width="54" height="54" alt="" />Keep</button>
+    <button data-view="trails">Trails</button>
   </nav>
 
-  <div class="err-backdrop" id="err-modal" role="alertdialog" aria-modal="true" aria-labelledby="err-title" aria-describedby="err-reason" hidden>
-    <div class="err-card">
-      <p class="err-kicker">Something went wrong</p>
-      <h3 id="err-title"></h3>
-      <p class="err-reason" id="err-reason"></p>
-      <p class="err-detail" id="err-detail" hidden></p>
-      <div class="err-actions">
-        <button class="action primary" id="err-retry" type="button" hidden>Try again</button>
-        <button class="action" id="err-close" type="button">Dismiss</button>
-      </div>
-    </div>
-  </div>
-
-  <script>window.__AI=/*STATE*/null;</script>
-  <script type="module" src="/js/app.js"></script>
 </body>
 </html>

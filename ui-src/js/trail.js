@@ -58,7 +58,7 @@ export function createTrail(root, { pick, point }) {
         li.style.setProperty('--angle', `${Math.atan2(from.y - at.y, from.x - at.x)}rad`);
       }
     });
-    sky.style.width = list.style.width = `${places.at(-1).x + EDGE}px`; // the sky stops growing at its max-width, and scrolls
+    sky.style.width = list.style.width = `${(places.at(-1)?.x ?? 0) + EDGE}px`; // the sky stops growing at its max-width, and scrolls; empty before the first keep, with the server
     sky.scrollTo({ left: list.offsetWidth, behavior: still.matches ? 'auto' : 'smooth' }); // to where you are
   }
 
@@ -70,35 +70,44 @@ export function createTrail(root, { pick, point }) {
   sky.addEventListener('scroll', fade);
   new ResizeObserver(fade).observe(sky);
 
-  const overflows = () => sky.scrollWidth > sky.clientWidth + 1;
+  slide(sky);
 
-  sky.addEventListener('wheel', (event) => {
+  return { show };
+}
+
+/** Let `box` slide sideways, with no scrollbar to see: a wheel or trackpad moves it, and so does dragging it with a mouse
+    (touch screens slide it by themselves). The trail at the top and Trails' strip both use it. */
+export function slide(box) {
+  const overflows = () => box.scrollWidth > box.clientWidth + 1;
+
+  box.addEventListener('wheel', (event) => {
     if (!overflows()) return;
-    event.preventDefault();
-    event.stopPropagation(); // the wheel moves the trail here, not the camera
     // Follow whichever way the hand is mostly going: added together, a slightly diagonal swipe cancels itself out.
     const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-    sky.scrollLeft += (sideways ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 16 : 1);
+    if (!sideways && box.scrollHeight > box.clientHeight + 1) return; // it scrolls up and down too: that's what a wheel is for here
+    event.preventDefault();
+    event.stopPropagation(); // the wheel slides this, and isn't a drift
+    box.scrollLeft += (sideways ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 16 : 1);
   }, { passive: false });
 
-  // Dragging with a mouse. Touch screens scroll it by themselves.
   let grip = null; // where the drag began
   let dragged = false;
-  sky.addEventListener('pointerdown', (event) => {
+  box.addEventListener('pointerdown', (event) => {
     dragged = false;
-    if (event.pointerType !== 'touch' && event.button === 0 && overflows()) grip = { x: event.clientX, left: sky.scrollLeft };
+    if (event.pointerType !== 'touch' && event.button === 0 && overflows() && !event.target.closest('input, textarea')) grip = { x: event.clientX, left: box.scrollLeft };
   });
-  sky.addEventListener('pointermove', (event) => {
+  box.addEventListener('pointermove', (event) => {
     if (!grip) return;
     const moved = event.clientX - grip.x;
     if (!dragged && Math.abs(moved) < 4) return; // still just a click
-    if (!dragged) sky.setPointerCapture(event.pointerId);
+    if (!dragged) {
+      try { box.setPointerCapture(event.pointerId); } catch { /* a pointer the browser no longer tracks: the drag still slides */ }
+      getSelection()?.removeAllRanges(); // a drag, not choosing words
+    }
     dragged = true;
-    sky.classList.add('held');
-    sky.scrollLeft = grip.left - moved;
+    box.classList.add('held');
+    box.scrollLeft = grip.left - moved;
   });
-  for (const type of ['pointerup', 'pointercancel']) sky.addEventListener(type, () => { grip = null; sky.classList.remove('held'); });
-  sky.addEventListener('click', (event) => { if (dragged) event.stopPropagation(); }, true); // letting go over a star isn't choosing it
-
-  return { show };
+  for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, () => { grip = null; box.classList.remove('held'); });
+  box.addEventListener('click', (event) => { if (dragged) event.stopPropagation(); }, true); // letting go over something isn't choosing it
 }

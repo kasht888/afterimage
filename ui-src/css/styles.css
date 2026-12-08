@@ -1,0 +1,705 @@
+/* afterimage. Sizes and colours come from the 1440 × 1000 Figma frame. */
+
+@font-face { font-family: "Familjen Grotesk"; font-weight: 400 500; font-display: swap; src: url("../assets/fonts/familjen-grotesk.woff2") format("woff2"); }
+@font-face { font-family: "Imbue"; font-weight: 200 300; font-display: swap; src: url("../assets/fonts/imbue.woff2") format("woff2"); }
+@font-face { font-family: "Literata"; font-weight: 400; font-display: swap; src: url("../assets/fonts/literata.woff2") format("woff2"); }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 400; font-display: swap; src: url("../assets/fonts/literata-italic.woff2") format("woff2"); }
+
+body {
+  --ground: #000;
+  --retina: #ece7df;
+  --murmur: #a8a5b4;
+  --faint: #85829a;
+  --haze: #2c2b38;
+  --ember: #f2a65a;
+  --ember-text: var(--ember);
+  --ghost: #6fc3d9;
+  --dial: #fff;
+  --deeper: #d1ae6d;
+  --kin: #6fc3d9;
+  --stranger: #fff;
+  --closer: #d16d6d;
+  --well: rgb(8 8 13 / .72);
+  --glow: #d9d9d9;
+  --glow-strength: .237;
+  --silver: radial-gradient(44px 16px at 23px 7px, #fff, #dcdce0 40%, #bdbdc3 70%, #9e9ea6);
+  --star: #ffffff;
+  --ui: "Familjen Grotesk", system-ui, sans-serif;
+  --reading: "Literata", Georgia, serif;
+  --title: "Imbue", Georgia, serif;
+  color-scheme: dark;
+}
+/* The softer night, tried on its own address (npm run dev:soft): a lighter sky with dimmer stars. */
+body.soft { --ground: #09090e; --star: #c4c4c8; }
+/* Daylight, as the old build had it: a pale ground, ink where there was light. */
+body.daylight {
+  color-scheme: light;
+  --ground: #ecebf0;
+  --retina: #16161d;
+  --murmur: #4e4b5c;
+  --faint: #64617a;
+  --haze: #d2d0db;
+  --well: rgb(255 255 255 / .62);
+  --glow: #8d8aa0;
+  --stranger: #6e6b80; /* white doesn't show on pale */
+  --ember-text: #b0611c;
+  --silver: radial-gradient(44px 16px at 23px 7px, #16161d, #4a4a54 45%, #85858f);
+}
+/* The stars are light, so on a pale ground they turn to ink, keeping their colours. */
+body.daylight :is(#space, .trail .sky, .dial input, .brand img, .dock .keep img) { filter: invert(1) hue-rotate(180deg); }
+body.daylight .field-glow { color: var(--retina); }
+body.daylight #guide .hole { box-shadow: 0 0 0 200vmax rgb(225 224 232 / .8), inset 0 0 0 1px rgb(22 22 29 / .12); }
+
+*, ::before, ::after { box-sizing: border-box; }
+html { height: 100%; }
+html, body { overflow-x: clip; } /* on both, so glows and sliding text can't widen the page on a phone */
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--ground);
+  color: var(--retina);
+  font: 400 13.5px/1.45 var(--ui);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .6s;
+}
+h1, p, blockquote, fieldset { margin: 0; padding: 0; border: 0; font: inherit; }
+button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ghost); outline-offset: 3px; }
+
+#space { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; touch-action: none; opacity: 0; transition: opacity 1.2s; }
+#space.ready { opacity: 1; }
+/* Drift is only the words. The stars are there in Cosmos, on the way out and back in, and in a rush. */
+body[data-view="drift"]:not(.rushing) #space { opacity: 0; }
+body[data-view="drift"][data-from="cosmos"]:not(.rushing) #space { transition-delay: 2s; } /* gone just after the 3s dive in lands */
+
+.glow {
+  position: fixed;
+  left: calc(50% - 495.5px);
+  top: calc(50% - 444.5px);
+  width: 912px;
+  height: 862px;
+  --tint: var(--glow);
+  opacity: var(--glow-strength);
+  pointer-events: none;
+}
+
+/* Figma's blurred ellipses, as the gradient a blur leaves behind (within 3 levels of 255). A live blur() over the
+   moving stars would be worked out again for every frame. */
+.glow, .neighbour::before, #preview::before, #seed-trace::before {
+  background: radial-gradient(closest-side, var(--tint),
+    color-mix(in srgb, var(--tint) 96.5%, transparent) 10%, color-mix(in srgb, var(--tint) 87%, transparent) 20%,
+    color-mix(in srgb, var(--tint) 72.5%, transparent) 30%, color-mix(in srgb, var(--tint) 55.5%, transparent) 40%,
+    color-mix(in srgb, var(--tint) 38.5%, transparent) 50%, color-mix(in srgb, var(--tint) 24%, transparent) 60%,
+    color-mix(in srgb, var(--tint) 13.5%, transparent) 70%, color-mix(in srgb, var(--tint) 6.5%, transparent) 80%,
+    color-mix(in srgb, var(--tint) 2.5%, transparent) 90%, transparent);
+}
+
+/* A star. Its light has two parts: a tiny white-hot point, and a haze in its own colour that thins out with the square
+   of the distance, which is what makes it look like light and not a dot. */
+:is(.trail li button, .dial input, #found li, #seed-steps li)::before {
+  content: "";
+  background: radial-gradient(circle closest-side,
+    var(--hot) 0.0%, color-mix(in srgb, var(--hot) 88%, var(--star-color)) 2.5%,
+    color-mix(in srgb, var(--hot) 52%, var(--star-color)) 4.3%, color-mix(in srgb, color-mix(in srgb, var(--hot) 24%, var(--star-color)) 87.4%, transparent) 6.1%,
+    color-mix(in srgb, color-mix(in srgb, var(--hot) 6%, var(--star-color)) 62.2%, transparent) 8.2%, color-mix(in srgb, var(--star-color) 43.5%, transparent) 11.4%,
+    color-mix(in srgb, var(--star-color) 28.8%, transparent) 16.1%, color-mix(in srgb, var(--star-color) 16.3%, transparent) 23.2%,
+    color-mix(in srgb, var(--star-color) 8.8%, transparent) 32.1%, color-mix(in srgb, var(--star-color) 4.2%, transparent) 44.6%,
+    color-mix(in srgb, var(--star-color) 1.8%, transparent) 60.7%, color-mix(in srgb, var(--star-color) 0.6%, transparent) 78.6%,
+    transparent 100.0%);
+}
+.trail li, .dial input, #found li, #seed-steps li { --hot: #fff; }
+
+.label { font-weight: 500; font-size: 12px; line-height: 1.4; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ── Header ── */
+
+header {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  padding: 19px 16px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+header > * { pointer-events: auto; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand span {
+  padding: 0 2px 5px 0;
+  margin-bottom: -5px;
+  background: var(--silver);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font: 200 24px/.9 var(--title);
+  letter-spacing: -.6px;
+}
+.controls { display: flex; align-items: center; gap: 22px; }
+/* Guide and Why?: small words, as the old header had them. */
+.extras { display: flex; align-items: center; color: var(--faint); }
+.extras button { min-height: 40px; padding: 0 7px; text-decoration: underline 1px transparent; text-underline-offset: 6px; transition: color .2s, text-decoration-color .2s; }
+.extras button:hover, .extras button[aria-pressed="true"] { color: var(--retina); }
+.extras button[aria-pressed="true"] { text-decoration-color: currentColor; }
+
+.dial { display: flex; align-items: center; color: var(--faint); }
+/* How far is about Drift's Stranger, so it shows only there; it fades, so the words beside it stay put. */
+.dial { transition: opacity .3s, visibility .3s; }
+body:not([data-view="drift"]) .dial { opacity: 0; visibility: hidden; }
+.dial legend { float: left; padding: 0; margin-right: 1px; white-space: nowrap; }
+.dial input {
+  appearance: none;
+  display: grid;
+  place-content: center; /* the glow is wider than its slot */
+  width: 24px;
+  height: 35px;
+  margin: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.dial input::before { width: 56px; height: 56px; flex: none; pointer-events: none; scale: var(--size); transition: scale .4s cubic-bezier(.16, 1, .3, 1), opacity .4s; }
+/* Five stars of slightly different warmth and brightness, as real ones are. Those past the chosen one are barely there. */
+.dial input { --star-color: #ffe3bd; --size: .78; }
+.dial input:nth-of-type(2) { --star-color: #fff3e2; --size: .9; }
+.dial input:nth-of-type(3) { --star-color: #e3ebff; --size: .74; }
+.dial input:nth-of-type(4) { --star-color: #fff6ea; --size: .86; }
+.dial input:nth-of-type(5) { --star-color: #cfdcff; --size: .8; }
+.dial input:checked::before { scale: 1.5; }
+.dial input:checked ~ input::before { scale: .5; opacity: .38; }
+.dial input:hover::before, .dial input:checked ~ input:hover::before { scale: 1.2; opacity: 1; }
+.dial input:checked:hover::before { scale: 1.5; }
+
+/* Every worded button: serif, no frame, an underline when it is pointed at or switched on. */
+.action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--murmur);
+  font: 400 17px/1.2 var(--reading);
+  white-space: nowrap;
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 7px;
+  transition: color .2s, text-decoration-color .2s;
+}
+.action::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; } /* 44pt hit area */
+.action.primary { color: var(--retina); text-decoration-color: var(--faint); }
+.action:hover, .action[aria-pressed="true"] { color: var(--retina); text-decoration-color: currentColor; }
+.action.dot::before { width: 7px; height: 7px; }
+
+/* ── Trail ── */
+
+.trail { position: fixed; z-index: 2; top: -2px; left: 116px; display: flex; align-items: center; pointer-events: none; transition: opacity .5s, visibility .5s; }
+.trail .sky {
+  --earlier: 0px;
+  --later: 0px;
+  max-width: min(420px, 50vw - 240px);
+  height: 88px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-padding-inline: 56px; /* clear of the faded ends */
+  scrollbar-width: none;
+  touch-action: pan-x;
+  pointer-events: auto;
+  mask: linear-gradient(90deg, transparent, #000 var(--earlier), #000 calc(100% - var(--later)), transparent),
+    linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); /* so no glow ends in a straight edge */
+  mask-composite: intersect;
+  transition: width .5s cubic-bezier(.16, 1, .3, 1);
+}
+.trail .sky::-webkit-scrollbar { display: none; }
+.trail .sky.earlier { --earlier: 56px; }
+.trail .sky.later { --later: 56px; }
+.trail .sky:is(.earlier, .later) { cursor: grab; }
+.trail .sky.held, .trail .sky.held * { cursor: grabbing; }
+.trail ol { position: relative; overflow: clip; height: 88px; margin: 0; padding: 0; list-style: none; }
+.trail li { position: absolute; left: 0; top: 0; }
+.trail li::after { /* the line, reaching from the star before to this one */
+  content: "";
+  position: absolute;
+  top: -.5px;
+  width: var(--length);
+  height: 1px;
+  background: var(--dial);
+  opacity: .42;
+  transform: rotate(var(--angle)) translateX(8px);
+  transform-origin: 0 50%;
+  animation: reach .5s cubic-bezier(.6, 0, .3, 1) backwards;
+}
+.trail li:first-child::after { content: none; }
+.trail li button { position: absolute; left: -14px; top: -20px; width: 28px; height: 40px; border-radius: 14px; pointer-events: auto; animation: kindle .7s .35s ease-out backwards; }
+.trail li button::before { position: absolute; inset: calc(50% - 28px) calc(50% - 28px); scale: var(--size); transition: scale .3s; }
+.trail li button:is(:hover, :focus-visible)::before { scale: 1.7; }
+.trail li [aria-current] { cursor: default; }
+.trail li [aria-current]::before { scale: 1.3; }
+@keyframes reach { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes kindle { from { opacity: 0; scale: .2; } 55% { opacity: 1; scale: 1.5; } }
+.trail .action { margin-left: -10px; translate: 0 -5.5px; min-height: 35px; font-size: 15px; text-underline-offset: 6px; pointer-events: auto; }
+.action[hidden] { display: none; }
+
+/* ── Drift ── */
+
+#drift { position: fixed; inset: 0; pointer-events: none; transition: opacity .5s, visibility .5s; }
+body[data-from="cosmos"] #drift { transition: opacity .8s 2.3s, visibility .8s 2.3s; } /* the words come as the dive into the star settles */
+#drift > * { pointer-events: auto; }
+
+.neighbour {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 440px;
+  padding: 10px;
+  border-radius: 12px;
+  color: var(--faint);
+  font-size: 12px;
+  text-align: center;
+  isolation: isolate; /* keeps the glow behind the words */
+  transition: opacity .5s, visibility .5s;
+}
+.neighbour::before, .neighbour .ascii { /* only lights up when pointed at */
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -125px; /* centred where it was, but wider and rounder, so its edge melts away like the glow in the middle */
+  left: calc(50% - 240px);
+  width: 480px;
+  height: 340px;
+  --tint: var(--near);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .4s;
+}
+.neighbour:is(:hover, :has(:focus-visible), .pulled)::before { opacity: .2; }
+.neighbour:is([data-dir="kin"], [data-dir="stranger"]):is(:hover, :has(:focus-visible), .pulled)::before { opacity: .17; }
+.neighbour:is([data-dir="kin"], [data-dir="stranger"])::before, .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .ascii { top: -122px; width: 480px; height: 360px; }
+.neighbour[data-dir="kin"]::before, .neighbour[data-dir="kin"] .ascii { left: -145.5px; }
+.neighbour[data-dir="stranger"]::before, .neighbour[data-dir="stranger"] .ascii { left: auto; right: -140.5px; }
+/* The same glow again, drawn in characters: denser ones where it is brighter. */
+.ascii { overflow: hidden; font: 8px/8px ui-monospace, Menlo, monospace; white-space: pre; text-align: left; pointer-events: none; }
+.neighbour .ascii { color: var(--near); }
+.neighbour:is(:hover, :has(:focus-visible), .pulled) .ascii { opacity: .13; }
+.glow .ascii { position: absolute; inset: 0; color: var(--tint); opacity: .35; }
+.boom { position: fixed; z-index: 3; }
+.neighbour[data-dir="deeper"] { --near: var(--deeper); top: 72px; left: calc(50% - 220px); }
+.neighbour[data-dir="closer"] { --near: var(--closer); bottom: 120px; left: calc(50% - 220px); }
+.neighbour[data-dir="kin"], .neighbour[data-dir="stranger"] { top: calc(50% - 54px); width: 220px; }
+.neighbour[data-dir="kin"] { --near: var(--kin); left: 16px; align-items: flex-start; text-align: left; }
+.neighbour[data-dir="stranger"] { --near: var(--stranger); right: 16px; align-items: flex-end; text-align: right; }
+
+.neighbour .label { display: flex; align-items: center; gap: 8px; color: var(--retina); }
+.neighbour .go { display: flex; flex-direction: column; align-items: inherit; gap: 6px; text-align: inherit; }
+/* Refresh, where the arrow key was: another thought in that direction. */
+.again { position: relative; display: grid; place-items: center; width: 22px; height: 18px; border: 1px solid var(--haze); border-radius: 4px; color: var(--faint); transition: color .2s, border-color .2s; }
+.again::after { content: ""; position: absolute; inset: -13px -11px; } /* 44pt hit area */
+.neighbour .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--murmur); font: 300 19px/1.18 var(--title); filter: blur(.7px); transition: filter .25s, color .25s, text-shadow .25s; }
+.neighbour:is(:hover, :has(:focus-visible), .pulled) .title { filter: none; color: var(--retina); text-shadow: 0 0 18px color-mix(in srgb, var(--near) 70%, transparent); }
+.neighbour:is(:hover, :has(:focus-visible), .pulled) .again { border-color: var(--faint); color: var(--retina); }
+.neighbour .again:is(:hover, :focus-visible) { border-color: var(--retina); }
+
+.fovea {
+  position: absolute;
+  left: calc(50% - 320px);
+  top: calc(50% - 13.5px);
+  translate: 0 -50%;
+  width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.trace { display: flex; flex-direction: column; gap: 14px; padding: 24px; }
+.afterimage { position: fixed; z-index: 1; margin: 0; overflow: hidden; pointer-events: none; }
+.afterimage.burn { filter: blur(1.5px); text-shadow: 0 0 14px currentColor; } /* the words leave sharp; what stays is a smear of light */
+.form { color: var(--faint); }
+.kept-tag { margin-left: 6px; color: var(--ember-text); }
+.unkept-tag { margin-left: 6px; color: var(--faint); font-weight: 400; } /* as the old build said of what isn't yours yet */
+.context { color: var(--faint); opacity: .65; font: 400 16px/1.6 var(--reading); transition: opacity .5s; }
+blockquote { max-width: 460px; font: 400 24px/1.42 var(--reading); white-space: pre-line; overflow-wrap: anywhere; }
+blockquote.long { max-width: 560px; font-size: 17px; line-height: 1.55; }
+.said, body[data-distance="words"] .thought .words.said { font-family: "Courier New", Courier, monospace; } /* dialogue, as a script sets it */
+#trace:has(.long) { max-height: calc(100vh - 510px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--haze) transparent; }
+/* A film scene's stills, as the old build showed them: three soft frames in a strip. */
+.frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; max-width: 460px; aspect-ratio: 5.4 / 1; }
+.frames span { filter: blur(1.3px) saturate(.9); -webkit-mask-image: radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%); }
+.frames.bw span { filter: blur(1.3px) grayscale(1) contrast(1.05); }
+/* A scene's cut, as the old build drew it: a bar a shot, the long holds lit in the thought's colour. */
+.rhythm { display: flex; align-items: flex-end; gap: 2px; max-width: 460px; height: 18px; }
+.rhythm i { flex: 1; min-height: 1px; border-radius: 1px; background: var(--murmur); opacity: .5; }
+.rhythm i.held { background: var(--thought); opacity: .95; }
+/* A concept's line drawing, as the old build had it, its words picked out in the thought's colour. */
+.drawing svg { display: block; width: 100%; max-width: 400px; height: auto; color: var(--murmur); }
+.drawing .acc { fill: color-mix(in oklab, var(--thought) 70%, var(--retina)); }
+.drawing .lab { fill: var(--faint); }
+.source { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--faint); }
+.source span:first-child { color: var(--murmur); }
+.residue { position: relative; padding-left: 17px; color: var(--murmur); font: italic 400 15.5px/1.55 var(--reading); }
+.residue::before, .hint::before, .dot::before { content: ""; border-radius: 50%; background: var(--ember); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--ember) 50%, transparent); }
+.residue::before { position: absolute; left: 0; top: 6px; width: 7px; height: 7px; }
+
+.hint { display: flex; gap: 10px; min-height: 30px; color: var(--faint); }
+.hint::before { flex: none; width: 8px; height: 8px; margin-top: 6px; background: var(--haze); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--ghost) 50%, transparent); transition: background-color .25s; }
+.hint.lit { color: var(--retina); }
+.hint.lit::before { background: var(--ghost); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0 32px; padding-left: 24px; } /* in line with the trace */
+
+/* ── With the server (js/server.js): a direction being made, a failure, its dialogue lines, how you got here, a picture ── */
+.neighbour.loading .title { filter: blur(3px); opacity: .72; } /* as the live app showed it */
+.neighbour .go:disabled { cursor: default; }
+.neighbour .again:disabled { opacity: .35; cursor: default; }
+.retry { margin-left: 2px; color: inherit; font: inherit; text-decoration: underline 1px currentColor; text-underline-offset: 5px; }
+.lines { display: flex; flex-direction: column; gap: 8px; max-width: 460px; color: var(--murmur); font-size: 20px; line-height: 1.45; } /* Courier, from .said */
+.lines .turn { color: var(--retina); }
+.lines .speaker { margin-right: 6px; color: var(--faint); font: 500 12px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
+.arrival { display: flex; flex-direction: column; gap: 2px; padding-left: 24px; color: var(--faint); font: italic 400 13.5px/1.45 var(--reading); }
+.arrival[hidden] { display: none; }
+.arrival .how { font-size: 12px; }
+.trace-img { position: relative; max-width: 560px; max-height: 200px; margin: 0 24px; overflow: hidden; border-radius: 10px; opacity: 0; transition: opacity .45s; }
+.trace-img.loaded { opacity: 1; }
+.trace-img img { display: block; width: 100%; max-height: 200px; object-fit: cover; }
+.trace-img figcaption { position: absolute; inset: auto 0 0; padding: 16px 10px 6px; background: linear-gradient(transparent, rgb(0 0 0 / .78)); color: rgb(255 255 255 / .8); font-size: 11px; text-align: right; }
+#keeping :is(label, input)[hidden] { display: none; } /* where it's from: not on the server yet */
+
+/* Opened: the thought, and beside it what stayed for you and for others, and where it leads. */
+#about { display: none; }
+.open #about { position: absolute; right: 24px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 26px; width: 280px; max-height: calc(100vh - 240px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--haze) transparent; animation: surface .8s cubic-bezier(.16, 1, .3, 1) backwards; }
+.open .fovea { left: min(50% - 320px, 100% - 992px); transition: left .5s cubic-bezier(.16, 1, .3, 1); } /* clear of the panel */
+#about h3 { margin: 0 0 10px; color: var(--faint); }
+#about textarea { display: block; width: 100%; padding: 12px 14px; border: 1px solid var(--haze); border-radius: 10px; background: var(--well); color: var(--retina); caret-color: var(--ember); font: italic 400 16px/1.5 var(--reading); resize: vertical; outline: 0; }
+#about textarea:focus { border-color: var(--faint); }
+#about .quiet { margin: 6px 0 0; color: var(--faint); }
+#about .count { margin: 0 0 12px; color: var(--murmur); }
+#about .count strong { display: block; color: var(--retina); font: 200 40px/1 var(--title); }
+.others { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--murmur); font: italic 400 15px/1.5 var(--reading); }
+.others b { display: block; color: var(--faint); font: 400 12px/1.4 var(--ui); font-style: normal; }
+.links { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.links button { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; }
+.links .label { color: var(--near); }
+.links .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--murmur); font: 300 18px/1.18 var(--title); transition: color .2s; }
+.links small { color: var(--faint); font-size: 12px; }
+.links button:is(:hover, :focus-visible) .title { color: var(--retina); }
+#about .say { margin: 0; }
+
+/* Open: only the trace is left. */
+.open .neighbour, .open .hint, .open .dock, .open .controls { opacity: 0; visibility: hidden; } /* the trail stays, in every view */
+.open .context { opacity: 1; }
+
+/* ── Cosmos: only the stars are left. ── */
+
+.glow { transition: opacity .8s; }
+body:is([data-view="cosmos"], [data-view="trails"], [data-view="arrive"]) .glow { opacity: 0; }
+body:not([data-view="drift"]) #drift { opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
+body:not([data-view="drift"]) #drift * { visibility: inherit; pointer-events: none; }
+#thoughts { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .4s, visibility 0s .4s; } /* leaving Cosmos, the names fade with the stars */
+body[data-view="cosmos"] #thoughts { visibility: visible; opacity: 1; transition: opacity .6s 3.8s, visibility 0s 3.8s; } /* once the flight out settles */
+.thought { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; pointer-events: auto; }
+.thought[hidden] { display: none; }
+.thought::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--thought); border-radius: 50%; opacity: 0; scale: .6; transition: opacity .25s, scale .25s; }
+.thought > span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: calc(-50% + var(--nudge, 0px)) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: min(260px, 60vw);
+  color: var(--murmur);
+  font-size: 12px;
+  text-shadow: 0 0 4px var(--ground), 0 0 10px var(--ground), 0 0 16px var(--ground);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s;
+}
+.thought .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--retina); font: 300 21px/1.18 var(--title); }
+.thought:is(:hover, :focus-visible, .named) { z-index: 1; }
+.thought:is(:hover, :focus-visible, .named)::before { opacity: .8; scale: 1; }
+.thought.fresh::before { opacity: .9; scale: 1; border-color: var(--retina); } /* the one kept last, as the old build ringed it */
+.starless .thought::before { opacity: .8; scale: 1; }
+/* Distance: Regions shows only the stars, Titles names every one, Words shows what each says. Show dims the other forms. */
+.thought .words { display: none; }
+body[data-distance] .thought > span { opacity: 1; }
+body[data-distance="titles"] .thought .title { -webkit-line-clamp: 1; color: var(--murmur); font: 400 13px/1.3 var(--ui); }
+body[data-distance="titles"] .thought .meta, body[data-distance="words"] .thought .title { display: none; }
+/* Hovering a star shows the old build's card, without its box, shadowed like the other words over the stars (Words already shows the words). */
+.thought .card { position: absolute; left: calc(50% + 14px); top: calc(50% + 14px); z-index: 1; width: max-content; max-width: 260px; padding: 10px 12px; color: var(--murmur); text-shadow: 0 0 4px var(--ground), 0 0 10px var(--ground), 0 0 16px var(--ground); font: 400 13px/1.45 var(--ui); text-align: left; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.thought .card b { display: block; margin-bottom: 4px; color: var(--retina); font: 300 17px/1.2 var(--title); }
+.thought.flip .card { left: auto; right: calc(50% + 14px); } /* near the right edge, as the old build turned it */
+body:not([data-distance="words"]) .thought:is(:hover, :focus-visible, .named) .card { opacity: 1; }
+body[data-distance="words"] .thought .words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; width: 200px; color: var(--retina); font: 400 13.5px/1.4 var(--reading); }
+.thought.dim { opacity: .18; }
+
+/* The four corners' names, in the old build's type, smaller. */
+.corner { position: absolute; left: 0; top: 0; translate: calc(-50% + var(--nudge, 0px)) -50%; margin: 0; color: var(--murmur); font: 300 20px/1.12 var(--title); white-space: nowrap; pointer-events: none; transition: opacity .5s, font-size .5s; }
+body[data-distance="titles"] .corner { font-size: 18px; opacity: .55; } /* as the old build: the nearer, the quieter */
+body[data-distance="words"] .corner { font-size: 16px; opacity: .3; }
+.corner[hidden] { display: none; }
+
+/* Cosmos's head, from the old build (js/old-ui.js): only in Cosmos, once the flight out settles, as the hint is. */
+#cosmos-head { position: fixed; z-index: 2; inset: 88px 24px auto; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+body[data-view="cosmos"] #cosmos-head { opacity: 1; visibility: visible; transition-delay: 3.8s; }
+/* Back from Trails the flight in is quicker, and Cosmos's words come as it lands. */
+body[data-view="cosmos"][data-from="trails"] :is(#thoughts, #cosmos-head, .cosmos-hint) { transition-delay: 1.2s; }
+
+.cosmos-hint {
+  position: fixed;
+  inset: auto 16px 144px;
+  color: var(--murmur);
+  text-align: center;
+  line-height: 2;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .5s, visibility .5s;
+}
+body[data-view="cosmos"] .cosmos-hint { opacity: 1; visibility: visible; transition-delay: 3.8s; }
+.touch { display: none; }
+@media (pointer: coarse) { .mouse { display: none; } .touch { display: inline; } }
+
+/* ── First run ── */
+
+#arrive { position: fixed; z-index: 1; inset: 0; display: flex; flex-direction: column; justify-content: safe center; padding: 132px 24px 182px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--haze) transparent; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+body[data-view="arrive"] #arrive { opacity: 1; visibility: visible; transition: opacity .6s .15s; }
+body[data-view="arrive"] #space { opacity: 0; } /* it starts in the dark */
+#arrive > * { flex: none; width: 100%; max-width: 780px; margin-inline: auto; } /* one block in the middle of the dark, as the old build had it */
+#arrive .dark { margin-block: 0 26px; color: var(--murmur); font: 200 clamp(26px, 3vw, 36px)/1.1 var(--title); } /* the old build's first line: alone in the dark for a moment */
+#arrive h2 { margin-block: 0 26px; color: var(--retina); font: 200 clamp(40px, 5.6vw, 70px)/1.02 var(--title); letter-spacing: -.015em; text-wrap: balance; }
+#arrive label { display: block; margin-bottom: 8px; color: var(--faint); }
+#arrive textarea { display: block; width: 100%; min-height: 130px; padding: 20px 22px; border: 1px solid var(--haze); border-radius: 10px; background: var(--well); color: var(--retina); caret-color: var(--ember); font: 400 19px/1.5 var(--reading); resize: vertical; outline: 0; }
+#arrive textarea:focus { border-color: var(--faint); }
+body[data-view="arrive"] :is(#arrive .dark, #arrive h2, #seed-form) { animation: dawn 1.6s var(--after, 0s) cubic-bezier(.2, .7, .2, 1) backwards; } /* the old build's fade, its blur and its ease */
+#arrive h2 { --after: 1.4s; } /* the first line alone in the dark, then the question, then the box */
+#seed-form { --after: 2.4s; }
+#arrive form[hidden], #four[hidden], #develop[hidden], #seed-after[hidden] { display: none; }
+#four { animation: dawn 1.6s cubic-bezier(.2, .7, .2, 1) backwards; }
+@keyframes dawn { from { opacity: 0; filter: blur(10px); } }
+/* The thought develops, as the old build's did: grey and blurred, coming clear while what was found is ticked off. */
+#develop { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 12px; align-items: start; }
+#seed-trace { position: relative; isolation: isolate; padding: 8px 0; transition: filter 1.4s cubic-bezier(.2, .7, .2, 1), opacity 1.4s cubic-bezier(.2, .7, .2, 1); }
+#seed-trace::before { content: ""; position: absolute; z-index: -1; inset: -90px -70px; opacity: .2; pointer-events: none; transition: opacity 1.4s; }
+#seed-trace.raw { filter: blur(7px) grayscale(1); opacity: .55; }
+#seed-trace.raw::before { opacity: 0; }
+#seed-trace.ghosting { animation: ghost 1.6s cubic-bezier(.2, .7, .2, 1); }
+@keyframes ghost { from { text-shadow: .05em .035em 0 color-mix(in srgb, var(--tint) 80%, transparent), -.02em -.02em 8px color-mix(in srgb, var(--tint) 45%, transparent); } }
+#seed-steps { display: grid; gap: 18px; margin: 0 0 26px; padding: 0; list-style: none; }
+#seed-steps li { position: relative; padding-left: 26px; opacity: .45; transition: opacity .3s; }
+#seed-steps li:is(.run, .ok) { opacity: 1; }
+#seed-steps li::before { content: ""; position: absolute; left: -22px; top: -18px; width: 56px; height: 56px; pointer-events: none; scale: 1.7; opacity: 0; }
+#seed-steps li.run::before { --star-color: var(--ember); opacity: 1; animation: waver 1s ease-in-out infinite; }
+#seed-steps li.ok::before { opacity: 1; animation: kindle .7s ease-out backwards; }
+@keyframes waver { 50% { opacity: .35; } }
+#seed-steps strong { display: block; font-weight: 500; font-size: 14px; color: var(--retina); }
+#seed-steps span { display: block; color: var(--murmur); }
+#seed-change { color: var(--faint); }
+#seed-forms { display: flex; flex-wrap: wrap; gap: 0 20px; margin-bottom: 20px; }
+#seed-forms .action { font-size: 16px; }
+#seed-stayed { display: block; width: 100%; padding: 11px 16px; border: 1px solid var(--haze); border-radius: 10px; background: var(--well); color: var(--retina); caret-color: var(--ember); font: italic 400 16px/1.4 var(--reading); outline: 0; transition: border-color .25s; }
+#seed-stayed:focus { border-color: var(--faint); }
+#four h3 { margin: 0; color: var(--retina); font: 200 clamp(30px, 3.6vw, 44px)/1.05 var(--title); }
+#four .intro { margin: 10px 0 22px; color: var(--murmur); font-size: 16px; }
+.four { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.four button { display: flex; flex-direction: column; gap: 6px; width: 100%; height: 100%; padding: 16px 18px; border: 1px solid var(--haze); border-radius: 12px; text-align: left; transition: border-color .2s, background-color .2s; }
+.four button:is(:hover, :focus-visible) { border-color: color-mix(in srgb, var(--near) 60%, transparent); background: color-mix(in srgb, var(--near) 6%, transparent); }
+.four .label { color: var(--near); }
+.four .title { color: var(--retina); font: 300 21px/1.18 var(--title); }
+.four .meta { color: var(--faint); font-size: 12px; }
+
+/* ── Guide ── */
+
+#guide { position: fixed; inset: 0; z-index: 20; }
+#guide[hidden] { display: none; }
+#guide .hole { position: fixed; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .62), inset 0 0 0 1px rgb(255 255 255 / .16); pointer-events: none; transition: left .35s cubic-bezier(.16, 1, .3, 1), top .35s cubic-bezier(.16, 1, .3, 1), width .35s cubic-bezier(.16, 1, .3, 1), height .35s cubic-bezier(.16, 1, .3, 1); }
+#guide .card { position: fixed; display: flex; flex-direction: column; gap: 8px; width: min(320px, calc(100vw - 24px)); padding: 18px 20px 10px; border: 1px solid var(--haze); border-radius: 14px; background: var(--well); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: left .35s cubic-bezier(.16, 1, .3, 1), top .35s cubic-bezier(.16, 1, .3, 1); }
+#guide .count { margin: 0; color: var(--faint); }
+#guide h2 { margin: 0; color: var(--retina); font: 200 30px/1.05 var(--title); }
+#guide .body { margin: 0; color: var(--murmur); font-size: 14.5px; line-height: 1.5; }
+#guide .body b { color: var(--retina); font-weight: 500; }
+#guide .dots { display: flex; gap: 5px; margin-top: 4px; }
+#guide .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--haze); }
+#guide .dots i.done { background: var(--faint); }
+#guide .dots i.on { background: var(--retina); }
+#guide .say { margin-top: 2px; gap: 0 20px; }
+#guide .action:disabled { opacity: .35; }
+@media (prefers-reduced-motion: reduce) { #guide :is(.hole, .card) { transition: none; } }
+
+/* ── Why? ── */
+
+#why-panel { position: fixed; z-index: 15; top: 76px; right: 16px; bottom: 144px; width: 300px; padding: 16px 18px; overflow-y: auto; border: 1px solid var(--haze); border-radius: 14px; background: var(--well); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); scrollbar-width: thin; scrollbar-color: var(--haze) transparent; }
+#why-panel[hidden] { display: none; }
+#why-panel .label { margin: 0 0 12px; color: var(--faint); }
+#why-notes { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+#why-notes h4 { display: flex; gap: 8px; align-items: baseline; margin: 0 0 4px; color: var(--retina); font: 300 19px/1.2 var(--title); }
+#why-notes h4 span { flex: none; color: var(--faint); font: 400 11px/1 var(--ui); }
+#why-notes p { margin: 0; color: var(--murmur); font-size: 13.5px; line-height: 1.5; }
+#why-notes li { transition: opacity .3s; }
+#why-notes:has(.lit) li:not(.lit) { opacity: .45; }
+.why-mark { position: fixed; z-index: 16; width: 22px; height: 22px; border: 1px solid var(--faint); border-radius: 50%; background: var(--ground); color: var(--retina); font: 500 11px/20px var(--ui); text-align: center; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--retina) 25%, transparent); }
+.why-mark::after { content: ""; position: absolute; inset: -11px; } /* 44pt hit area */
+
+/* ── Keep ── */
+
+#keeping {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  padding: 132px 24px 182px;
+  overflow: hidden auto; /* the preview's glow is wider than a phone */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--haze) transparent;
+  mask-image: linear-gradient(transparent 64px, #000 112px, #000 calc(100% - 182px), transparent calc(100% - 128px)); /* clear of the dock */ /* passes under the header and dock */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .3s, visibility .3s;
+}
+body[data-view="keep"] #keeping { opacity: 1; visibility: visible; transition: opacity .6s .15s; }
+body[data-view="keep"] #space { opacity: .55; }
+body[data-view="trails"] #space { opacity: 0; transition: opacity 1.5s ease-in; } /* gone as Cosmos's flight away lands */
+body[data-view="keep"] .glow { opacity: calc(var(--glow-strength) * .4); }
+#keeping > * { max-width: 780px; margin-inline: auto; }
+#keeping h2 { margin-block: 0 14px; font: 200 clamp(44px, 5vw, 64px)/1 var(--title); letter-spacing: -.01em; color: var(--retina); }
+#keeping .intro { padding-right: max(0px, min(780px, 100%) - 520px); font-size: 16px; line-height: 1.5; color: var(--murmur); }
+#keeping .intro::after { content: ""; display: block; height: 30px; }
+#keeping label { display: block; margin-bottom: 8px; color: var(--faint); }
+#keeping textarea, #keeping input {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--haze);
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--retina);
+  caret-color: var(--ember);
+  outline: 0;
+  transition: border-color .25s, box-shadow .25s;
+}
+#keeping textarea { min-height: 162px; padding: 20px 22px; font: 400 19px/1.5 var(--reading); resize: vertical; }
+#keeping input { margin-bottom: 18px; padding: 11px 16px; font: italic 400 16px/1.4 var(--reading); }
+#keeping #from { font-style: normal; }
+#keeping :is(textarea, input):focus { border-color: var(--faint); }
+.field-glow { position: absolute; z-index: 1; color: #fff; opacity: 0; transition: opacity .4s; } /* drawn by glowAround in app.js */
+.field-glow.on { opacity: .2; }
+.say { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; min-height: 40px; margin-top: 12px; color: var(--faint); }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin: 10px 0 0; color: var(--faint); }
+.samples .action { min-height: 36px; font-size: 15px; }
+#remove.sure { color: var(--closer); text-decoration-color: currentColor; }
+
+#result { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 44px; align-items: start; }
+#result[hidden] { display: none; }
+#preview { position: relative; isolation: isolate; padding: 8px 0; animation: surface 1.1s cubic-bezier(.16, 1, .3, 1) backwards; }
+#preview::before { content: ""; position: absolute; z-index: -1; inset: -90px -70px; opacity: .2; pointer-events: none; }
+#found { display: grid; gap: 18px; margin: 0 0 26px; padding: 0; list-style: none; }
+#found li { position: relative; padding-left: 26px; animation: surface .8s calc(.25s + var(--i) * .16s) cubic-bezier(.16, 1, .3, 1) backwards; }
+#found li::before { content: ""; position: absolute; left: -22px; top: -18px; width: 56px; height: 56px; pointer-events: none; scale: 1.7; animation: kindle .7s calc(.35s + var(--i) * .16s) ease-out backwards; }
+#found strong { display: block; font-weight: 500; font-size: 14px; color: var(--retina); }
+#found span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--murmur); }
+#found small { display: block; font-size: 12px; color: var(--faint); }
+#change { color: var(--faint); }
+#forms { display: flex; flex-wrap: wrap; gap: 0 20px; margin-bottom: 20px; }
+#forms .action { font-size: 16px; }
+@keyframes surface { from { opacity: 0; filter: blur(8px); } }
+
+/* ── Trails: the old build's screen as it was, drawn in its own shadow root (js/old-ui.js), between the header and the dock ── */
+
+#trails { position: fixed; z-index: 1; inset: 88px max(16px, 50% - 800px) 128px; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+body[data-view="trails"] #trails { opacity: 1; visibility: visible; transition: opacity 1s .3s; } /* coming in as the stars go */
+
+/* ── Dock ── */
+
+.dock {
+  position: fixed;
+  z-index: 2;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  display: grid; /* Keep above, centred; beneath it Drift · Cosmos · Trails, Cosmos in the middle */
+  grid-template-columns: repeat(3, 112px);
+  grid-template-areas: "keep keep keep" "drift cosmos trails";
+  justify-content: center;
+  justify-items: center;
+  padding: 4px 24px 10px;
+  transition: opacity .5s, visibility .5s;
+}
+.controls { transition: opacity .5s, visibility .5s; }
+.dock [data-view="drift"] { grid-area: drift; }
+.dock [data-view="cosmos"] { grid-area: cosmos; }
+.dock [data-view="trails"] { grid-area: trails; }
+.dock button { width: 112px; min-height: 36px; padding: 4px 8px 6px; color: var(--faint); font-size: 15px; line-height: 1.5; transition: color .2s, text-shadow .4s; }
+.dock button:hover, .dock button[aria-current] { color: var(--retina); }
+.dock [aria-current] { --lit: var(--retina); text-shadow: 0 0 6px color-mix(in srgb, var(--lit) 45%, transparent), 0 0 18px color-mix(in srgb, var(--lit) 55%, transparent); }
+.dock button:disabled { color: var(--faint); cursor: not-allowed; }
+.keep:disabled, .action:disabled { opacity: .35; pointer-events: none; }
+.dock .keep { grid-area: keep; padding: 0; color: var(--murmur); font-size: 13.5px; line-height: 1.45; }
+.dock .keep img { display: block; margin: 0 auto; transition: scale .3s cubic-bezier(.16, 1, .3, 1); }
+.dock .keep:hover img { scale: 1.08; }
+.dock .keep:active img { scale: .94; }
+
+/* ── Smaller windows ── */
+
+@media (max-height: 920px) {
+  .neighbour[data-dir="deeper"] { top: 46px; }
+  .neighbour[data-dir="closer"] { bottom: 114px; }
+  .neighbour { gap: 3px; }
+  .fovea { gap: 12px; top: calc(50% - 20px); }
+  .trace { gap: 10px; padding-block: 8px; }
+  .hint { min-height: 20px; }
+  #trace:has(.long) { max-height: calc(100vh - 420px); }
+}
+
+/* Too narrow for side neighbours, or too short for everything: the page scrolls. */
+@media (max-width: 1100px), (max-height: 740px) {
+  #drift {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 12px;
+    padding: 84px max(24px, 50vw - 320px) 124px;
+    touch-action: pan-y;
+  }
+  .trail { position: relative; top: auto; left: auto; flex-wrap: wrap; justify-content: center; padding-top: 72px; }
+  .trail + #drift { padding-top: 8px; }
+  .trail .sky { max-width: min(400px, 100vw - 32px); }
+  #space { touch-action: pan-y; }
+  body[data-view="cosmos"] #space { touch-action: none; }
+  body:not([data-view="drift"]) { height: 100%; overflow: hidden; }
+  #trace:has(.long) { max-height: none; }
+  .fovea { position: static; width: auto; translate: none; }
+  .open #about { position: static; translate: none; width: auto; max-height: none; grid-column: 1 / -1; order: 1; }
+  .neighbour[data-dir] { position: relative; inset: auto; width: auto; }
+  .neighbour[data-dir="deeper"], .neighbour[data-dir="closer"], .fovea { grid-column: 1 / -1; }
+  .fovea { order: 1; }
+  .neighbour[data-dir="kin"], .neighbour[data-dir="stranger"] { order: 2; justify-content: flex-start; }
+  .neighbour[data-dir="closer"] { order: 3; }
+  .trace { padding-inline: 0; }
+  .actions { padding-left: 0; }
+  header { padding-bottom: 12px; }
+  #cosmos-head, #trails { top: 164px; } /* under the trail, which sits at the top here, in every view */
+  #keeping, #arrive { padding-top: 172px; }
+  .four { grid-template-columns: 1fr; }
+  header, .dock { background: linear-gradient(var(--ground) 60%, transparent); }
+  .dock { width: 100%; justify-content: center; background: linear-gradient(transparent, var(--ground) 40%); }
+}
+@media (max-width: 640px) {
+  .dock { padding-inline: 8px; }
+  .dock { grid-template-columns: repeat(3, minmax(0, 30%)); }
+  .dock button { width: 100%; padding-inline: 0; }
+  .dock .keep { width: auto; padding-inline: 16px; } /* only the mark and its word, not the whole row */
+  header { flex-wrap: wrap; gap: 4px 12px; padding-top: 12px; }
+  .controls { flex: 1 0 100%; justify-content: space-between; gap: 6px; }
+  .dial input { width: 18px; }
+  #drift { padding: 108px 20px 156px; }
+  .trail { padding-top: 92px; }
+  blockquote { font-size: 22px; }
+  #keeping, #arrive { padding: 222px 20px 172px; }
+  #why-panel { inset: auto 12px 128px; width: auto; max-height: 40vh; }
+  #trails { inset: 214px 16px 156px; }
+  #cosmos-head { top: 214px; inset-inline: 16px; } /* under the header and the trail */
+  .corner, body[data-distance] .corner { width: 36vw; font-size: 15px; white-space: normal; text-align: center; } /* as the old build did on phones */
+  #result { grid-template-columns: 1fr; gap: 28px; margin-top: 32px; }
+  #develop { grid-template-columns: 1fr; gap: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; }
+}

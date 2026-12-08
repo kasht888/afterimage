@@ -1,0 +1,682 @@
+/* The old build's stylesheet, unchanged but for two lines marked "ported", for Search and Sequences until they are designed.
+   It is loaded only inside their shadow roots (js/old-ui.js), so it never touches the rest of the page, nor the page it. */
+:host{all:initial; display:block; color:var(--retina); font-family:var(--f-read); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased} /* ported: what the old body gave everything */
+/* Layout: one-screen app. Header (brand, trail, controls) / screen / dock. Drift is a 3x3 grid: one trace in the fovea, four neighbours at the edges.
+   Dark-first by design (eigengrau is the brand). Daylight is the app's own light mode, toggled with a class on the root. */
+:host{ /* ported: was :root */
+  color-scheme: dark;
+  --field:#16161D; --lid:#0F0F14; --dusk:#1E1E28; --haze:#2C2B38;
+  --retina:#ECE7DF; --murmur:#A8A5B4; --faint:#85829A;
+  --ember:#F2A65A; --ember-g:#5AA6F2;
+  --rose:#EF7A8C;  --rose-g:#7AEFDD;
+  --moss:#A8D57A;  --moss-g:#A77AD5;
+  --lilac:#B8A1F0; --lilac-g:#D9F0A1;
+  --tide:#6FC3D9;  --tide-g:#D9856F;
+  --bone:#E8DCC4;  --bone-g:#C4D0E8;
+  /* silver: the light of ideas that are not yours yet (from the gradient references) */
+  --silver:#D9D9DE; --silver-g:#8FB3F0; --night:#09090C;
+  --silver-text:radial-gradient(70% 140% at 38% 30%, #FFFFFF 0%, #DCDCE0 38%, #9E9EA6 100%);
+  --glass:linear-gradient(135deg, rgba(255,255,255,.085), rgba(255,255,255,.015));
+  --glass-edge:inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.2), inset 2px 0 4px -2px rgba(90,166,242,.55), inset -2px 0 4px -2px rgba(242,166,90,.5);
+  --bloom:24%; --scrim:rgba(10,10,14,.72);
+  --f-display:"Imbue", "Didot", "Bodoni 72", Georgia, serif;
+  --f-read:"Literata", "Iowan Old Style", Georgia, serif;
+  --f-ui:"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-script:"Courier Prime", "Courier New", monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+:host(.daylight){
+  color-scheme: light;
+  --field:#ECEBF0; --lid:#E1E0E8; --dusk:#F7F6FA; --haze:#D2D0DB;
+  --retina:#16161D; --murmur:#4E4B5C; --faint:#64617A;
+  --bloom:30%; --scrim:rgba(236,235,240,.78);
+  --silver:#A9A9B2; --silver-g:#5A86D6; --night:#DEDDE4;
+  --silver-text:radial-gradient(70% 140% at 38% 30%, #16161D 0%, #4A4A54 45%, #85858F 100%);
+  --glass:linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.35));
+  --glass-edge:inset 0 0 0 1px rgba(22,22,29,.08), inset 0 1px 0 rgba(255,255,255,.9), inset 2px 0 4px -2px rgba(90,166,242,.5), inset -2px 0 4px -2px rgba(242,166,90,.45);
+}
+.silver{background:var(--silver-text); -webkit-background-clip:text; background-clip:text; color:transparent!important}
+.glass{background:var(--glass); -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:var(--glass-edge)}
+*{box-sizing:border-box}
+html,body{height:100%}
+html{padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)} /* the app stops short of the notch and the home bar. The artifact host pads the root the same way: same values, so the two never add up */
+body{margin:0; background:var(--night) radial-gradient(130% 95% at 50% 46%, var(--field) 0%, var(--field) 30%, var(--night) 100%) fixed; color:var(--retina); font-family:var(--f-read); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased; transition:background .6s var(--ease), color .6s var(--ease); overflow:hidden}
+button{font:inherit; color:inherit}
+:focus-visible{outline:2px solid var(--ember); outline-offset:3px; border-radius:4px}
+::selection{background:color-mix(in oklab, var(--ember) 35%, transparent)}
+.sr{position:absolute!important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation-duration:.001ms!important; animation-iteration-count:1!important; transition-duration:.001ms!important} }
+
+.app{height:100%; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); max-width:1600px; margin:0 auto}
+
+/* ---------- header ---------- */
+.top{display:flex; align-items:center; gap:20px; padding-block:12px; min-height:64px}
+.brand{display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--retina); flex:none; background:none; border:0; padding:4px; cursor:pointer}
+.brand svg{width:28px; height:28px}
+.brand span{font-family:var(--f-display); font-size:24px; font-weight:300; font-variation-settings:"opsz" 60; letter-spacing:-.01em; line-height:1}
+.trail{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:10px; font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.trail ol{list-style:none; margin:0; padding:0; display:flex; align-items:center; gap:0; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none}
+.trail ol::-webkit-scrollbar{display:none}
+.trail li{display:flex; align-items:center}
+.trail li+li::before{content:""; width:14px; height:1px; background:var(--haze)}
+.trail .td{width:22px; height:22px; border:0; padding:0; background:none; cursor:pointer; display:grid; place-items:center; border-radius:50%}
+.trail .td i{width:8px; height:8px; border-radius:50%; background:var(--g); opacity:.55; transition:transform .3s, opacity .3s}
+.trail .td:hover i{opacity:1; transform:scale(1.3)}
+.trail .td.now i{opacity:1; width:11px; height:11px; box-shadow:0 0 10px 2px color-mix(in oklab, var(--g) 55%, transparent)}
+.linkbtn{background:none; border:0; padding:6px 4px; cursor:pointer; font-family:var(--f-ui); font-size:13px; color:var(--murmur); text-decoration:underline; text-decoration-color:var(--haze); text-underline-offset:.25em; min-height:32px}
+.linkbtn:hover{color:var(--retina); text-decoration-color:var(--ember)}
+.controls{display:flex; align-items:center; gap:10px; flex:none}
+.dial{display:flex; align-items:center; gap:8px; font-family:var(--f-ui); font-size:13px; color:var(--faint); margin-right:6px}
+.dial .dots{display:flex; gap:2px}
+.dial button{width:24px; height:28px; border:0; background:none; padding:0; cursor:pointer; display:grid; place-items:center}
+.dial button i{width:6px; height:6px; border-radius:50%; background:var(--haze); transition:background .3s, box-shadow .3s}
+.dial button[aria-checked="true"] i, .dial button.lit i{background:var(--rose)}
+.dial button[aria-checked="true"] i{box-shadow:0 0 8px 2px color-mix(in oklab, var(--rose) 55%, transparent); width:8px; height:8px}
+.chip{font-family:var(--f-ui); font-size:13.5px; border:0; border-radius:999px; padding:7px 13px; min-height:34px; background:transparent; color:var(--murmur); box-shadow:inset 0 0 0 1px var(--haze); cursor:pointer; transition:background .3s, color .3s, box-shadow .3s; white-space:nowrap}
+.chip:hover{color:var(--retina); box-shadow:inset 0 0 0 1px var(--faint)}
+.chip[aria-pressed="true"]{background:var(--retina); color:var(--field); box-shadow:none}
+.chip.why[aria-pressed="true"]{background:var(--ember); color:#16161D}
+
+/* ---------- screens ---------- */
+.screens{position:relative; min-height:0}
+.screen{position:absolute; inset:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain}
+[tabindex="-1"]:focus{outline:none}
+#s-drift{overflow:hidden}
+.screen[hidden]{display:none}
+
+/* ---------- traces ---------- */
+.trace{position:relative; isolation:isolate; --glow:var(--ember); --ghost:var(--ember-g); --p:1; text-align:left}
+.trace::before{content:""; position:absolute; inset:-22% -14%; z-index:-1; pointer-events:none; background:radial-gradient(closest-side, color-mix(in oklab, var(--glow) calc(var(--p) * var(--bloom)), transparent), transparent); filter:blur(22px); display:none} /* changed: the glow is drawn in characters instead (.aglow) */
+.trace .aglow{position:absolute; inset:-22% -14%; z-index:-1; overflow:hidden; font:8px/8px ui-monospace, Menlo, monospace; white-space:pre; pointer-events:none; color:color-mix(in srgb, var(--glow) 13%, transparent); background:radial-gradient(closest-side, color-mix(in srgb, var(--glow) 20.0%, transparent) 0%, color-mix(in srgb, var(--glow) 19.3%, transparent) 10%, color-mix(in srgb, var(--glow) 17.4%, transparent) 20%, color-mix(in srgb, var(--glow) 14.5%, transparent) 30%, color-mix(in srgb, var(--glow) 11.1%, transparent) 40%, color-mix(in srgb, var(--glow) 7.7%, transparent) 50%, color-mix(in srgb, var(--glow) 4.8%, transparent) 60%, color-mix(in srgb, var(--glow) 2.7%, transparent) 70%, color-mix(in srgb, var(--glow) 1.3%, transparent) 80%, color-mix(in srgb, var(--glow) 0.5%, transparent) 90%, transparent)} /* changed: as Drift's neighbour glow, a soft haze at .2 with characters over it at .13, filled by fillGlow in old-ui.js */
+.trace .form{font-family:var(--f-ui); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin-bottom:14px; display:flex; gap:10px; align-items:center}
+.trace .form .kept{color:color-mix(in oklab, var(--glow) 55%, var(--retina)); letter-spacing:.04em}
+.trace .src{font-family:var(--f-ui); font-size:13.5px; color:var(--faint); margin-top:16px; display:flex; flex-wrap:wrap; gap:4px 14px; font-variant-numeric:tabular-nums}
+.trace .src b{font-weight:500; color:var(--murmur)}
+.trace .res{font-family:var(--f-read); font-style:italic; font-size:15.5px; color:var(--murmur); margin:14px 0 0; padding-left:16px; position:relative; max-width:52ch}
+.trace .res::before{content:""; position:absolute; left:0; top:.6em; width:7px; height:7px; border-radius:50%; background:var(--glow); box-shadow:0 0 10px 2px color-mix(in oklab, var(--glow) 45%, transparent)}
+.trace p{margin:0}
+.ghosting{animation:ghost 1.6s var(--ease)}
+@keyframes ghost{
+  0%{text-shadow:.05em .035em 0 color-mix(in oklab, var(--ghost) 80%, transparent), -.02em -.02em 8px color-mix(in oklab, var(--ghost) 45%, transparent)}
+  100%{text-shadow:.05em .035em 0 color-mix(in oklab, var(--ghost) 0%, transparent), -.02em -.02em 8px color-mix(in oklab, var(--ghost) 0%, transparent)}
+}
+.passage .ctx{font-size:16px; line-height:1.6; color:var(--faint); max-width:46ch}
+.passage .ctx.before{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 85%); mask-image:linear-gradient(to bottom, transparent, #000 85%); margin-bottom:.5em}
+.passage .ctx.after{-webkit-mask-image:linear-gradient(to top, transparent, #000 85%); mask-image:linear-gradient(to top, transparent, #000 85%); margin-top:.5em}
+.passage .lit{font-family:var(--f-read); font-size:clamp(19px, 2.1vw, 24px); line-height:1.42; font-variation-settings:"opsz" 30; font-weight:calc(300 + var(--p) * 120); color:var(--retina); max-width:32ch}
+.passage.aph .lit{font-family:var(--f-display); font-size:clamp(34px, 4.6vw, 58px); line-height:1.04; font-variation-settings:"opsz" 100; font-weight:calc(170 + var(--p) * 170); letter-spacing:-.015em; max-width:15ch}
+.scene .tc{font-family:var(--f-ui); font-size:12.5px; color:var(--faint); display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; margin-bottom:10px; font-variant-numeric:tabular-nums}
+.scene .frames{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:3px; aspect-ratio:5.4 / 1; max-width:100%}
+.scene .frame{position:relative; overflow:hidden; filter:blur(1.3px) saturate(.9); -webkit-mask-image:radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%); mask-image:radial-gradient(120% 115% at 50% 50%, #000 55%, transparent 100%)}
+.scene.bw .frame{filter:blur(1.3px) grayscale(1) contrast(1.05)}
+.scene .rhythm{display:flex; align-items:flex-end; gap:2px; height:18px; margin-top:12px}
+.scene .rhythm i{flex:1; background:var(--murmur); opacity:.5; min-height:1px; border-radius:1px}
+.scene .rhythm i.t{background:var(--glow); opacity:.95}
+.scene .say{font-family:var(--f-read); font-size:clamp(17px,1.6vw,19px); line-height:1.5; margin-top:14px; max-width:46ch; font-weight:calc(300 + var(--p) * 100)}
+.dialogue .slug{font-family:var(--f-script); font-size:14px; text-transform:uppercase; color:var(--murmur); margin-bottom:14px}
+.dialogue .direction{font-family:var(--f-script); font-size:15px; color:var(--faint); margin:0 0 16px!important; max-width:44ch}
+.dialogue .cue{font-family:var(--f-script); font-size:14.5px; text-transform:uppercase; text-align:center; color:var(--murmur)}
+.dialogue .line{font-family:var(--f-script); font-size:clamp(17px,1.7vw,19px); text-align:center; margin:0 auto 14px!important; max-width:28ch}
+.dialogue .line.turn{color:var(--retina); text-shadow:0 0 18px color-mix(in oklab, var(--glow) 45%, transparent)}
+.dialogue .tag{font-family:var(--f-ui); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:color-mix(in oklab, var(--glow) 60%, var(--retina)); text-align:center}
+.moment{padding:6px 0}
+.moment::before{display:none}
+.moment .aura{position:absolute; inset:-30% -18%; z-index:-1; filter:blur(36px); opacity:calc(.3 + var(--p) * .45); pointer-events:none; background:
+  radial-gradient(38% 46% at 30% 40%, color-mix(in oklab, var(--glow) 60%, transparent), transparent 70%),
+  radial-gradient(34% 40% at 72% 62%, color-mix(in oklab, var(--glow2) 55%, transparent), transparent 70%);
+  animation:aura 18s ease-in-out infinite alternate}
+@keyframes aura{to{transform:translate(4%,-3%) scale(1.06)}}
+.moment .stamp{font-family:var(--f-ui); font-size:13px; color:var(--murmur); display:flex; flex-wrap:wrap; gap:4px 12px; margin-bottom:14px; font-variant-numeric:tabular-nums}
+.moment .stamp span+span::before{content:"·"; margin-right:12px; color:var(--faint)}
+.moment .body{font-family:var(--f-read); font-size:clamp(18px,1.8vw,21px); line-height:1.5; max-width:38ch; font-weight:calc(300 + var(--p) * 100)}
+.concept .diagram{width:100%; max-width:400px; height:auto; display:block; margin-bottom:18px; color:var(--murmur)}
+.concept .diagram .acc{fill:color-mix(in oklab, var(--glow) 70%, var(--retina))}
+.concept .diagram .lab{fill:var(--faint)}
+.concept .lit{font-family:var(--f-display); font-weight:calc(180 + var(--p) * 150); font-variation-settings:"opsz" 90; font-size:clamp(28px,3.4vw,44px); line-height:1.08; letter-spacing:-.01em; max-width:18ch}
+/* mini traces (sequences, previews) */
+.trace.mini .ctx{display:none}
+.trace.mini .lit{font-size:18px}
+.trace.mini.aph .lit{font-size:30px}
+.trace.mini .say,.trace.mini .body{font-size:16px}
+.trace.mini.concept .lit{font-size:24px}
+.trace.mini .diagram{max-width:260px; margin-bottom:12px}
+.trace.mini .line{font-size:16px}
+.trace.mini .res{font-size:14.5px}
+
+/* ---------- drift ---------- */
+.drift{display:grid; height:100%; grid-template-columns:minmax(120px, 210px) minmax(0,1fr) minmax(120px, 210px); grid-template-rows:96px minmax(0,1fr) 96px; gap:0 12px}
+.peri{background:none; border:0; padding:10px; cursor:pointer; position:relative; isolation:isolate; display:flex; flex-direction:column; gap:6px; color:var(--retina); min-width:0; border-radius:12px; transition:transform .4s var(--ease)}
+.peri::before{content:""; position:absolute; z-index:-1; inset:-10%; border-radius:50%; background:radial-gradient(closest-side, color-mix(in oklab, var(--g) 26%, transparent), transparent); filter:blur(10px); opacity:.75; transition:opacity .4s, transform .6s var(--ease)}
+.peri .dl{font-family:var(--f-ui); font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--retina); display:flex; align-items:center; gap:8px}
+.peri .dl kbd{font-family:var(--f-ui); font-size:11px; color:var(--faint); border-radius:4px; box-shadow:inset 0 0 0 1px var(--haze); padding:1px 5px}
+.peri .pt{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:19px; line-height:1.18; color:var(--murmur); filter:blur(1.4px); transition:filter .35s var(--ease), color .35s; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.peri .pf{font-family:var(--f-ui); font-size:12px; color:var(--faint)}
+.peri:hover .pt,.peri:focus-visible .pt{filter:none; color:var(--retina)}
+.peri:hover::before,.peri:focus-visible::before{opacity:1; transform:scale(1.1)}
+.peri.up{grid-column:2; grid-row:1; align-self:start; justify-self:center; align-items:center; text-align:center; max-width:460px; width:100%}
+.peri.down{grid-column:2; grid-row:3; align-self:end; justify-self:center; align-items:center; text-align:center; max-width:460px; width:100%}
+.peri.up .pt,.peri.down .pt{-webkit-line-clamp:1}
+.peri.left{grid-column:1; grid-row:2; align-self:center; text-align:left}
+.peri.right{grid-column:3; grid-row:2; align-self:center; text-align:right; align-items:flex-end}
+.peri.left:hover{transform:translateX(4px)} .peri.right:hover{transform:translateX(-4px)}
+.peri.up:hover{transform:translateY(3px)} .peri.down:hover{transform:translateY(-3px)}
+.fovea{grid-column:2; grid-row:2; min-height:0; overflow-x:hidden; overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:12px 8px; scrollbar-width:thin}
+.fovea{background:radial-gradient(closest-side, color-mix(in oklab, var(--fg, var(--ember)) calc(var(--fp, 1) * 17%), transparent), transparent) center / min(100%, 980px) 100% no-repeat}
+.fovea .trace::before{display:none}
+.fovea.kept-now{animation:bloomBg 1.5s var(--ease)}
+@keyframes bloomBg{0%{background-size:18% 26%} 100%{background-size:min(100%, 980px) 100%}}
+.trace .form .pub{letter-spacing:.04em; text-transform:none; font-size:12.5px}
+/* touch: the neighbour you pull follows your finger */
+.drift.dragging .peri{transition:none}
+.peri.pulling .pt{filter:none; color:var(--retina)}
+.peri.pulling::before{opacity:1; transform:scale(1.18)}
+.peri.ready .dl{color:color-mix(in oklab, var(--g) 70%, var(--retina))}
+.peri.ready::before{opacity:1; transform:scale(1.35)}
+@media (max-width:760px){ .drift.dragging .hint{position:absolute; left:52px; right:52px; bottom:80px; z-index:6; margin:0; text-shadow:0 0 14px var(--field), 0 0 5px var(--field), 0 0 2px var(--field)} }
+.fovea .moment .aura{inset:-6% -4%}
+.fovea-in{margin:auto 0; width:100%; max-width:640px; display:flex; flex-direction:column; gap:28px}
+.fovea .trace{cursor:default}
+.hint{font-family:var(--f-ui); font-size:13.5px; color:var(--faint); min-height:2.6em; display:flex; align-items:flex-start; gap:10px}
+.hint b{font-weight:500; color:var(--retina)}
+.hint .dotg{flex:none; width:8px; height:8px; margin-top:.45em; border-radius:50%; background:var(--g, var(--haze)); box-shadow:0 0 8px 2px color-mix(in oklab, var(--g, var(--haze)) 50%, transparent)}
+.actions{display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center}
+.act{font-family:var(--f-ui); font-size:14px; border:0; border-radius:999px; padding:9px 15px; min-height:40px; background:var(--dusk); color:var(--retina); cursor:pointer; transition:background .3s, transform .15s; display:inline-flex; align-items:center; gap:8px}
+.act:hover{background:var(--haze)}
+.act:active{transform:scale(.97)}
+.act.primary{background:var(--retina); color:var(--field)}
+.act.primary:hover{background:color-mix(in oklab, var(--retina) 88%, var(--ember))}
+.act i.o{width:8px; height:8px; border-radius:50%; background:var(--o, var(--ember)); box-shadow:0 0 8px 2px color-mix(in oklab, var(--o, var(--ember)) 55%, transparent)}
+
+/* ---------- dock ----------
+   Five equal slots, so the Keep orb is the exact centre whatever the words' lengths, and the words sit on the
+   orb's centre line (the 4px puts them on its light, not its box). Its caption hangs under it. A lit dot marks
+   where you are, the orb's included. The page already ends above the home bar, so the dock only tops that up
+   to 12px below its words (adding the safe area again floated it 34pt high on phones with a home bar). */
+.dock{display:grid; grid-template-columns:repeat(5, clamp(92px, 7.8vw, 112px)); justify-content:center; align-items:start; padding-block:6px max(0px, calc(12px - env(safe-area-inset-bottom,0px)))}
+.nav{background:none; border:0; cursor:pointer; font-family:var(--f-ui); font-size:15px; color:var(--faint); padding:10px 8px; min-height:44px; min-width:44px; position:relative; transition:color .3s; justify-self:center; margin-top:4px; white-space:nowrap}
+.nav:hover{color:var(--murmur)}
+.nav[aria-current="page"]{color:var(--retina)}
+.nav[aria-current="page"]::after, .keepbtn[aria-current="page"]::after{content:""; position:absolute; left:50%; bottom:2px; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--ember); box-shadow:0 0 8px 2px color-mix(in oklab, var(--ember) 55%, transparent)}
+.keepbtn[aria-current="page"]::after{bottom:-6px}
+.keepbtn{background:none; border:0; cursor:pointer; padding:0; display:flex; flex-direction:column; align-items:center; gap:0; font-family:var(--f-ui); font-size:12px; color:var(--murmur); margin:0; justify-self:center; position:relative}
+.keepbtn svg{width:54px; height:54px; transition:transform .4s var(--ease), filter .4s}
+.keepbtn:hover svg{transform:scale(1.06); filter:drop-shadow(0 0 10px color-mix(in oklab, var(--ember) 50%, transparent))}
+.keepbtn[aria-current="page"]{color:var(--retina)}
+
+/* ---------- open trace ---------- */
+.open{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:48px 72px; max-width:1180px; margin:0 auto; padding-block:28px 64px}
+@media (max-width:900px){ .open{grid-template-columns:minmax(0,1fr)} }
+.open .back{grid-column:1/-1}
+.open .bigtrace .passage .lit{font-size:clamp(21px,2.3vw,27px)}
+.side{display:flex; flex-direction:column; gap:36px; min-width:0}
+.side h3{font-family:var(--f-ui); font-weight:500; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:0 0 12px}
+.side .count{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:28px}
+.side .count small{font-family:var(--f-ui); font-size:13px; color:var(--faint); display:block}
+.resfield{width:100%; min-height:84px; resize:vertical; border:0; border-radius:10px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-style:italic; font-size:16px; line-height:1.5; padding:14px 16px}
+.resfield::placeholder{color:var(--faint)}
+.others{list-style:none; margin:0; padding:0; display:grid; gap:14px}
+.others li{font-family:var(--f-read); font-style:italic; font-size:15.5px; color:var(--murmur); padding-left:16px; position:relative}
+.others li::before{content:""; position:absolute; left:0; top:.6em; width:6px; height:6px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--faint)}
+.others li b{font-style:normal; font-family:var(--f-ui); font-weight:500; font-size:13px; color:var(--faint); display:block}
+.links{list-style:none; margin:0; padding:0; display:grid; gap:4px}
+.links button{all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:grid; grid-template-columns:86px minmax(0,1fr); gap:12px; padding:10px 0; border-top:1px solid var(--haze); align-items:baseline}
+.links button:focus-visible{outline:2px solid var(--ember); outline-offset:2px}
+.links .d{font-family:var(--f-ui); font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); display:flex; align-items:center; gap:8px}
+.links .d i{width:7px; height:7px; border-radius:50%; background:var(--g)}
+.links .w{font-family:var(--f-display); font-variation-settings:"opsz" 40; font-weight:350; font-size:18px; line-height:1.2}
+.links .w small{display:block; font-family:var(--f-ui); font-size:13px; color:var(--faint); margin-top:3px}
+.links button:hover .w{color:color-mix(in oklab, var(--g) 50%, var(--retina))}
+
+/* ---------- keep ---------- */
+.keep{max-width:820px; margin:0 auto; padding-block:5vh 64px; display:flex; flex-direction:column; gap:22px}
+.h-big{font-family:var(--f-display); font-weight:250; font-variation-settings:"opsz" 100; font-size:clamp(40px, 5.6vw, 68px); line-height:1.02; letter-spacing:-.015em; margin:0; text-wrap:balance}
+.sub{font-family:var(--f-ui); font-size:15.5px; color:var(--murmur); margin:0; max-width:60ch}
+.field-label{font-family:var(--f-ui); font-size:13px; color:var(--faint); display:block; margin-bottom:8px}
+.keepin{width:100%; min-height:170px; resize:vertical; border:0; border-radius:12px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-size:19px; line-height:1.55; padding:20px 22px; box-shadow:inset 0 0 0 1px transparent; transition:box-shadow .3s}
+.keepin:focus{outline:none; box-shadow:inset 0 0 0 1px var(--faint), 0 0 0 4px color-mix(in oklab, var(--ember) 18%, transparent)}
+.keepin::placeholder{color:var(--faint)}
+.samples{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.dev{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:40px; align-items:start; margin-top:12px}
+@media (max-width:760px){ .dev{grid-template-columns:minmax(0,1fr)} }
+.dev-out{transition:filter 1.4s var(--ease), opacity 1.4s var(--ease)}
+.dev-out.raw{filter:blur(7px) grayscale(1); opacity:.55}
+.steps{list-style:none; margin:0; padding:0; display:grid; gap:14px; font-family:var(--f-ui); font-size:14px}
+.steps li{display:grid; grid-template-columns:16px minmax(0,1fr); gap:10px; color:var(--faint)}
+.steps li i{width:8px; height:8px; margin-top:6px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--haze)}
+.steps li.run i{box-shadow:inset 0 0 0 1.5px var(--ember); animation:pulse 1s ease-in-out infinite}
+.steps li.ok{color:var(--murmur)} .steps li.ok i{background:var(--moss); box-shadow:0 0 8px 1px color-mix(in oklab, var(--moss) 50%, transparent)}
+.steps li b{display:block; color:var(--retina); font-weight:500}
+.steps li span{font-size:13px}
+@keyframes pulse{50%{opacity:.35}}
+.formpick{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.stayed{margin-top:8px}
+.stayed input{width:100%; border:0; border-radius:10px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-style:italic; font-size:17px; padding:14px 16px; min-height:48px}
+.stayed input::placeholder{color:var(--faint)}
+
+/* ---------- field ---------- */
+.fieldwrap{height:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:14px; padding-bottom:6px}
+.fhead{display:flex; flex-wrap:wrap; gap:14px 36px; align-items:flex-end; justify-content:space-between}
+.fhead h2{font-family:var(--f-display); font-weight:260; font-variation-settings:"opsz" 100; font-size:clamp(34px,4vw,52px); line-height:1; margin:0; letter-spacing:-.015em}
+.fstats{font-family:var(--f-ui); font-size:13.5px; color:var(--faint); margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 16px}
+.returned{display:flex; align-items:center; gap:14px; max-width:460px; background:none; border:0; padding:8px 0; cursor:pointer; text-align:left}
+.returned .sig{flex:none; width:120px; height:68px; border-radius:0; background:none; -webkit-mask-image:radial-gradient(closest-side, #000 40%, transparent); mask-image:radial-gradient(closest-side, #000 40%, transparent)} /* changed: no box; the colours fade out to nothing at the edges, as asked */
+.returned b{font-family:var(--f-ui); font-weight:500; font-size:13px; color:var(--faint); display:block}
+.returned span{font-family:var(--f-read); font-size:15.5px; color:var(--retina)}
+.fctl{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.seg{display:inline-flex; gap:2px; padding:3px; border-radius:999px; box-shadow:inset 0 0 0 1px var(--haze)}
+.seg button{border:0; background:none; border-radius:999px; padding:6px 12px; min-height:32px; font-family:var(--f-ui); font-size:13px; color:var(--murmur); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--retina); color:var(--field)}
+.fmap{position:relative; overflow:auto; border-radius:12px; background:var(--lid); min-height:320px}
+.plane{position:relative; width:calc(100% * var(--z)); height:calc(100% * var(--z)); min-height:420px; min-width:100%; transition:width .6s var(--ease), height .6s var(--ease)}
+.region{position:absolute; transform:translate(-50%,-50%); width:46%; height:52%; border-radius:50%; background:radial-gradient(closest-side, color-mix(in oklab, var(--g) 15%, transparent), transparent); pointer-events:none}
+.rlabel{position:absolute; transform:translate(-50%,-50%); font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 80; font-size:28px; color:var(--murmur); white-space:nowrap; pointer-events:none; transition:opacity .5s, font-size .5s}
+.z1 .rlabel{font-size:20px; opacity:.55} .z2 .rlabel{font-size:18px; opacity:.3}
+.node{position:absolute; transform:translate(-50%,-50%); background:none; border:0; cursor:pointer; display:flex; gap:9px; align-items:center; padding:8px; border-radius:10px; color:var(--retina); text-align:left}
+.node .o{flex:none; width:calc(7px + var(--p) * 13px); aspect-ratio:1; border-radius:50%; background:var(--g); opacity:calc(.3 + var(--p) * .7); box-shadow:0 0 calc(var(--p) * 18px) calc(var(--p) * 4px) color-mix(in oklab, var(--g) 55%, transparent); transition:transform .3s}
+.node:hover .o,.node:focus-visible .o{transform:scale(1.25)}
+.node .nt{display:none; font-family:var(--f-ui); font-size:13px; color:var(--murmur); white-space:nowrap; opacity:calc(.5 + var(--p) * .5)}
+.node .nm{display:none; width:200px; font-family:var(--f-read); font-size:13.5px; line-height:1.4; color:var(--retina); opacity:calc(.45 + var(--p) * .55)}
+.node .nm small{display:block; font-family:var(--f-ui); font-size:12px; color:var(--faint); margin-top:4px}
+.z1 .node .nt{display:block}
+.z2 .node .nm{display:block}
+.node.new .o{outline:1.5px solid var(--retina); outline-offset:4px}
+.node.dim{opacity:.18}
+.tip{position:absolute; z-index:5; pointer-events:none; background:var(--dusk); border-radius:10px; padding:10px 12px; font-family:var(--f-ui); font-size:13px; color:var(--murmur); max-width:260px; box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tip b{display:block; font-family:var(--f-display); font-weight:350; font-variation-settings:"opsz" 40; font-size:17px; color:var(--retina); margin-bottom:4px; line-height:1.2}
+
+/* ---------- sequences ---------- */
+.seqwrap{height:100%; display:grid; grid-template-rows:auto minmax(0,1fr); gap:6px}
+.shead{display:flex; flex-wrap:wrap; gap:12px 28px; align-items:flex-end; justify-content:space-between}
+.stabs{display:flex; flex-wrap:wrap; gap:6px}
+.stitle{font-family:var(--f-display); font-weight:260; font-variation-settings:"opsz" 100; font-size:clamp(32px,3.8vw,48px); line-height:1; margin:10px 0 6px; letter-spacing:-.015em}
+.smeta{font-family:var(--f-ui); font-size:13.5px; color:var(--faint)}
+.sbtns{display:flex; flex-wrap:wrap; gap:8px}
+.stripwrap{min-height:0; overflow-x:auto; overflow-y:auto; display:flex; align-items:flex-start; scrollbar-width:none} /* changed: no scrollbar to see; it still slides (slide() in js/trail.js) */
+.stripwrap::-webkit-scrollbar{display:none}
+.stripwrap.held, .stripwrap.held *{cursor:grabbing; user-select:none}
+.strip{display:flex; align-items:stretch; margin:auto 0; padding:32px 24px 32px 8px; min-height:100%}
+.sitem{flex:none; width:min(330px, 78vw); display:flex; flex-direction:column; justify-content:flex-start; gap:16px; padding:8px 4px} /* changed: thoughts start at the same top, not centred, as asked */
+.sitem .ctrl{display:flex; gap:4px; justify-content:flex-start; opacity:.5; transition:opacity .3s}
+.sitem:hover .ctrl,.sitem:focus-within .ctrl{opacity:1}
+.mini-btn{border:0; background:none; cursor:pointer; font-family:var(--f-ui); font-size:12.5px; color:var(--murmur); padding:6px 8px; min-height:32px; min-width:32px; border-radius:8px}
+.mini-btn:hover{background:var(--dusk); color:var(--retina)}
+.cut{flex:none; width:190px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 22px}
+.cut::before{content:""; position:absolute; left:50%; top:6%; bottom:24px; width:1px; transform:scaleX(.5); background:color-mix(in oklab, #fff 60%, transparent); box-shadow:0 0 4px color-mix(in oklab, #fff 22%, transparent)} /* changed: a plain straight white hairline with a faint glow, as asked */
+.cut .lab{position:relative; font-family:var(--f-read); font-style:italic; font-size:13.5px; line-height:1.3; color:var(--murmur); background:var(--field); padding:4px 10px; margin-bottom:8px; border-radius:8px} /* changed: like the cut written beneath it, a rounded box in italic Literata, as asked */
+.cut .note{position:relative; font-family:var(--f-read); font-style:italic; font-size:15px; line-height:1.45; text-align:center; color:var(--retina); background:var(--field); padding:10px 4px; border:0; cursor:text; width:100%; border-radius:8px}
+.cut .note:hover{background:var(--dusk)}
+.cut.ai .note{box-shadow:inset 0 0 0 1px var(--faint); color:var(--murmur); background:var(--field)}
+.cut.ai .note::before{content:"Suggested"; display:block; font-style:normal; font-family:var(--f-ui); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin-bottom:4px}
+.cut .aib{display:flex; gap:4px; margin-top:6px; position:relative; background:var(--field)}
+.cut.empty{width:92px}
+.cut.empty::before{background:var(--haze); box-shadow:none} /* changed: straight, as the written ones */
+.cut .add{position:relative; width:44px; height:44px; border-radius:50%; border:0; cursor:pointer; background:var(--field); color:var(--faint); box-shadow:inset 0 0 0 1px var(--haze); font-family:var(--f-ui); font-size:20px; line-height:1}
+.cut .add:hover{color:var(--retina); box-shadow:inset 0 0 0 1px var(--murmur)}
+.cut textarea{position:relative; width:100%; min-height:110px; border:0; border-radius:8px; background:var(--lid); color:var(--retina); font-family:var(--f-read); font-style:italic; font-size:15px; line-height:1.45; padding:10px; text-align:center; resize:none}
+.endcap{flex:none; width:180px; display:flex; align-items:center; justify-content:center}
+/* print view */
+.print{max-width:1120px; margin:0 auto; padding-block:24px 80px}
+.print .ph{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 24px; margin-bottom:56px}
+.print h2{font-family:var(--f-display); font-weight:220; font-variation-settings:"opsz" 100; font-size:clamp(46px,7vw,96px); line-height:.95; letter-spacing:-.025em; margin:0; max-width:12ch}
+.pgrid{display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:64px 40px; align-items:center}
+.pgrid .pi{grid-column:span 7}
+.pgrid .pc{grid-column:span 5; font-family:var(--f-read); font-style:italic; font-size:clamp(18px,1.8vw,22px); line-height:1.45; color:var(--murmur); padding-left:20px; position:relative}
+.pgrid .pc::before{content:""; position:absolute; left:0; top:.3em; bottom:.3em; width:1px; background:color-mix(in oklab, var(--g) 70%, transparent)}
+.pgrid .alt.pi{grid-column:6 / span 7; grid-row:auto}
+.pgrid .alt.pc{grid-column:1 / span 5; text-align:right; padding-left:0; padding-right:20px}
+.pgrid .alt.pc::before{left:auto; right:0}
+@media (max-width:760px){ .pgrid .pi,.pgrid .pc,.pgrid .alt.pi,.pgrid .alt.pc{grid-column:1/-1; text-align:left; padding-left:20px; padding-right:0} .pgrid .alt.pc::before{left:0; right:auto} }
+
+/* ---------- first run ---------- */
+.arrive{min-height:100%; display:flex; flex-direction:column; justify-content:center; max-width:760px; margin:0 auto; padding-block:6vh; gap:26px}
+.arrive .l1{font-family:var(--f-display); font-weight:220; font-variation-settings:"opsz" 100; font-size:clamp(26px,3vw,36px); color:var(--murmur); margin:0}
+.arrive .l2{font-family:var(--f-display); font-weight:250; font-variation-settings:"opsz" 100; font-size:clamp(40px,5.6vw,70px); line-height:1.02; letter-spacing:-.015em; margin:0; text-wrap:balance}
+.fadein{animation:fadein 1.6s var(--ease) both}
+@keyframes fadein{from{opacity:0; filter:blur(10px)} to{opacity:1; filter:none}}
+.arrive .skip{align-self:flex-start}
+.four{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px}
+@media (max-width:600px){ .four{grid-template-columns:minmax(0,1fr)} }
+.four button{all:unset; box-sizing:border-box; cursor:pointer; padding:16px 18px; border-radius:12px; background:var(--lid); position:relative; isolation:isolate; overflow:hidden}
+.four button::before{content:""; position:absolute; z-index:-1; right:-30px; top:-30px; width:120px; height:120px; border-radius:50%; background:radial-gradient(closest-side, color-mix(in oklab, var(--g) 35%, transparent), transparent)}
+.four button:hover{background:var(--dusk)} .four button:focus-visible{outline:2px solid var(--ember)}
+.four .dl{font-family:var(--f-ui); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint)}
+.four .t{font-family:var(--f-display); font-weight:330; font-variation-settings:"opsz" 50; font-size:21px; line-height:1.2; margin-top:6px; display:block}
+.four .r{font-family:var(--f-ui); font-size:13px; color:var(--murmur); margin-top:6px; display:block}
+
+/* ---------- search ---------- */
+.overlay{position:fixed; inset:0; z-index:40; background:var(--scrim); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); display:flex; justify-content:center; align-items:flex-start; padding:calc(env(safe-area-inset-top,0px) + 10vh) max(16px, env(safe-area-inset-right,0px)) 24px max(16px, env(safe-area-inset-left,0px)); animation:fadein .4s var(--ease) both}
+.overlay[hidden]{display:none}
+.sbox{width:100%; max-width:680px; display:flex; flex-direction:column; gap:14px; max-height:100%; position:relative} /* changed: holds the search box's glow */
+.sglow{position:absolute; overflow:hidden; font:8px/8px ui-monospace, Menlo, monospace; white-space:pre; color:#fff; opacity:0; transition:opacity .4s; pointer-events:none} /* changed: a soft white glow in characters, filled by glowWhileWriting in old-ui.js */
+.sglow.on{opacity:.2}
+.sbox input:focus-visible{outline:0} /* changed: no outline; its glow shows it is being written in */
+.sbox input{width:100%; border:0; border-radius:14px; background:var(--dusk); color:var(--retina); font-family:var(--f-display); font-variation-settings:"opsz" 60; font-weight:300; font-size:30px; padding:16px 20px; min-height:64px}
+.sbox input::placeholder{color:var(--faint)}
+.sbox .shint{font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+.results{list-style:none; margin:0; padding:0; overflow:auto; display:grid; gap:2px}
+.results button{all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:grid; grid-template-columns:14px minmax(0,1fr); gap:14px; padding:12px 10px; border-radius:10px}
+.results button:hover,.results button:focus-visible{background:var(--dusk)}
+.results i{width:6px; height:6px; margin:9.5px 0 0 1.5px; border-radius:50%; background:var(--g)} /* changed: a smaller dot, as asked, in the same place; no glow */
+.results b{font-family:var(--f-display); font-variation-settings:"opsz" 40; font-weight:350; font-size:19px; display:block; line-height:1.25}
+.results small{font-family:var(--f-ui); font-size:13px; color:var(--faint)}
+
+/* picker */
+.picker{width:100%; max-width:640px; background:var(--dusk); border-radius:16px; padding:22px; display:flex; flex-direction:column; gap:12px; max-height:80vh}
+.picker h3{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:28px; margin:0}
+
+/* ---------- why layer ---------- */
+.whymark{position:fixed; z-index:35; width:26px; height:26px; border-radius:50%; border:0; cursor:pointer; background:var(--ember); color:#16161D; font-family:var(--f-ui); font-weight:700; font-size:12.5px; box-shadow:0 0 0 4px color-mix(in oklab, var(--ember) 30%, transparent), 0 4px 14px rgba(0,0,0,.35); animation:fadein .4s var(--ease) both; display:grid; place-items:center; padding:0}
+.whymark.on{background:var(--retina); box-shadow:0 0 0 5px color-mix(in oklab, var(--ember) 55%, transparent)}
+.why-target{outline:1.5px dashed color-mix(in oklab, var(--ember) 80%, transparent)!important; outline-offset:6px; border-radius:6px}
+.whypanel{position:fixed; z-index:36; top:calc(env(safe-area-inset-top,0px) + 76px); right:max(16px, env(safe-area-inset-right,0px)); bottom:96px; width:min(390px, calc(100vw - 32px)); background:var(--dusk); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.45); display:flex; flex-direction:column; overflow:hidden; animation:fadein .4s var(--ease) both}
+.whypanel[hidden]{display:none}
+.wp-h{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 18px 12px; border-bottom:1px solid var(--haze)}
+.wp-h b{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:24px}
+.wp-h small{display:block; font-family:var(--f-ui); font-size:12.5px; color:var(--faint)}
+.wp-list{overflow:auto; padding:6px 18px 18px; display:grid; gap:0}
+.note{padding:16px 0; border-bottom:1px solid var(--haze); scroll-margin-top:12px}
+.note h4{margin:0 0 6px; display:flex; gap:10px; align-items:baseline; font-family:var(--f-display); font-weight:350; font-variation-settings:"opsz" 40; font-size:20px; line-height:1.2}
+.note h4 span{flex:none; font-family:var(--f-ui); font-weight:700; font-size:12px; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--haze); color:var(--retina)}
+.note.on h4 span{background:var(--ember); color:#16161D}
+.note p{margin:0; font-size:15px; line-height:1.55; color:var(--murmur)}
+.note .ref{font-family:var(--f-ui); font-size:12.5px; color:var(--faint); margin-top:8px}
+.note.on{background:linear-gradient(90deg, color-mix(in oklab, var(--ember) 8%, transparent), transparent)}
+
+.toast{position:fixed; z-index:45; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 96px); transform:translateX(-50%); background:var(--retina); color:var(--field); font-family:var(--f-ui); font-size:14.5px; padding:10px 18px; border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.35); transition:opacity .4s, transform .4s var(--ease); pointer-events:none}
+.toast.hide{opacity:0; transform:translate(-50%, 8px)}
+.sample-note{font-family:var(--f-ui); font-size:12.5px; color:var(--faint)}
+
+/* ---------- small screens ---------- */
+@media (max-width:980px){ .trail .tl, .dial .dl-t{display:none} }
+@media (max-width:760px){
+  .top{gap:10px; min-height:56px}
+  .firstrun{display:none}
+  .brand span{display:none}
+  .trail{justify-content:flex-start}
+  .trail .keeptrail{display:none}
+  .dial{display:none}
+  .drift{grid-template-columns:40px minmax(0,1fr) 40px; grid-template-rows:64px minmax(0,1fr) 72px; gap:0 6px}
+  .peri{padding:6px}
+  .peri.left,.peri.right{align-self:stretch; justify-content:center; align-items:center}
+  .peri.left .pt,.peri.right .pt,.peri.left .pf,.peri.right .pf{display:none}
+  .peri.left .dl,.peri.right .dl{writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:.14em}
+  .peri.right .dl{transform:none}
+  .peri .dl kbd{display:none}
+  .peri .pt{font-size:16px; filter:blur(.8px)}
+  .peri .pf{display:none}
+  .fovea{padding:4px 2px}
+  .dock{grid-template-columns:repeat(5, minmax(0,1fr)); margin-inline:calc(-1 * max(16px, env(safe-area-inset-left,0px))) calc(-1 * max(16px, env(safe-area-inset-right,0px)))} /* the slots span the whole width, so the outer words reach towards the edges as the header's Mark and chips do */
+  .nav{font-size:14px; padding:10px 0; justify-self:stretch}
+  .whypanel{top:auto; left:max(16px, env(safe-area-inset-left,0px)); right:max(16px, env(safe-area-inset-right,0px)); width:auto; bottom:calc(env(safe-area-inset-bottom,0px) + 84px); height:58vh}
+  .cut{width:150px; padding:0 14px}
+  /* field: everything stays inside the screen; closer zooms pan inside the map */
+  .fieldwrap{grid-template-columns:minmax(0,1fr)}
+  .fhead{gap:12px}
+  .fhead > *{max-width:100%; min-width:0}
+  .returned > div{min-width:0}
+  .returned .sig{width:96px; height:54px}
+  .fctl{width:100%; gap:8px}
+  .fctl > span{max-width:100%; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px}
+  .seg{max-width:100%; overflow-x:auto; scrollbar-width:none}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:none}
+  .plane.z0{min-height:0}
+  .z0 .rlabel{font-size:17px; white-space:normal; width:42%; text-align:center; line-height:1.12}
+  .z1 .rlabel{font-size:18px}
+  .plane.z1{width:1300px!important; height:640px!important}
+  .plane.z2{width:2200px!important; height:1100px!important}
+  /* sequence as a page: one column */
+  .pgrid{grid-template-columns:minmax(0,1fr); gap:36px}
+}
+@media (max-width:340px){ .nav{font-size:13px} } /* so "Sequences" keeps room either side in its fifth */
+@media (max-width:300px){ .nav{font-size:12px} }
+/* ---------- tap targets ----------
+   Phones and touch screens: small controls answer across 44pt (trail dots get all the room there is), and
+   nothing moves.
+   The area is a transparent ::after. Where a strip clips (trail, Show), the strip grows into padding that is
+   cancelled by negative margin, and a mask keeps the painted window where it was (masks don't affect taps).
+   Wrapped chip rows and Why markers get their room from fitTaps() and spreadMarks(). */
+.segbox{display:contents}
+.bare>.node::after{content:none!important}
+@media (max-width:760px), (pointer:coarse){
+  .brand,.chip,.act,.linkbtn,.mini-btn,.seg button,.trail .td,.dial button{position:relative}
+  .whypanel a{padding-block:14px; position:relative; z-index:1} /* inline, so this is tap room only, and it survives a line break */
+  .brand::after,.chip::after,.act::after,.linkbtn::after,.mini-btn::after,.seg button::after,.trail .td::after,.node::after,.whymark::after,.dial button::after{content:""; position:absolute; inset:min(0px, 50% - 22px)}
+  .mini-btn:disabled::after{content:none}
+  .brand::after{left:-8px; right:0}
+  /* the 22px after the newest dot is the last li's padding: as ol padding, Safari counts it twice when scrolling */
+  .trail ol{padding:11px 0 11px 10px; margin:-11px -22px -11px -10px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent 0); mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent 0); -webkit-mask-clip:content-box; mask-clip:content-box}
+  .trail li:last-child{padding-right:22px}
+  .trail .td::after{left:-7px; right:-7px}
+  .trail li:first-child .td::after{left:-10px}
+  .trail li:last-child .td::after{right:-22px}
+  .trail li:first-child:nth-last-child(2) .td::after{right:-12px}
+  .trail li:first-child:nth-last-child(2) + li .td::after{left:-2px}
+  .dial button::after{left:-1px; right:-1px}
+  .samples .chip::after,.formpick .chip::after,.stabs .chip::after{top:calc(-1 * var(--up, 4.6px)); bottom:calc(-1 * var(--down, 4.6px))}
+  .linkbtn.skip::after{top:-2px; bottom:-10px}
+  .mini-btn[data-d="-1"]{z-index:2}
+  .mini-btn[data-d="-1"]::after{left:-12px; right:0}
+  .mini-btn[data-d="1"]{z-index:1}
+  .mini-btn[data-d="1"]::after{left:-4px; right:-8.1px}
+  .aib .mini-btn::after{top:-5.4px; bottom:-6.8px}
+  #formSeg button:first-child{z-index:1}
+  #formSeg button:first-child::after{left:-3px; right:-3.2px}
+  .z0 .node::after{border-radius:50%}
+  .whymark::after{left:var(--l,0px); top:var(--t,0px); right:var(--r,0px); bottom:var(--b,0px); border-radius:50%}
+}
+@media (max-width:760px){
+  #zoomSeg{overflow:visible}
+  .segbox{display:block; position:relative; isolation:isolate; max-width:100%; min-width:0}
+  .segbox::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:999px; box-shadow:inset 0 0 0 1px var(--haze); pointer-events:none}
+  .peri.left::after,.peri.right::after{content:""; position:absolute; inset:0}
+  .peri.left::after{right:-4.1px}
+  .peri.right::after{left:-4.1px}
+  #formSeg{display:flex; padding:6px 0; margin:-6px 0; box-shadow:none; border-radius:19.1px / 25.1px; -webkit-mask-image:linear-gradient(#000,#000); mask-image:linear-gradient(#000,#000); -webkit-mask-clip:content-box; mask-clip:content-box}
+  #formSeg button{margin-block:3px}
+  #formSeg button:first-child{margin-left:3px}
+  #formSeg button:last-child{margin-right:3px}
+}
+@media (min-width:761px) and (pointer:coarse){
+  .sbtns .act::after{top:0; bottom:-4.2px} /* these sit on the screen's top edge */
+}
+/* ---------- short screens: phones held sideways ----------
+   Height is what's scarce, so the dock stands up as a rail under the Mark, Deeper and Closer become one-line edges,
+   and the words scroll on their own between them, so Open / Keep / Add stay put. Same parts, same light.
+   Portrait phones are never 520px wide and tablets and laptops are taller than 500px, so neither gets this.
+   The query is repeated in the script as SHORT. */
+.read{display:contents}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px){
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%}
+  .app{grid-template-columns:80px minmax(0,1fr); grid-template-rows:46px minmax(0,1fr); grid-template-areas:"top top" "dock main"; column-gap:8px}
+  .top{grid-area:top; min-height:0; padding:0; gap:10px}
+  .screens{grid-area:main}
+  .brand{margin:0 20px 0 22px}
+  .brand span,.firstrun{display:none}
+  .trail{justify-content:flex-start}
+  .trail .keeptrail{white-space:nowrap; flex:none}
+  .dial{display:flex; margin:0 6px 0 18px} /* original spacing, set apart so it can't read as more trail */
+  .dial .dl-t{display:none}
+
+  .dock{grid-area:dock; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; gap:0; margin-inline:0; min-height:0; padding:0; overflow-x:hidden; overflow-y:auto; scrollbar-width:none}
+  .dock::-webkit-scrollbar{display:none}
+  .dock > :first-child{margin-top:auto}
+  .dock > :last-child{margin-bottom:auto}
+  .nav{font-size:14px; padding:10px 6px; flex:none; margin-top:0}
+  .nav[aria-current="page"]::after{bottom:5px}
+  .keepbtn{margin:2px 0 8px; flex:none; line-height:1.2} /* the caption holds to its orb, with room after it, so it can't read as a sixth word */
+  .keepbtn svg{width:44px; height:44px; margin-bottom:-1px}
+
+  #s-drift{overflow:visible} /* so the edge glows fade out instead of being cut */
+  .drift{grid-template-rows:44px minmax(0,1fr) 44px}
+  .peri .dl kbd{display:none}
+  .peri::before{pointer-events:none}
+  .peri.up,.peri.down{flex-direction:row; justify-content:center; align-items:center; align-self:stretch; gap:10px; padding:0 8px; max-width:480px}
+  .peri.up::before,.peri.down::before{inset:-30% -6%}
+  .peri.up .dl,.peri.down .dl{flex:none}
+  .peri.up .pt,.peri.down .pt{display:block; min-width:0; white-space:nowrap; text-overflow:ellipsis; font-size:17px; filter:blur(.8px)}
+  .peri.up .pf,.peri.down .pf{display:none}
+
+  .fovea{overflow:hidden; padding:0}
+  .fovea-in{margin:0; height:100%; max-width:440px; gap:2px}
+  .read{display:flex; flex-direction:column; gap:12px; flex:1; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:none; padding:8px 4px 16px; scrollbar-width:none; -webkit-mask-image:linear-gradient(transparent, #000 8px, #000 calc(100% - 16px), transparent); mask-image:linear-gradient(transparent, #000 8px, #000 calc(100% - 16px), transparent)}
+  .read::-webkit-scrollbar{display:none}
+  .read > *{flex:none}
+  #centerWrap{margin-top:auto}
+  .read .hint{margin:0 0 auto; min-height:0}
+  .fovea .actions{flex:none; height:44px; flex-wrap:nowrap; gap:8px; padding:0 4px}
+  .fovea .act{white-space:nowrap; padding-inline:14px}
+  .drift.dragging .read{-webkit-mask-image:none; mask-image:none} /* the pinned reason is drawn over its edge */
+  .fovea .actions{transition:opacity .18s}
+  .drift.dragging .actions{opacity:0} /* the reason takes their row while you pull */
+  .drift.dragging .hint{position:absolute; left:52px; right:52px; bottom:44px; height:44px; justify-content:center; align-items:center; z-index:6; margin:0; pointer-events:none; text-shadow:0 0 14px var(--field), 0 0 5px var(--field), 0 0 2px var(--field)}
+
+  /* the line itself is in view at rest: only the nearest of its faded context stays with it.
+     .ghost is the afterimage, a copy of the trace outside Drift: it needs the same shape to land exactly */
+  :is(.fovea,.ghost) .form{margin-bottom:8px}
+  :is(.fovea .passage,.ghost.passage) .ctx{max-height:3.2em; overflow:hidden}
+  :is(.fovea .passage,.ghost.passage) .ctx.before{display:flex; flex-direction:column; justify-content:flex-end; margin-bottom:.3em}
+  :is(.fovea .concept,.ghost.concept) .diagram{max-width:min(240px, 48vh); margin-bottom:8px}
+  :is(.fovea,.ghost) :is(.tc,.slug,.direction,.stamp){margin-bottom:6px!important}
+  :is(.fovea,.ghost) .say{margin-top:8px}
+
+  /* Field and Sequences: the screen scrolls, so the map and the strip each get a whole screen */
+  .fieldwrap{height:auto}
+  .fctl{row-gap:13px}
+  .fmap{height:calc(100vh - env(safe-area-inset-bottom,0px) - 54px); height:calc(100dvh - env(safe-area-inset-bottom,0px) - 54px); min-height:0}
+  .plane.z0{min-height:0}
+  .z0 .rlabel{font-size:17px; white-space:normal; width:42%; text-align:center; line-height:1.12}
+  .z1 .rlabel{font-size:18px}
+  .plane.z1{width:1300px!important; height:640px!important}
+  .plane.z2{width:2200px!important; height:1100px!important}
+  .seqwrap{height:auto; grid-template-rows:auto auto}
+  .strip{padding-block:12px}
+
+  /* Why: the panel scrolls as one, with its title held */
+  .whypanel{display:block; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain}
+  .whypanel[hidden]{display:none}
+  .wp-h{position:sticky; top:0; z-index:2; background:var(--dusk)}
+  .wp-list{overflow:visible}
+  .note{scroll-margin-top:64px}
+  .whypanel{top:calc(env(safe-area-inset-top,0px) + 52px); left:auto; right:max(16px, env(safe-area-inset-right,0px)); bottom:calc(env(safe-area-inset-bottom,0px) + 8px); width:min(340px, 46vw); height:auto}
+  .wp-h{padding:8px 14px}
+  .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  .overlay{padding-top:calc(env(safe-area-inset-top,0px) + 14px); padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+  .sbox{gap:8px}
+  .sbox input{font-size:24px; min-height:52px; padding:10px 18px}
+  .picker{max-height:100%; padding:14px 18px}
+  .results{min-height:0}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-height:369px){
+  :is(.fovea .passage,.ghost.passage) .ctx{max-height:1.6em}
+  :is(.fovea .passage,.ghost.passage) .ctx.before{margin-bottom:0}
+  :is(.fovea .concept,.ghost.concept) .diagram{max-width:min(170px, 40vh); margin-bottom:4px}
+  .read{padding-top:5px}
+  :is(.fovea,.ghost) :is(.slug,.direction,.stamp){display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  :is(.fovea,.ghost) .stamp span{margin-right:12px}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-height:349px){
+  :is(.fovea,.ghost) .direction{display:none}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-height:309px){
+  :is(.fovea,.ghost) .slug{display:none}
+  :is(.fovea .passage,.ghost.passage) .ctx.before,:is(.fovea .concept,.ghost.concept) .diagram{display:none}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (min-width:840px){
+  .brand{margin-right:8px}
+  .brand span{display:inline}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (min-width:761px){
+  .drift.dragging .hint{left:calc(clamp(100px, 15vw, 150px) + 8px); right:calc(clamp(100px, 15vw, 150px) + 8px)}
+  .drift.dragging .hint .dotg{margin-top:0}
+  .drift{grid-template-columns:clamp(100px, 15vw, 150px) minmax(0,1fr) clamp(100px, 15vw, 150px); gap:0 8px}
+  .peri.left,.peri.right{align-self:stretch; justify-content:center; padding:6px}
+  .peri.left .pt,.peri.right .pt{font-size:17px; filter:blur(1px)}
+  .peri.left .pf,.peri.right .pf{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px) and (max-width:839px){
+  .trail .keeptrail{display:none}
+}
+
+/* ================= GUIDE · the first run shows the controls one at a time ================= */
+:root{--gx-dim:rgba(9,9,12,.74)}
+:host(.daylight){--gx-dim:rgba(225,224,232,.8)}
+.guide{position:fixed; inset:0; z-index:80}
+.guide[hidden]{display:none}
+.gx-hole{position:fixed; left:50%; top:50%; width:0; height:0; border-radius:18px; pointer-events:none;
+  box-shadow:0 0 0 200vmax var(--gx-dim), inset 0 0 0 1px rgba(255,255,255,.16), inset 3px 0 8px -4px rgba(90,166,242,.8), inset -3px 0 8px -4px rgba(242,166,90,.75);
+  transition:left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease), border-radius .5s var(--ease)}
+:host(.daylight) .gx-hole{box-shadow:0 0 0 200vmax var(--gx-dim), inset 0 0 0 1px rgba(22,22,29,.12), inset 3px 0 8px -4px rgba(90,166,242,.7), inset -3px 0 8px -4px rgba(242,166,90,.65)}
+.gx-card{position:fixed; left:16px; top:16px; width:min(344px, calc(100vw - 32px)); box-sizing:border-box; padding:16px 18px 14px; border-radius:20px; color:var(--retina);
+  background:var(--glass), color-mix(in oklab, var(--dusk) 86%, transparent); -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:var(--glass-edge), 0 18px 48px rgba(0,0,0,.35); transition:left .5s var(--ease), top .5s var(--ease)}
+:host(.daylight) .gx-card{box-shadow:var(--glass-edge), 0 18px 48px rgba(22,22,29,.16)}
+.gx-step{display:flex; align-items:center; justify-content:space-between; gap:12px; font-family:var(--f-ui); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint)}
+.gx-dots{display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+.gx-dots i{width:6px; height:6px; border-radius:50%; background:var(--haze); transition:background .3s, box-shadow .3s, transform .3s}
+.gx-dots i.done{background:var(--faint)}
+.gx-dots i.on{background:var(--ember); transform:scale(1.25); box-shadow:0 0 8px 2px color-mix(in oklab, var(--ember) 55%, transparent)}
+.gx-title{font-family:var(--f-display); font-weight:300; font-variation-settings:"opsz" 60; font-size:27px; line-height:1.08; margin:12px 0 6px; color:var(--retina)}
+.gx-body{font-family:var(--f-ui); font-size:14.5px; line-height:1.5; color:var(--murmur); margin:0}
+.gx-body b{color:var(--retina); font-weight:500}
+.gx-nav{display:flex; align-items:center; gap:8px; margin-top:14px}
+.gx-nav .gx-skip{margin-left:auto}
+.gx-nav #gxBack[disabled]{opacity:.35; cursor:default}
+@media (prefers-reduced-motion: reduce){ .gx-hole, .gx-card{transition:none} }
+
+/* changed: no pill-shaped buttons. Every button here is a text button, as this build's are (Open, Add to sequence, Edit):
+   words in Literata, no box, underlined when chosen or pointed at; the main one brighter, with a faint underline. */
+.chip, .act, .seg button, .mini-btn, .cut .add{border:0; border-radius:0; background:none; box-shadow:none; padding:0 2px; min-height:40px; min-width:0; width:auto; height:auto; color:var(--murmur); font-family:var(--f-read); font-size:17px; font-weight:400; line-height:1.2; white-space:nowrap; text-decoration:underline 1px transparent; text-underline-offset:7px; transition:color .2s, text-decoration-color .2s; transform:none}
+.seg button, .mini-btn, #headSearch{font-size:15px} /* changed: Search in Cosmos's head, as its other choices are set */
+.cut .add{font-size:22px}
+.chip:hover, .act:hover, .seg button:hover, .mini-btn:hover, .cut .add:hover{background:none; box-shadow:none; color:var(--retina); text-decoration-color:currentColor}
+.chip[aria-pressed="true"], .seg button[aria-pressed="true"]{background:none; box-shadow:none; color:var(--retina); text-decoration-color:currentColor}
+.act.primary{background:none; color:var(--retina); text-decoration-color:var(--faint)}
+.act.primary:hover{background:none; text-decoration-color:currentColor}
+.act:active{transform:none}
+:is(.chip, .act, .mini-btn):disabled{opacity:.35; text-decoration-color:transparent; cursor:default}
+.seg{gap:0 16px; padding:0; border-radius:0; box-shadow:none}
+.segbox::before{content:none}
+.stabs{gap:6px 24px} .sbtns{gap:4px 28px} .sitem .ctrl{gap:16px} .cut .aib{gap:18px; background:none} /* changed: room between words, as this build spaces its actions */
+.cut textarea{background:var(--dusk); border-radius:14px} .cut textarea:focus-visible{outline:0} /* changed: as the search box, with its glow and no outline */
+.cut .aib.side{align-self:flex-end} /* changed: Save sits at the box's right edge, off the cut line, as asked */
+.cut{justify-content:flex-end; padding-bottom:56px} /* changed: the cut sits near the bottom of its line, with 32px of line to spare below it (.cut::before ends 24px up), as asked */
+.cut{width:140px; padding-inline:6px} /* changed: thoughts sit closer to the cut lines (190px wide before, 150px on phones), as asked */
+/* changed: Distance, Show and Created when stacked, as asked: their names in one column, their choices lined up beside them, and Search on a line of its own */
+@media (min-width:761px){
+  .fctl{display:grid; grid-template-columns:max-content auto; align-items:center; justify-content:start; gap:0 18px}
+  .fctl > span{display:contents}
+  .fctl .seg button, #headSearch{min-height:32px}
+  #headSearch{grid-column:1 / -1; justify-self:start}
+}
+@media (max-width:760px){
+  .fctl{flex-direction:column; align-items:stretch}
+}
+/* changed: Your cosmos on the left with its choices beneath it, One came back on the right, as asked (phones keep them one under another) */
+@media (min-width:761px){
+  .fhead{display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title back" "ctl back"; align-items:start; gap:18px 36px}
+  .fhead > div:first-child{grid-area:title}
+  .fhead .returned{grid-area:back; justify-self:end; padding-top:0}
+  .fhead .fctl{grid-area:ctl}
+}
+@media (min-width:761px) and (max-width:1099px){ .fhead{grid-template-areas:"title back" "ctl ctl"} } /* not enough room beside One came back for the choices: they take the whole width, still under the title */
+.pgrid{grid-auto-flow:row dense} .pgrid .pc{align-self:end} /* changed: in View as a page the thoughts zigzag left and right as meant (each cut on the left was pushed to a row of its own, so every thought after the first fell to the right); each cut sits low beside its thought, just above where the next one begins, as asked */
+/* changed: View as a page's cuts, as asked: a CUT label over the cut, its line beside the words only; pressing the words edits the cut, as in the strip; a suggested cut shows too, dashed, with Accept and Dismiss */
+.pgrid .pc, .pgrid .alt.pc{padding:0; font-style:normal}
+.pgrid .pc::before{content:none}
+.pgrid .pc .lab{display:block; font-family:var(--f-ui); font-size:15px; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin-bottom:10px}
+.pgrid .pc .note{display:block; width:100%; position:relative; margin:0; border:0; background:none; padding:0 0 0 20px; font:inherit; font-family:var(--f-read); font-style:italic; text-align:inherit; color:var(--murmur); cursor:text; transition:color .2s}
+.pgrid .pc .note:hover{color:var(--retina)}
+.pgrid .pc .note::before{content:""; position:absolute; left:0; top:.3em; bottom:.3em; width:1px; background:color-mix(in oklab, var(--g) 70%, transparent)}
+.pgrid .alt.pc .note{padding:0 20px 0 0}
+.pgrid .alt.pc .note::before{left:auto; right:0}
+.pgrid .pc textarea{position:relative; display:block; width:100%; min-height:110px; border:0; border-radius:14px; background:var(--dusk); color:var(--retina); font:inherit; font-family:var(--f-read); font-style:italic; text-align:inherit; padding:12px 14px; resize:none}
+.pgrid .pc textarea:focus-visible{outline:0}
+.pgrid .pc .aib{display:flex; flex-direction:row; justify-content:flex-start; gap:18px; margin-top:6px; padding-left:20px; background:none}
+.pgrid .alt.pc .aib{justify-content:flex-end; padding:0 20px 0 0}
+.pgrid .pc .aib.side, .pgrid .alt.pc .aib.side{justify-content:flex-end; padding:0} /* Save, at the box's right edge */
+.pgrid .pc.ai .note{color:var(--faint)} .pgrid .pc.ai .note:hover{color:var(--murmur)}
+.pgrid .pc.ai .note::before{width:0; background:none; border-left:1px dashed var(--faint)} /* a suggestion, not yet yours */
+@media (max-width:760px){ .pgrid .alt.pc .note{padding:0 0 0 20px} .pgrid .alt.pc .note::before{left:0; right:auto} .pgrid .alt.pc .aib:not(.side){justify-content:flex-start; padding:0 0 0 20px} }
+/* changed: Trails fades away at an edge with more beyond it (js/old-ui.js fadeEdges sets how far), eased, instead of being cut off there, as asked */
+.screen{--above:0px; --below:0px; --fade:linear-gradient(transparent, rgb(0 0 0/.1) calc(var(--above) * .25), rgb(0 0 0/.4) calc(var(--above) * .5), rgb(0 0 0/.8) calc(var(--above) * .75), #000 var(--above), #000 calc(100% - var(--below)), rgb(0 0 0/.8) calc(100% - var(--below) * .75), rgb(0 0 0/.4) calc(100% - var(--below) * .5), rgb(0 0 0/.1) calc(100% - var(--below) * .25), transparent); -webkit-mask-image:var(--fade); mask-image:var(--fade)}
