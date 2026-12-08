@@ -71,27 +71,38 @@ const STEP_1B_STRANGER_SCHEMA = obj({
   })),
 });
 
-const STAGE_1_UNIFIED_SCHEMA = obj({
-  reference_check: REF_CHECK_SCHEMA,
+const STAGE_1_SLIM_SCHEMA = obj({
+  reference_medium: { type: 'string', enum: REF_MEDIUMS },
+  source_attribution: str,
   essence: str,
   keep_form: formEnum,
-  is_personal_moment: bool,
-  source_attribution: str,
-  altitude: { type: 'string', enum: ALTITUDES },
-  is_real_example: bool,
-  convo_topics: arr(str),
-  execution_signature: obj({ medium: str, tone: str, domain: str, framing: str }),
   deeper: obj({
     form: formEnum,
     thread_title: str,
     what_this_is_really_about: str,
     base_proposition: str,
-    lineage: str,
     show_image: bool,
   }),
-  closer: STEP_1B_CLOSER_SCHEMA,
-  kin: STEP_1B_KIN_SCHEMA,
-  stranger: STEP_1B_STRANGER_SCHEMA,
+  closer: obj({
+    form: formEnum,
+    specimen: str,
+    proof: str,
+    show_image: bool,
+  }),
+  kin: obj({
+    feeling_tension: str,
+    form: formEnum,
+    work: str,
+    why: str,
+    show_image: bool,
+  }),
+  stranger: obj({
+    form: formEnum,
+    execution: str,
+    why_it_surprises: str,
+    divergent_axes: arr(str),
+    show_image: bool,
+  }),
 });
 
 const STAGE_2_SCHEMA = obj({
@@ -195,49 +206,91 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     const now = new Date().toISOString();
     const chosenModels = llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined);
 
-    // ----- Single-pass Stage 1: Grounded Reference/Lyric/Character Check + 4-Lens Synthesis in ONE fast LLM call -----
+    // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + 4-Lens Synthesis (~45% fewer tokens) -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_unified_v5',
-      maxTokens: 950,
+      task: 'afterimage_stage1_slim_v6',
+      maxTokens: 560,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.35,
       models: chosenModels,
       ground: true,
-      system: `Run Stage 1 of After Image in ONE fast pass (External Cultural Synthesis only). Obey all 4 live skills:
+      system: `After Image 4-lens synthesizer. External cultural works ONLY (never echo user keeps).
 [DEEPER ↑] ${skills.deeper.compact}
 [CLOSER ↓] ${skills.closer.compact}
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-STEP A — Reference, Character Outfit & Lyric Deduction (fill "reference_check" FIRST — use Google Search whenever the prompt might be a real character, lyric, quote, or scene):
-- CARTOON / ANIME / COMIC / GAME CHARACTERS BY DESCRIPTION: If the prompt describes a character's outfit, colors, accessories, hair, pet/sidekick, gadget, or visual trope (e.g. "red shirt yellow shorts", "green jacket alien watch", "blue robot cat with pocket", "orange gi spiky hair", "pink dog scared of everything"), SEARCH and pinpoint the exact character and show/game!
-- RAP, HIP-HOP & SONG LYRICS: If the prompt contains a bar, hook, or paraphrased lyric from ANY rapper or musician (US/UK rap, Desi/Indian hip-hop like Seedhe Maut, KR$NA, Raftaar, Divine, Hanumankind, Kanye, Kendrick, MF DOOM, Tyler, Frank Ocean, Hindi/Bollywood, pop, rock), SEARCH and pinpoint the exact song title and artist!
-- VIDEO GAMES, FILMS, TV, BOOKS, PLAYS: Also detect quotes, lore lines, and scenes from any game, movie, anime, TV show, book, or poem.
-- NEVER LATCH ONTO 2 LITERAL SURFACE WORDS: Do not ignore the real reference and riff literally on random words like "jacket", "shoes", or one isolated word from a lyric. Identify the WHOLE referent first, set source_attribution to "Work (Year) · Character/Artist", and anchor ALL 4 directions (Deeper, Closer, Kin, Stranger) on that real character/song/work's actual meaning and world.
-- If it is genuinely a personal memory or original thought (no real work matches), set is_known_reference=false, confidence="none", work_title="", speaker_or_creator="", scene_context="", source_attribution="". NEVER invent a fake source.
-
-STEP B — Natural Human Voice (ZERO AI-slop):
-- Write crisp, plain, concrete everyday words with natural contractions — never academic/AI-slop ("delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y").
-- Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, or architecture (at most 1-2 of 4; false for Deeper).`,
-      user: `KEEP: ${JSON.stringify(rawKeep)} | TOPIC: ${JSON.stringify(topic || 'none')}
-Keep EVERY string ultra-crisp and short. Generate in order:
-0. reference_check: {is_known_reference, reference_medium, work_title, speaker_or_creator, scene_context (<=18 words or ""), confidence ("high"|"medium"|"none")}.
-1. essence (<=16 words), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept"), is_personal_moment (bool), source_attribution (real work/speaker if known else ""), altitude ("abstract"|"concrete"|"mixed"), is_real_example (bool), convo_topics (1-2 short words), execution_signature ({medium,tone,domain,framing}).
-2. deeper: form, thread_title (3-5 human words, real named idea), what_this_is_really_about (starts with "Underneath:", <=18 words), base_proposition (<=14 words, noun-scrubbed), lineage (1-2 real names), show_image (false unless iconic visual).
-3. closer (same feeling, SAME technique): 1 real scene/passage/song/work with form, specimen (<8 words), proof (starts with "An instance:", <=18 words), show_image.
-4. kin (same feeling, DIFFERENT device): feeling_tension ("[State A] against/under [Force B]"), scrubbed_texture (<=6 words), 1 external touchstone with varied form, work (<8 words), why (starts with "Both:", <=18 words), show_image.
-5. stranger (key element missing/inverted): MUST be a REAL, look-up-able cultural work, film, book, game, song, or historical figure (NEVER invent a generic hypothetical like "A child hides from..."), with varied form, divergent_axes (>=2 of domain/tone/medium/framing), execution (<12 words naming the real work/scene), why_it_surprises (starts with "A leap:", <=18 words), show_image.
-Vary "form" naturally across all 4 directions.`,
-      schema: STAGE_1_UNIFIED_SCHEMA,
+DEDUCTION (use Google Search whenever prompt might be a real character, lyric, quote, or scene):
+- Cartoon/anime/game characters by outfit, colors, accessories, gadget, or pet -> pinpoint exact Character & Show.
+- Rap/hip-hop/song lyrics (US/UK, Desi hip-hop like Seedhe Maut/KR$NA/Raftaar/Divine/Hanumankind, Kendrick, Kanye, MF DOOM, Hindi, pop) -> pinpoint exact Song & Artist.
+- Video games, films, TV, books -> pinpoint exact Work & Speaker.
+- NEVER riff literally on 2 surface words when it's a real reference. Set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original — never fabricate).
+- HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").
+- show_image=true ONLY for visually iconic films/artworks/photos (<=2 of 4; false for Deeper).`,
+      user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}
+Ultra-crisp JSON:
+- reference_medium, source_attribution ("" if personal/original), essence (<=15 words), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
+- deeper: form, thread_title (3-5 words, real named idea), what_this_is_really_about ("Underneath: ...", <=16 words), base_proposition (<=12 words, noun-scrubbed), show_image.
+- closer (same feeling, SAME device): form, specimen (<8 words, real work), proof ("An instance: ...", <=16 words), show_image.
+- kin (same feeling, DIFFERENT device): feeling_tension ("[A] against/under [B]"), form, work (<8 words, real work), why ("Both: ...", <=16 words), show_image.
+- stranger (key element missing/flipped): MUST be a REAL look-up-able work/figure (ZERO hypotheticals), form, execution (<10 words), why_it_surprises ("A leap: ...", <=16 words), divergent_axes (>=2 of domain/tone/medium/framing), show_image.
+Vary "form" across the 4 directions.`,
+      schema: STAGE_1_SLIM_SCHEMA,
     });
-    const stage1 = s1Res.data;
-    if (stage1.altitude === 'concrete') stage1.is_real_example = true;
+    const rawS1 = s1Res.data;
+    const isPersonal = rawS1.reference_medium === 'personal_moment';
+    const detectedAttr = isPersonal ? '' : String(rawS1.source_attribution || '').trim();
+    const stage1 = {
+      essence: rawS1.essence,
+      keep_form: rawS1.keep_form,
+      is_personal_moment: isPersonal,
+      source_attribution: detectedAttr,
+      altitude: 'mixed',
+      is_real_example: Boolean(detectedAttr),
+      convo_topics: [],
+      execution_signature: { medium: rawS1.keep_form, tone: '', domain: '', framing: '' },
+      deeper: {
+        ...rawS1.deeper,
+        lineage: '',
+      },
+      closer: {
+        self_specimen_note: '',
+        external_examples: [{
+          form: rawS1.closer.form,
+          specimen: rawS1.closer.specimen,
+          proof: rawS1.closer.proof,
+          show_image: Boolean(rawS1.closer.show_image),
+        }],
+      },
+      kin: {
+        constellation_name: rawS1.kin.feeling_tension || rawS1.deeper.thread_title,
+        feeling_tension: rawS1.kin.feeling_tension,
+        scrubbed_texture: rawS1.kin.feeling_tension,
+        external_touchstones: [{
+          form: rawS1.kin.form,
+          work: rawS1.kin.work,
+          why: rawS1.kin.why,
+          show_image: Boolean(rawS1.kin.show_image),
+        }],
+      },
+      stranger: {
+        shared_engine: rawS1.deeper.base_proposition,
+        external_executions: [{
+          form: rawS1.stranger.form,
+          domain: '',
+          tone: '',
+          medium: rawS1.stranger.form,
+          framing: '',
+          execution: rawS1.stranger.execution,
+          why_it_surprises: rawS1.stranger.why_it_surprises,
+          divergent_axes: Array.isArray(rawS1.stranger.divergent_axes) ? rawS1.stranger.divergent_axes : [],
+          show_image: Boolean(rawS1.stranger.show_image),
+        }],
+      },
+    };
     const s1a = stage1;
-    const refCheck = stage1.reference_check || {};
-    const hasDetectedRef = Boolean(refCheck.is_known_reference && refCheck.confidence !== 'none' && refCheck.work_title);
-    const detectedAttr = hasDetectedRef
-      ? `${refCheck.work_title}${refCheck.speaker_or_creator ? ` · ${refCheck.speaker_or_creator}` : ''}`
-      : '';
+    const refCheck = { is_known_reference: Boolean(detectedAttr), reference_medium: rawS1.reference_medium, confidence: detectedAttr ? 'high' : 'none', work_title: detectedAttr };
+    const hasDetectedRef = Boolean(detectedAttr);
 
     const baselineStage2 = {
       primary_status: 'baseline',

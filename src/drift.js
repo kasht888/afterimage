@@ -95,13 +95,11 @@ const EXPAND_SCHEMA = obj({
     essence: str,
     base_proposition: str,
     feeling_tension: str,
-    altitude: { type: 'string', enum: ['concrete', 'mixed', 'abstract'] },
-    execution_signature: obj({ medium: str, tone: str, domain: str, framing: str }),
   }),
   deeper: obj({ form: formEnum, title: str, text: str, source: str, why: str, base_proposition: str, show_image: bool }),
   closer: obj({ form: formEnum, title: str, text: str, source: str, why: str, show_image: bool }),
   kin: obj({ form: formEnum, title: str, text: str, source: str, why: str, feeling_tension: str, show_image: bool }),
-  stranger: obj({ form: formEnum, title: str, text: str, source: str, why: str, domain: str, tone: str, medium: str, divergent_axes: arr(str), show_image: bool }),
+  stranger: obj({ form: formEnum, title: str, text: str, source: str, why: str, divergent_axes: arr(str), show_image: bool }),
 });
 
 const STRANGER_ONLY_SCHEMA = obj({
@@ -111,9 +109,6 @@ const STRANGER_ONLY_SCHEMA = obj({
     text: str,
     source: str,
     why: str,
-    domain: str,
-    tone: str,
-    medium: str,
     divergent_axes: arr(str),
     show_image: bool,
   }),
@@ -321,13 +316,13 @@ Rules:
 - show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, architecture, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_drift_expand_v3',
-      maxTokens: 760,
+      task: 'afterimage_drift_expand_v4',
+      maxTokens: 600,
       effort: llm.config.reasoning || 'minimal',
-      temperature: 0.5,
+      temperature: 0.45,
       models: llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
-      ground: false,
+      ground: true,
       system,
       user,
       schema: EXPAND_SCHEMA,
@@ -416,13 +411,13 @@ Rules:
 - show_image: true ONLY for a visually iconic film/scene, painting/artwork, photograph, or architecture; otherwise false.`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_stranger_dial_v2',
-      maxTokens: 340,
+      task: 'afterimage_stranger_dial_v3',
+      maxTokens: 280,
       effort: llm.config.reasoning || 'minimal',
-      temperature: 0.55,
+      temperature: 0.5,
       models: llm.resolveModels?.(model) || (QUALITY.length ? QUALITY : undefined),
       skipCache: true,
-      ground: false,
+      ground: true,
       system,
       user,
       schema: STRANGER_ONLY_SCHEMA,

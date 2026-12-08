@@ -258,7 +258,8 @@ export function createLLMClient(rootDir) {
   const outFor = (m, maxTokens) => {
     const rm = rawModel(m);
     if (/hydrogen/i.test(rm)) return Math.max(4096, maxTokens + 2400);
-    if (isVertexEntry(m)) return Math.max(1050, maxTokens + 350);
+    if (/3\.5-flash$/i.test(rm)) return Math.max(2048, maxTokens + 1200);
+    if (isVertexEntry(m)) return Math.max(1200, maxTokens + 450);
     if (isQwen38(rm) && cfg.otpm) return Math.min(maxTokens, Math.max(250, cfg.otpm - 80));
     if (isOss(rm)) return Math.min(1300, maxTokens + 180);
     return maxTokens;
@@ -361,12 +362,14 @@ export function createLLMClient(rootDir) {
         };
         if (/hydrogen/i.test(model)) {
           generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+        } else if (/3\.5-flash$/i.test(model)) {
+          generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
         } else if (/3\.(1|5)-flash/i.test(model)) {
           generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
         } else if (/2\.5-flash/i.test(model) && (effort === 'none' || effort === 'minimal' || !effort)) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
-        const timeoutMs = /hydrogen/i.test(model) ? 28000 : ground ? 14000 : 11000;
+        const timeoutMs = /hydrogen/i.test(model) ? 28000 : ground ? 20000 : 12000;
         const vertexBody = {
           systemInstruction: { parts: [{ text: sysPrompt }] },
           contents: [{ role: 'user', parts: [{ text: user }] }],
