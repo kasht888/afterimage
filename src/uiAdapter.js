@@ -53,7 +53,6 @@ function makeKeepTrace(k, idx) {
     y,
     res: k.essence || '',
     title: clip(k.raw_keep, 48),
-    created: k.timestamp || new Date().toISOString(),
     n: {},
     r: {},
   };
@@ -223,7 +222,6 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
       } else {
         Object.assign(base, { lit: mainText, ctxA: subText || '', src: [srcA, srcB].filter(Boolean) });
       }
-      if (!base.created && k.timestamp) base.created = k.timestamp;
       return base;
     };
 
