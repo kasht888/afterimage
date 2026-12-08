@@ -611,5 +611,12 @@ export function createLLMClient(rootDir) {
     return null;
   }
 
-  return { config: cfg, askJSON, listModels, resolveModels, resolveFastDriftModels };
+  function resolvePrefetchModels(preferred) {
+    if (cfg.vertex) {
+      return ['vertex:gemini-3.5-flash-lite', ...defaultPool.filter((m) => m !== 'vertex:gemini-3.5-flash-lite')];
+    }
+    return resolveFastDriftModels(preferred);
+  }
+
+  return { config: cfg, askJSON, listModels, resolveModels, resolveFastDriftModels, resolvePrefetchModels };
 }

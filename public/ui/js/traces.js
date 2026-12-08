@@ -173,11 +173,11 @@ export async function apiSetForm(keepId, formLabel) {
   return out;
 }
 
-export function apiExpand(nodeId, trail, far, force = false) {
+export function apiExpand(nodeId, trail, far, force = false, prefetch = false) {
   if (!nodeId || !traces[nodeId]) return Promise.resolve(null);
   if (!force && !traces[nodeId].x_open) return Promise.resolve({ id: nodeId, already: true });
   if (inflightExpand.has(nodeId)) return inflightExpand.get(nodeId);
-  expandErrors.delete(nodeId);
+  if (!prefetch) expandErrors.delete(nodeId);
   const p = api('POST', '/api/drift/expand', {
     node_id: nodeId,
     trail,
@@ -185,13 +185,14 @@ export function apiExpand(nodeId, trail, far, force = false) {
     convert: converterOn(),
     force: Boolean(force),
     model: selectedModel(),
+    prefetch: Boolean(prefetch),
   }).then((r) => {
     mergeExpandedNodes(nodeId, r);
     inflightExpand.delete(nodeId);
     return r;
   }, (err) => {
     inflightExpand.delete(nodeId);
-    expandErrors.set(nodeId, err.message || 'Synthesis paused');
+    if (!prefetch) expandErrors.set(nodeId, err.message || 'Synthesis paused');
     throw err;
   });
   inflightExpand.set(nodeId, p);

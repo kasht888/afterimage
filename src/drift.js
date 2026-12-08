@@ -263,15 +263,15 @@ export function createDrift(rootDir, store, driftStore, llm) {
     ].filter(Boolean))].slice(-28);
   }
 
-  async function expand({ node_id, trail = [], far = 4, convert = false, force = false, model = '' }) {
-    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}:${model}`;
+  async function expand({ node_id, trail = [], far = 4, convert = false, force = false, model = '', prefetch = false }) {
+    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}`;
     if (inflight.has(key)) return inflight.get(key);
-    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model).finally(() => inflight.delete(key));
+    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch)).finally(() => inflight.delete(key));
     inflight.set(key, job);
     return job;
   }
 
-  async function runExpand(id, trail, far, convert, force, model = '') {
+  async function runExpand(id, trail, far, convert, force, model = '', prefetch = false) {
     const ui = uiState();
     const T = ui.T;
     const node = T[id];
@@ -320,7 +320,7 @@ Rules:
       maxTokens: 600,
       effort: llm.config.reasoning || 'minimal',
       temperature: 0.45,
-      models: llm.resolveFastDriftModels?.(model) || (QUALITY.length ? QUALITY : undefined),
+      models: (prefetch ? llm.resolvePrefetchModels?.(model) : llm.resolveFastDriftModels?.(model)) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
       ground: true,
       system,

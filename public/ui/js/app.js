@@ -225,6 +225,7 @@ function maybeExpand(id) {
     if (isDrift() && here === curId) {
       renderNeighbours();
       showHint();
+      prefetchAhead(curId);
     }
   }, (err) => {
     if (isDrift() && here === curId) {
@@ -240,6 +241,38 @@ function maybeExpand(id) {
   showHint();
 }
 
+let prefetchGen = 0;
+let prefetchKick = null;
+
+// Silently pre-synthesise the 4 immediate neighbours 1 step ahead on fast flash-lite (2 at a time, never touches current card)
+function prefetchAhead(centerId) {
+  if (!centerId || !traces[centerId]) return;
+  const gen = ++prefetchGen;
+  clearTimeout(prefetchKick);
+  prefetchKick = setTimeout(async () => {
+    if (gen !== prefetchGen || !isDrift() || here !== centerId) return;
+    const dirs = ['deeper', 'closer', 'kin', 'stranger'];
+    const queue = dirs
+      .map((d) => neighbour(centerId, d).id)
+      .filter((nid) => nid && canExpand(nid) && !isExpanding(nid));
+    if (!queue.length) return;
+    const baseTrail = trailIds();
+    const curFar = far();
+    const runNext = async () => {
+      while (queue.length && gen === prefetchGen && isDrift() && here === centerId) {
+        const nid = queue.shift();
+        if (!nid || !canExpand(nid) || isExpanding(nid)) continue;
+        try {
+          await apiExpand(nid, [...baseTrail, nid], curFar, false, true);
+          markThoughtsDirty();
+          if (isDrift() && here === nid) { renderNeighbours(); showHint(); }
+        } catch {}
+      }
+    };
+    await Promise.all([runNext(), runNext()]);
+  }, 140);
+}
+
 function render() {
   if (!here || !traces[here]) {
     setView('keep');
@@ -251,6 +284,7 @@ function render() {
   showHint();
   shimmer();
   maybeExpand(here);
+  if (!canExpand(here) && !isExpanding(here)) prefetchAhead(here);
 }
 
 /* ── The glows in characters ── */
@@ -577,7 +611,7 @@ function schedulePrefetch(dir) {
     if (!isDrift() || !here || isExpanding(here)) return;
     const nextId = neighbour(here, dir).id;
     if (!nextId || !canExpand(nextId) || isExpanding(nextId)) return;
-    apiExpand(nextId, [...trailIds(), nextId], far()).then(() => {
+    apiExpand(nextId, [...trailIds(), nextId], far(), false, true).then(() => {
       markThoughtsDirty();
       if (isDrift() && here === nextId) { renderNeighbours(); showHint(); }
     }, () => {});

@@ -301,7 +301,8 @@ const server = http.createServer(async (req, res) => {
       if (!body.node_id || !String(body.node_id).trim()) {
         return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
-      ctx.checkLimit('drift');
+      const isPrefetch = Boolean(body.prefetch);
+      if (!isPrefetch) ctx.checkLimit('drift');
       const t0 = Date.now();
       const out = await ctx.drift.expand({
         node_id: body.node_id,
@@ -310,6 +311,7 @@ const server = http.createServer(async (req, res) => {
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
         force: Boolean(body.force),
         model: body.model || '',
+        prefetch: isPrefetch,
       });
       if (!out.already) {
         eventLog.record({
