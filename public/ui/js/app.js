@@ -57,23 +57,60 @@ const trailIds = () => steps.map((s) => s.id);
 const safe = (text) => String(text ?? '').replace(/[&<>"']/g, (mark) => `&#${mark.charCodeAt(0)};`);
 const normCmp = (s) => String(s || '').replace(/^(underneath|an instance|both|a leap):\s*/i, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+const parseDialogueLines = (trace) => {
+  if (Array.isArray(trace.lines) && trace.lines.length) {
+    const hasSpeaker = trace.lines.some((l) => l[0]);
+    if (hasSpeaker) return trace.lines;
+  }
+  const rawParts = String(trace.text || '').split(/\n|\s*\|\s*/).map((s) => s.trim()).filter(Boolean);
+  let fallbackSpeaker = '';
+  const srcJoined = (trace.source || []).join(' · ');
+  const mAttr = srcJoined.match(/·\s*([A-Za-z][A-Za-z .'-]{1,24})(?:\s*$|\s*·)/);
+  if (mAttr && !/^(external|deeper|closer|kin|stranger|keep|dialogue|k_\d+)/i.test(mAttr[1].trim())) {
+    fallbackSpeaker = mAttr[1].trim();
+  }
+  const lines = rawParts.map((part, idx) => {
+    const m = part.match(/^([A-Za-z][A-Za-z0-9 .’'-]{0,22}):\s*(.+)$/);
+    if (m) return [m[1].trim(), m[2].trim()];
+    return [idx === 0 ? fallbackSpeaker : '', part];
+  });
+  if (lines.length) lines[lines.length - 1].push(1);
+  return lines;
+};
+
 const drawTrace = (trace, isKept) => {
   if (!trace) return '';
-  let bodyHtml = '';
-  if (trace.formKey === 'dialogue' && Array.isArray(trace.lines) && trace.lines.length) {
-    bodyHtml = `<div class="dialogue-lines">${trace.lines.map((l) =>
-      `<p class="d-line${l[2] ? ' turn' : ''}">${l[0] ? `<span class="speaker">${safe(l[0])}</span> ` : ''}${safe(l[1])}</p>`
-    ).join('')}</div>`;
-  } else {
-    bodyHtml = `<blockquote${trace.text.length > 260 ? ' class="long"' : ''}>${safe(trace.text)}</blockquote>`;
-  }
+  const fk = trace.formKey || 'passage';
+  const srcParts = (trace.source || []).filter(Boolean);
   const showCtx = trace.context && normCmp(trace.context) !== normCmp(trace.text);
   const showRes = trace.residue && normCmp(trace.residue) !== normCmp(trace.text) && normCmp(trace.residue) !== normCmp(trace.context);
+  const keptBadge = isKept ? ' <span class="kept-tag">● Kept</span>' : '';
+  let bodyHtml = '';
+
+  if (fk === 'dialogue') {
+    const lines = parseDialogueLines(trace);
+    bodyHtml = `<div class="dialogue-script">${lines.map((l) =>
+      `<div class="d-cue${l[2] ? ' turn' : ''}">${l[0] ? `<span class="speaker">${safe(l[0])}</span>` : ''}<p class="d-speech">${safe(l[1])}</p></div>`
+    ).join('')}</div>`;
+  } else if (fk === 'scene') {
+    const slug = srcParts.slice(0, 2).join('  ·  ');
+    bodyHtml = `<div class="scene-frame">${slug ? `<p class="scene-slug">${safe(slug)}</p>` : ''}<p class="scene-body${trace.text.length > 260 ? ' long' : ''}">${safe(trace.text)}</p></div>`;
+  } else if (fk === 'moment') {
+    const stamp = srcParts.join(' · ');
+    bodyHtml = `<div class="moment-note">${stamp ? `<p class="moment-stamp">${safe(stamp)}</p>` : ''}<p class="moment-body${trace.text.length > 260 ? ' long' : ''}">${safe(trace.text)}</p></div>`;
+  } else if (fk === 'concept') {
+    const showHeading = trace.title && normCmp(trace.title) !== normCmp(trace.text);
+    bodyHtml = `<div class="concept-card">${showHeading ? `<h3 class="concept-title">${safe(trace.title)}</h3><hr class="concept-rule" />` : ''}<p class="concept-body${trace.text.length > 260 ? ' long' : ''}">${safe(trace.text)}</p></div>`;
+  } else {
+    bodyHtml = `<blockquote class="passage-quote${trace.text.length > 260 ? ' long' : ''}">${safe(trace.text)}</blockquote>`;
+  }
+
+  const showFooterSrc = fk !== 'scene' && fk !== 'moment';
   return `
-    <p class="form label">${safe(trace.form)}${isKept ? ' <span class="kept-tag">● Kept</span>' : ''}</p>
+    <p class="form label">${safe(trace.form)}${keptBadge}</p>
     ${bodyHtml}
     ${showCtx ? `<p class="context">${safe(trace.context)}</p>` : ''}
-    <p class="source">${(trace.source || []).map((part) => `<span>${safe(part)}</span>`).join(' ')}</p>
+    ${showFooterSrc && srcParts.length ? `<p class="source">${srcParts.map((part) => `<span>${safe(part)}</span>`).join(' ')}</p>` : ''}
     ${showRes ? `<p class="residue">${safe(trace.residue)}</p>` : ''}`;
 };
 
