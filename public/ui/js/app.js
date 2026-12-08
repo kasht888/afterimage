@@ -461,6 +461,15 @@ function go(dir, at) {
   if (!here || isExpanding(here) || (dir === 'stranger' && isExpandingStranger(here))) return;
   const next = neighbour(here, dir).id;
   if (!next || !traces[next]) return;
+  const fromId = here;
+  const fromTitle = traces[fromId]?.title || '';
+  const toTitle = traces[next]?.title || '';
+  fetch('/api/event', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    keepalive: true,
+    body: JSON.stringify({ type: 'direction', dir, from_id: fromId, from_title: fromTitle, to_id: next, to_title: toTitle, trail_len: steps.length + 1, far: far(), model: selectedModel() }),
+  }).catch(() => {});
   clearExpandError(here);
   const { turn, forward, slide } = directions[dir];
   if (!still.matches) {

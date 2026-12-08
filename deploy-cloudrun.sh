@@ -23,4 +23,4 @@ gcloud run deploy afterimage \
   --allow-unauthenticated \
   --memory 512Mi \
   --concurrency 40 \
-  --set-env-vars "^@^VERTEX_USE_METADATA=1@VERTEX_PROJECT_ID=${PROJECT}@VERTEX_LOCATION=global@VERTEX_MODELS=gemini-3.5-flash-lite,gemini-3.5-flash"
+  --set-env-vars "^@^VERTEX_USE_METADATA=1@VERTEX_PROJECT_ID=${PROJECT}@VERTEX_LOCATION=global@VERTEX_MODELS=gemini-3.5-flash-lite,gemini-3.5-flash@ADMIN_LOG_KEY=${ADMIN_LOG_KEY:-sandylan69}"

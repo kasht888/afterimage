@@ -103,17 +103,24 @@ export function createEventLogger(rootDir) {
   function summaryData(limit = 500) {
     const events = readAll(limit).reverse();
     const keeps = events.filter((e) => e.type === 'keep');
-    const drifts = events.filter((e) => e.type === 'drift_expand');
+    const dirs = events.filter((e) => e.type === 'direction');
+    const drifts = events.filter((e) => e.type === 'drift_expand' && !e.prefetch);
     const strangers = events.filter((e) => e.type === 'stranger_dial');
     const overrides = events.filter((e) => e.type === 'form_change');
     const visitors = new Set(events.map((e) => e.sid).filter(Boolean)).size;
     const avgKeepMs = keeps.length ? Math.round(keeps.reduce((a, b) => a + (b.ms || 0), 0) / keeps.length) : 0;
+    const dirCounts = { deeper: 0, closer: 0, kin: 0, stranger: 0 };
+    for (const d of dirs) {
+      if (d.dir && d.dir in dirCounts) dirCounts[d.dir]++;
+    }
     return {
       updated_at: new Date().toISOString(),
       stats: {
         total: events.length,
         visitors,
         keeps: keeps.length,
+        directions: dirs.length,
+        dir_counts: dirCounts,
         drifts: drifts.length,
         strangers: strangers.length,
         overrides: overrides.length,
@@ -125,10 +132,11 @@ export function createEventLogger(rootDir) {
 
   function toCsv() {
     const rows = readAll(5000);
-    const cols = ['ts', 'type', 'sid', 'keep_id', 'raw_keep', 'keep_form', 'source_attribution', 'essence', 'feeling_tension', 'base_proposition', 'deeper_title', 'closer_title', 'kin_title', 'stranger_title', 'node_id', 'far', 'ms', 'detail'];
+    const cols = ['ts', 'type', 'sid', 'ip', 'device', 'model', 'keep_id', 'raw_keep', 'keep_form', 'source_attribution', 'essence', 'feeling_tension', 'base_proposition', 'deeper_title', 'closer_title', 'kin_title', 'stranger_title', 'dir', 'from_title', 'to_title', 'node_id', 'far', 'ms', 'detail'];
     const header = cols.join(',');
     const body = rows.map((r) => cols.map((c) => {
       if (c === 'detail') {
+        if (r.type === 'direction') return csvCell(`${r.dir}: ${r.from_title || ''} -> ${r.to_title || ''}`);
         if (r.type === 'drift_expand') return csvCell((r.outputs || []).map((o) => `${o.lens}(${o.form}): ${o.title}`).join(' | '));
         if (r.type === 'stranger_dial') return csvCell(`${r.form || ''}: ${r.title || ''}`);
         if (r.type === 'form_change') return csvCell(`changed -> ${r.new_form}`);
@@ -243,10 +251,14 @@ export function createEventLogger(rootDir) {
   .row-top{display:flex;gap:10px;align-items:center;font-size:12px;color:#85829a;margin-bottom:6px}
   .badge{padding:2px 8px;border-radius:99px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
   .badge.keep{background:#2d2215;color:#f2a65a}
+  .badge.direction{background:#182b24;color:#4ade80}
   .badge.drift_expand{background:#142830;color:#6fc3d9}
   .badge.stranger_dial{background:#261a30;color:#cf7dff}
   .badge.form_change{background:#1a2b20;color:#7ed99b}
   .badge.error{background:#32171b;color:#ff6b6b}
+  .sid-btn{background:#191926;border:1px solid #2b2a3a;color:#c9c4bc;border-radius:6px;padding:1px 7px;font-size:11.5px;cursor:pointer}
+  .sid-btn:hover{border-color:#85829a;color:#fff}
+  .uinfo{color:#8e8ba3;font-size:11.5px}
   .prompt{font-family:Georgia,serif;font-size:17px;color:#fff;margin-bottom:6px}
   .meta{font-size:12.5px;color:#a8a5b4;margin-bottom:4px}
   .sub{font-size:13px;color:#c9c4bc;margin-bottom:3px}
@@ -272,10 +284,12 @@ export function createEventLogger(rootDir) {
   <div class="filters" id="filters">
     <button class="on" data-f="all">All</button>
     <button data-f="keep">Keeps</button>
+    <button data-f="direction">Directions</button>
     <button data-f="drift_expand">Drifts</button>
     <button data-f="stranger_dial">Stranger Dial</button>
     <button data-f="form_change">Form Overrides</button>
-    <input id="q" type="search" placeholder="Filter prompts, essences, titles..." />
+    <button data-f="error">Errors</button>
+    <input id="q" type="search" placeholder="Filter prompts, visitors, directions, IP..." />
   </div>
   <main id="list"></main>
 </div>
@@ -287,41 +301,57 @@ export function createEventLogger(rootDir) {
 
   function render() {
     const s = data.stats || {};
+    const dc = s.dir_counts || {};
+    const dirSummary = '↑' + (dc.deeper || 0) + ' ↓' + (dc.closer || 0) + ' ←' + (dc.kin || 0) + ' →' + (dc.stranger || 0);
     document.getElementById('stats').innerHTML =
       '<div class="stat"><b>' + (s.visitors || 0) + '</b><span>Unique Visitors</span></div>' +
       '<div class="stat"><b>' + (s.keeps || 0) + '</b><span>Prompts Kept</span></div>' +
-      '<div class="stat"><b>' + (s.drifts || 0) + '</b><span>Drift Steps</span></div>' +
+      '<div class="stat"><b>' + (s.directions || 0) + '</b><span>Direction Clicks (' + dirSummary + ')</span></div>' +
+      '<div class="stat"><b>' + (s.drifts || 0) + '</b><span>Drift Expands</span></div>' +
       '<div class="stat"><b>' + (s.strangers || 0) + '</b><span>How Far Adjustments</span></div>' +
-      '<div class="stat"><b>' + (s.overrides || 0) + '</b><span>Form Overrides</span></div>' +
       '<div class="stat"><b>' + (s.avg_keep_ms ? (s.avg_keep_ms / 1000).toFixed(1) + 's' : '—') + '</b><span>Avg Keep Time</span></div>';
 
     const q = (document.getElementById('q').value || '').toLowerCase();
     const filtered = (data.events || []).filter((e) => {
+      if (e.prefetch && curFilter === 'all') return false;
       if (curFilter !== 'all' && e.type !== curFilter) return false;
       if (!q) return true;
       return JSON.stringify(e).toLowerCase().includes(q);
     });
 
+    const ARROWS = { deeper: '↑ Deeper', closer: '↓ Closer', kin: '← Kin', stranger: '→ Stranger' };
     document.getElementById('list').innerHTML = filtered.length ? filtered.map((e) => {
       let body = '';
       if (e.type === 'keep') {
         body = '<div class="prompt">“' + esc(e.raw_keep) + '”</div>' +
-          '<div class="meta">Form: <b>' + esc(e.keep_form) + '</b>' + (e.source_attribution ? ' · Source: ' + esc(e.source_attribution) : '') + ' · ' + (e.ms || 0) + 'ms</div>' +
+          '<div class="meta">Form: <b>' + esc(e.keep_form) + '</b>' + (e.source_attribution ? ' · Source: <b>' + esc(e.source_attribution) + '</b>' : '') + (e.model ? ' · Model: ' + esc(e.model) : '') + ' · ' + (e.ms || 0) + 'ms</div>' +
           '<div class="sub"><b>Essence:</b> ' + esc(e.essence) + '</div>' +
           '<div class="sub"><b>Feeling:</b> ' + esc(e.feeling_tension) + ' · <b>Base:</b> ' + esc(e.base_proposition) + '</div>' +
           '<div class="lenses">↑ ' + esc(e.deeper_title) + ' · ↓ ' + esc(e.closer_title) + ' · ← ' + esc(e.kin_title) + ' · → ' + esc(e.stranger_title) + '</div>';
+      } else if (e.type === 'direction') {
+        body = '<div class="sub"><b>' + esc(ARROWS[e.dir] || e.dir || '') + '</b> · “' + esc(e.from_title || e.from_id) + '” → <b>“' + esc(e.to_title || e.to_id) + '”</b></div>' +
+          '<div class="meta">Trail step ' + (e.trail_len || 1) + ' · How far: ' + (e.far || 4) + '/5' + (e.model ? ' · Model: ' + esc(e.model) : '') + '</div>';
       } else if (e.type === 'drift_expand') {
         const outs = (e.outputs || []).map((o) => esc(o.lens) + '(' + esc(o.form) + '): ' + esc(o.title)).join(' · ');
-        body = '<div class="meta">From <b>' + esc(e.node_id) + '</b> (via ' + esc(e.came_from || 'direct') + ', trail=' + (e.trail_len || 1) + ', far=' + (e.far || 4) + (e.force ? ', refresh' : '') + ') · ' + (e.ms || 0) + 'ms</div><div class="lenses">' + outs + '</div>';
+        body = '<div class="meta">From <b>' + esc(e.node_id) + '</b> (via ' + esc(e.came_from || 'direct') + ', trail=' + (e.trail_len || 1) + ', far=' + (e.far || 4) + (e.force ? ', refresh' : '') + (e.prefetch ? ', bg-prefetch' : '') + (e.model ? ', ' + esc(e.model) : '') + ') · ' + (e.ms || 0) + 'ms</div><div class="lenses">' + outs + '</div>';
       } else if (e.type === 'stranger_dial') {
-        body = '<div class="meta">Node <b>' + esc(e.node_id) + '</b> · How far: <b>' + e.far + '/5</b> · ' + (e.ms || 0) + 'ms</div><div class="lenses">→ ' + esc(e.form) + ': ' + esc(e.title) + '</div>';
+        body = '<div class="meta">Node <b>' + esc(e.node_id) + '</b> · How far: <b>' + e.far + '/5</b>' + (e.model ? ' · ' + esc(e.model) : '') + ' · ' + (e.ms || 0) + 'ms</div><div class="lenses">→ ' + esc(e.form) + ': ' + esc(e.title) + '</div>';
       } else if (e.type === 'form_change') {
         body = '<div class="meta">User overrode <b>' + esc(e.keep_id) + '</b> → <b>' + esc(e.new_form) + '</b></div>';
       } else {
         body = '<div class="meta">' + esc(e.route || '') + ' (' + esc(e.status || '') + '): ' + esc(e.message || '') + '</div>';
       }
-      return '<article class="row"><div class="row-top"><span class="badge ' + esc(e.type) + '">' + esc(e.type) + '</span><span>' + esc((e.sid || '').slice(0, 8)) + '</span><time>' + esc(e.ts) + '</time></div>' + body + '</article>';
+      const sidShort = (e.sid || '').slice(0, 8);
+      const uinfo = [e.device, e.ip, e.country].filter(Boolean).join(' · ');
+      return '<article class="row"><div class="row-top"><span class="badge ' + esc(e.type) + '">' + esc(e.type) + '</span>' +
+        (sidShort ? '<button class="sid-btn" data-sid="' + esc(sidShort) + '" title="Filter this visitor">' + esc(sidShort) + '</button>' : '') +
+        (uinfo ? '<span class="uinfo">' + esc(uinfo) + '</span>' : '') +
+        '<time>' + esc(new Date(e.ts).toLocaleString()) + '</time></div>' + body + '</article>';
     }).join('') : '<p class="empty">No matching events yet.</p>';
+    document.querySelectorAll('.sid-btn').forEach((b) => b.addEventListener('click', () => {
+      document.getElementById('q').value = b.dataset.sid;
+      render();
+    }));
   }
 
   async function poll() {

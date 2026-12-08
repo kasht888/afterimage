@@ -100,6 +100,21 @@ async function readJSON(req) {
   }
 }
 
+function parseDevice(ua = '') {
+  const s = String(ua);
+  const os = /Android/i.test(s) ? 'Android' : /iPhone|iPad|iPod/i.test(s) ? 'iOS' : /Windows/i.test(s) ? 'Windows' : /Mac OS X/i.test(s) ? 'macOS' : /Linux/i.test(s) ? 'Linux' : 'Other';
+  const br = /Edg\//i.test(s) ? 'Edge' : /OPR\//i.test(s) ? 'Opera' : /Firefox\//i.test(s) ? 'Firefox' : /Chrome\//i.test(s) ? 'Chrome' : /Safari\//i.test(s) ? 'Safari' : 'Browser';
+  return `${os} · ${br}`;
+}
+
+function reqMeta(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = xff || req.socket?.remoteAddress || '';
+  const device = parseDevice(req.headers['user-agent'] || '');
+  const country = String(req.headers['cf-ipcountry'] || req.headers['x-appengine-country'] || '').trim();
+  return { ip, device, ...(country && country !== 'ZZ' ? { country } : {}) };
+}
+
 function synthesisResponse(doc, driftStore) {
   return {
     raw_markdown: doc.raw_markdown,
@@ -252,6 +267,8 @@ const server = http.createServer(async (req, res) => {
       eventLog.record({
         type: 'keep',
         sid: ctx.sid,
+        ...reqMeta(req),
+        model: body.model || llm.config.model || '',
         keep_id: kid,
         raw_keep: out.keep.raw_keep,
         keep_form: out.keep.keep_form,
@@ -280,7 +297,7 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'Valid keep_id and form are required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       const doc = await ctx.store.updateKeepForm(String(body.keep_id), String(body.form));
-      eventLog.record({ type: 'form_change', sid: ctx.sid, keep_id: String(body.keep_id), new_form: String(body.form) });
+      eventLog.record({ type: 'form_change', sid: ctx.sid, ...reqMeta(req), keep_id: String(body.keep_id), new_form: String(body.form) });
       return send(req, res, 200, { ok: true, ui: synthesisToUiState(doc, ctx.driftStore.read()) }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
@@ -318,6 +335,8 @@ const server = http.createServer(async (req, res) => {
         eventLog.record({
           type: 'drift_expand',
           sid: ctx.sid,
+          ...reqMeta(req),
+          prefetch: isPrefetch,
           node_id: String(body.node_id),
           trail_len: Array.isArray(body.trail) ? body.trail.length : 0,
           far: Number(body.far || 4),
@@ -349,6 +368,7 @@ const server = http.createServer(async (req, res) => {
       eventLog.record({
         type: 'stranger_dial',
         sid: ctx.sid,
+        ...reqMeta(req),
         node_id: String(body.node_id),
         far: Number(body.far || 4),
         model: out.model || '',
@@ -357,6 +377,27 @@ const server = http.createServer(async (req, res) => {
         ms: Date.now() - t0,
       });
       return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/event') {
+      const body = await readJSON(req);
+      const validDirs = new Set(['deeper', 'closer', 'kin', 'stranger']);
+      if (body.type === 'direction' && validDirs.has(body.dir)) {
+        eventLog.record({
+          type: 'direction',
+          sid: ctx.sid,
+          ...reqMeta(req),
+          dir: body.dir,
+          from_id: String(body.from_id || '').slice(0, 60),
+          from_title: String(body.from_title || '').slice(0, 120),
+          to_id: String(body.to_id || '').slice(0, 60),
+          to_title: String(body.to_title || '').slice(0, 120),
+          trail_len: Number(body.trail_len || 1),
+          far: Number(body.far || 4),
+          model: String(body.model || '').slice(0, 60),
+        });
+      }
+      return send(req, res, 200, { ok: true }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
     if (req.method === 'POST' && path === '/api/reset') {
