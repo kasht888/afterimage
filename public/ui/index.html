@@ -14,8 +14,8 @@
   <link rel="preload" href="./assets/familjen-grotesk-BTM57Ev2.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./assets/literata-italic-CPMUsEzY.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./assets/imbue-JLHfdPsV.woff2" as="font" type="font/woff2" crossorigin />
-  <script type="module" crossorigin src="./assets/index-Cq9k3HPr.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CCOwHtoL.css">
+  <script type="module" crossorigin src="./assets/index-DZT629Wo.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CHF9jnIm.css">
 </head>
 <body data-view="drift">
   <canvas id="space" aria-hidden="true"></canvas>
@@ -50,21 +50,17 @@
     <div class="neighbour" data-dir="kin"></div>
 
     <section class="fovea">
-      <figure class="trace-img" id="trace-img" hidden></figure> <!-- with the server: a picture of it -->
-      <article class="trace" id="trace" aria-live="polite"></article>
-      <div class="arrival" id="arrival" hidden></div> <!-- with the server: how you got here -->
-      <p class="hint"><span id="hint" role="status"></span></p>
+      <figure class="trace-img" id="trace-img" hidden></figure> <article class="trace" id="trace" aria-live="polite"></article>
+      <div class="arrival" id="arrival" hidden></div> <p class="hint"><span id="hint" role="status"></span></p>
       <div class="actions">
         <button class="action primary" id="open" aria-expanded="false">Open</button>
         <button class="action" id="kept"></button>
         <button class="action" id="sequence"></button>
         <button class="action" id="edit" hidden>Edit</button>
-        <button class="action" id="refresh-all" type="button" title="Make all four directions again" hidden>Refresh all</button> <!-- with the server -->
-        <a class="action" id="read-more" target="_blank" rel="noopener" hidden>Read more ↗</a>
+        <button class="action" id="refresh-all" type="button" title="Make all four directions again" hidden>Refresh all</button> <a class="action" id="read-more" target="_blank" rel="noopener" hidden>Read more ↗</a>
       </div>
     </section>
 
-    <!-- Opened: everything about the thought, as the old build's open page had it -->
     <aside id="about" aria-label="About this thought">
       <section>
         <h3 class="label"><label for="note">What stayed for you</label></h3>
@@ -87,9 +83,7 @@
   </main>
 
   <section id="thoughts" aria-label="Your thoughts"></section>
-  <div id="cosmos-head"></div> <!-- the old build's, js/old-ui.js -->
-
-  <section id="keeping" aria-labelledby="keeping-title">
+  <div id="cosmos-head"></div> <section id="keeping" aria-labelledby="keeping-title">
     <h2 id="keeping-title">Keep something.</h2>
     <p class="intro">A passage, a film timestamp, a line of dialogue, or something that happened to you. Afterimage works out what it is.</p>
     <form id="keep-form">
@@ -113,7 +107,6 @@
     </div>
   </section>
 
-  <!-- First run: one thing you've never forgotten, then the four that belong near it -->
   <section id="arrive" aria-labelledby="arrive-title">
     <p class="dark">Close your eyes for a second.</p>
     <h2 id="arrive-title">What’s something you’ve never been able to forget?</h2>
@@ -142,20 +135,21 @@
     </div>
   </section>
 
-  <!-- Trails and Search, as they were in the old build (js/old-ui.js) -->
   <section id="trails" aria-label="Trails"></section>
   <div id="old-overlays"></div>
 
   <p class="cosmos-hint">
-    <span class="mouse">Click a bright star to fly into that thought. Scroll to zoom.</span>
-    <span class="touch">Tap a star to see the thought, and again to fly into it. Pinch to zoom.</span>
+    <span class="mouse">Click a bright star to fly into that thought. Scroll to zoom, drag to move.</span>
+    <span class="touch">Tap a star to see the thought, and again to fly into it. Pinch to zoom, drag to move.</span>
   </p>
 
   <nav class="dock" aria-label="Main">
-    <button data-view="drift" aria-current="page">Drift</button>
-    <button data-view="cosmos">Cosmos</button>
-    <button class="keep" data-view="keep"><img src="data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='120'%20height='120'%20viewBox='0%200%20120%20120'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Mark'%3e%3ccircle%20id='Ghost%20glow'%20cx='70'%20cy='70'%20r='31'%20fill='url(%23paint0_radial_0_107)'/%3e%3ccircle%20id='Ghost%20ring'%20cx='70'%20cy='70'%20r='25.9'%20stroke-width='2.2'%20stroke='%235AA6F2'%20stroke-opacity='0.8'/%3e%3ccircle%20id='Trace'%20cx='50'%20cy='50'%20r='38'%20fill='url(%23paint1_radial_0_107)'/%3e%3c/g%3e%3cdefs%3e%3cradialGradient%20id='paint0_radial_0_107'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(70%2070)%20scale(31)'%3e%3cstop%20stop-color='%235AA6F2'%20stop-opacity='0.32'/%3e%3cstop%20offset='1'%20stop-color='%235AA6F2'%20stop-opacity='0'/%3e%3c/radialGradient%3e%3cradialGradient%20id='paint1_radial_0_107'%20cx='0'%20cy='0'%20r='1'%20gradientUnits='userSpaceOnUse'%20gradientTransform='translate(43.92%2042.4)%20scale(38)'%3e%3cstop%20stop-color='%23FFE7C8'/%3e%3cstop%20offset='0.42'%20stop-color='%23F2A65A'/%3e%3cstop%20offset='0.78'%20stop-color='%23F2A65A'%20stop-opacity='0.25'/%3e%3cstop%20offset='1'%20stop-color='%23F2A65A'%20stop-opacity='0'/%3e%3c/radialGradient%3e%3c/defs%3e%3c/svg%3e" width="54" height="54" alt="" />Keep</button>
-    <button data-view="trails">Trails</button>
+    <div class="glass ways">
+      <button data-view="drift" aria-current="page"><svg class="mark8" viewBox="0 0 11 15" width="16.5" height="22.5" aria-hidden="true"><path class="shade" d="M6 0h3v1h-3zM5 1h4v1h-4zM5 2h3v1h-3zM3 3h5v1h-5zM3 4h3v1h-3zM2 5h4v1h-4zM2 6h8v1h-8zM0 7h10v1h-10zM0 8h8v1h-8zM2 9h6v1h-6zM2 10h4v1h-4zM2 11h4v1h-4zM1 12h3v1h-3zM1 13h3v1h-3z" transform="translate(1 1)"/><path d="M6 0h3v1h-3zM5 1h4v1h-4zM5 2h3v1h-3zM3 3h5v1h-5zM3 4h3v1h-3zM2 5h4v1h-4zM2 6h8v1h-8zM0 7h10v1h-10zM0 8h8v1h-8zM2 9h6v1h-6zM2 10h4v1h-4zM2 11h4v1h-4zM1 12h3v1h-3zM1 13h3v1h-3z"/></svg>Drift</button>
+      <button data-view="cosmos"><svg class="mark8" viewBox="0 0 15 14" width="22.5" height="21" aria-hidden="true"><path class="shade" d="M5 0h4v1h-4zM3 1h8v1h-8zM0 2h2v1h-2zM3 2h9v1h-9zM1 3h4v1h-4zM8 3h4v1h-4zM1 4h3v1h-3zM10 4h4v1h-4zM0 5h3v1h-3zM6 5h3v1h-3zM11 5h3v1h-3zM0 6h3v1h-3zM5 6h5v1h-5zM11 6h3v1h-3zM0 7h3v1h-3zM5 7h5v1h-5zM11 7h3v1h-3zM0 8h3v1h-3zM5 8h5v1h-5zM11 8h2v1h-2zM1 9h3v1h-3zM6 9h3v1h-3zM10 9h3v1h-3zM1 10h5v1h-5zM9 10h2v1h-2zM3 11h8v1h-8zM12 11h2v1h-2zM5 12h4v1h-4z" transform="translate(1 1)"/><path d="M5 0h4v1h-4zM3 1h8v1h-8zM0 2h2v1h-2zM3 2h9v1h-9zM1 3h4v1h-4zM8 3h4v1h-4zM1 4h3v1h-3zM10 4h4v1h-4zM0 5h3v1h-3zM6 5h3v1h-3zM11 5h3v1h-3zM0 6h3v1h-3zM5 6h5v1h-5zM11 6h3v1h-3zM0 7h3v1h-3zM5 7h5v1h-5zM11 7h3v1h-3zM0 8h3v1h-3zM5 8h5v1h-5zM11 8h2v1h-2zM1 9h3v1h-3zM6 9h3v1h-3zM10 9h3v1h-3zM1 10h5v1h-5zM9 10h2v1h-2zM3 11h8v1h-8zM12 11h2v1h-2zM5 12h4v1h-4z"/></svg>Cosmos</button>
+      <button data-view="trails"><svg class="mark8" viewBox="0 0 14 12" width="21" height="18" aria-hidden="true"><path class="shade" d="M7 0h2v1h-2zM7 1h6v1h-6zM3 2h3v1h-3zM8 2h2v1h-2zM12 2h1v1h-1zM3 3h3v1h-3zM8 3h2v1h-2zM12 3h1v1h-1zM8 4h2v1h-2zM12 4h1v1h-1zM1 5h5v1h-5zM8 5h2v1h-2zM12 5h1v1h-1zM1 6h5v1h-5zM8 6h2v1h-2zM12 6h1v1h-1zM8 7h2v1h-2zM12 7h1v1h-1zM0 8h3v1h-3zM4 8h3v1h-3zM8 8h5v1h-5zM0 9h3v1h-3zM4 9h9v1h-9zM7 10h2v1h-2z" transform="translate(1 1)"/><path d="M7 0h2v1h-2zM7 1h6v1h-6zM3 2h3v1h-3zM8 2h2v1h-2zM12 2h1v1h-1zM3 3h3v1h-3zM8 3h2v1h-2zM12 3h1v1h-1zM8 4h2v1h-2zM12 4h1v1h-1zM1 5h5v1h-5zM8 5h2v1h-2zM12 5h1v1h-1zM1 6h5v1h-5zM8 6h2v1h-2zM12 6h1v1h-1zM8 7h2v1h-2zM12 7h1v1h-1zM0 8h3v1h-3zM4 8h3v1h-3zM8 8h5v1h-5zM0 9h3v1h-3zM4 9h9v1h-9zM7 10h2v1h-2z"/></svg>Trails</button>
+    </div>
+    <button class="glass keep" data-view="keep" aria-label="Keep"><svg class="keep8" viewBox="0 0 19 18" width="28.5" height="27" aria-hidden="true"><path fill="#ff7bcd" d="M3 0h6v1h-6zM2 1h10v1h-10zM2 2h10v1h-10zM2 3h10v1h-10zM0 4h13v1h-13zM0 5h13v1h-13zM0 6h11v1h-11zM0 7h11v1h-11zM0 8h8v1h-8zM2 9h6v1h-6zM9 9h3v1h-3zM2 10h5v1h-5zM9 10h3v1h-3zM2 11h5v1h-5zM9 11h3v1h-3zM4 12h3v1h-3z"/><path fill="#bebec4" d="M11 6h4v1h-4zM11 7h4v1h-4zM8 8h9v1h-9zM8 9h1v1h-1zM15 9h2v1h-2zM7 10h2v1h-2zM16 10h2v1h-2zM7 11h2v1h-2zM16 11h3v1h-3zM7 12h2v1h-2zM16 12h3v1h-3zM7 13h2v1h-2zM16 13h3v1h-3zM8 14h2v1h-2zM15 14h4v1h-4zM8 15h3v1h-3zM15 15h4v1h-4zM8 16h9v1h-9zM11 17h6v1h-6z"/></svg></button>
   </nav>
 
 </body>
