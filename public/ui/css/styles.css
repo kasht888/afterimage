@@ -295,7 +295,7 @@ body[data-from="field"] #drift { transition: opacity .8s 2.3s, visibility .8s 2.
 .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before, .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .ascii { top: -76.5px; width: 376px; height: 269px; }
 .neighbour[data-dir="kin"]::before, .neighbour[data-dir="kin"] .ascii { left: -93.5px; }
 .neighbour[data-dir="stranger"]::before, .neighbour[data-dir="stranger"] .ascii { left: auto; right: -88.5px; }
-.ascii { overflow: hidden; font: 8px/8px ui-monospace, Menlo, monospace; white-space: pre; text-align: left; pointer-events: none; }
+.ascii { overflow: hidden; font: 8px/8px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; white-space: pre; word-break: keep-all; text-align: left; pointer-events: none; contain: strict; }
 .neighbour .ascii { color: var(--near); }
 .neighbour:is(:hover, :focus-visible) .ascii { opacity: .13; }
 .glow .ascii { position: absolute; inset: 0; color: var(--tint); opacity: .6; }
@@ -425,19 +425,19 @@ body[data-view="keep"] .glow { opacity: calc(var(--glow-strength) * .4); }
 #keeping .intro { padding-right: max(0px, min(780px, 100%) - 520px); font-size: 16px; line-height: 1.5; color: var(--murmur); }
 #keeping .intro::after { content: ""; display: block; height: 30px; }
 #keeping label { display: block; margin-bottom: 8px; color: var(--faint); }
-#keeping textarea, #keeping input {
+#keeping textarea, #keeping input, .essence-box {
   display: block;
   width: 100%;
-  border: 1px solid var(--haze);
-  border-radius: 10px;
-  background: var(--well);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 12px;
+  background: #0d0d15;
   color: var(--retina);
   caret-color: var(--ember);
   outline: 0;
   transition: border-color .25s, box-shadow .25s;
 }
-#keeping textarea { min-height: 162px; padding: 20px 22px; font: 400 19px/1.5 var(--reading); resize: vertical; }
-#keeping input { margin-bottom: 18px; padding: 11px 16px; font: 400 15px/1.45 var(--ui); letter-spacing: .01em; }
+#keeping textarea { min-height: 152px; padding: 18px 20px; font: 400 18px/1.55 var(--reading); resize: none; }
+#keeping input, .essence-box { margin-bottom: 18px; padding: 12px 16px; font: 400 15px/1.5 var(--ui); letter-spacing: .01em; min-height: 46px; white-space: pre-wrap; overflow-wrap: anywhere; }
 #keeping #from { font-style: normal; }
 #keeping :is(textarea, input):focus { border-color: var(--faint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember) 16%, transparent), 0 0 26px -6px color-mix(in srgb, var(--ember) 45%, transparent); }
 .say { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; min-height: 40px; margin-top: 12px; color: var(--faint); }

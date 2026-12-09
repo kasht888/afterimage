@@ -54,7 +54,7 @@ export function createKeeper({ draw, safe, changed, done }) {
     ].map(([label, value, color], i) => `<li style="--i: ${i}; --star-color: ${color}"><strong>${label}</strong><span>${value}</span></li>`).join('');
     $('#change').textContent = '';
     $('#forms').hidden = true;
-    $('#essence').value = '';
+    $('#essence').textContent = '';
     $('#done').disabled = true;
   }
 
@@ -79,7 +79,7 @@ export function createKeeper({ draw, safe, changed, done }) {
     $('#change').textContent = `Not a ${it.form.toLowerCase()}? Change it:`;
     $('#forms').hidden = false;
     for (const button of $('#forms').children) button.setAttribute('aria-pressed', button.textContent === it.form);
-    $('#essence').value = it.residue || '';
+    $('#essence').textContent = it.residue || '';
     $('#done').disabled = false;
   }
 

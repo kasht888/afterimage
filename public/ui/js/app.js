@@ -344,54 +344,42 @@ function render() {
 
 const RAMP = ' .·:-=+';
 const glowCache = new WeakMap();
-let shimmering = 0;
 
 function drawGlow(box) {
   if (!box) return;
-  const cols = Math.round(box.offsetWidth / 4.8);
-  const rows = Math.round(box.offsetHeight / 8);
+  const cols = Math.floor(box.offsetWidth / 5.4);
+  const rows = Math.floor(box.offsetHeight / 8);
   if (cols <= 0 || rows <= 0) return;
-  let cached = glowCache.get(box);
-  if (!cached || cached.cols !== cols || cached.rows !== rows) {
-    const lights = new Float32Array(rows * cols);
-    for (let r = 0; r < rows; r++) {
-      const y = (r + 0.5) / rows * 2 - 1;
-      const yy = y * y;
-      const base = r * cols;
-      for (let c = 0; c < cols; c++) {
-        const x = (c + 0.5) / cols * 2 - 1;
-        const d = Math.min(x * x + yy, 1);
-        lights[base + c] = Math.exp(-2.2 * d) * (1 - d) * RAMP.length - 0.5;
-      }
-    }
-    cached = { cols, rows, lights };
-    glowCache.set(box, cached);
-  }
-  const { lights } = cached;
+  const prev = glowCache.get(box);
+  if (prev && prev.cols === cols && prev.rows === rows) return;
   const maxIdx = RAMP.length - 1;
   const lines = new Array(rows);
   for (let r = 0; r < rows; r++) {
+    const y = (r + 0.5) / rows * 2 - 1;
+    const yy = y * y;
     let rowStr = '';
-    const base = r * cols;
     for (let c = 0; c < cols; c++) {
-      const idx = Math.floor(lights[base + c] + Math.random());
+      const x = (c + 0.5) / cols * 2 - 1;
+      const d = Math.min(x * x + yy, 1);
+      // Deterministic smooth dither (zero flicker / zero line-wrap glitch)
+      const h = ((Math.imul(r * 374761393 + c * 668265263, 1274126177) >>> 0) % 1000) / 1000;
+      const light = Math.exp(-2.2 * d) * (1 - d) * RAMP.length - 0.5;
+      const idx = Math.floor(light + h);
       rowStr += RAMP[idx <= 0 ? 0 : idx >= maxIdx ? maxIdx : idx];
     }
     lines[r] = rowStr;
   }
   box.textContent = lines.join('\n');
+  glowCache.set(box, { cols, rows });
 }
 
 function shimmer() {
-  clearInterval(shimmering);
   const box = ($('.neighbour:hover') ?? $('.neighbour:focus-visible'))?.querySelector('.ascii');
-  if (!box) return;
-  drawGlow(box);
-  if (!still.matches) shimmering = setInterval(drawGlow, 180, box);
+  if (box) drawGlow(box);
 }
 
 drawGlow($('.glow .ascii'));
-if (!still.matches) setInterval(() => { if (isDrift() && !document.hidden) drawGlow($('.glow .ascii')); }, 500);
+addEventListener('resize', () => drawGlow($('.glow .ascii')));
 
 /* ── The trail ── */
 
