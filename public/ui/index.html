@@ -70,7 +70,10 @@
     <p class="intro">A passage, a film timestamp, a line of dialogue, or something that happened to you. Afterimage works out what it is.</p>
     <form id="keep-form">
       <label for="thought">What do you want to keep?</label>
-      <textarea id="thought" rows="5" maxlength="1500" required></textarea>
+      <div class="thought-wrap">
+        <div class="ascii thought-dither" aria-hidden="true"></div>
+        <textarea id="thought" rows="5" maxlength="1500" required></textarea>
+      </div>
       <div class="say"><button class="action primary" id="keep-button" type="submit">Keep</button><span id="keep-note" role="status"></span></div>
     </form>
     <div id="result" hidden>

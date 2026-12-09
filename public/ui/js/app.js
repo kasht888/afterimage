@@ -378,8 +378,40 @@ function shimmer() {
   if (box) drawGlow(box);
 }
 
+function drawBoxDither(box) {
+  if (!box) return;
+  const cols = Math.floor(box.offsetWidth / 5.4);
+  const rows = Math.floor(box.offsetHeight / 8);
+  if (cols <= 0 || rows <= 0) return;
+  const prev = glowCache.get(box);
+  if (prev && prev.cols === cols && prev.rows === rows) return;
+  const maxIdx = RAMP.length - 1;
+  const lines = new Array(rows);
+  for (let r = 0; r < rows; r++) {
+    const ny = Math.abs((r + 0.5) / rows * 2 - 1);
+    let rowStr = '';
+    for (let c = 0; c < cols; c++) {
+      const nx = Math.abs((c + 0.5) / cols * 2 - 1);
+      // Soft rectangular halo peaking near the textbox border and fading smoothly outward
+      const edge = Math.max(nx, ny);
+      const dist = Math.abs(edge - 0.72) * 2.6;
+      const strength = Math.max(0, 1 - dist * dist);
+      const h = ((Math.imul(r * 374761393 + c * 668265263, 1274126177) >>> 0) % 1000) / 1000;
+      const idx = Math.floor(strength * (RAMP.length - 1) - 0.3 + h * 0.85);
+      rowStr += RAMP[idx <= 0 ? 0 : idx >= maxIdx ? maxIdx : idx];
+    }
+    lines[r] = rowStr;
+  }
+  box.textContent = lines.join('\n');
+  glowCache.set(box, { cols, rows });
+}
+
 drawGlow($('.glow .ascii'));
-addEventListener('resize', () => drawGlow($('.glow .ascii')));
+drawBoxDither($('.thought-dither'));
+addEventListener('resize', () => {
+  drawGlow($('.glow .ascii'));
+  drawBoxDither($('.thought-dither'));
+});
 
 /* ── The trail ── */
 
@@ -570,6 +602,7 @@ function setView(view) {
     if (thoughtsDirty) drawThoughts();
     space?.leave(Math.max(0, ids().indexOf(here)));
   } else {
+    if (view === 'keep') requestAnimationFrame(() => drawBoxDither($('.thought-dither')));
     space?.enter(Math.max(0, ids().indexOf(here)));
   }
 }

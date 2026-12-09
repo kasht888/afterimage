@@ -436,6 +436,18 @@ body[data-view="keep"] .glow { opacity: calc(var(--glow-strength) * .4); }
   outline: 0;
   transition: border-color .25s, box-shadow .25s;
 }
+.thought-wrap { position: relative; isolation: isolate; }
+.thought-dither {
+  position: absolute;
+  z-index: -1;
+  inset: -26px -28px;
+  color: var(--ember);
+  opacity: .24;
+  transition: opacity .35s ease;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 48%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 48%, transparent 100%);
+}
+.thought-wrap:focus-within .thought-dither { opacity: .45; }
 #keeping textarea { min-height: 152px; padding: 18px 20px; font: 400 18px/1.55 var(--reading); resize: none; }
 #keeping input, .essence-box { margin-bottom: 18px; padding: 12px 16px; font: 400 15px/1.5 var(--ui); letter-spacing: .01em; min-height: 46px; white-space: pre-wrap; overflow-wrap: anywhere; }
 #keeping #from { font-style: normal; }
