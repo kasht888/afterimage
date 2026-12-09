@@ -233,7 +233,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
       const uiState = synthesisToUiState(ctx.store.read(), ctx.driftStore.read());
       uiState.models = llm.listModels();
-      const html = uiIndexTemplate.replace('/*STATE*/null', inlineJSON(uiState));
+      const stateJson = inlineJSON(uiState);
+      const html = uiIndexTemplate.includes('/*STATE*/null')
+        ? uiIndexTemplate.replace('/*STATE*/null', stateJson)
+        : uiIndexTemplate.replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script type="module"`);
       return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
     }
 
