@@ -252,20 +252,8 @@ export async function apiSource(id, t) {
   }
 }
 
-export async function apiImage(id, t) {
-  if (!id || !t || t.mine || /^k_/.test(id) || t.show_image !== true) return null;
-  if (imgCache.has(id)) return imgCache.get(id);
-  try {
-    const q = t.title || '';
-    const src = t.meta?.source || t.source?.[0] || '';
-    const r = await api('GET', `/api/image?q=${encodeURIComponent(q)}&src=${encodeURIComponent(src)}`);
-    const val = r?.url ? r : null;
-    imgCache.set(id, val);
-    return val;
-  } catch {
-    imgCache.set(id, null);
-    return null;
-  }
+export async function apiImage() {
+  return null;
 }
 
 // Hydrate immediately from server-injected window.__AI

@@ -298,35 +298,32 @@ function maybeExpand(id) {
 
 let prefetchGen = 0;
 let prefetchKick = null;
+let prefetchCenter = null;
 
-// Silently pre-synthesise the 4 immediate neighbours 1 step ahead on fast flash-lite (2 at a time, never touches current card)
+// Silently pre-synthesise all 4 immediate neighbours in parallel 1 step ahead on fast 3.5-flash-lite
 function prefetchAhead(centerId, allowOffDrift = false) {
   if (!centerId || !traces[centerId]) return;
+  if (centerId === prefetchCenter && !allowOffDrift) return; // keep Keep-screen prefetch running when clicking Done!
+  prefetchCenter = centerId;
   const gen = ++prefetchGen;
   clearTimeout(prefetchKick);
   prefetchKick = setTimeout(async () => {
     if (gen !== prefetchGen) return;
     if (!allowOffDrift && (!isDrift() || here !== centerId)) return;
     const dirs = ['deeper', 'closer', 'kin', 'stranger'];
-    const queue = dirs
+    const targets = dirs
       .map((d) => neighbour(centerId, d).id)
       .filter((nid) => nid && canExpand(nid) && !isExpanding(nid));
-    if (!queue.length) return;
+    if (!targets.length) return;
     const baseTrail = allowOffDrift ? [centerId] : trailIds();
     const curFar = far();
-    const runNext = async () => {
-      while (queue.length && gen === prefetchGen && (allowOffDrift || (isDrift() && here === centerId))) {
-        const nid = queue.shift();
-        if (!nid || !canExpand(nid) || isExpanding(nid)) continue;
-        try {
-          await apiExpand(nid, [...baseTrail, nid], curFar, false, true);
-          markThoughtsDirty();
-          if (isDrift() && here === nid) { renderNeighbours(); showHint(); }
-        } catch {}
-      }
-    };
-    await Promise.all([runNext(), runNext()]);
-  }, 140);
+    await Promise.all(targets.map((nid) =>
+      apiExpand(nid, [...baseTrail, nid], curFar, false, true).then(() => {
+        markThoughtsDirty();
+        if (isDrift() && here === nid) { renderNeighbours(); showHint(); }
+      }, () => {})
+    ));
+  }, 80);
 }
 
 function render() {

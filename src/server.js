@@ -198,10 +198,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && path === '/api/image') {
-      const q = url.searchParams.get('q') || '';
-      const src = url.searchParams.get('src') || '';
-      const img = await media.lookup({ title: q, source: src });
-      return send(req, res, 200, img, 'application/json; charset=utf-8', 'public, max-age=3600');
+      return send(req, res, 200, { url: null }, 'application/json; charset=utf-8', 'public, max-age=3600');
     }
 
     if (req.method === 'GET' && path === '/api/source') {

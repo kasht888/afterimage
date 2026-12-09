@@ -31,7 +31,7 @@ export function loadEnv(rootDir) {
   const vertexSA = parseVertexServiceAccount(rootDir);
   const vertexProject = (process.env.VERTEX_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || vertexSA?.project_id || '').trim();
   const vertexLocation = (process.env.VERTEX_LOCATION || 'global').trim();
-  const vertexModels = (process.env.VERTEX_MODELS || 'gemini-3.5-flash-lite,gemini-3.5-flash')
+  const vertexModels = (process.env.VERTEX_MODELS || 'gemini-3.5-flash-lite')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -600,10 +600,7 @@ export function createLLMClient(rootDir) {
   }
 
   function listModels() {
-    const extras = cfg.vertex
-      ? ['vertex:gemini-3.5-flash', 'vertex:gemini-3.5-flash-lite', 'vertex:gemini-4-hydrogen']
-      : [];
-    const unique = [...new Set([...defaultPool, ...extras])];
+    const unique = [...new Set(defaultPool)];
     return [
       { id: '', label: `Auto (${labelFor(defaultPool[0] || cfg.model)})` },
       ...unique.map((id) => ({ id, label: labelFor(id) })),
