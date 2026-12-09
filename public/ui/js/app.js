@@ -29,11 +29,26 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 let space = null;
 
+const PX = {
+  deeper: 'M5 2h2v1h1v1h1v1h1v1H8V5H7v5H5V5H4v1H2V5h1V4h1V3h1V2z',
+  closer: 'M5 2h2v5h1V6h2v1H9v1H8v1H7v1H5V9H4V8H3V7H2V6h2v1h1V2z',
+  kin: 'M5 2h1v2H5v1h5v2H5v1h1v2H5V9H4V8H3V7H2V5h1V4h1V3h1V2z',
+  stranger: 'M6 2h1v1h1v1h1v1h1v2H9v1H8v1H7v1H6V8h1V7H2V5h5V4H6V2z',
+  passage: 'M1 2h4v1h1v7H5V9H1V2zm1 1v5h3V3H2zm5 0h4v6H7v1H6V3h1zm1 0v5h2V3H8z',
+  scene: 'M1 2h10v8H1V2zm1 1v1h1V3H2zm7 0v1h1V3H9zM4 3v6h4V3H4zM2 5v2h1V5H2zm7 0v2h1V5H9zM2 8v1h1V8H2zm7 0v1h1V8H9z',
+  dialogue: 'M1 2h10v6H6v1H5v1H4V8H1V2zm1 1v4h9V3H2zm2 1h4v1H4V4zm0 2h2v1H4V6z',
+  moment: 'M5 1h2v3h1v1h3v2H8v1H7v3H5V8H4V7H1V5h3V4h1V1zm0 4v2h2V5H5z',
+  concept: 'M5 1h2v1h1v1h1v1h1v1h1v2h-1v1H9v1H8v1H7v1H5v-1H4V9H3V8H2V7H1V5h1V4h1V3h1V2h1V1zm0 2v1H4v1H3v2h1v1h1v1h2V8h1V7h1V5H8V4H7V3H5z',
+};
+const pxIcon = (name, cls = 'px-ico') => PX[name]
+  ? `<svg class="${cls}" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="${PX[name]}"/></svg>`
+  : '';
+
 const directions = {
-  deeper: { key: 'ArrowUp', arrow: '↑', name: 'Deeper', star: '#f7a552', turn: [0, 1], forward: 0, slide: [0, -1] },
-  kin: { key: 'ArrowLeft', arrow: '←', name: 'Kin', star: '#6fd0e8', turn: [1, 0], forward: 0.75, slide: [-1, 0] },
-  stranger: { key: 'ArrowRight', arrow: '→', name: 'Stranger', star: '#a5a6b0', turn: [-1, 0], forward: 0.75, slide: [1, 0] },
-  closer: { key: 'ArrowDown', arrow: '↓', name: 'Closer', star: '#ff5b4d', turn: [0, 0], forward: 3, slide: [0, 1] },
+  deeper: { key: 'ArrowUp', arrow: pxIcon('deeper', 'px-ico px-dir'), name: 'Deeper', star: '#f7a552', turn: [0, 1], forward: 0, slide: [0, -1] },
+  kin: { key: 'ArrowLeft', arrow: pxIcon('kin', 'px-ico px-dir'), name: 'Kin', star: '#6fd0e8', turn: [1, 0], forward: 0.75, slide: [-1, 0] },
+  stranger: { key: 'ArrowRight', arrow: pxIcon('stranger', 'px-ico px-dir'), name: 'Stranger', star: '#a5a6b0', turn: [-1, 0], forward: 0.75, slide: [1, 0] },
+  closer: { key: 'ArrowDown', arrow: pxIcon('closer', 'px-ico px-dir'), name: 'Closer', star: '#ff5b4d', turn: [0, 0], forward: 3, slide: [0, 1] },
 };
 const DIR_LABELS = { deeper: '↑ Deeper', closer: '↓ Closer', kin: '← Kin', stranger: '→ Stranger' };
 const HINT = matchMedia('(pointer: coarse)').matches
@@ -81,7 +96,8 @@ const parseDialogueLines = (trace) => {
 const drawTrace = (trace, isKept) => {
   if (!trace) return '';
   const fk = trace.formKey || 'passage';
-  const srcParts = (trace.source || []).filter(Boolean);
+  const isDupNav = (s) => /^[↑↓←→]\s*(deeper|closer|kin|stranger)\s+of\b/i.test(String(s || '').trim());
+  const srcParts = (trace.source || []).filter((s) => s && !isDupNav(s));
   const showCtx = trace.context && normCmp(trace.context) !== normCmp(trace.text);
   const showRes = trace.residue && normCmp(trace.residue) !== normCmp(trace.text) && normCmp(trace.residue) !== normCmp(trace.context);
   const keptBadge = isKept ? ' <span class="kept-tag">● Kept</span>' : '';
@@ -107,7 +123,7 @@ const drawTrace = (trace, isKept) => {
 
   const showFooterSrc = fk !== 'scene' && fk !== 'moment';
   return `
-    <p class="form label">${safe(trace.form)}${keptBadge}</p>
+    <p class="form label">${pxIcon(fk, 'px-ico px-form')}${safe(trace.form)}${keptBadge}</p>
     ${bodyHtml}
     ${showCtx ? `<p class="context">${safe(trace.context)}</p>` : ''}
     ${showFooterSrc && srcParts.length ? `<p class="source">${srcParts.map((part) => `<span>${safe(part)}</span>`).join(' ')}</p>` : ''}

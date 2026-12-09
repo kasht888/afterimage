@@ -626,6 +626,12 @@ body[data-view="keep"] .glow { opacity: calc(var(--glow-strength) * .4); }
 
 
 /* ── Live Backend Supplements ── */
+.px-ico{display:inline-block;flex:none;vertical-align:-.12em;image-rendering:pixelated;opacity:.78;transition:opacity .2s}
+.px-form{margin-right:6px;opacity:.72}
+.px-dir{width:11px;height:11px;vertical-align:-.1em}
+.action:hover .px-ico,.neighbour:is(:hover,:focus-visible) .px-ico{opacity:1}
+.action .px-ico{width:12px;height:12px}
+kbd{display:inline-flex;align-items:center;justify-content:center;padding:2px 4px;min-width:20px;min-height:18px}
 a.action{text-decoration:none;display:inline-flex;align-items:center}
 .neighbour.loading .title{filter:blur(3px);opacity:.72}
 .retry-inline{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0 4px}

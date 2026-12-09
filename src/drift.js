@@ -209,20 +209,20 @@ function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain,
       return m ? [m[1].trim(), m[2].trim()] : ['', l];
     });
     if (lines.length) lines[lines.length - 1].push(1);
-    Object.assign(traceNode, { lines, slug: srcLabel, act: '', tag: metaSub });
+    Object.assign(traceNode, { lines, slug: srcLabel, act: '', tag: '' });
   } else if (chosenForm === 'scene') {
     Object.assign(traceNode, {
       film: srcLabel,
-      tc: metaSub,
+      tc: '',
       frames: 'joan',
       bw: 0,
       rhythm: '1111111111111191111111111111111111111191111111111111',
       say: item.text,
     });
   } else if (chosenForm === 'moment') {
-    Object.assign(traceNode, { stamp: [srcLabel, metaSub], body: item.text });
+    Object.assign(traceNode, { stamp: [srcLabel], body: item.text });
   } else {
-    Object.assign(traceNode, { lit: item.text, src: [srcLabel, metaSub] });
+    Object.assign(traceNode, { lit: item.text, src: [srcLabel] });
   }
 
   if (convCard) applyConvertedTrace(traceNode, convCard, srcLabel, metaSub);
