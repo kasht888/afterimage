@@ -134,13 +134,16 @@ header .extras button {
 body[data-view="cosmos"]:not([data-distance]) .thought:not(:hover):not(:focus-visible):not(.named) > span {
   opacity: 0 !important;
 }
-body[data-view="cosmos"][data-distance] .thought.cz-hidden:not(:hover):not(:focus-visible):not(.named) > span {
+body[data-view="cosmos"][data-distance] .thought.cz-hidden:not(:hover):not(:focus-visible):not(.named) > span,
+#thoughts.cz-swap .thought:not(:hover):not(:focus-visible):not(.named) > span {
   opacity: 0 !important;
+  transition: none !important;
 }
 body[data-view="cosmos"][data-distance] .thought > span {
-  transition: opacity .24s ease, color .2s ease !important;
+  transition: opacity .36s cubic-bezier(0.22, 1, 0.36, 1), color .22s ease !important;
   pointer-events: none;
   max-width: min(260px, 52vw);
+  will-change: opacity;
 }
 body[data-view="cosmos"][data-distance="titles"] .thought .title {
   color: rgba(206, 203, 218, 0.58) !important;

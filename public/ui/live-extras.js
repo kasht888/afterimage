@@ -270,6 +270,28 @@
       root.appendChild(style);
     }
 
+    // Smooth crossfade & instant collision cull when switching Regions / Titles / Words
+    let lastDist = document.body.dataset.distance || '';
+    const distObs = new MutationObserver(() => {
+      const nextDist = document.body.dataset.distance || '';
+      if (nextDist === lastDist) return;
+      lastDist = nextDist;
+      const box = document.getElementById('thoughts');
+      if (box && nextDist) {
+        box.classList.add('cz-swap');
+        resolveLabelCollisions();
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolveLabelCollisions();
+            box.classList.remove('cz-swap');
+          });
+        });
+      } else {
+        resolveLabelCollisions();
+      }
+    });
+    distObs.observe(document.body, { attributes: true, attributeFilter: ['data-distance'] });
+
     let frameN = 0;
     function loop() {
       requestAnimationFrame(loop);
