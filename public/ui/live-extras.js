@@ -215,17 +215,9 @@
       const style = document.createElement('style');
       style.id = 'cz-glass-style';
       style.textContent = `
-        .glass, .slide, .ddbtn, .ddmenu, .bar, .head, .controls, .seg {
-          -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
-          backdrop-filter: blur(28px) saturate(200%) !important;
-        }
-        .slide, .ddbtn {
-          background: linear-gradient(155deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 48%, rgba(12,12,22,0.38) 100%) !important;
-          border: 1px solid rgba(255,255,255,0.22) !important;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 12px 30px rgba(0,0,0,0.45) !important;
-        }
-        .ddshape {
-          background: linear-gradient(155deg, rgba(255,255,255,0.14) 0%, rgba(12,12,22,0.62) 100%) !important;
+        .bar, .head, .controls, .seg {
+          -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
+          backdrop-filter: blur(22px) saturate(175%) !important;
         }
         button, button:hover, button:focus-visible {
           box-shadow: none !important;
@@ -407,17 +399,6 @@
       st.id = 'ai-hide-add-trace';
       st.textContent = `
         #sAdd, #sAdd2, .endcap { display: none !important; }
-        .chip, .act {
-          -webkit-backdrop-filter: blur(22px) saturate(190%);
-          backdrop-filter: blur(22px) saturate(190%);
-          background: linear-gradient(155deg, rgba(255,255,255,0.12), rgba(14,14,24,0.42)) !important;
-          border: 1px solid rgba(255,255,255,0.18) !important;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 8px 22px rgba(0,0,0,0.34);
-        }
-        .chip[aria-pressed="true"], .act.primary {
-          border-color: rgba(242, 166, 90, 0.5) !important;
-          background: linear-gradient(155deg, rgba(242,166,90,0.22), rgba(90,166,242,0.12)) !important;
-        }
         .stitle, .ph h2 { cursor: text; }
         .stitle:hover, .ph h2:hover { opacity: 0.85; }
         #sTitleIn {
