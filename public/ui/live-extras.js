@@ -229,13 +229,13 @@
           continue;
         }
         const sr = span.getBoundingClientRect();
-        const w = Math.max(sr.width || 130, 96);
-        const h = Math.max(sr.height || (dist === 'words' ? 54 : 22), 20);
+        const w = Math.max(sr.width || 110, 72);
+        const h = Math.max(sr.height || (dist === 'words' ? 46 : 18), 16);
         const lx = r.left + r.width * 0.5 - w * 0.5;
         const ly = r.bottom + 2;
         const distCenter = Math.hypot(r.left + r.width * 0.5 - cx, r.top + r.height * 0.5 - cy);
         const hovered = el.matches(':hover, :focus-visible, .named');
-        items.push({ el, x1: lx - 6, y1: ly - 4, x2: lx + w + 6, y2: ly + h + 4, priority: hovered ? -1 : distCenter });
+        items.push({ el, x1: lx - 2, y1: ly - 1, x2: lx + w + 2, y2: ly + h + 1, priority: hovered ? -1 : distCenter });
       }
       items.sort((a, b) => a.priority - b.priority);
       const placed = [];
