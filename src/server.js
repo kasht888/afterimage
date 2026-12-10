@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { createAuthManager } from './auth.js';
 import { convertSource } from './converter.js';
 import { createEventLogger } from './eventLog.js';
 import { createLLMClient, loadEnv } from './llmClient.js';
@@ -24,6 +25,7 @@ const llm = createLLMClient(ROOT);
 const media = createMediaFetcher(ROOT);
 const sessions = createSessionManager(ROOT, llm, media);
 const eventLog = createEventLogger(ROOT);
+const auth = createAuthManager(ROOT);
 
 const LS = String.fromCharCode(0x2028);
 const PS = String.fromCharCode(0x2029);
@@ -189,6 +191,28 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 404, { error: 'Asset not found.' });
     }
 
+    if (req.method === 'GET' && path === '/api/auth/me') {
+      const user = auth.getUser(req);
+      return send(req, res, 200, { user: user ? { username: user.username } : null });
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/signup') {
+      const body = await readJSON(req);
+      const out = auth.signup(req, body.username, body.password);
+      return send(req, res, 200, { ok: true, user: { username: out.user.username } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/login') {
+      const body = await readJSON(req);
+      const out = auth.login(req, body.username, body.password);
+      return send(req, res, 200, { ok: true, user: { username: out.user.username } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/logout') {
+      const out = auth.logout(req);
+      return send(req, res, 200, { ok: true }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+    }
+
     if (req.method === 'GET' && path === '/api/models') {
       return send(req, res, 200, { models: llm.listModels() });
     }
@@ -230,6 +254,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
       const uiState = synthesisToUiState(ctx.store.read(), ctx.driftStore.read());
       uiState.models = llm.listModels();
+      const curUser = auth.getUser(req);
+      uiState.user = curUser ? { username: curUser.username } : null;
       const stateJson = inlineJSON(uiState);
       const html = uiIndexTemplate.includes('/*STATE*/null')
         ? uiIndexTemplate.replace('/*STATE*/null', stateJson)

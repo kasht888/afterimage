@@ -5,7 +5,7 @@ import { createPipeline } from './pipeline.js';
 import { createSynthesisStore } from './synthesisStore.js';
 
 const COOKIE_NAME = 'ai_sid';
-const SID_RE = /^[a-f0-9]{16,32}$/;
+const SID_RE = /^(?:u_)?[a-f0-9]{16,32}$/;
 const MAX_CACHED_SESSIONS = 120;
 
 function parseCookies(header) {
@@ -101,7 +101,8 @@ export function createSessionManager(rootDir, llm, media = null) {
     }
     const cookies = parseCookies(req.headers?.cookie);
     const sessRaw = String(cookies.__session || '');
-    const mSid = sessRaw.match(/(?:^|\.)s\.([a-f0-9]{16,32})(?:\.|$)/);
+    const mSid = sessRaw.match(/(?:^|\.)s\.((?:u_)?[a-f0-9]{16,32})(?:\.|$)/);
+    const mUsr = sessRaw.match(/(?:^|\.)u\.([a-f0-9]{16}\.[a-f0-9]{16})(?:\.|$)/);
     const mAdm = sessRaw.match(/(?:^|\.)a\.([a-f0-9]{64})(?:\.|$)/);
     let sid = (mSid && mSid[1]) || cookies[COOKIE_NAME];
     let minted = false;
@@ -110,7 +111,7 @@ export function createSessionManager(rootDir, llm, media = null) {
       minted = true;
     }
     const isHttps = String(req.headers?.['x-forwarded-proto'] || '').includes('https') || process.env.FORCE_SECURE_COOKIE === '1';
-    const nextVal = `s.${sid}${mAdm ? `.a.${mAdm[1]}` : ''}`;
+    const nextVal = `s.${sid}${mUsr ? `.u.${mUsr[1]}` : ''}${mAdm ? `.a.${mAdm[1]}` : ''}`;
     const setCookie = (minted || !mSid)
       ? `__session=${nextVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${isHttps ? '; Secure' : ''}`
       : null;

@@ -280,9 +280,166 @@
     requestAnimationFrame(loop);
   }
 
+  /* ── Login / Sign Up / Logout UI (Credentials + Permanent Per-User Keeps) ── */
+  function initAuthUI() {
+    const controls = document.querySelector('header .controls') || document.querySelector('header');
+    if (!controls || document.getElementById('ai-auth-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'ai-auth-bar';
+    bar.className = 'auth-bar';
+    controls.appendChild(bar);
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'ai-auth-modal';
+    backdrop.className = 'auth-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+    backdrop.innerHTML = `
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="ai-auth-title">
+        <div class="auth-head">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab" data-mode="login" role="tab" aria-selected="true" id="ai-auth-title">Log in</button>
+            <button type="button" class="auth-tab" data-mode="signup" role="tab" aria-selected="false">Sign up</button>
+          </div>
+          <button type="button" class="auth-close" aria-label="Close">×</button>
+        </div>
+        <p class="auth-sub" id="ai-auth-sub">Sign in to load your saved keeps, drifts, and cosmos.</p>
+        <form id="ai-auth-form" novalidate>
+          <div class="auth-field">
+            <label for="ai-auth-user">Username</label>
+            <input id="ai-auth-user" class="auth-input" name="username" type="text" autocomplete="username" placeholder="yourname" required />
+          </div>
+          <div class="auth-field">
+            <label for="ai-auth-pass">Password</label>
+            <input id="ai-auth-pass" class="auth-input" name="password" type="password" autocomplete="current-password" placeholder="••••••" required />
+          </div>
+          <div class="auth-err" id="ai-auth-err" role="alert"></div>
+          <button type="submit" class="auth-submit" id="ai-auth-submit">Log in</button>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    let mode = 'login';
+    const tabs = backdrop.querySelectorAll('.auth-tab');
+    const subEl = backdrop.querySelector('#ai-auth-sub');
+    const form = backdrop.querySelector('#ai-auth-form');
+    const userInput = backdrop.querySelector('#ai-auth-user');
+    const passInput = backdrop.querySelector('#ai-auth-pass');
+    const errEl = backdrop.querySelector('#ai-auth-err');
+    const submitBtn = backdrop.querySelector('#ai-auth-submit');
+    const closeBtn = backdrop.querySelector('.auth-close');
+
+    const setMode = (next) => {
+      mode = next;
+      tabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.mode === mode ? 'true' : 'false'));
+      subEl.textContent = mode === 'login'
+        ? 'Sign in to load your saved keeps, drifts, and cosmos.'
+        : 'Create an account to keep your thoughts across devices.';
+      passInput.setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+      submitBtn.textContent = mode === 'login' ? 'Log in' : 'Create account';
+      errEl.textContent = '';
+    };
+
+    const openModal = (initialMode = 'login') => {
+      setMode(initialMode);
+      backdrop.dataset.open = 'true';
+      backdrop.setAttribute('aria-hidden', 'false');
+      setTimeout(() => userInput.focus(), 40);
+    };
+
+    const closeModal = () => {
+      backdrop.dataset.open = 'false';
+      backdrop.setAttribute('aria-hidden', 'true');
+      errEl.textContent = '';
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode)));
+    closeBtn.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && backdrop.dataset.open === 'true') closeModal();
+    });
+
+    const renderBar = (user) => {
+      bar.innerHTML = '';
+      if (user && user.username) {
+        const nameEl = document.createElement('span');
+        nameEl.className = 'auth-user';
+        nameEl.textContent = '@' + user.username;
+        const sep = document.createElement('span');
+        sep.className = 'auth-sep';
+        sep.textContent = '·';
+        const outBtn = document.createElement('button');
+        outBtn.type = 'button';
+        outBtn.className = 'auth-btn';
+        outBtn.textContent = 'Log out';
+        outBtn.addEventListener('click', async () => {
+          outBtn.disabled = true;
+          outBtn.textContent = '…';
+          try {
+            await origFetch('/api/auth/logout', { method: 'POST' });
+          } catch {}
+          window.location.reload();
+        });
+        bar.append(nameEl, sep, outBtn);
+      } else {
+        const inBtn = document.createElement('button');
+        inBtn.type = 'button';
+        inBtn.className = 'auth-btn';
+        inBtn.textContent = 'Log in';
+        inBtn.addEventListener('click', () => openModal('login'));
+        bar.append(inBtn);
+      }
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.textContent = '';
+      const username = userInput.value.trim();
+      const password = passInput.value;
+      if (!username || !password) {
+        errEl.textContent = 'Enter both a username and password.';
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = mode === 'login' ? 'Signing in…' : 'Creating account…';
+      try {
+        const res = await origFetch(mode === 'login' ? '/api/auth/login' : '/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.error || 'Could not sign in.';
+          submitBtn.disabled = false;
+          submitBtn.textContent = mode === 'login' ? 'Log in' : 'Create account';
+          return;
+        }
+        window.location.reload();
+      } catch {
+        errEl.textContent = 'Network error. Try again.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = mode === 'login' ? 'Log in' : 'Create account';
+      }
+    });
+
+    // Hydrate from server-injected window.__AI.user (or fallback to /api/auth/me)
+    if (window.__AI && 'user' in window.__AI) {
+      renderBar(window.__AI.user);
+    } else {
+      renderBar(null);
+      origFetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (d && 'user' in d) renderBar(d.user);
+      }).catch(() => {});
+    }
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
+    initAuthUI();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
