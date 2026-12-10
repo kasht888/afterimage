@@ -206,96 +206,8 @@
     requestAnimationFrame(tick);
   }
 
-  /* ── Native 3-Level Cosmos Zoom + Zero-Reflow Collision Culling + Hysteresis + Glassy Top Controls ── */
+  /* ── Cosmos Glassy Controls (Text is Hover-Only via CSS, Zero Per-Frame Label CPU Overhead) ── */
   function initCosmosZoom() {
-    const parseXY = (tr) => {
-      if (!tr) return null;
-      const i = tr.indexOf('(');
-      if (i < 0) return null;
-      const c = tr.indexOf(',', i + 1);
-      if (c < 0) return null;
-      const x = parseFloat(tr.slice(i + 1, c));
-      const y = parseFloat(tr.slice(c + 1));
-      return (Number.isFinite(x) && Number.isFinite(y)) ? [x, y] : null;
-    };
-
-    function resolveLabelCollisions() {
-      if (document.body.dataset.view !== 'cosmos') return;
-      const dist = document.body.dataset.distance;
-      const box = document.getElementById('thoughts');
-      if (!box) return;
-      const thoughts = box.children;
-      if (!thoughts.length) return;
-      if (!dist) {
-        for (let i = 0; i < thoughts.length; i++) {
-          const el = thoughts[i];
-          if (el.classList.contains('cz-hidden')) el.classList.remove('cz-hidden');
-        }
-        return;
-      }
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const cx = vw * 0.5;
-      const cy = vh * 0.5;
-      const isWords = dist === 'words';
-      const estW = isWords ? 206 : 168;
-      const estH = isWords ? 56 : 20;
-      const items = [];
-      const toHide = [];
-
-      // Pure read pass (ZERO getBoundingClientRect() calls -> 0 layout reflows!)
-      for (let i = 0; i < thoughts.length; i++) {
-        const el = thoughts[i];
-        if (!el.classList.contains('thought') || el.hidden) continue;
-        const xy = parseXY(el.style.transform);
-        if (!xy) { toHide.push(el); continue; }
-        const [x, y] = xy;
-        if (x < -80 || x > vw + 80 || y < -80 || y > vh + 80) {
-          toHide.push(el);
-          continue;
-        }
-        const lx = x - estW * 0.5;
-        const ly = y + 30;
-        const hovered = el.matches(':hover, :focus-visible, .named');
-        // Hysteresis bonus (-90px) for already-visible labels prevents strobing while panning/zooming
-        const wasVisible = !el.classList.contains('cz-hidden');
-        const distCenter = Math.hypot(x - cx, y - cy) - (wasVisible ? 90 : 0);
-        items.push({ el, x1: lx - 2, y1: ly - 1, x2: lx + estW + 2, y2: ly + estH + 1, priority: hovered ? -1e6 : distCenter });
-      }
-
-      items.sort((a, b) => a.priority - b.priority);
-      const placed = [];
-      const toShow = [];
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        let overlaps = false;
-        if (it.priority > -1e5) {
-          for (let j = 0; j < placed.length; j++) {
-            const p = placed[j];
-            if (!(it.x2 < p.x1 || it.x1 > p.x2 || it.y2 < p.y1 || it.y1 > p.y2)) {
-              overlaps = true;
-              break;
-            }
-          }
-        }
-        if (overlaps) {
-          toHide.push(it.el);
-        } else {
-          toShow.push(it.el);
-          placed.push(it);
-        }
-      }
-
-      // Batched write pass
-      for (let i = 0; i < toHide.length; i++) {
-        if (!toHide[i].classList.contains('cz-hidden')) toHide[i].classList.add('cz-hidden');
-      }
-      for (let i = 0; i < toShow.length; i++) {
-        if (toShow[i].classList.contains('cz-hidden')) toShow[i].classList.remove('cz-hidden');
-      }
-    }
-
-    // Keep original 3-level #zoomSeg completely intact; only apply glass & remove hover pills
     function enhanceCosmosHead() {
       const head = document.getElementById('cosmos-head');
       const root = head?.shadowRoot;
@@ -303,9 +215,17 @@
       const style = document.createElement('style');
       style.id = 'cz-glass-style';
       style.textContent = `
-        .bar, .head, .controls, .seg {
-          -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
-          backdrop-filter: blur(22px) saturate(175%) !important;
+        .glass, .slide, .ddbtn, .ddmenu, .bar, .head, .controls, .seg {
+          -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+          backdrop-filter: blur(28px) saturate(200%) !important;
+        }
+        .slide, .ddbtn {
+          background: linear-gradient(155deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 48%, rgba(12,12,22,0.38) 100%) !important;
+          border: 1px solid rgba(255,255,255,0.22) !important;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 12px 30px rgba(0,0,0,0.45) !important;
+        }
+        .ddshape {
+          background: linear-gradient(155deg, rgba(255,255,255,0.14) 0%, rgba(12,12,22,0.62) 100%) !important;
         }
         button, button:hover, button:focus-visible {
           box-shadow: none !important;
@@ -315,36 +235,11 @@
       root.appendChild(style);
     }
 
-    // Smooth crossfade & instant collision cull when switching Regions / Titles / Words
-    let lastDist = document.body.dataset.distance || '';
-    const distObs = new MutationObserver(() => {
-      const nextDist = document.body.dataset.distance || '';
-      if (nextDist === lastDist) return;
-      lastDist = nextDist;
-      const box = document.getElementById('thoughts');
-      if (box && nextDist) {
-        box.classList.add('cz-swap');
-        resolveLabelCollisions();
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolveLabelCollisions();
-            box.classList.remove('cz-swap');
-          });
-        });
-      } else {
-        resolveLabelCollisions();
-      }
+    const obs = new MutationObserver(() => {
+      if (document.body.dataset.view === 'cosmos') enhanceCosmosHead();
     });
-    distObs.observe(document.body, { attributes: true, attributeFilter: ['data-distance'] });
-
-    let frameN = 0;
-    function loop() {
-      requestAnimationFrame(loop);
-      if (document.body.dataset.view !== 'cosmos') return;
-      enhanceCosmosHead();
-      if (++frameN % 3 === 0) resolveLabelCollisions();
-    }
-    requestAnimationFrame(loop);
+    obs.observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    enhanceCosmosHead();
   }
 
   /* ── Login / Sign Up / Logout UI (Credentials + Permanent Per-User Keeps) ── */
@@ -512,6 +407,17 @@
       st.id = 'ai-hide-add-trace';
       st.textContent = `
         #sAdd, #sAdd2, .endcap { display: none !important; }
+        .chip, .act {
+          -webkit-backdrop-filter: blur(22px) saturate(190%);
+          backdrop-filter: blur(22px) saturate(190%);
+          background: linear-gradient(155deg, rgba(255,255,255,0.12), rgba(14,14,24,0.42)) !important;
+          border: 1px solid rgba(255,255,255,0.18) !important;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 8px 22px rgba(0,0,0,0.34);
+        }
+        .chip[aria-pressed="true"], .act.primary {
+          border-color: rgba(242, 166, 90, 0.5) !important;
+          background: linear-gradient(155deg, rgba(242,166,90,0.22), rgba(90,166,242,0.12)) !important;
+        }
         .stitle, .ph h2 { cursor: text; }
         .stitle:hover, .ph h2:hover { opacity: 0.85; }
         #sTitleIn {

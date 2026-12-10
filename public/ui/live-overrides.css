@@ -24,19 +24,19 @@ header .extras,
 .glass,
 .dock .ways,
 .dock .keep {
-  -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
-  backdrop-filter: blur(26px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
+  backdrop-filter: blur(32px) saturate(210%) !important;
   background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.13) 0%,
-    rgba(255, 255, 255, 0.045) 45%,
-    rgba(10, 10, 18, 0.44) 100%
+    155deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.06) 44%,
+    rgba(12, 12, 22, 0.36) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 36px rgba(0, 0, 0, 0.56) !important;
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09),
+    0 18px 44px rgba(0, 0, 0, 0.54) !important;
 }
 
 .dock .ways {
@@ -96,22 +96,22 @@ header .extras,
 #arrive textarea,
 #arrive input,
 #about textarea {
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(12, 12, 20, 0.58)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(14, 14, 24, 0.46)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 14px 34px rgba(0, 0, 0, 0.38);
 }
 
 #about,
 #why-panel {
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  backdrop-filter: blur(24px) saturate(170%);
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(10, 10, 18, 0.62)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  border-radius: 18px !important;
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  backdrop-filter: blur(30px) saturate(200%);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(12, 12, 22, 0.5)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 20px !important;
   padding: 20px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 18px 44px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 22px 52px rgba(0, 0, 0, 0.55);
 }
 
 /* ── Remove Hover Pill from Top UI ── */
@@ -130,44 +130,38 @@ header .extras button {
   border: 0 !important;
 }
 
-/* ── Cosmos 3-Level Zoom: Outermost = No Text, Mid/Near = Greyed-Out Non-Intersecting Text ── */
-body[data-view="cosmos"]:not([data-distance]) .thought:not(:hover):not(:focus-visible):not(.named) > span {
+/* ── Cosmos: Text Appears ONLY on Hover / Focus / Named Across All Zoom Levels ── */
+body[data-view="cosmos"] .thought:not(:hover):not(:focus-visible):not(.named) > span {
   opacity: 0 !important;
-}
-body[data-view="cosmos"][data-distance] .thought.cz-hidden:not(:hover):not(:focus-visible):not(.named) > span,
-#thoughts.cz-swap .thought:not(:hover):not(:focus-visible):not(.named) > span {
-  opacity: 0 !important;
-  transition: none !important;
-}
-body[data-view="cosmos"][data-distance] .thought > span {
-  transition: opacity .36s cubic-bezier(0.22, 1, 0.36, 1), color .22s ease !important;
   pointer-events: none;
-  max-width: min(215px, 46vw);
+}
+body[data-view="cosmos"] .thought > span {
+  transition: opacity .22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  pointer-events: none;
+  max-width: min(240px, 52vw);
   will-change: opacity;
 }
 body[data-view="cosmos"][data-distance="titles"] .thought .title {
-  color: rgba(206, 203, 218, 0.62) !important;
-  font: 400 13px/1.28 var(--ui, system-ui, sans-serif) !important;
-  -webkit-line-clamp: 1;
-  transition: color .2s ease;
+  color: rgba(246, 243, 238, 0.96) !important;
+  font: 400 13.5px/1.32 var(--ui, system-ui, sans-serif) !important;
+  -webkit-line-clamp: 2;
 }
 body[data-view="cosmos"][data-distance="words"] .thought .words {
-  color: rgba(202, 199, 216, 0.58) !important;
-  font: 400 13.5px/1.38 var(--reading, Georgia, serif) !important;
-  width: 205px !important;
-  -webkit-line-clamp: 3 !important;
-  transition: color .2s ease;
+  color: rgba(246, 243, 238, 0.96) !important;
+  font: 400 14px/1.42 var(--reading, Georgia, serif) !important;
+  width: 225px !important;
+  -webkit-line-clamp: 4 !important;
 }
 body[data-view="cosmos"] .thought .card {
   display: none !important;
 }
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) > span {
   opacity: 1 !important;
-  z-index: 8;
+  z-index: 12;
 }
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .title,
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .words {
-  color: rgba(246, 243, 238, 0.96) !important;
+  color: rgba(246, 243, 238, 0.98) !important;
 }
 /* Fade region labels softly out when zoomed into Titles/Words for clutter-free reading */
 body[data-view="cosmos"] .region {
