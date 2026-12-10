@@ -1,6 +1,7 @@
-/* ── Hide brand wordmark & header extras (First run / Guide / Why?) ── */
+/* ── Hide brand wordmark, header extras (First run / Guide / Why?) & top trail star dot ── */
 .brand span,
-header .extras {
+header .extras,
+#trail {
   display: none !important;
 }
 
