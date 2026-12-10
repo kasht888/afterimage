@@ -1,0 +1,178 @@
+/* ── Pixelated Logo (Zero Glow, Warm Amber + Cool Blue Ring) ── */
+.brand-px, .keep8 {
+  display: block;
+  image-rendering: pixelated;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+/* ── Proper Liquid Glass Bottom Bar & Glassy UI Throughout ── */
+.glass,
+.dock .ways,
+.dock .keep {
+  -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+  backdrop-filter: blur(26px) saturate(185%) !important;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.045) 45%,
+    rgba(10, 10, 18, 0.44) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 36px rgba(0, 0, 0, 0.56) !important;
+}
+
+.dock .ways {
+  padding: 5px 10px !important;
+  gap: 2px;
+}
+
+.dock .ways button {
+  position: relative;
+  transition: color .2s ease, background-color .25s ease, box-shadow .25s ease !important;
+}
+
+.dock .ways button[aria-current="page"] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+  color: var(--retina, #f5f2ec) !important;
+}
+
+/* Remove pink glow from bottom Keep button — pure matching glass */
+.dock .keep {
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 50% !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 34px rgba(0, 0, 0, 0.56) !important;
+}
+.dock .keep:hover,
+.dock .keep[aria-current] {
+  border-color: rgba(242, 166, 90, 0.45) !important;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(242, 166, 90, 0.07) 52%,
+    rgba(90, 166, 242, 0.06) 100%
+  ) !important;
+}
+
+/* Glassy UI throughout (Open panel, Why panel, Keep inputs, Trails, Cards) */
+#keeping textarea,
+#keeping input,
+#arrive textarea,
+#arrive input,
+#about textarea {
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(12, 12, 20, 0.58)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+#about,
+#why-panel {
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(10, 10, 18, 0.62)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-radius: 18px !important;
+  padding: 20px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+/* ── Remove Hover Pill from Top UI ── */
+header .extras button,
+header .extras button:hover,
+header .extras button:focus-visible,
+header .dial,
+header .dial:hover,
+header button,
+header button:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+header .extras button {
+  border: 0 !important;
+}
+
+/* ── Gradual Cosmos Zoom & Non-Intersecting Greyed-Out Text Phase-In ── */
+body[data-view="cosmos"] .thought > span {
+  opacity: var(--cz-opacity, 0) !important;
+  transition: opacity .24s ease, color .2s ease !important;
+  pointer-events: none;
+  max-width: min(210px, 44vw);
+  text-align: center;
+  transform: translateY(2px);
+}
+body[data-view="cosmos"] .thought.cz-hidden > span {
+  opacity: 0 !important;
+}
+body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) > span {
+  opacity: 1 !important;
+  z-index: 8;
+}
+body[data-view="cosmos"] .thought .title {
+  color: rgba(206, 203, 218, 0.56) !important;
+  font: 400 12.5px/1.3 var(--ui, system-ui, sans-serif) !important;
+  -webkit-line-clamp: 1;
+  transition: color .2s ease;
+}
+body[data-view="cosmos"] .thought .words {
+  color: rgba(196, 193, 210, 0.48) !important;
+  font: 400 12.5px/1.42 var(--reading, Georgia, serif) !important;
+  width: 195px !important;
+  -webkit-line-clamp: var(--cz-lines, 2) !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color .2s ease;
+}
+body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .title,
+body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .words {
+  color: rgba(246, 243, 238, 0.96) !important;
+}
+body[data-view="cosmos"][data-cz-phase="far"] .thought:not(:hover):not(:focus-visible):not(.named) > span {
+  opacity: 0 !important;
+}
+body[data-view="cosmos"][data-cz-phase="mid"] .thought .words,
+body[data-view="cosmos"][data-cz-phase="mid"] .thought .meta {
+  display: none !important;
+}
+body[data-view="cosmos"][data-cz-phase="mid"] .thought .title {
+  display: -webkit-box !important;
+}
+body[data-view="cosmos"][data-cz-phase="near"] .thought .title,
+body[data-view="cosmos"][data-cz-phase="near"] .thought .meta {
+  display: none !important;
+}
+body[data-view="cosmos"][data-cz-phase="near"] .thought .words {
+  display: -webkit-box !important;
+}
+
+/* ── Mouse-Reactive ASCII Glow (Brighter Central Core) ── */
+.glow {
+  opacity: 1 !important;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tint, #f2a65a) 22%, transparent) 0%,
+    color-mix(in srgb, var(--tint, #f2a65a) 8%, transparent) 48%,
+    transparent 100%
+  ) !important;
+}
+.glow .ascii {
+  opacity: 0.72 !important;
+  font: 8px/8px ui-monospace, Menlo, Consolas, monospace !important;
+  letter-spacing: 0 !important;
+  white-space: pre !important;
+  overflow: hidden !important;
+  -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 32%, rgba(0, 0, 0, .55) 62%, transparent 98%);
+  mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 32%, rgba(0, 0, 0, .55) 62%, transparent 98%);
+}
