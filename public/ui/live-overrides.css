@@ -1,6 +1,6 @@
-/* ── Hide brand wordmark & header extras (First run / Guide / Why?) ── */
-.brand span,
-header .extras {
+/* ── Hide header extras (First run / Guide / Why?) & top-left logo only (keep "afterimage" text) ── */
+header .extras,
+.brand .brand-px {
   display: none !important;
 }
 
