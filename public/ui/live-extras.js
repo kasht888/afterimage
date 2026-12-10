@@ -110,11 +110,11 @@
     }).catch(() => {});
   }, true);
 
-  /* ── Mouse-Reactive ASCII Glow (Brighter Central Core behind Keeps) ── */
+  /* ── Original ASCII Glow + Mouse Reactivity Only (zero visual changes to base glow) ── */
   function initReactiveAscii() {
     const box = document.querySelector('.glow .ascii');
     if (!box) return;
-    const RAMP = ' .·:-=+*#';
+    const RAMP = ' .·:-=+';
     const maxIdx = RAMP.length - 1;
     let mx = 0.5, my = 0.5;
     let tx = 0.5, ty = 0.5;
@@ -122,43 +122,37 @@
     let targetActive = 0;
     let cols = 0, rows = 0;
     let baseLights = null;
-    let noise = null;
-    let dirty = true;
+    let dirty = false;
 
     const rebuildGrid = () => {
       const w = box.offsetWidth;
       const h = box.offsetHeight;
-      const nc = Math.floor(w / 5.4);
-      const nr = Math.floor(h / 8);
+      const nc = Math.round(w / 4.8);
+      const nr = Math.round(h / 8);
       if (nc <= 0 || nr <= 0 || (nc === cols && nr === rows)) return;
       cols = nc;
       rows = nr;
       baseLights = new Float32Array(rows * cols);
-      noise = new Float32Array(rows * cols);
       for (let r = 0; r < rows; r++) {
         const ny = (r + 0.5) / rows * 2 - 1;
         const yy = ny * ny;
         const off = r * cols;
         for (let c = 0; c < cols; c++) {
           const nx = (c + 0.5) / cols * 2 - 1;
-          const d = Math.min(nx * nx + yy, 1.2);
-          // Brighter central core behind the active Keep/Drift card, melting softly outward
-          const core = Math.exp(-3.6 * d) * 3.2;
-          const halo = Math.exp(-1.7 * d) * Math.max(0, 1 - d * 0.9) * (maxIdx - 1.4);
-          baseLights[off + c] = core + halo - 0.55;
-          noise[off + c] = ((Math.imul(r * 374761393 + c * 668265263, 1274126177) >>> 0) % 1000) / 1000;
+          const d = Math.min(nx * nx + yy, 1);
+          // Exact original glow formula
+          baseLights[off + c] = Math.exp(-2.2 * d) * (1 - d) * RAMP.length - 0.5;
         }
       }
-      dirty = true;
     };
 
     const draw = () => {
       if (!baseLights || !cols || !rows) return;
       const lines = new Array(rows);
-      const boost = pointerActive * 3.1;
+      const boost = pointerActive * 2.2;
       for (let r = 0; r < rows; r++) {
         const ry = (r + 0.5) / rows;
-        const dy = (ry - my) * 1.45;
+        const dy = ry - my;
         const dy2 = dy * dy;
         const off = r * cols;
         let rowStr = '';
@@ -166,10 +160,9 @@
           const rx = (c + 0.5) / cols;
           const dx = rx - mx;
           const md2 = dx * dx + dy2;
-          const reactive = boost > 0.02 ? Math.exp(-16 * md2) * boost : 0;
-          const val = baseLights[off + c] + reactive + noise[off + c] * 0.9;
-          const idx = val <= 0 ? 0 : val >= maxIdx ? maxIdx : val | 0;
-          rowStr += RAMP[idx];
+          const reactive = boost > 0.02 ? Math.exp(-18 * md2) * boost : 0;
+          const idx = Math.floor(baseLights[off + c] + reactive + Math.random());
+          rowStr += RAMP[idx <= 0 ? 0 : idx >= maxIdx ? maxIdx : idx];
         }
         lines[r] = rowStr;
       }
@@ -180,28 +173,28 @@
     addEventListener('pointermove', (e) => {
       const rect = box.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      tx = Math.max(-0.2, Math.min(1.2, (e.clientX - rect.left) / rect.width));
-      ty = Math.max(-0.2, Math.min(1.2, (e.clientY - rect.top) / rect.height));
+      tx = (e.clientX - rect.left) / rect.width;
+      ty = (e.clientY - rect.top) / rect.height;
       targetActive = 1;
       dirty = true;
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => { targetActive = 0; }, 1600);
+      idleTimer = setTimeout(() => { targetActive = 0; }, 1200);
     }, { passive: true });
 
-    addEventListener('resize', () => { rebuildGrid(); dirty = true; });
+    addEventListener('resize', () => { rebuildGrid(); });
 
     let lastTick = 0;
     function tick(now) {
       requestAnimationFrame(tick);
       if (document.hidden || document.body.dataset.view === 'cosmos') return;
-      if (now - lastTick < 42) return; // ~24fps smooth ASCII update
+      if (now - lastTick < 55) return;
       lastTick = now;
       rebuildGrid();
       const dx = tx - mx, dy = ty - my, da = targetActive - pointerActive;
       if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002 || Math.abs(da) > 0.005) {
-        mx += dx * 0.18;
-        my += dy * 0.18;
-        pointerActive += da * 0.12;
+        mx += dx * 0.2;
+        my += dy * 0.2;
+        pointerActive += da * 0.14;
         dirty = true;
       }
       if (dirty) {
@@ -210,7 +203,6 @@
       }
     }
     rebuildGrid();
-    draw();
     requestAnimationFrame(tick);
   }
 

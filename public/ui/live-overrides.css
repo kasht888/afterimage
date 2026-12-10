@@ -156,23 +156,3 @@ body[data-view="cosmos"][data-cz-phase="near"] .thought .meta {
 body[data-view="cosmos"][data-cz-phase="near"] .thought .words {
   display: -webkit-box !important;
 }
-
-/* ── Mouse-Reactive ASCII Glow (Brighter Central Core) ── */
-.glow {
-  opacity: 1 !important;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--tint, #f2a65a) 22%, transparent) 0%,
-    color-mix(in srgb, var(--tint, #f2a65a) 8%, transparent) 48%,
-    transparent 100%
-  ) !important;
-}
-.glow .ascii {
-  opacity: 0.72 !important;
-  font: 8px/8px ui-monospace, Menlo, Consolas, monospace !important;
-  letter-spacing: 0 !important;
-  white-space: pre !important;
-  overflow: hidden !important;
-  -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 32%, rgba(0, 0, 0, .55) 62%, transparent 98%);
-  mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 32%, rgba(0, 0, 0, .55) 62%, transparent 98%);
-}
