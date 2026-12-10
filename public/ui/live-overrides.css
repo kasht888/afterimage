@@ -147,6 +147,9 @@ body[data-view="cosmos"][data-distance="words"] .thought .words {
   width: 195px !important;
   transition: color .2s ease;
 }
+body[data-view="cosmos"] .thought .card {
+  display: none !important;
+}
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) > span {
   opacity: 1 !important;
   z-index: 8;
