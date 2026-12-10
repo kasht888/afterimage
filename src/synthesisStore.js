@@ -393,12 +393,17 @@ export function createSynthesisStore(rootDir, customFilePath = null) {
     rawDoc.frontmatter.keep_count = rawDoc.ledger.length;
 
     const md = renderSynthesis(rawDoc);
-    if (existsSync(filePath)) copyFileSync(filePath, `${filePath}.bak`);
-    const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-    writeFileSync(tmp, md, 'utf8');
-    renameSync(tmp, filePath);
     cachedDoc = parseSynthesis(md);
-    cachedMtime = statSync(filePath).mtimeMs;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        mkdirSync(dirname(filePath), { recursive: true });
+        writeFileSync(filePath, md, 'utf8');
+        try { cachedMtime = statSync(filePath).mtimeMs; } catch { cachedMtime = Date.now(); }
+        return cachedDoc;
+      } catch (e) {
+        if (attempt === 1) console.error('[synthesisStore] write warning:', e.message);
+      }
+    }
     return cachedDoc;
   });
 

@@ -35,9 +35,6 @@ export function createDriftStore(rootDir, customFilePath = null) {
   };
 
   const write = (data) => {
-    mkdirSync(dirname(filePath), { recursive: true });
-    if (existsSync(filePath)) copyFileSync(filePath, `${filePath}.bak`);
-    const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
     const normData = {
       version: 1,
       nodes: data.nodes || {},
@@ -46,10 +43,18 @@ export function createDriftStore(rootDir, customFilePath = null) {
       stage1Images: data.stage1Images || {},
       stage1Forms: data.stage1Forms || {},
     };
-    writeFileSync(tmp, JSON.stringify(normData, null, 1), 'utf8');
-    renameSync(tmp, filePath);
     cached = normData;
-    cachedMtime = statSync(filePath).mtimeMs;
+    const payload = JSON.stringify(normData, null, 1);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        mkdirSync(dirname(filePath), { recursive: true });
+        writeFileSync(filePath, payload, 'utf8');
+        try { cachedMtime = statSync(filePath).mtimeMs; } catch { cachedMtime = Date.now(); }
+        return;
+      } catch (e) {
+        if (attempt === 1) console.error('[driftStore] write warning:', e.message);
+      }
+    }
   };
 
   const saveConverted = (keepId, cards) => {
