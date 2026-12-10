@@ -169,6 +169,22 @@ body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .title,
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .words {
   color: rgba(246, 243, 238, 0.96) !important;
 }
+/* Fade region labels softly out when zoomed into Titles/Words for clutter-free reading */
+body[data-view="cosmos"] .region {
+  transition: opacity .35s ease;
+  pointer-events: none;
+}
+body[data-view="cosmos"][data-distance="titles"] .region {
+  opacity: 0.22 !important;
+}
+body[data-view="cosmos"][data-distance="words"] .region {
+  opacity: 0 !important;
+}
+/* GPU-accelerated star markers */
+body[data-view="cosmos"] .thought {
+  will-change: transform;
+  contain: layout style;
+}
 
 /* ── Minimal Top-Right Account Control (No Pill, Pure Opacity) ── */
 .auth-bar {

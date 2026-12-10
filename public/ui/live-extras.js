@@ -206,47 +206,92 @@
     requestAnimationFrame(tick);
   }
 
-  /* ── Native 3-Level Cosmos Zoom + Non-Intersecting Label Culling + Glassy Top Controls ── */
+  /* ── Native 3-Level Cosmos Zoom + Zero-Reflow Collision Culling + Hysteresis + Glassy Top Controls ── */
   function initCosmosZoom() {
+    const parseXY = (tr) => {
+      if (!tr) return null;
+      const i = tr.indexOf('(');
+      if (i < 0) return null;
+      const c = tr.indexOf(',', i + 1);
+      if (c < 0) return null;
+      const x = parseFloat(tr.slice(i + 1, c));
+      const y = parseFloat(tr.slice(c + 1));
+      return (Number.isFinite(x) && Number.isFinite(y)) ? [x, y] : null;
+    };
+
     function resolveLabelCollisions() {
       if (document.body.dataset.view !== 'cosmos') return;
       const dist = document.body.dataset.distance;
-      const thoughts = document.querySelectorAll('#thoughts .thought:not([hidden])');
+      const box = document.getElementById('thoughts');
+      if (!box) return;
+      const thoughts = box.children;
       if (!thoughts.length) return;
       if (!dist) {
-        for (const el of thoughts) el.classList.remove('cz-hidden');
+        for (let i = 0; i < thoughts.length; i++) {
+          const el = thoughts[i];
+          if (el.classList.contains('cz-hidden')) el.classList.remove('cz-hidden');
+        }
         return;
       }
-      const cx = window.innerWidth * 0.5;
-      const cy = window.innerHeight * 0.5;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cx = vw * 0.5;
+      const cy = vh * 0.5;
+      const isWords = dist === 'words';
+      const estW = isWords ? 206 : 168;
+      const estH = isWords ? 56 : 20;
       const items = [];
-      for (const el of thoughts) {
-        const span = el.querySelector('span');
-        if (!span) continue;
-        const r = el.getBoundingClientRect();
-        if (r.right < -40 || r.left > window.innerWidth + 40 || r.bottom < -40 || r.top > window.innerHeight + 40) {
-          el.classList.add('cz-hidden');
+      const toHide = [];
+
+      // Pure read pass (ZERO getBoundingClientRect() calls -> 0 layout reflows!)
+      for (let i = 0; i < thoughts.length; i++) {
+        const el = thoughts[i];
+        if (!el.classList.contains('thought') || el.hidden) continue;
+        const xy = parseXY(el.style.transform);
+        if (!xy) { toHide.push(el); continue; }
+        const [x, y] = xy;
+        if (x < -80 || x > vw + 80 || y < -80 || y > vh + 80) {
+          toHide.push(el);
           continue;
         }
-        const sr = span.getBoundingClientRect();
-        const w = Math.max(sr.width || 110, 72);
-        const h = Math.max(sr.height || (dist === 'words' ? 46 : 18), 16);
-        const lx = r.left + r.width * 0.5 - w * 0.5;
-        const ly = r.bottom + 2;
-        const distCenter = Math.hypot(r.left + r.width * 0.5 - cx, r.top + r.height * 0.5 - cy);
+        const lx = x - estW * 0.5;
+        const ly = y + 30;
         const hovered = el.matches(':hover, :focus-visible, .named');
-        items.push({ el, x1: lx - 2, y1: ly - 1, x2: lx + w + 2, y2: ly + h + 1, priority: hovered ? -1 : distCenter });
+        // Hysteresis bonus (-90px) for already-visible labels prevents strobing while panning/zooming
+        const wasVisible = !el.classList.contains('cz-hidden');
+        const distCenter = Math.hypot(x - cx, y - cy) - (wasVisible ? 90 : 0);
+        items.push({ el, x1: lx - 2, y1: ly - 1, x2: lx + estW + 2, y2: ly + estH + 1, priority: hovered ? -1e6 : distCenter });
       }
+
       items.sort((a, b) => a.priority - b.priority);
       const placed = [];
-      for (const it of items) {
-        const overlaps = placed.some((p) => !(it.x2 < p.x1 || it.x1 > p.x2 || it.y2 < p.y1 || it.y1 > p.y2));
-        if (overlaps && it.priority >= 0) {
-          it.el.classList.add('cz-hidden');
+      const toShow = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        let overlaps = false;
+        if (it.priority > -1e5) {
+          for (let j = 0; j < placed.length; j++) {
+            const p = placed[j];
+            if (!(it.x2 < p.x1 || it.x1 > p.x2 || it.y2 < p.y1 || it.y1 > p.y2)) {
+              overlaps = true;
+              break;
+            }
+          }
+        }
+        if (overlaps) {
+          toHide.push(it.el);
         } else {
-          it.el.classList.remove('cz-hidden');
+          toShow.push(it.el);
           placed.push(it);
         }
+      }
+
+      // Batched write pass
+      for (let i = 0; i < toHide.length; i++) {
+        if (!toHide[i].classList.contains('cz-hidden')) toHide[i].classList.add('cz-hidden');
+      }
+      for (let i = 0; i < toShow.length; i++) {
+        if (toShow[i].classList.contains('cz-hidden')) toShow[i].classList.remove('cz-hidden');
       }
     }
 
