@@ -436,10 +436,26 @@
     }
   }
 
+  function hideAddATrace() {
+    const inject = () => {
+      const trails = document.getElementById('trails');
+      const root = trails?.shadowRoot;
+      if (!root || root.getElementById('ai-hide-add-trace')) return;
+      const st = document.createElement('style');
+      st.id = 'ai-hide-add-trace';
+      st.textContent = '#sAdd, #sAdd2, .endcap { display: none !important; }';
+      root.appendChild(st);
+    };
+    inject();
+    const obs = new MutationObserver(inject);
+    obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
     initAuthUI();
+    hideAddATrace();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
