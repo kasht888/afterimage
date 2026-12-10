@@ -1,3 +1,9 @@
+/* ── Hide brand wordmark & header extras (First run / Guide / Why?) ── */
+.brand span,
+header .extras {
+  display: none !important;
+}
+
 /* ── Pixelated Logo (Zero Glow, Warm Amber + Cool Blue Ring) ── */
 .brand-px, .keep8 {
   display: block;
