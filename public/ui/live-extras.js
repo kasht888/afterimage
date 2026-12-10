@@ -206,63 +206,14 @@
     requestAnimationFrame(tick);
   }
 
-  /* ── Gradual Cosmos Zoom + Non-Intersecting Greyed-Out Text Phase-In + Glassy Controls ── */
+  /* ── Native 3-Level Cosmos Zoom + Non-Intersecting Label Culling + Glassy Top Controls ── */
   function initCosmosZoom() {
-    let targetZoom = 0; // 0 = outermost (no text), 1 = deepest zoomed in (readable greyed text)
-    let curZoom = 0;
-    let lastDistMode = 'regions';
-    let sliderEl = null;
-
-    function clickOriginalDistance(mode) {
-      if (mode === lastDistMode) return;
-      lastDistMode = mode;
-      const head = document.getElementById('cosmos-head');
-      const root = head?.shadowRoot;
-      const btn = root?.querySelector(`#zoomSeg button[data-v="${mode}"], #zoomSeg button[data-d="${mode}"]`)
-        || [...(root?.querySelectorAll('#zoomSeg button') || [])].find((b) =>
-          (mode === 'regions' && /far|region/i.test(b.textContent))
-          || (mode === 'titles' && /mid|title/i.test(b.textContent))
-          || (mode === 'words' && /near|word/i.test(b.textContent))
-        );
-      if (btn) btn.click();
-    }
-
-    function applyZoomVisuals(z) {
-      const body = document.body;
-      if (body.dataset.view !== 'cosmos') return;
-      let phase = 'far';
-      let opacity = 0;
-      let lines = 1;
-      if (z < 0.25) {
-        phase = 'far';
-        opacity = 0;
-        clickOriginalDistance('regions');
-      } else if (z < 0.60) {
-        phase = 'mid';
-        opacity = Math.min(0.85, (z - 0.25) / 0.30);
-        lines = 1;
-        clickOriginalDistance('titles');
-      } else {
-        phase = 'near';
-        opacity = Math.min(0.95, 0.45 + ((z - 0.60) / 0.35) * 0.5);
-        lines = z < 0.78 ? 2 : z < 0.92 ? 3 : 4;
-        clickOriginalDistance('words');
-      }
-      body.dataset.czPhase = phase;
-      body.style.setProperty('--cz-opacity', opacity.toFixed(3));
-      body.style.setProperty('--cz-lines', String(lines));
-      if (sliderEl && document.activeElement !== sliderEl) {
-        sliderEl.value = String(Math.round(z * 100));
-      }
-    }
-
-    // 2D Bounding-box collision culling so NO two Cosmos text labels ever intersect
     function resolveLabelCollisions() {
       if (document.body.dataset.view !== 'cosmos') return;
-      const phase = document.body.dataset.czPhase;
+      const dist = document.body.dataset.distance;
       const thoughts = document.querySelectorAll('#thoughts .thought:not([hidden])');
       if (!thoughts.length) return;
-      if (phase === 'far') {
+      if (!dist) {
         for (const el of thoughts) el.classList.remove('cz-hidden');
         return;
       }
@@ -279,7 +230,7 @@
         }
         const sr = span.getBoundingClientRect();
         const w = Math.max(sr.width || 130, 96);
-        const h = Math.max(sr.height || (phase === 'near' ? 54 : 22), 20);
+        const h = Math.max(sr.height || (dist === 'words' ? 54 : 22), 20);
         const lx = r.left + r.width * 0.5 - w * 0.5;
         const ly = r.bottom + 2;
         const distCenter = Math.hypot(r.left + r.width * 0.5 - cx, r.top + r.height * 0.5 - cy);
@@ -299,7 +250,7 @@
       }
     }
 
-    // Upgrade #cosmos-head shadow DOM with true liquid glass + smooth gradual zoom slider + remove hover pills
+    // Keep original 3-level #zoomSeg completely intact; only apply glass & remove hover pills
     function enhanceCosmosHead() {
       const head = document.getElementById('cosmos-head');
       const root = head?.shadowRoot;
@@ -315,63 +266,16 @@
           box-shadow: none !important;
         }
         .seg button:hover { background: transparent !important; color: #f4f1ea !important; }
-        #zoomSeg { display: none !important; }
-        .cz-slider-wrap {
-          display: inline-flex; align-items: center; gap: 10px;
-          padding: 6px 14px; border-radius: 999px;
-          background: linear-gradient(160deg, rgba(255,255,255,0.12), rgba(10,10,18,0.45));
-          border: 1px solid rgba(255,255,255,0.18);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 8px 24px rgba(0,0,0,0.45);
-          -webkit-backdrop-filter: blur(22px) saturate(180%);
-          backdrop-filter: blur(22px) saturate(180%);
-        }
-        .cz-slider-wrap span {
-          font: 500 10.5px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase;
-          color: rgba(236,231,223,0.62); user-select: none;
-        }
-        .cz-slider {
-          -webkit-appearance: none; appearance: none; width: 112px; height: 3px; border-radius: 99px;
-          background: linear-gradient(90deg, rgba(90,166,242,0.45), rgba(242,166,90,0.75));
-          outline: none; cursor: pointer;
-        }
-        .cz-slider::-webkit-slider-thumb {
-          -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
-          background: #f5f2ec; border: 1.5px solid rgba(255,255,255,0.7);
-          box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: pointer;
-        }
       `;
       root.appendChild(style);
-      const zoomSeg = root.getElementById('zoomSeg');
-      if (zoomSeg && zoomSeg.parentNode) {
-        const wrap = document.createElement('label');
-        wrap.className = 'cz-slider-wrap';
-        wrap.innerHTML = '<span>Far</span><input class="cz-slider" type="range" min="0" max="100" value="0" aria-label="Cosmos zoom" /><span>Near</span>';
-        sliderEl = wrap.querySelector('input');
-        sliderEl.addEventListener('input', () => {
-          targetZoom = Number(sliderEl.value) / 100;
-        });
-        zoomSeg.parentNode.insertBefore(wrap, zoomSeg);
-      }
     }
-
-    // Gradual wheel zoom in Cosmos
-    addEventListener('wheel', (e) => {
-      if (document.body.dataset.view !== 'cosmos') return;
-      const step = Math.sign(e.deltaY) * -0.055; // smooth gradual increment
-      targetZoom = Math.max(0, Math.min(1, targetZoom + step));
-    }, { passive: true });
 
     let frameN = 0;
     function loop() {
       requestAnimationFrame(loop);
       if (document.body.dataset.view !== 'cosmos') return;
       enhanceCosmosHead();
-      const dz = targetZoom - curZoom;
-      if (Math.abs(dz) > 0.001) {
-        curZoom += dz * 0.14; // silky gradual easing
-      }
-      applyZoomVisuals(curZoom);
-      if (++frameN % 2 === 0) resolveLabelCollisions();
+      if (++frameN % 3 === 0) resolveLabelCollisions();
     }
     requestAnimationFrame(loop);
   }

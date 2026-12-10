@@ -116,56 +116,35 @@ header .extras button {
   border: 0 !important;
 }
 
-/* ── Gradual Cosmos Zoom & Non-Intersecting Greyed-Out Text Phase-In ── */
-body[data-view="cosmos"] .thought > span {
-  opacity: var(--cz-opacity, 0) !important;
+/* ── Cosmos 3-Level Zoom: Outermost = No Text, Mid/Near = Greyed-Out Non-Intersecting Text ── */
+body[data-view="cosmos"]:not([data-distance]) .thought:not(:hover):not(:focus-visible):not(.named) > span {
+  opacity: 0 !important;
+}
+body[data-view="cosmos"][data-distance] .thought.cz-hidden:not(:hover):not(:focus-visible):not(.named) > span {
+  opacity: 0 !important;
+}
+body[data-view="cosmos"][data-distance] .thought > span {
   transition: opacity .24s ease, color .2s ease !important;
   pointer-events: none;
   max-width: min(210px, 44vw);
-  text-align: center;
-  transform: translateY(2px);
 }
-body[data-view="cosmos"] .thought.cz-hidden > span {
-  opacity: 0 !important;
-}
-body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) > span {
-  opacity: 1 !important;
-  z-index: 8;
-}
-body[data-view="cosmos"] .thought .title {
+body[data-view="cosmos"][data-distance="titles"] .thought .title {
   color: rgba(206, 203, 218, 0.56) !important;
   font: 400 12.5px/1.3 var(--ui, system-ui, sans-serif) !important;
   -webkit-line-clamp: 1;
   transition: color .2s ease;
 }
-body[data-view="cosmos"] .thought .words {
-  color: rgba(196, 193, 210, 0.48) !important;
-  font: 400 12.5px/1.42 var(--reading, Georgia, serif) !important;
+body[data-view="cosmos"][data-distance="words"] .thought .words {
+  color: rgba(196, 193, 210, 0.52) !important;
+  font: 400 13px/1.42 var(--reading, Georgia, serif) !important;
   width: 195px !important;
-  -webkit-line-clamp: var(--cz-lines, 2) !important;
-  display: -webkit-box !important;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   transition: color .2s ease;
+}
+body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) > span {
+  opacity: 1 !important;
+  z-index: 8;
 }
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .title,
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .words {
   color: rgba(246, 243, 238, 0.96) !important;
-}
-body[data-view="cosmos"][data-cz-phase="far"] .thought:not(:hover):not(:focus-visible):not(.named) > span {
-  opacity: 0 !important;
-}
-body[data-view="cosmos"][data-cz-phase="mid"] .thought .words,
-body[data-view="cosmos"][data-cz-phase="mid"] .thought .meta {
-  display: none !important;
-}
-body[data-view="cosmos"][data-cz-phase="mid"] .thought .title {
-  display: -webkit-box !important;
-}
-body[data-view="cosmos"][data-cz-phase="near"] .thought .title,
-body[data-view="cosmos"][data-cz-phase="near"] .thought .meta {
-  display: none !important;
-}
-body[data-view="cosmos"][data-cz-phase="near"] .thought .words {
-  display: -webkit-box !important;
 }
