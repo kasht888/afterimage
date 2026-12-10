@@ -416,6 +416,131 @@
           -webkit-backdrop-filter: blur(14px);
           backdrop-filter: blur(14px);
         }
+        /* Trail subtitle: sphere badges + what it's about */
+        .sabout {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+          margin: 6px 0 6px;
+          font-family: var(--f-read, Georgia, serif);
+          font-size: 14px;
+          line-height: 1.4;
+          color: rgba(235, 232, 242, 0.72);
+        }
+        .sspheres {
+          display: inline-flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px;
+          font-family: var(--f-ui, system-ui, sans-serif);
+          font-size: 12px;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          color: rgba(245, 242, 236, 0.84);
+        }
+        .ssphere {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .sorb, .torb {
+          display: inline-block;
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: radial-gradient(circle at 35% 35%, #fff 0%, var(--orb, #f2a65a) 55%, transparent 100%);
+          box-shadow: 0 0 10px var(--orb, #f2a65a);
+          flex: none;
+        }
+        .ssep {
+          opacity: 0.35;
+        }
+        .sdesc {
+          cursor: text;
+          color: rgba(226, 223, 235, 0.68);
+        }
+        .sdesc:hover {
+          color: rgba(246, 243, 238, 0.92);
+        }
+        #sDescIn {
+          font: inherit;
+          color: #f6f3ee;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(242, 166, 90, 0.5);
+          border-radius: 8px;
+          padding: 2px 8px;
+          width: min(380px, 68vw);
+          outline: none;
+        }
+        /* Connected & clubbed trail strip */
+        .strip {
+          gap: 0 !important;
+          padding: 22px 24px 28px 8px !important;
+          align-items: stretch !important;
+        }
+        .sitem {
+          width: min(300px, 76vw) !important;
+          padding: 14px 16px 12px !important;
+          border-radius: 16px;
+          background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(10, 10, 18, 0.45));
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 28px rgba(0, 0, 0, 0.36);
+          gap: 12px !important;
+        }
+        .tnode {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-bottom: 8px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+          font-family: var(--f-ui, system-ui, sans-serif);
+          font-size: 11px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: rgba(235, 232, 242, 0.64);
+        }
+        .cut {
+          width: 148px !important;
+          padding: 0 10px !important;
+          position: relative;
+        }
+        .cut.empty {
+          width: 46px !important;
+          padding: 0 !important;
+        }
+        /* Horizontal luminous thread connecting clubbed trail cards */
+        .cut::before {
+          left: 0 !important;
+          right: 0 !important;
+          top: 50% !important;
+          bottom: auto !important;
+          width: auto !important;
+          height: 1px !important;
+          transform: none !important;
+          background: linear-gradient(90deg, rgba(255,255,255,0.28), rgba(242,166,90,0.42), rgba(255,255,255,0.28)) !important;
+          box-shadow: 0 0 8px rgba(242, 166, 90, 0.25) !important;
+        }
+        .cut .add {
+          position: relative;
+          z-index: 2;
+          background: rgba(12, 12, 22, 0.88) !important;
+          border: 1px solid rgba(255, 255, 255, 0.16) !important;
+          border-radius: 50% !important;
+          width: 24px !important;
+          height: 24px !important;
+          display: inline-flex !important;
+          align-items: center;
+          justify-content: center;
+        }
+        .cut .note {
+          position: relative;
+          z-index: 2;
+          background: rgba(12, 12, 22, 0.85);
+          padding: 6px 10px;
+          border-radius: 10px;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+        }
         .sitem[draggable="true"] {
           cursor: grab;
           position: relative;
