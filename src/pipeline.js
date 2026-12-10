@@ -211,12 +211,12 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     // For ultra-fast non-Vertex providers (Cerebras / Groq / AI Studio), fetch 250ms Serper/Tavily Google snippets
     const webGrounding = usesNativeVertex ? '' : await fastWebGround(rawKeep);
 
-    // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + 4-Lens Synthesis (~45% fewer tokens) -----
+    // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + Deeper 4-Lens Synthesis -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_slim_v6',
-      maxTokens: 560,
-      effort: llm.config.reasoning || 'minimal',
-      temperature: 0.35,
+      task: 'afterimage_stage1_deep_v7',
+      maxTokens: 640,
+      effort: 'low',
+      temperature: 0.45,
       models: chosenModels,
       ground: true,
       system: `After Image 4-lens synthesizer. External cultural works ONLY (never echo user keeps).
@@ -225,13 +225,13 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-DEDUCTION (use Google Search or WEB_GROUNDING whenever prompt might be a real character, lyric, quote, or scene):
-- Cartoon/anime/game characters by outfit, colors, accessories, gadget, or pet -> pinpoint exact Character & Show.
-- Rap/hip-hop/song lyrics (US/UK, Desi hip-hop like Seedhe Maut/KR$NA/Raftaar/Divine/Hanumankind, Kendrick, Kanye, MF DOOM, Hindi, pop) -> pinpoint exact Song & Artist.
-- Video games, films, TV, books -> pinpoint exact Work & Speaker.
-- NEVER riff literally on 2 surface words when it's a real reference. Set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original — never fabricate).
-- HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").
-- show_image=true ONLY for visually iconic films/artworks/photos (<=2 of 4; false for Deeper).`,
+DEPTH & ANTI-CLICHÉ RULES:
+- Go ONE LAYER BENEATH the literal nouns: never match "train" to another train or "rain" to another rain scene. Diagnose the hidden psychological contradiction, power dynamic, or quiet structural tension underneath.
+- REJECT first-association clichés (avoid lazy defaults like 1984, The Great Gatsby, The Matrix, Fight Club, Romeo & Juliet, Sisyphus, Hamlet) unless uncannily exact. Reach for specific, arresting scenes across world cinema, literature, essays, video games, music, architecture, history, and philosophy.
+- DEEPER must name a real, specific, look-up-able concept/paradox/phenomenon (never generic abstract phrases).
+- CLOSER & KIN must point to a SPECIFIC moment or scene inside a real work, not just a vague title.
+- DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original — never fabricate).
+- HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").`,
       user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}
 Ultra-crisp JSON:
 - reference_medium, source_attribution ("" if personal/original), essence (<=15 words), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").

@@ -282,7 +282,7 @@ export function createLLMClient(rootDir) {
     const rm = rawModel(m);
     if (/hydrogen/i.test(rm)) return Math.max(4096, maxTokens + 2400);
     if (/3\.5-flash$/i.test(rm)) return Math.max(2048, maxTokens + 1200);
-    if (/3\.5-flash-lite/i.test(rm)) return Math.max(850, maxTokens + 250);
+    if (/3\.5-flash-lite/i.test(rm)) return Math.max(1450, maxTokens + 750);
     if (isVertexEntry(m)) return Math.max(1200, maxTokens + 450);
     if (isQwen38(rm) && cfg.otpm) return Math.min(maxTokens, Math.max(250, cfg.otpm - 80));
     if (isOss(rm)) return Math.min(1300, maxTokens + 180);
@@ -387,9 +387,9 @@ export function createLLMClient(rootDir) {
         };
         if (/hydrogen/i.test(model)) {
           generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
-        } else if (/3\.5-flash$/i.test(model)) {
-          generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
-        } else if (/3\.(1|5)-flash/i.test(model)) {
+        } else if (/3\.5-flash/i.test(model)) {
+          generationConfig.thinkingConfig = { thinkingLevel: effort === 'minimal' ? 'MINIMAL' : 'LOW' };
+        } else if (/3\.1-flash/i.test(model)) {
           generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
         } else if (/2\.5-flash/i.test(model) && (effort === 'none' || effort === 'minimal' || !effort)) {
           generationConfig.thinkingConfig = { thinkingBudget: 0 };

@@ -319,6 +319,7 @@ export function createDrift(rootDir, store, driftStore, llm) {
 [STRANGER →]\n${skills.stranger.compact}
 Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
 CRITICAL: Suggest ONLY real external cultural works (films, video games, books, poems, songs, art, thinkers, scenes, dialogues, moments). NEVER output any of the user's own keeps.
+DEPTH & ANTI-CLICHÉ: Go one layer beneath the literal nouns — name the hidden psychological contradiction or structural rule, NEVER match on surface topic words. Reject lazy high-school clichés (1984, Gatsby, Matrix, Fight Club, Hamlet, Sisyphus). Point to a SPECIFIC concrete scene/moment inside a real work.
 HUMAN VOICE: Write every title and sentence like a sharp, observant person jotting a note they love — plain concrete everyday words, natural contractions, showing the moment directly. NEVER use AI-slop ("delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y").`;
 
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
@@ -340,10 +341,10 @@ Rules:
 - show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, architecture, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_drift_expand_v5',
-      maxTokens: 560,
-      effort: llm.config.reasoning || 'minimal',
-      temperature: 0.45,
+      task: 'afterimage_drift_expand_deep_v6',
+      maxTokens: 620,
+      effort: prefetch ? 'minimal' : 'low',
+      temperature: 0.52,
       models: (prefetch ? llm.resolvePrefetchModels?.(model) : llm.resolveFastDriftModels?.(model)) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
       ground: false,
