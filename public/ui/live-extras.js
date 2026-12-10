@@ -215,9 +215,12 @@
       const style = document.createElement('style');
       style.id = 'cz-glass-style';
       style.textContent = `
-        .bar, .head, .controls, .seg {
-          -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
-          backdrop-filter: blur(22px) saturate(175%) !important;
+        .ddshadow { display: none !important; }
+        .ddmenu, .seg {
+          -webkit-backdrop-filter: none !important;
+          backdrop-filter: none !important;
+          box-shadow: none !important;
+          filter: none !important;
         }
         button, button:hover, button:focus-visible {
           box-shadow: none !important;
