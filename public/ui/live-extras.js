@@ -465,7 +465,23 @@
       if (!root || root.getElementById('ai-hide-add-trace')) return;
       const st = document.createElement('style');
       st.id = 'ai-hide-add-trace';
-      st.textContent = '#sAdd, #sAdd2, .endcap { display: none !important; }';
+      st.textContent = `
+        #sAdd, #sAdd2, .endcap { display: none !important; }
+        .stitle, .ph h2 { cursor: text; }
+        .stitle:hover, .ph h2:hover { opacity: 0.85; }
+        #sTitleIn {
+          font: inherit;
+          color: inherit;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(242, 166, 90, 0.55);
+          border-radius: 10px;
+          padding: 4px 10px;
+          width: min(420px, 72vw);
+          outline: none;
+          -webkit-backdrop-filter: blur(14px);
+          backdrop-filter: blur(14px);
+        }
+      `;
       root.appendChild(st);
     };
     inject();
