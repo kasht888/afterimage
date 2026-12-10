@@ -92,13 +92,13 @@ function makeKeepTrace(k, idx) {
   } else if (form === 'concept') {
     Object.assign(base, {
       lit: k.raw_keep,
-      src: k.source_attribution ? [k.source_attribution, k.keep_id] : [k.keep_id, sig.domain || 'Concept', sig.tone || ''],
+      src: k.source_attribution ? [k.source_attribution] : [sig.domain || 'Concept', sig.tone || ''].filter(Boolean),
     });
   } else {
     Object.assign(base, {
       lit: k.raw_keep,
       ctxA: '',
-      src: k.source_attribution ? [k.source_attribution, k.keep_id] : [k.keep_id, sig.medium || 'Note', sig.domain || ''],
+      src: k.source_attribution ? [k.source_attribution] : [sig.medium || 'Note', sig.domain || ''].filter(Boolean),
     });
   }
   return base;
@@ -237,7 +237,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
         base: k.base_proposition, feeling: k.feeling_tension, domain: k.execution_signature?.domain || '',
         source: deeperThread?.lineage || deeperThread?.title || '',
       },
-    }, formFlags.deeper || 'concept', deeperThread?.what_about || k.base_proposition, '', '[External · Deeper]', clip(deeperThread?.lineage || 'Cultural lineage', 44));
+    }, formFlags.deeper || 'concept', deeperThread?.what_about || k.base_proposition, '', clip(deeperThread?.lineage || '', 44), '');
 
     const pickForKeep = (items = [], refs = [], stride = 1) => {
       if (!items.length) return [];
@@ -262,7 +262,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
         base: k.base_proposition, feeling: k.feeling_tension, domain: k.execution_signature?.domain || '',
         source: clSpec || '',
       },
-    }, formFlags.closer || 'passage', clSpec || k.essence, clProof && clProof !== clSpec ? clProof : '', '[External · Closer]', 'Real-world specimen');
+    }, formFlags.closer || 'passage', clSpec || k.essence, clProof && clProof !== clSpec ? clProof : '', '', '');
 
     const [kinWork, kinWhy] = splitPair(pickForKeep(kinConst?.external_touchstones, kinConst?.user_keeps, 1)[0] || k.feeling_tension);
     const extKinId = `ext_${kid}_kin`;
@@ -276,7 +276,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
         base: k.base_proposition, feeling: kinConst?.feeling_tension || k.feeling_tension, domain: '',
         source: kinWork || '',
       },
-    }, formFlags.kin || 'passage', kinWork || k.feeling_tension, kinWhy && kinWhy !== kinWork ? kinWhy : '', '[External · Kin]', clip(kinConst?.feeling_tension || k.feeling_tension, 42));
+    }, formFlags.kin || 'passage', kinWork || k.feeling_tension, kinWhy && kinWhy !== kinWork ? kinWhy : '', clip(kinConst?.feeling_tension || '', 42), '');
 
     const strangerPair = pickForKeep(strangerBase?.external_executions, strangerBase?.user_collisions, 2);
     const rawExecLine = stripTicks(strangerPair[0] || '');
@@ -295,11 +295,11 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
         base: k.base_proposition, feeling: k.feeling_tension, domain: strangerDomain,
         source: execText || rawExecLine || '',
       },
-    }, formFlags.stranger || 'passage', execText || rawExecLine || k.base_proposition, cleanSurprise && cleanSurprise !== execText ? cleanSurprise : '', '[External · Stranger]', clip(execMeta || 'Execution flip', 44));
+    }, formFlags.stranger || 'passage', execText || rawExecLine || k.base_proposition, cleanSurprise && cleanSurprise !== execText ? cleanSurprise : '', clip(execMeta || '', 44), '');
 
     // Always point Keep -> Stage 1 external directions so drifting moves forward into fresh external ideas;
     // Stage 2 previous-take echoes overlay cleanly in the reason text without redirecting away from Stage 1.
-    const echo = (l) => (l ? ` · ↺ Echoes your ${l.keep_id}: ${l.reason}` : '');
+    const echo = (l) => (l ? ` · ↺ Echoes: ${l.reason}` : '');
     const withPrefix = (prefix, txt) => {
       const s = String(txt || '').trim();
       return s.toLowerCase().startsWith(prefix.toLowerCase()) ? s : `${prefix} ${s}`;
@@ -334,10 +334,10 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     // Apply post-synthesis converter formatting for this keep's external nodes (if present)
     const conv = driftData?.converted?.[kid];
     if (conv) {
-      applyConvertedTrace(T[extDeeperId], conv.deeper, deeperThread?.lineage || '[External · Deeper]', `↑ Deeper of ${kid}`);
-      applyConvertedTrace(T[extCloserId], conv.closer, clSpec || '[External · Closer]', `↓ Closer of ${kid}`);
-      applyConvertedTrace(T[extKinId], conv.kin, kinWork || '[External · Kin]', `← Kin of ${kid}`);
-      applyConvertedTrace(T[extStrangerId], conv.stranger, execMeta || '[External · Stranger]', `→ Stranger of ${kid}`);
+      applyConvertedTrace(T[extDeeperId], conv.deeper, deeperThread?.lineage || '', '');
+      applyConvertedTrace(T[extCloserId], conv.closer, clSpec || '', '');
+      applyConvertedTrace(T[extKinId], conv.kin, kinWork || '', '');
+      applyConvertedTrace(T[extStrangerId], conv.stranger, execMeta || '', '');
     }
   });
 

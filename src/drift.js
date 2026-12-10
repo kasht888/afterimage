@@ -174,7 +174,7 @@ function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain,
   const angle = (h % 360) * Math.PI / 180;
   const x = Math.round(Math.min(92, Math.max(8, L.spot[0] + Math.cos(angle) * 10)));
   const y = Math.round(Math.min(90, Math.max(10, L.spot[1] + Math.sin(angle) * 9)));
-  const srcLabel = item.source || `[External · ${L.label}]`;
+  const srcLabel = item.source || '';
   const metaSub = `${L.arrow} ${L.label} of “${clip(node.title, 32)}”`;
 
   const traceNode = {
