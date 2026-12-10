@@ -67,12 +67,12 @@ function makeKeepTrace(k, idx) {
       lines,
       slug: k.source_attribution || `${sig.domain || 'Dialogue'} · ${sig.tone || 'keep'}`,
       act: k.essence || '',
-      tag: k.keep_id,
+      tag: '',
     });
   } else if (form === 'scene') {
     Object.assign(base, {
       film: k.source_attribution || `${sig.domain || 'Scene'} · ${sig.tone || 'note'}`,
-      tc: k.keep_id,
+      tc: '',
       frames: 'joan',
       bw: 0,
       rhythm: '1111111111111191111111111111111111111191111111111111',

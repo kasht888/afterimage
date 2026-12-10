@@ -481,6 +481,32 @@
           -webkit-backdrop-filter: blur(14px);
           backdrop-filter: blur(14px);
         }
+        .sitem[draggable="true"] {
+          cursor: grab;
+          position: relative;
+          transition: opacity .18s ease, transform .18s ease;
+        }
+        .sitem[draggable="true"]:active {
+          cursor: grabbing;
+        }
+        .sitem.dragging {
+          opacity: 0.38;
+          transform: scale(0.97);
+        }
+        .sitem.drop-before::before,
+        .sitem.drop-after::after {
+          content: "";
+          position: absolute;
+          top: 8px;
+          bottom: 8px;
+          width: 2px;
+          border-radius: 2px;
+          background: rgba(242, 166, 90, 0.9);
+          box-shadow: 0 0 12px rgba(242, 166, 90, 0.55);
+          pointer-events: none;
+        }
+        .sitem.drop-before::before { left: -10px; }
+        .sitem.drop-after::after { right: -10px; }
       `;
       root.appendChild(st);
     };
