@@ -294,7 +294,13 @@ export function createDrift(rootDir, store, driftStore, llm) {
     const T = ui.T;
     const node = hydrateMissingNode(T, id, nodeSnapshot);
     if (!node) throw Object.assign(new Error(`Unknown node "${id}".`), { status: 404 });
-    if (!force && !node.x_open) return { id, already: true, node: { n: node.n, r: node.r }, nodes: {} };
+    if (!force && !node.x_open) {
+      const existingNodes = {};
+      for (const nid of Object.values(node.n || {})) {
+        if (nid && T[nid]) existingNodes[nid] = T[nid];
+      }
+      return { id, already: true, node: { n: node.n, r: node.r }, nodes: existingNodes };
+    }
 
     const doc = store.read();
     const meta = node.meta || {};
