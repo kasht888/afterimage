@@ -210,16 +210,28 @@ body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named)::after {
   opacity: 1;
   transform: scale(1.12);
 }
-/* Fade region labels softly out when zoomed into Titles/Words for clutter-free reading */
-body[data-view="cosmos"] .region {
-  transition: opacity .35s ease;
+/* Fade region/trail cluster labels (.corner / .region) out smoothly as you zoom in */
+body[data-view="cosmos"] .region,
+body[data-view="cosmos"] .corner {
+  transition: opacity .32s ease;
   pointer-events: none;
+  text-align: center;
+  translate: -50% -110%;
 }
-body[data-view="cosmos"][data-distance="titles"] .region {
-  opacity: 0.22 !important;
+body[data-view="cosmos"][data-distance="titles"] .region,
+body[data-view="cosmos"][data-distance="titles"] .corner {
+  opacity: 0.16 !important;
 }
-body[data-view="cosmos"][data-distance="words"] .region {
+body[data-view="cosmos"][data-distance="words"] .region,
+body[data-view="cosmos"][data-distance="words"] .corner {
   opacity: 0 !important;
+}
+/* Match faster Cosmos -> Drift transition timing */
+body[data-from="cosmos"] #drift {
+  transition: opacity .55s 1.05s, visibility .55s 1.05s !important;
+}
+body.quick[data-from="cosmos"] #drift {
+  transition-delay: .72s !important;
 }
 /* GPU-accelerated star markers */
 body[data-view="cosmos"] .thought {
