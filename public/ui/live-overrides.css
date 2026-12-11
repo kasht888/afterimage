@@ -12,7 +12,7 @@ header .extras,
   }
 }
 
-/* ── Bayer-Dithered Animated Pixel Canvas Logo (Matches Original First Logo Palette + Pixel Craft) ── */
+/* ── Bayer-Dithered Animated Pixel Canvas Logo (Zero Glow, Crisp Pixels) ── */
 .keep-px-canvas {
   display: block;
   width: 34px;
@@ -20,16 +20,17 @@ header .extras,
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   pointer-events: none;
-  filter: drop-shadow(0 0 6px rgba(247, 165, 82, 0.45)) drop-shadow(0 0 8px rgba(78, 156, 242, 0.38));
-  transition: transform .25s ease, filter .25s ease;
+  filter: none !important;
+  transition: transform .25s ease;
 }
 .dock .keep:hover .keep-px-canvas {
   transform: scale(1.06);
-  filter: drop-shadow(0 0 9px rgba(247, 165, 82, 0.65)) drop-shadow(0 0 11px rgba(78, 156, 242, 0.58));
+  filter: none !important;
 }
 .brand-px, .keep8 {
   display: block;
   image-rendering: pixelated;
+  filter: none !important;
 }
 
 /* ── Proper Liquid Glass Bottom Bar & Glassy UI Throughout ── */
@@ -80,30 +81,36 @@ header .extras,
   color: var(--retina, #f5f2ec) !important;
 }
 
-/* Bottom Keep button — original UI amber + blue ambient color glow inside liquid glass */
+/* Bottom Keep button — pure neutral liquid glass, zero color glow */
 .dock .keep {
   width: 64px !important;
   height: 64px !important;
   border-radius: 50% !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-  background: radial-gradient(circle at 34% 34%, rgba(247, 165, 82, 0.24) 0%, transparent 56%),
-              radial-gradient(circle at 68% 68%, rgba(90, 166, 242, 0.22) 0%, transparent 56%),
-              linear-gradient(160deg, rgba(255, 255, 255, 0.13) 0%, rgba(10, 10, 18, 0.48) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.045) 45%,
+    rgba(10, 10, 18, 0.44) 100%
+  ) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
     inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 0 22px rgba(247, 165, 82, 0.22),
-    0 0 26px rgba(90, 166, 242, 0.18),
-    0 14px 34px rgba(0, 0, 0, 0.56) !important;
+    0 14px 36px rgba(0, 0, 0, 0.56) !important;
 }
 .dock .keep:hover,
 .dock .keep[aria-current] {
-  border-color: rgba(247, 165, 82, 0.5) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.06) 45%,
+    rgba(10, 10, 18, 0.44) 100%
+  ) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    0 0 28px rgba(247, 165, 82, 0.34),
-    0 0 32px rgba(90, 166, 242, 0.28),
-    0 14px 36px rgba(0, 0, 0, 0.6) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 36px rgba(0, 0, 0, 0.56) !important;
 }
 
 /* Glassy UI throughout (Open panel, Why panel, Keep inputs, Trails, Cards) */
