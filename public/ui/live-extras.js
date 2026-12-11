@@ -938,6 +938,73 @@
     }
   }
 
+  /* ── Animated Colored ASCII Logo (Original UI Warm Amber Orb + Cool Blue Ring) ── */
+  function initAsciiLogo() {
+    const keepBtn = document.querySelector('.dock .keep');
+    if (!keepBtn || keepBtn.querySelector('.keep-ascii-logo')) return;
+
+    const pre = document.createElement('pre');
+    pre.className = 'keep-ascii-logo';
+    pre.setAttribute('aria-hidden', 'true');
+    keepBtn.innerHTML = '';
+    keepBtn.appendChild(pre);
+
+    const W = 13, H = 11;
+    // Orb center (4.2, 3.8), radius ~3.3; Ring center (8.2, 6.8), radius ~3.2
+    const ORB_RAMP = '·:+*#@';
+    const RING_GLYPHS = ['·', ':', 'o', '°', '+'];
+    let t = 0;
+
+    function renderFrame() {
+      t += 0.18;
+      const pulse = 0.88 + 0.12 * Math.sin(t);
+      const orbitAng = t * 1.15;
+      let html = '';
+
+      for (let y = 0; y < H; y++) {
+        let row = '';
+        for (let x = 0; x < W; x++) {
+          // Distance to amber orb (upper-left)
+          const odx = (x - 4.2) / 1.15;
+          const ody = (y - 3.8);
+          const od = Math.hypot(odx, ody);
+
+          // Distance to cool blue ring (lower-right)
+          const rdx = (x - 8.2) / 1.12;
+          const rdy = (y - 6.8);
+          const rd = Math.hypot(rdx, rdy);
+          const ringDist = Math.abs(rd - 3.05);
+
+          const isRing = ringDist < 0.72;
+          const isOrb = od < 3.45 * pulse;
+
+          if (isRing && (!isOrb || y >= 5)) {
+            const ang = Math.atan2(rdy, rdx);
+            const diff = Math.abs(Math.atan2(Math.sin(ang - orbitAng), Math.cos(ang - orbitAng)));
+            const bright = diff < 0.85;
+            const g = bright ? RING_GLYPHS[2 + (Math.floor(t * 2 + x + y) % 3)] : RING_GLYPHS[Math.floor(t + x + y) % 2];
+            row += `<span class="${bright ? 'bh' : 'br'}">${g}</span>`;
+          } else if (isOrb) {
+            const intensity = Math.max(0, 1 - od / (3.45 * pulse));
+            const shimmer = 0.08 * Math.sin(t * 2.1 + x * 0.9 + y * 1.1);
+            const idx = Math.max(0, Math.min(ORB_RAMP.length - 1, Math.floor((intensity + shimmer) * ORB_RAMP.length)));
+            const isCore = intensity > 0.62;
+            row += `<span class="${isCore ? 'ac' : 'ao'}">${ORB_RAMP[idx]}</span>`;
+          } else {
+            row += ' ';
+          }
+        }
+        html += row + (y < H - 1 ? '\n' : '');
+      }
+      pre.innerHTML = html;
+    }
+
+    renderFrame();
+    setInterval(() => {
+      if (!document.hidden) renderFrame();
+    }, 110);
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
@@ -945,6 +1012,7 @@
     hideAddATrace();
     initAsciiSynthesisLoader();
     initCommentRefineSystem();
+    initAsciiLogo();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
