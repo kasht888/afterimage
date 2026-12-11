@@ -666,36 +666,36 @@
     obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
   }
 
-  /* ── Left-to-Right Vertical-Bar + Text-Scramble Animation While Synthesis Loads ── */
+  /* ── Seamless Left-to-Right Vertical-Bar + Text-Scramble Loader (Zero Wrap Jump / Zero End Glitch) ── */
   function initAsciiSynthesisLoader() {
     const TARGET = 'synthesising';
-    const BARS = [' ', '·', '╵', '│', '┃', '│', '╵'];
-    const SCRAMBLE = 'aceilnorstuv│┆╵';
+    const SCRAMBLE = 'aceilnorstuv│┆';
+    const LEN = TARGET.length;
+    const CYCLE = LEN + 8;
     let phase = 0;
 
     function buildWave(tick) {
-      const len = TARGET.length;
-      const head = tick % (len + 6);
+      const head = tick % CYCLE;
       let out = '';
-      for (let i = 0; i < len; i++) {
-        const d = head - i;
+      for (let i = 0; i < LEN; i++) {
+        // Circular left-to-right distance so wrapping never flashes the whole row
+        const d = ((head - i) % CYCLE + CYCLE) % CYCLE;
         if (d === 0) {
           out += '┃';
-        } else if (d === 1 || d === -1) {
+        } else if (d === 1 || d === CYCLE - 1) {
           out += '│';
-        } else if (d > 1 && d <= 4) {
+        } else if (d >= 2 && d <= 5) {
           out += TARGET[i];
-        } else if (d > 4) {
-          out += BARS[1];
+        } else if (d === 6 || d === CYCLE - 2) {
+          out += SCRAMBLE[(tick * 2 + i * 5) % SCRAMBLE.length];
         } else {
-          out += SCRAMBLE[(tick * 3 + i * 7) % SCRAMBLE.length];
+          out += '·';
         }
       }
       return out;
     }
 
-    function step() {
-      const wave = buildWave(phase++);
+    function paintLoading(wave) {
       const loadingTitles = document.querySelectorAll('.neighbour.loading .title');
       for (const el of loadingTitles) {
         let w = el.querySelector('.ai-ascii-wave');
@@ -708,7 +708,6 @@
         w.textContent = wave;
       }
 
-      // Also animate active synthesis step in Keep / First-run panels
       const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
       for (const sp of stepSpans) {
         const txt = sp.textContent.trim();
@@ -727,12 +726,31 @@
       }
     }
 
+    // Synchronously intercept loading start/end so "Synthesising…" never flashes for 1 frame
+    const obs = new MutationObserver((muts) => {
+      let needPaint = false;
+      for (const m of muts) {
+        const nb = m.target?.closest?.('.neighbour');
+        if (!nb) continue;
+        if (nb.classList.contains('loading')) {
+          needPaint = true;
+        } else if (m.type === 'attributes' && m.attributeName === 'class') {
+          nb.classList.add('ai-settled');
+          setTimeout(() => nb.classList.remove('ai-settled'), 280);
+        }
+      }
+      if (needPaint) paintLoading(buildWave(phase));
+    });
+    document.querySelectorAll('.neighbour').forEach((nb) => {
+      obs.observe(nb, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+    });
+
     setInterval(() => {
       if (document.hidden) return;
       if (document.querySelector('.neighbour.loading, #found li span, #seed-steps li span')) {
-        step();
+        paintLoading(buildWave(phase++));
       }
-    }, 80);
+    }, 85);
   }
 
   /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */
