@@ -714,10 +714,10 @@
     }, 80);
   }
 
-  /* ── Scrollable Under-Keep Comment & Relevance Synthesis System ── */
+  /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */
   function initCommentRefineSystem() {
-    const fovea = document.querySelector('#drift .fovea');
-    if (!fovea || document.getElementById('ai-comment-box')) return;
+    const actions = document.querySelector('#drift .fovea .actions');
+    if (!actions || document.getElementById('ai-fb-trigger')) return;
 
     const FILTERS = [
       { id: 'not_relevant', label: 'Not relevant' },
@@ -727,63 +727,63 @@
       { id: 'note', label: 'Note' },
     ];
 
-    const wrap = document.createElement('section');
-    wrap.id = 'ai-comment-box';
-    wrap.className = 'ai-fb-wrap';
-    wrap.setAttribute('aria-label', 'Comment and refine');
-    wrap.innerHTML = `
-      <div class="ai-fb-head">
-        <button type="button" class="ai-fb-toggle" id="ai-fb-toggle">↓ Comment &amp; refine</button>
-        <span class="ai-fb-count" id="ai-fb-count"></span>
-      </div>
-      <div class="ai-fb-body" id="ai-fb-body" hidden>
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.id = 'ai-fb-trigger';
+    trigger.className = 'action';
+    trigger.textContent = 'Comment';
+    actions.appendChild(trigger);
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'ai-comment-box';
+    backdrop.className = 'ai-fb-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+    backdrop.innerHTML = `
+      <section class="ai-fb-wrap" role="dialog" aria-modal="true" aria-label="Comment and refine">
+        <div class="ai-fb-head">
+          <h3 class="ai-fb-title">Comment &amp; refine</h3>
+          <button type="button" class="ai-fb-close" aria-label="Close">×</button>
+        </div>
         <div class="ai-fb-filters" role="group" aria-label="Feedback filter">
           ${FILTERS.map((f, idx) => `<button type="button" class="ai-fb-chip" data-filter="${f.id}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${f.label}</button>`).join('')}
         </div>
         <form class="ai-fb-form" id="ai-fb-form">
-          <textarea class="ai-fb-input" id="ai-fb-input" rows="2" maxlength="600" placeholder="Why wasn’t this relevant, or how should it shift?"></textarea>
+          <textarea class="ai-fb-input" id="ai-fb-input" rows="2" maxlength="600" placeholder="Why wasn’t this relevant to what you meant?"></textarea>
           <div class="ai-fb-row">
             <button type="submit" class="ai-fb-submit" id="ai-fb-submit">Synthesise feedback</button>
             <span class="ai-fb-status" id="ai-fb-status" role="status"></span>
           </div>
         </form>
         <ul class="ai-fb-list" id="ai-fb-list"></ul>
-      </div>
+      </section>
     `;
-    fovea.appendChild(wrap);
+    document.body.appendChild(backdrop);
 
-    // Prevent wheel inside the scrollable fovea/comment box from triggering accidental Drift swipes
-    fovea.addEventListener('wheel', (ev) => {
-      const canScroll = fovea.scrollHeight > fovea.clientHeight + 2;
-      if (canScroll || ev.target.closest('#ai-comment-box')) {
-        ev.stopPropagation();
-      }
-    }, { passive: true });
+    backdrop.addEventListener('wheel', (ev) => ev.stopPropagation(), { passive: true });
 
     let activeFilter = 'not_relevant';
     let currentCtx = { id: window.__AI_CUR || '', node: null, trail: [], trailTitles: [] };
-    let isOpen = false;
 
-    const toggleBtn = wrap.querySelector('#ai-fb-toggle');
-    const countEl = wrap.querySelector('#ai-fb-count');
-    const bodyEl = wrap.querySelector('#ai-fb-body');
-    const chips = wrap.querySelectorAll('.ai-fb-chip');
-    const form = wrap.querySelector('#ai-fb-form');
-    const input = wrap.querySelector('#ai-fb-input');
-    const submitBtn = wrap.querySelector('#ai-fb-submit');
-    const statusEl = wrap.querySelector('#ai-fb-status');
-    const listEl = wrap.querySelector('#ai-fb-list');
+    const closeBtn = backdrop.querySelector('.ai-fb-close');
+    const chips = backdrop.querySelectorAll('.ai-fb-chip');
+    const form = backdrop.querySelector('#ai-fb-form');
+    const input = backdrop.querySelector('#ai-fb-input');
+    const submitBtn = backdrop.querySelector('#ai-fb-submit');
+    const statusEl = backdrop.querySelector('#ai-fb-status');
+    const listEl = backdrop.querySelector('#ai-fb-list');
 
     const setOpen = (open) => {
-      isOpen = open;
-      bodyEl.hidden = !open;
-      toggleBtn.textContent = open ? '↑ Hide comments' : '↓ Comment & refine';
-      if (open) {
-        setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'end' }), 30);
-      }
+      backdrop.dataset.open = open ? 'true' : 'false';
+      backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+      if (open) setTimeout(() => input.focus(), 40);
     };
 
-    toggleBtn.addEventListener('click', () => setOpen(!isOpen));
+    trigger.addEventListener('click', () => setOpen(true));
+    closeBtn.addEventListener('click', () => setOpen(false));
+    backdrop.addEventListener('click', (ev) => { if (ev.target === backdrop) setOpen(false); });
+    addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && backdrop.dataset.open === 'true') setOpen(false);
+    });
 
     chips.forEach((ch) => {
       ch.addEventListener('click', () => {
@@ -801,7 +801,7 @@
     });
 
     function renderComments(comments = []) {
-      countEl.textContent = comments.length ? `${comments.length} ${comments.length === 1 ? 'note' : 'notes'}` : '';
+      trigger.textContent = comments.length ? `Comment (${comments.length})` : 'Comment';
       listEl.innerHTML = '';
       for (const c of comments) {
         const li = document.createElement('li');
@@ -938,73 +938,6 @@
     }
   }
 
-  /* ── Animated Colored ASCII Logo (Original UI Warm Amber Orb + Cool Blue Ring) ── */
-  function initAsciiLogo() {
-    const keepBtn = document.querySelector('.dock .keep');
-    if (!keepBtn || keepBtn.querySelector('.keep-ascii-logo')) return;
-
-    const pre = document.createElement('pre');
-    pre.className = 'keep-ascii-logo';
-    pre.setAttribute('aria-hidden', 'true');
-    keepBtn.innerHTML = '';
-    keepBtn.appendChild(pre);
-
-    const W = 13, H = 11;
-    // Orb center (4.2, 3.8), radius ~3.3; Ring center (8.2, 6.8), radius ~3.2
-    const ORB_RAMP = '·:+*#@';
-    const RING_GLYPHS = ['·', ':', 'o', '°', '+'];
-    let t = 0;
-
-    function renderFrame() {
-      t += 0.18;
-      const pulse = 0.88 + 0.12 * Math.sin(t);
-      const orbitAng = t * 1.15;
-      let html = '';
-
-      for (let y = 0; y < H; y++) {
-        let row = '';
-        for (let x = 0; x < W; x++) {
-          // Distance to amber orb (upper-left)
-          const odx = (x - 4.2) / 1.15;
-          const ody = (y - 3.8);
-          const od = Math.hypot(odx, ody);
-
-          // Distance to cool blue ring (lower-right)
-          const rdx = (x - 8.2) / 1.12;
-          const rdy = (y - 6.8);
-          const rd = Math.hypot(rdx, rdy);
-          const ringDist = Math.abs(rd - 3.05);
-
-          const isRing = ringDist < 0.72;
-          const isOrb = od < 3.45 * pulse;
-
-          if (isRing && (!isOrb || y >= 5)) {
-            const ang = Math.atan2(rdy, rdx);
-            const diff = Math.abs(Math.atan2(Math.sin(ang - orbitAng), Math.cos(ang - orbitAng)));
-            const bright = diff < 0.85;
-            const g = bright ? RING_GLYPHS[2 + (Math.floor(t * 2 + x + y) % 3)] : RING_GLYPHS[Math.floor(t + x + y) % 2];
-            row += `<span class="${bright ? 'bh' : 'br'}">${g}</span>`;
-          } else if (isOrb) {
-            const intensity = Math.max(0, 1 - od / (3.45 * pulse));
-            const shimmer = 0.08 * Math.sin(t * 2.1 + x * 0.9 + y * 1.1);
-            const idx = Math.max(0, Math.min(ORB_RAMP.length - 1, Math.floor((intensity + shimmer) * ORB_RAMP.length)));
-            const isCore = intensity > 0.62;
-            row += `<span class="${isCore ? 'ac' : 'ao'}">${ORB_RAMP[idx]}</span>`;
-          } else {
-            row += ' ';
-          }
-        }
-        html += row + (y < H - 1 ? '\n' : '');
-      }
-      pre.innerHTML = html;
-    }
-
-    renderFrame();
-    setInterval(() => {
-      if (!document.hidden) renderFrame();
-    }, 110);
-  }
-
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
@@ -1012,7 +945,6 @@
     hideAddATrace();
     initAsciiSynthesisLoader();
     initCommentRefineSystem();
-    initAsciiLogo();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
