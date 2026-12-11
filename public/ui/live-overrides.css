@@ -4,11 +4,14 @@ header .extras,
   display: none !important;
 }
 
-/* ── Align #trail horizontally & vertically with "afterimage" text on top left ── */
+/* Align #trail horizontally & vertically with "afterimage" text on top left */
 @media (min-width: 721px) {
   #trail {
     left: 88px !important;
     top: -12px !important;
+  }
+  #trails {
+    bottom: 84px !important;
   }
 }
 
