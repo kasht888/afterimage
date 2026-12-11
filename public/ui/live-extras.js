@@ -645,23 +645,30 @@
     obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
   }
 
-  /* ── Left-to-Right ASCII Wave Animation While Synthesis Loads ── */
+  /* ── Left-to-Right Vertical-Bar + Text-Scramble Animation While Synthesis Loads ── */
   function initAsciiSynthesisLoader() {
-    const GLYPHS = ' .·:-=+*';
-    const WIDTH = 14;
+    const TARGET = 'synthesising';
+    const BARS = [' ', '·', '╵', '│', '┃', '│', '╵'];
+    const SCRAMBLE = 'aceilnorstuv│┆╵';
     let phase = 0;
 
-    function buildWave(offset) {
+    function buildWave(tick) {
+      const len = TARGET.length;
+      const head = tick % (len + 6);
       let out = '';
-      const head = offset % (WIDTH + 6);
-      for (let i = 0; i < WIDTH; i++) {
-        const dist = head - i;
-        // Left-to-right comet wave: bright leading edge, trailing fade
-        let idx = 1;
-        if (dist >= 0 && dist <= 5) {
-          idx = Math.max(1, Math.min(GLYPHS.length - 1, Math.round((1 - dist / 5.5) * (GLYPHS.length - 1))));
+      for (let i = 0; i < len; i++) {
+        const d = head - i;
+        if (d === 0) {
+          out += '┃';
+        } else if (d === 1 || d === -1) {
+          out += '│';
+        } else if (d > 1 && d <= 4) {
+          out += TARGET[i];
+        } else if (d > 4) {
+          out += BARS[1];
+        } else {
+          out += SCRAMBLE[(tick * 3 + i * 7) % SCRAMBLE.length];
         }
-        out += GLYPHS[idx];
       }
       return out;
     }
@@ -685,11 +692,14 @@
       for (const sp of stepSpans) {
         const txt = sp.textContent.trim();
         if (txt === 'Synthesising…' || sp.dataset.aiWave === '1') {
-          if (txt && txt !== 'Synthesising…' && !/^[\s.·:\-=+*]+$/.test(txt)) {
+          if (txt && txt !== 'Synthesising…' && sp.dataset.aiLast !== txt) {
             delete sp.dataset.aiWave;
+            delete sp.dataset.aiLast;
+            sp.classList.remove('ai-ascii-wave');
             continue;
           }
           sp.dataset.aiWave = '1';
+          sp.dataset.aiLast = wave;
           sp.classList.add('ai-ascii-wave');
           sp.textContent = wave;
         }
@@ -701,7 +711,7 @@
       if (document.querySelector('.neighbour.loading, #found li span, #seed-steps li span')) {
         step();
       }
-    }, 85);
+    }, 80);
   }
 
   function boot() {
