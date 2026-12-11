@@ -705,7 +705,7 @@
           w.className = 'ai-ascii-wave';
           el.appendChild(w);
         }
-        w.textContent = wave;
+        if (w.textContent !== wave) w.textContent = wave;
       }
 
       const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
@@ -719,22 +719,24 @@
             continue;
           }
           sp.dataset.aiWave = '1';
-          sp.dataset.aiLast = wave;
-          sp.classList.add('ai-ascii-wave');
-          sp.textContent = wave;
+          if (sp.dataset.aiLast !== wave) {
+            sp.dataset.aiLast = wave;
+            sp.classList.add('ai-ascii-wave');
+            sp.textContent = wave;
+          }
         }
       }
     }
 
-    // Synchronously intercept loading start/end so "Synthesising…" never flashes for 1 frame
+    // Observe ONLY class attribute changes on .neighbour (never subtree/childList, preventing recursion!)
     const obs = new MutationObserver((muts) => {
       let needPaint = false;
       for (const m of muts) {
-        const nb = m.target?.closest?.('.neighbour');
-        if (!nb) continue;
+        const nb = m.target;
+        if (!nb?.classList) continue;
         if (nb.classList.contains('loading')) {
           needPaint = true;
-        } else if (m.type === 'attributes' && m.attributeName === 'class') {
+        } else if (!nb.classList.contains('ai-settled')) {
           nb.classList.add('ai-settled');
           setTimeout(() => nb.classList.remove('ai-settled'), 280);
         }
@@ -742,7 +744,7 @@
       if (needPaint) paintLoading(buildWave(phase));
     });
     document.querySelectorAll('.neighbour').forEach((nb) => {
-      obs.observe(nb, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+      obs.observe(nb, { attributes: true, attributeFilter: ['class'] });
     });
 
     setInterval(() => {
