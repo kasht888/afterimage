@@ -476,29 +476,60 @@
         /* Connected & clubbed trail strip */
         .strip {
           gap: 0 !important;
-          padding: 22px 24px 28px 8px !important;
+          padding: 20px 24px 28px 8px !important;
           align-items: stretch !important;
         }
         .sitem {
-          width: min(300px, 76vw) !important;
-          padding: 14px 16px 12px !important;
+          width: min(316px, 78vw) !important;
+          min-height: 288px !important;
+          padding: 18px 20px 14px !important;
           border-radius: 16px;
           background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(10, 10, 18, 0.45));
           border: 1px solid rgba(255, 255, 255, 0.1);
           box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 28px rgba(0, 0, 0, 0.36);
-          gap: 12px !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+          gap: 14px !important;
+          overflow: hidden !important;
+          position: relative;
+        }
+        .sitem .trace.mini {
+          flex: 1 1 auto !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 10px !important;
+          padding: 2px 0 !important;
+          margin: 0 !important;
+          position: relative;
+          z-index: 1;
+        }
+        .sitem .trace .aglow {
+          inset: -12% -10% !important;
+          opacity: 0.72;
+          -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 48%, #000 32%, transparent 95%);
+          mask-image: radial-gradient(ellipse 85% 80% at 50% 48%, #000 32%, transparent 95%);
+        }
+        .sitem .ctrl {
+          margin-top: auto !important;
+          padding-top: 8px;
+          border-top: 1px solid rgba(255, 255, 255, 0.06);
+          position: relative;
+          z-index: 2;
         }
         .tnode {
           display: flex;
           align-items: center;
           gap: 8px;
-          padding-bottom: 8px;
+          padding-bottom: 10px;
           border-bottom: 1px solid rgba(255, 255, 255, 0.07);
           font-family: var(--f-ui, system-ui, sans-serif);
           font-size: 11px;
           letter-spacing: 0.08em;
           text-transform: uppercase;
-          color: rgba(235, 232, 242, 0.64);
+          color: rgba(235, 232, 242, 0.68);
+          position: relative;
+          z-index: 2;
         }
         .cut {
           width: 148px !important;
