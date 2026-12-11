@@ -629,14 +629,20 @@
         .sitem[draggable="true"] {
           cursor: grab;
           position: relative;
-          transition: opacity .18s ease, transform .18s ease;
+          transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1), opacity .18s ease, border-color .18s ease;
+          will-change: transform;
         }
         .sitem[draggable="true"]:active {
           cursor: grabbing;
         }
         .sitem.dragging {
-          opacity: 0.38;
-          transform: scale(0.97);
+          opacity: 0.22;
+          border-style: dashed !important;
+          border-color: rgba(247, 165, 82, 0.55) !important;
+        }
+        .cut {
+          transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform;
         }
         .sitem.drop-before::before,
         .sitem.drop-after::after {
