@@ -559,6 +559,10 @@
           width: 148px !important;
           padding: 0 10px !important;
           position: relative;
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
         }
         .cut.empty {
           width: 46px !important;
@@ -577,7 +581,9 @@
           box-shadow: 0 0 8px rgba(242, 166, 90, 0.25) !important;
         }
         .cut .add {
-          position: relative;
+          position: relative !important;
+          top: auto !important;
+          bottom: auto !important;
           z-index: 2;
           background: rgba(12, 12, 22, 0.88) !important;
           border: 1px solid rgba(255, 255, 255, 0.16) !important;
@@ -586,13 +592,16 @@
           height: 26px !important;
           min-width: 26px !important;
           min-height: 26px !important;
-          padding: 0 !important;
+          padding: 0 0 1px 0 !important;
           margin: 0 !important;
+          align-self: center !important;
           flex: none !important;
+          font-family: system-ui, -apple-system, sans-serif !important;
+          font-size: 16px !important;
           line-height: 1 !important;
           display: inline-flex !important;
-          align-items: center;
-          justify-content: center;
+          align-items: center !important;
+          justify-content: center !important;
         }
         .cut .note {
           position: relative;
