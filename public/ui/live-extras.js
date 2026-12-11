@@ -216,7 +216,31 @@
       style.id = 'cz-glass-style';
       style.textContent = `
         .ddshadow { display: none !important; }
-        .ddmenu, .seg {
+        .fctl {
+          gap: 14px 22px !important;
+        }
+        .fctl .dd.shown {
+          z-index: 20 !important;
+        }
+        .fctl .ddmenu {
+          -webkit-backdrop-filter: none !important;
+          backdrop-filter: none !important;
+          box-shadow: none !important;
+          filter: none !important;
+          padding: 6px 10px 10px calc(var(--tw, 96px) + 14px) !important;
+          opacity: 0 !important;
+          pointer-events: none !important;
+          transition: opacity .28s cubic-bezier(0.22, 1, 0.36, 1), clip-path .42s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s .42s !important;
+        }
+        .fctl .dd.shown .ddmenu {
+          opacity: 1 !important;
+          pointer-events: auto !important;
+          transition: opacity .24s cubic-bezier(0.22, 1, 0.36, 1), clip-path .48s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s !important;
+        }
+        .fctl .ddmenu button {
+          padding: 7px 14px !important;
+        }
+        .seg {
           -webkit-backdrop-filter: none !important;
           backdrop-filter: none !important;
           box-shadow: none !important;
