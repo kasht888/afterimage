@@ -186,6 +186,30 @@ body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .title,
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .words {
   color: rgba(246, 243, 238, 0.98) !important;
 }
+/* Restore luminous star glow when hovering/focusing a star in Cosmos */
+body[data-view="cosmos"] .thought::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.75);
+  background: radial-gradient(
+    circle closest-side,
+    rgba(255, 255, 255, 0.92) 0%,
+    color-mix(in srgb, var(--thought, #f2e8d8) 72%, #fff) 14%,
+    color-mix(in srgb, var(--thought, #f2e8d8) 42%, transparent) 38%,
+    color-mix(in srgb, var(--thought, #f2e8d8) 14%, transparent) 68%,
+    transparent 100%
+  );
+  transition: opacity .24s ease, transform .28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named)::after {
+  opacity: 1;
+  transform: scale(1.12);
+}
 /* Fade region labels softly out when zoomed into Titles/Words for clutter-free reading */
 body[data-view="cosmos"] .region {
   transition: opacity .35s ease;
