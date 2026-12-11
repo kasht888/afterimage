@@ -527,8 +527,14 @@
           background: rgba(12, 12, 22, 0.88) !important;
           border: 1px solid rgba(255, 255, 255, 0.16) !important;
           border-radius: 50% !important;
-          width: 24px !important;
-          height: 24px !important;
+          width: 26px !important;
+          height: 26px !important;
+          min-width: 26px !important;
+          min-height: 26px !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          flex: none !important;
+          line-height: 1 !important;
           display: inline-flex !important;
           align-items: center;
           justify-content: center;
