@@ -500,7 +500,7 @@
         /* Connected & clubbed trail strip */
         .strip {
           gap: 0 !important;
-          padding: 20px 24px 28px 8px !important;
+          padding: 14px 24px 36px 8px !important;
           align-items: stretch !important;
         }
         .sitem {
@@ -938,6 +938,148 @@
     }
   }
 
+  /* ── Bayer 4x4 Ordered-Dither + DPaint Palette-Cycling Pixel Logo (28x28 Crisp Canvas) ── */
+  function initPixelDitherLogo() {
+    const keepBtn = document.querySelector('.dock .keep');
+    if (!keepBtn || keepBtn.querySelector('.keep-px-canvas')) return;
+
+    const SIZE = 28;
+    const canvas = document.createElement('canvas');
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    canvas.className = 'keep-px-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    keepBtn.innerHTML = '';
+    keepBtn.appendChild(canvas);
+
+    // 4x4 Bayer ordered dithering matrix (normalized 0..1)
+    const BAYER = [
+      [0 / 16, 8 / 16, 2 / 16, 10 / 16],
+      [12 / 16, 4 / 16, 14 / 16, 6 / 16],
+      [3 / 16, 11 / 16, 1 / 16, 9 / 16],
+      [15 / 16, 7 / 16, 13 / 16, 5 / 16],
+    ];
+
+    // Original Afterimage logo palette: warm glowing amber orb + cool cerulean blue ring
+    const ORB_PAL = [
+      [148, 66, 24, 155],   // outer dithered burnt-amber halo
+      [212, 118, 44, 225],  // warm amber edge
+      [247, 165, 82, 255],  // signature Afterimage amber (#F7A552)
+      [255, 212, 152, 255], // bright gold core
+      [255, 246, 230, 255], // incandescent cream center
+    ];
+    const RING_PAL = [
+      [38, 96, 178, 200],   // deep cerulean shadow
+      [78, 156, 242, 255],  // signature Afterimage blue (#4E9CF2)
+      [148, 204, 255, 255], // orbiting specular glint
+      [230, 245, 255, 255], // peak highlight pixel
+    ];
+
+    const img = ctx.createImageData(SIZE, SIZE);
+    const data = img.data;
+    let t = 0;
+    let hovered = false;
+    keepBtn.addEventListener('pointerenter', () => { hovered = true; });
+    keepBtn.addEventListener('pointerleave', () => { hovered = false; });
+
+    function draw() {
+      t += hovered ? 0.095 : 0.055;
+      data.fill(0);
+
+      // Subtle breathing of the amber orb & orbiting specular glint on the blue ring
+      const breathe = 1 + 0.045 * Math.sin(t * 1.15);
+      const ox = 10.6 + 0.25 * Math.cos(t * 0.7);
+      const oy = 10.4 + 0.25 * Math.sin(t * 0.85);
+      const orbRadius = 8.4 * breathe;
+
+      const rx = 17.6;
+      const ry = 17.8;
+      const ringR = 6.7;
+      const ringHalfW = 1.08;
+      const glintAngle = t * 1.4;
+
+      for (let y = 0; y < SIZE; y++) {
+        const bRow = BAYER[y & 3];
+        for (let x = 0; x < SIZE; x++) {
+          const bVal = bRow[x & 3];
+          const off = (y * SIZE + x) * 4;
+
+          // 1. Warm amber orb field (soft radial falloff -> Bayer ordered dither into 5-stop palette)
+          const od = Math.hypot(x - ox, y - oy);
+          let r = 0, g = 0, b = 0, a = 0;
+
+          if (od < orbRadius) {
+            const norm = 1 - od / orbRadius;
+            // Subtle warm ripple inside the orb
+            const ripple = 0.035 * Math.sin(od * 1.1 - t * 2.2);
+            const v = Math.max(0, Math.min(0.999, Math.pow(Math.max(0, norm + ripple), 0.78)));
+            // Ordered Bayer dithering across palette stops (including transparent edge)
+            const scaled = v * ORB_PAL.length;
+            const baseIdx = Math.floor(scaled);
+            const frac = scaled - baseIdx;
+            const pick = baseIdx + (frac > bVal ? 1 : 0) - 1;
+            if (pick >= 0) {
+              const col = ORB_PAL[Math.min(ORB_PAL.length - 1, pick)];
+              r = col[0]; g = col[1]; b = col[2]; a = col[3];
+            }
+          }
+
+          // 2. Interlocking cool cerulean blue ring (crisp pixel ring + DPaint orbiting glint)
+          const rdx = x - rx;
+          const rdy = y - ry;
+          const rd = Math.hypot(rdx, rdy);
+          const ringDist = Math.abs(rd - ringR);
+
+          if (ringDist < ringHalfW) {
+            const ang = Math.atan2(rdy, rdx);
+            const angDiff = Math.abs(Math.atan2(Math.sin(ang - glintAngle), Math.cos(ang - glintAngle)));
+            const edgeFade = 1 - ringDist / ringHalfW;
+            // DPaint palette cycling along the ring arc
+            const glint = Math.max(0, 1 - angDiff / 1.15);
+            const ringVal = Math.min(0.999, edgeFade * 0.58 + glint * 0.55);
+            const rScaled = ringVal * RING_PAL.length;
+            const rIdx = Math.floor(rScaled);
+            const rPick = rIdx + ((rScaled - rIdx) > bVal ? 1 : 0) - 1;
+            if (rPick >= 0) {
+              const rc = RING_PAL[Math.min(RING_PAL.length - 1, rPick)];
+              // Ring sits cleanly in front of orb on lower-right, blends softly where it crosses amber
+              if (a > 0 && y < 15 && x < 16) {
+                r = Math.round(r * 0.35 + rc[0] * 0.65);
+                g = Math.round(g * 0.35 + rc[1] * 0.65);
+                b = Math.round(b * 0.35 + rc[2] * 0.65);
+                a = Math.max(a, rc[3]);
+              } else {
+                r = rc[0]; g = rc[1]; b = rc[2]; a = rc[3];
+              }
+            }
+          }
+
+          if (a > 0) {
+            data[off] = r;
+            data[off + 1] = g;
+            data[off + 2] = b;
+            data[off + 3] = a;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    draw();
+    let last = 0;
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (document.hidden) return;
+      if (now - last < 55) return; // crisp ~18fps authentic pixel animation
+      last = now;
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
@@ -945,6 +1087,7 @@
     hideAddATrace();
     initAsciiSynthesisLoader();
     initCommentRefineSystem();
+    initPixelDitherLogo();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

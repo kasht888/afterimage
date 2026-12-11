@@ -12,36 +12,24 @@ header .extras,
   }
 }
 
-/* ── Restored 19x18 Pixel Logo with Original UI Amber + Blue Glow & Smooth Animation ── */
-@keyframes aiOrbBreathe {
-  0%, 100% {
-    transform: scale(1);
-    filter: drop-shadow(0 0 6px rgba(247, 165, 82, 0.55)) drop-shadow(0 0 8px rgba(78, 156, 242, 0.45));
-  }
-  50% {
-    transform: scale(1.06);
-    filter: drop-shadow(0 0 10px rgba(247, 165, 82, 0.85)) drop-shadow(0 0 12px rgba(78, 156, 242, 0.72));
-  }
+/* ── Bayer-Dithered Animated Pixel Canvas Logo (Matches Original First Logo Palette + Pixel Craft) ── */
+.keep-px-canvas {
+  display: block;
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(247, 165, 82, 0.45)) drop-shadow(0 0 8px rgba(78, 156, 242, 0.38));
+  transition: transform .25s ease, filter .25s ease;
 }
-@keyframes aiCoreShimmer {
-  0%, 100% { opacity: 0.82; }
-  50% { opacity: 1; }
-}
-@keyframes aiRingPulse {
-  0%, 100% { opacity: 0.72; }
-  50% { opacity: 1; }
+.dock .keep:hover .keep-px-canvas {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 9px rgba(247, 165, 82, 0.65)) drop-shadow(0 0 11px rgba(78, 156, 242, 0.58));
 }
 .brand-px, .keep8 {
   display: block;
   image-rendering: pixelated;
-  transform-origin: center;
-  animation: aiOrbBreathe 3.4s ease-in-out infinite;
-}
-.keep8 path:nth-of-type(4) {
-  animation: aiCoreShimmer 2.2s ease-in-out infinite;
-}
-.keep8 path:nth-of-type(6) {
-  animation: aiRingPulse 2.6s ease-in-out infinite 0.5s;
 }
 
 /* ── Proper Liquid Glass Bottom Bar & Glassy UI Throughout ── */
