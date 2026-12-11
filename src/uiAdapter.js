@@ -356,6 +356,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     }
     T[id].n = { ...(T[id].n || {}), ...cleanN };
     T[id].r = { ...(T[id].r || {}), ...cleanR };
+    if (link.reading?.essence) T[id].res = link.reading.essence;
     const full4 = ['deeper', 'closer', 'kin', 'stranger'].every((d) => Boolean(T[id].n[d]));
     if (!/^k_/.test(id)) T[id].x_open = !full4;
   }

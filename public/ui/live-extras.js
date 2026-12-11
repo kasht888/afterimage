@@ -714,12 +714,237 @@
     }, 80);
   }
 
+  /* ── Scrollable Under-Keep Comment & Relevance Synthesis System ── */
+  function initCommentRefineSystem() {
+    const fovea = document.querySelector('#drift .fovea');
+    if (!fovea || document.getElementById('ai-comment-box')) return;
+
+    const FILTERS = [
+      { id: 'not_relevant', label: 'Not relevant' },
+      { id: 'too_surface', label: 'Too surface' },
+      { id: 'wrong_angle', label: 'Wrong angle' },
+      { id: 'go_deeper', label: 'Go deeper' },
+      { id: 'note', label: 'Note' },
+    ];
+
+    const wrap = document.createElement('section');
+    wrap.id = 'ai-comment-box';
+    wrap.className = 'ai-fb-wrap';
+    wrap.setAttribute('aria-label', 'Comment and refine');
+    wrap.innerHTML = `
+      <div class="ai-fb-head">
+        <button type="button" class="ai-fb-toggle" id="ai-fb-toggle">↓ Comment &amp; refine</button>
+        <span class="ai-fb-count" id="ai-fb-count"></span>
+      </div>
+      <div class="ai-fb-body" id="ai-fb-body" hidden>
+        <div class="ai-fb-filters" role="group" aria-label="Feedback filter">
+          ${FILTERS.map((f, idx) => `<button type="button" class="ai-fb-chip" data-filter="${f.id}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${f.label}</button>`).join('')}
+        </div>
+        <form class="ai-fb-form" id="ai-fb-form">
+          <textarea class="ai-fb-input" id="ai-fb-input" rows="2" maxlength="600" placeholder="Why wasn’t this relevant, or how should it shift?"></textarea>
+          <div class="ai-fb-row">
+            <button type="submit" class="ai-fb-submit" id="ai-fb-submit">Synthesise feedback</button>
+            <span class="ai-fb-status" id="ai-fb-status" role="status"></span>
+          </div>
+        </form>
+        <ul class="ai-fb-list" id="ai-fb-list"></ul>
+      </div>
+    `;
+    fovea.appendChild(wrap);
+
+    // Prevent wheel inside the scrollable fovea/comment box from triggering accidental Drift swipes
+    fovea.addEventListener('wheel', (ev) => {
+      const canScroll = fovea.scrollHeight > fovea.clientHeight + 2;
+      if (canScroll || ev.target.closest('#ai-comment-box')) {
+        ev.stopPropagation();
+      }
+    }, { passive: true });
+
+    let activeFilter = 'not_relevant';
+    let currentCtx = { id: window.__AI_CUR || '', node: null, trail: [], trailTitles: [] };
+    let isOpen = false;
+
+    const toggleBtn = wrap.querySelector('#ai-fb-toggle');
+    const countEl = wrap.querySelector('#ai-fb-count');
+    const bodyEl = wrap.querySelector('#ai-fb-body');
+    const chips = wrap.querySelectorAll('.ai-fb-chip');
+    const form = wrap.querySelector('#ai-fb-form');
+    const input = wrap.querySelector('#ai-fb-input');
+    const submitBtn = wrap.querySelector('#ai-fb-submit');
+    const statusEl = wrap.querySelector('#ai-fb-status');
+    const listEl = wrap.querySelector('#ai-fb-list');
+
+    const setOpen = (open) => {
+      isOpen = open;
+      bodyEl.hidden = !open;
+      toggleBtn.textContent = open ? '↑ Hide comments' : '↓ Comment & refine';
+      if (open) {
+        setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'end' }), 30);
+      }
+    };
+
+    toggleBtn.addEventListener('click', () => setOpen(!isOpen));
+
+    chips.forEach((ch) => {
+      ch.addEventListener('click', () => {
+        activeFilter = ch.dataset.filter;
+        chips.forEach((c) => c.setAttribute('aria-pressed', c === ch ? 'true' : 'false'));
+        const placeholders = {
+          not_relevant: 'Why wasn’t this relevant to what you meant?',
+          too_surface: 'What deeper layer or tension is it missing?',
+          wrong_angle: 'What angle, tone, or medium fits better?',
+          go_deeper: 'Which thread should it push further into?',
+          note: 'Add a note to sharpen this keep and its directions…',
+        };
+        input.placeholder = placeholders[activeFilter] || placeholders.note;
+      });
+    });
+
+    function renderComments(comments = []) {
+      countEl.textContent = comments.length ? `${comments.length} ${comments.length === 1 ? 'note' : 'notes'}` : '';
+      listEl.innerHTML = '';
+      for (const c of comments) {
+        const li = document.createElement('li');
+        li.className = 'ai-fb-item';
+        const meta = document.createElement('div');
+        meta.className = 'ai-fb-item-meta';
+        meta.textContent = c.filter_label || c.filter || 'Note';
+        li.appendChild(meta);
+        if (c.comment) {
+          const txt = document.createElement('div');
+          txt.className = 'ai-fb-item-text';
+          txt.textContent = c.comment;
+          li.appendChild(txt);
+        }
+        if (c.refined_summary) {
+          const ref = document.createElement('div');
+          ref.className = 'ai-fb-item-refined';
+          ref.textContent = `↳ Refined: ${c.refined_summary}`;
+          li.appendChild(ref);
+        }
+        listEl.appendChild(li);
+      }
+    }
+
+    async function loadComments(nodeId) {
+      if (!nodeId) { renderComments([]); return; }
+      try {
+        const res = await origFetch(`/api/feedback?node_id=${encodeURIComponent(nodeId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (currentCtx.id === nodeId) renderComments(data.comments || []);
+      } catch {}
+    }
+
+    // Stop Drift keyboard shortcuts while typing a comment
+    input.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const nodeId = currentCtx.id || window.__AI_CUR;
+      if (!nodeId) return;
+      const comment = input.value.trim();
+      if (!comment && activeFilter === 'note') {
+        statusEl.textContent = 'Write a short note or pick a filter.';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      statusEl.classList.add('ai-ascii-wave');
+      let tick = 0;
+      const anim = setInterval(() => {
+        const s = 'synthesising';
+        const h = tick++ % (s.length + 4);
+        let w = '';
+        for (let i = 0; i < s.length; i++) {
+          const d = h - i;
+          w += d === 0 ? '┃' : (d === 1 || d === -1) ? '│' : (d > 1 && d <= 4) ? s[i] : '·';
+        }
+        statusEl.textContent = w;
+      }, 75);
+
+      try {
+        const far = Number(document.querySelector('[name=far]:checked')?.value || 4);
+        const snap = snapOf(nodeId) || (currentCtx.node ? {
+          title: currentCtx.node.title || '',
+          lit: currentCtx.node.text || '',
+          src: currentCtx.node.source || [],
+          form: (currentCtx.node.form || 'passage').toLowerCase(),
+          meta: currentCtx.node.meta || {},
+        } : null);
+
+        const res = await origFetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            node_id: nodeId,
+            node_title: snap?.title || '',
+            node_text: snap?.lit || '',
+            node_snapshot: snap,
+            filter: activeFilter,
+            comment,
+            trail: currentCtx.trail || [nodeId],
+            trail_titles: currentCtx.trailTitles || [],
+            far,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        clearInterval(anim);
+        statusEl.classList.remove('ai-ascii-wave');
+
+        if (!res.ok) {
+          statusEl.textContent = data.error || 'Could not synthesise feedback.';
+          submitBtn.disabled = false;
+          return;
+        }
+
+        input.value = '';
+        renderComments(data.comments || []);
+        if (data.nodes) rememberNodes(data.nodes);
+        if (data.node && nodeCache.has(nodeId)) {
+          Object.assign(nodeCache.get(nodeId), { n: data.node.n, r: data.node.r, res: data.node.res || nodeCache.get(nodeId).res, x_open: false });
+        }
+        if (typeof window.__AI_APPLY_FEEDBACK === 'function' && (data.node || data.nodes)) {
+          window.__AI_APPLY_FEEDBACK(nodeId, data.node, data.nodes);
+        }
+        statusEl.textContent = data.refined_summary ? 'Keep & directions refined.' : 'Feedback saved.';
+      } catch {
+        clearInterval(anim);
+        statusEl.classList.remove('ai-ascii-wave');
+        statusEl.textContent = 'Network error. Try again.';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    window.addEventListener('ai:node', (ev) => {
+      const d = ev.detail || {};
+      if (!d.id) return;
+      currentCtx = d;
+      statusEl.textContent = '';
+      loadComments(d.id);
+    });
+
+    // Initial hydration if already on a node
+    if (window.__AI_CUR) {
+      currentCtx.id = window.__AI_CUR;
+      loadComments(window.__AI_CUR);
+    }
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
     initAuthUI();
     hideAddATrace();
     initAsciiSynthesisLoader();
+    initCommentRefineSystem();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

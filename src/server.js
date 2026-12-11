@@ -405,6 +405,73 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
+    if (req.method === 'GET' && path === '/api/feedback') {
+      const nodeId = url.searchParams.get('node_id') || '';
+      const comments = nodeId ? ctx.feedbackStore.forNode(nodeId) : ctx.feedbackStore.listAll(20);
+      return send(req, res, 200, { ok: true, filters: ctx.feedbackStore.filters, comments }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/feedback') {
+      const body = await readJSON(req);
+      const nodeId = String(body.node_id || '').trim();
+      if (!nodeId) {
+        return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      const entry = ctx.feedbackStore.add({
+        node_id: nodeId,
+        node_title: body.node_title || body.node_snapshot?.title || '',
+        node_text: body.node_text || body.node_snapshot?.lit || '',
+        filter: body.filter || 'note',
+        comment: body.comment || '',
+        trail_context: Array.isArray(body.trail_titles) ? body.trail_titles : [],
+      });
+
+      const t0 = Date.now();
+      let refined = null;
+      let refinedSummary = '';
+      if (body.synthesise !== false) {
+        try {
+          ctx.checkLimit('drift');
+          refined = await ctx.drift.expand({
+            node_id: nodeId,
+            node_snapshot: body.node_snapshot || null,
+            trail: Array.isArray(body.trail) ? body.trail : [],
+            far: Number(body.far || 4),
+            convert: true,
+            force: true,
+            model: body.model || '',
+            feedback_entry: entry,
+          });
+          refinedSummary = refined?.reading?.essence || '';
+          if (refinedSummary) ctx.feedbackStore.updateSummary(entry.id, refinedSummary);
+        } catch (err) {
+          console.error('[feedback] synthesis refine warning:', err.message);
+        }
+      }
+
+      eventLog.record({
+        type: 'feedback',
+        sid: ctx.sid,
+        ...reqMeta(req),
+        node_id: nodeId,
+        node_title: entry.node_title,
+        filter: entry.filter,
+        comment: entry.comment,
+        refined_summary: refinedSummary,
+        ms: Date.now() - t0,
+      });
+
+      return send(req, res, 200, {
+        ok: true,
+        entry: { ...entry, refined_summary: refinedSummary },
+        comments: ctx.feedbackStore.forNode(nodeId),
+        refined_summary: refinedSummary,
+        id: refined?.id || nodeId,
+        node: refined?.node || null,
+        nodes: refined?.nodes || null,
+      }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
     if (req.method === 'POST' && path === '/api/event') {
       const body = await readJSON(req);
       const validDirs = new Set(['deeper', 'closer', 'kin', 'stranger']);

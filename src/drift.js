@@ -236,7 +236,7 @@ function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain,
 
 // ---------- Drift engine ----------
 
-export function createDrift(rootDir, store, driftStore, llm) {
+export function createDrift(rootDir, store, driftStore, llm, feedbackStore = null) {
   const inflight = new Map();
   let writeQueue = Promise.resolve();
   const QUALITY = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].filter((m) => llm.config.models.includes(m));
@@ -268,10 +268,10 @@ export function createDrift(rootDir, store, driftStore, llm) {
     ].filter(Boolean))].slice(-28);
   }
 
-  async function expand({ node_id, node_snapshot = null, trail = [], far = 4, convert = false, force = false, model = '', prefetch = false }) {
-    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}`;
+  async function expand({ node_id, node_snapshot = null, trail = [], far = 4, convert = false, force = false, model = '', prefetch = false, feedback_entry = null }) {
+    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}:${feedback_entry ? feedback_entry.id : ''}`;
     if (inflight.has(key)) return inflight.get(key);
-    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch), node_snapshot).finally(() => inflight.delete(key));
+    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch), node_snapshot, feedback_entry).finally(() => inflight.delete(key));
     inflight.set(key, job);
     return job;
   }
@@ -294,7 +294,7 @@ export function createDrift(rootDir, store, driftStore, llm) {
     return hydrated;
   }
 
-  async function runExpand(id, trail, far, convert, force, model = '', prefetch = false, nodeSnapshot = null) {
+  async function runExpand(id, trail, far, convert, force, model = '', prefetch = false, nodeSnapshot = null, feedbackEntry = null) {
     const ui = uiState();
     const T = ui.T;
     const node = hydrateMissingNode(T, id, nodeSnapshot);
@@ -328,13 +328,14 @@ DEPTH & ANTI-CLICHÉ: Go one layer beneath the literal nouns — name the hidden
 HUMAN VOICE: Write every title and sentence like a sharp, observant person jotting a note they love — plain concrete everyday words, natural contractions, showing the moment directly. NEVER use AI-slop ("delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y").`;
 
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
+    const feedbackCtx = feedbackStore?.buildPromptContext?.(id, feedbackEntry) || '';
     const user = `ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
 CURRENT: ${JSON.stringify({ title: node.title, text: currentText, src: node.src?.[0] || node.film || node.slug || '', via: meta.lens || 'keep', base: meta.base || rootKeep?.base_proposition || '', feeling: meta.feeling || rootKeep?.feeling_tension || '' })}
 ARRIVAL: ${cameFrom ? `${cameFrom.toUpperCase()} from "${clip(parent?.title || '', 40)}"` : 'direct'}.
 RULE: ${continuationRule(cameFrom, streak)}
 ${strangerDialRule(far)}
 PATH: ${JSON.stringify(pathTitles.slice(-6))} | USED DOMAINS: ${JSON.stringify(usedDomains.slice(-6))}
-AVOID TITLES (never repeat any of these or any user keep): ${JSON.stringify(avoid)}
+AVOID TITLES (never repeat any of these or any user keep): ${JSON.stringify(avoid)}${feedbackCtx ? `\n\n${feedbackCtx}` : ''}
 
 Rules:
 - title: 3-7 words naming the real idea/work itself (must NOT be identical to text); text: 1-2 crisp sentences (<=30 words) showing the actual scene/passage/dialogue/concept; source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") or "Principle" — NEVER invent a fake work; why: <=18 words.
@@ -398,7 +399,7 @@ Rules:
     writeQueue = p.catch((e) => console.error(e));
     await p;
 
-    return { id, came_from: cameFrom, streak, model: res.model, cached: res.cached, node: { n, r }, nodes: newNodes };
+    return { id, came_from: cameFrom, streak, model: res.model, cached: res.cached, reading, node: { n, r, res: reading?.essence || '' }, nodes: newNodes };
   }
 
   /** Re-synthesise ONLY the Stranger direction when the user adjusts the "How far" (1–5) dial. */
@@ -430,10 +431,11 @@ Rules:
 CRITICAL: Output ONLY a real external cultural work (film, video game, book, poem, song, art, scene, dialogue, moment). NEVER output any of the user's own keeps.
 HUMAN VOICE: Write like a sharp human jotting a note — plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "systemic").`;
 
+    const feedbackCtx = feedbackStore?.buildPromptContext?.(id) || '';
     const user = `ORIGINAL ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
 CURRENT NODE: ${JSON.stringify({ title: node.title, text: currentText, base: meta.base || rootKeep?.base_proposition || '', feeling: meta.feeling || rootKeep?.feeling_tension || '' })}
 ${strangerDialRule(far)}
-AVOID TITLES (never repeat previous Stranger or any user keep): ${JSON.stringify(avoid)}
+AVOID TITLES (never repeat previous Stranger or any user keep): ${JSON.stringify(avoid)}${feedbackCtx ? `\n\n${feedbackCtx}` : ''}
 
 Rules:
 - form: best native form ("passage" | "scene" | "dialogue" | "moment" | "concept").

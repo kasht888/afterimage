@@ -176,7 +176,7 @@ function summarizeSynthesis(doc) {
 
 // ---------- Pipeline ----------
 
-export function createPipeline(rootDir, store, llm, driftStore = null, media = null) {
+export function createPipeline(rootDir, store, llm, driftStore = null, media = null, feedbackStore = null) {
   let ingestQueue = Promise.resolve();
   const QUALITY = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].filter((m) => llm.config.models.includes(m));
   const STAGE2_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'].filter((m) => llm.config.models.includes(m));
@@ -210,6 +210,7 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     const usesNativeVertex = firstModel.startsWith('vertex:') || (!chosenModels && Boolean(llm.config.vertex));
     // For ultra-fast non-Vertex providers (Cerebras / Groq / AI Studio), fetch 250ms Serper/Tavily Google snippets
     const webGrounding = usesNativeVertex ? '' : await fastWebGround(rawKeep);
+    const userFeedbackCtx = feedbackStore?.buildPromptContext?.('') || '';
 
     // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + Deeper 4-Lens Synthesis -----
     const s1Res = await llm.askJSON({
@@ -232,7 +233,7 @@ DEPTH & ANTI-CLICHÉ RULES:
 - CLOSER & KIN must point to a SPECIFIC moment or scene inside a real work, not just a vague title.
 - DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original — never fabricate).
 - HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").`,
-      user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}
+      user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}
 Ultra-crisp JSON:
 - reference_medium, source_attribution ("" if personal/original), essence (<=15 words), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
 - deeper: form, thread_title (3-5 words, real named idea), what_this_is_really_about ("Underneath: ...", <=16 words), base_proposition (<=12 words, noun-scrubbed), show_image.

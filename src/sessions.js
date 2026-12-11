@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { isAbsolute, join } from 'node:path';
 import { createDrift, createDriftStore } from './drift.js';
+import { createFeedbackStore } from './feedbackStore.js';
 import { createPipeline } from './pipeline.js';
 import { createSynthesisStore } from './synthesisStore.js';
 
@@ -47,11 +48,13 @@ export function createSessionManager(rootDir, llm, media = null) {
   function buildContext(sid) {
     const synthPath = singleUser ? null : join(dataDir, 'sessions', sid, 'synthesis.md');
     const driftPath = singleUser ? null : join(dataDir, 'sessions', sid, 'drift.json');
+    const feedbackPath = singleUser ? join(dataDir, 'feedback.json') : join(dataDir, 'sessions', sid, 'feedback.json');
     const store = createSynthesisStore(rootDir, synthPath);
     const driftStore = createDriftStore(rootDir, driftPath);
-    const pipeline = createPipeline(rootDir, store, llm, driftStore, media);
-    const drift = createDrift(rootDir, store, driftStore, llm);
-    return { sid, store, driftStore, pipeline, drift };
+    const feedbackStore = createFeedbackStore(feedbackPath);
+    const pipeline = createPipeline(rootDir, store, llm, driftStore, media, feedbackStore);
+    const drift = createDrift(rootDir, store, driftStore, llm, feedbackStore);
+    return { sid, store, driftStore, feedbackStore, pipeline, drift };
   }
 
   function getContext(sid) {
