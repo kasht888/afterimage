@@ -585,24 +585,39 @@
           top: auto !important;
           bottom: auto !important;
           z-index: 2;
-          background: rgba(12, 12, 22, 0.88) !important;
+          background: rgba(12, 12, 22, 0.9) !important;
           border: 1px solid rgba(255, 255, 255, 0.16) !important;
           border-radius: 50% !important;
           width: 26px !important;
           height: 26px !important;
           min-width: 26px !important;
           min-height: 26px !important;
-          padding: 0 0 1px 0 !important;
+          padding: 0 !important;
           margin: 0 !important;
           align-self: center !important;
           flex: none !important;
-          font-family: system-ui, -apple-system, sans-serif !important;
-          font-size: 16px !important;
-          line-height: 1 !important;
+          font-size: 0 !important;
+          color: transparent !important;
+          line-height: 0 !important;
           display: inline-flex !important;
           align-items: center !important;
           justify-content: center !important;
         }
+        .cut .add::before,
+        .cut .add::after {
+          content: "";
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          background: rgba(235, 232, 242, 0.78);
+          border-radius: 1px;
+          pointer-events: none;
+        }
+        .cut .add::before { width: 10px; height: 1.5px; }
+        .cut .add::after { width: 1.5px; height: 10px; }
+        .cut .add:hover::before,
+        .cut .add:hover::after { background: #f6f3ee; }
         .cut .note {
           position: relative;
           z-index: 2;
