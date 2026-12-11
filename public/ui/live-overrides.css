@@ -378,3 +378,19 @@ body[data-view="cosmos"] .thought {
   opacity: 0.45;
   cursor: wait;
 }
+
+/* ── Left-to-Right ASCII Synthesis Loading Wave ── */
+.neighbour.loading .title {
+  filter: none !important;
+  opacity: 0.88 !important;
+}
+.ai-ascii-wave {
+  display: inline-block;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--near, var(--retina, #f5f2ec));
+  opacity: 0.86;
+  white-space: pre;
+  vertical-align: middle;
+}

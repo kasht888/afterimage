@@ -612,11 +612,71 @@
     obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
   }
 
+  /* ── Left-to-Right ASCII Wave Animation While Synthesis Loads ── */
+  function initAsciiSynthesisLoader() {
+    const GLYPHS = ' .·:-=+*';
+    const WIDTH = 14;
+    let phase = 0;
+
+    function buildWave(offset) {
+      let out = '';
+      const head = offset % (WIDTH + 6);
+      for (let i = 0; i < WIDTH; i++) {
+        const dist = head - i;
+        // Left-to-right comet wave: bright leading edge, trailing fade
+        let idx = 1;
+        if (dist >= 0 && dist <= 5) {
+          idx = Math.max(1, Math.min(GLYPHS.length - 1, Math.round((1 - dist / 5.5) * (GLYPHS.length - 1))));
+        }
+        out += GLYPHS[idx];
+      }
+      return out;
+    }
+
+    function step() {
+      const wave = buildWave(phase++);
+      const loadingTitles = document.querySelectorAll('.neighbour.loading .title');
+      for (const el of loadingTitles) {
+        let w = el.querySelector('.ai-ascii-wave');
+        if (!w) {
+          el.textContent = '';
+          w = document.createElement('span');
+          w.className = 'ai-ascii-wave';
+          el.appendChild(w);
+        }
+        w.textContent = wave;
+      }
+
+      // Also animate active synthesis step in Keep / First-run panels
+      const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
+      for (const sp of stepSpans) {
+        const txt = sp.textContent.trim();
+        if (txt === 'Synthesising…' || sp.dataset.aiWave === '1') {
+          if (txt && txt !== 'Synthesising…' && !/^[\s.·:\-=+*]+$/.test(txt)) {
+            delete sp.dataset.aiWave;
+            continue;
+          }
+          sp.dataset.aiWave = '1';
+          sp.classList.add('ai-ascii-wave');
+          sp.textContent = wave;
+        }
+      }
+    }
+
+    setInterval(() => {
+      if (document.hidden) return;
+      if (document.querySelector('.neighbour.loading, #found li span, #seed-steps li span')) {
+        step();
+      }
+    }, 85);
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
     initAuthUI();
     hideAddATrace();
+    initAsciiSynthesisLoader();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
