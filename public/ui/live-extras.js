@@ -1224,7 +1224,7 @@
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
-          const maxCols = 110;
+          const maxCols = 94;
           const maxRows = 34;
           const charAspect = 0.52;
           const ratio = (img.naturalWidth || 1) / Math.max(1, img.naturalHeight || 1);

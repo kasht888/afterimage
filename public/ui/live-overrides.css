@@ -652,9 +652,12 @@ body[data-view="cosmos"] .thought {
   color: rgba(200, 198, 214, 0.58);
 }
 
-/* ── Seamless Darkroom ASCII Stage (Borderless, Radial Vignette Melt, Never Clips .fovea) ── */
+/* ── Seamless Darkroom ASCII Stage (Large 3x Visual Scale, Borderless Radial Vignette) ── */
 #ai-ascii-stage[hidden] {
   display: none !important;
+}
+body[data-view="drift"] .fovea:has(#ai-ascii-stage:not([hidden])) {
+  max-height: calc(100% - 260px);
 }
 #ai-ascii-stage.ai-ascii-active {
   display: flex !important;
@@ -662,8 +665,9 @@ body[data-view="cosmos"] .thought {
   align-items: center;
   justify-content: center;
   flex: 0 2 auto;
-  max-height: min(176px, 24vh);
-  margin: 0 0 2px;
+  width: 100%;
+  max-height: min(440px, 48vh);
+  margin: 0 0 6px;
   padding: 2px 0;
   background: transparent;
   border: 0;
@@ -674,33 +678,33 @@ body[data-view="cosmos"] .thought {
   margin: 0;
   padding: 0;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 5px;
-  line-height: 5.2px;
-  letter-spacing: 0.025em;
-  color: rgba(244, 239, 230, 0.88);
-  text-shadow: 0 0 12px rgba(247, 165, 82, 0.16);
+  font-size: 9.5px;
+  line-height: 9.8px;
+  letter-spacing: 0.02em;
+  color: rgba(244, 239, 230, 0.9);
+  text-shadow: 0 0 14px rgba(247, 165, 82, 0.18);
   white-space: pre;
   user-select: none;
   text-align: left;
-  -webkit-mask-image: radial-gradient(ellipse 86% 82% at 50% 48%, #000 50%, transparent 98%);
-  mask-image: radial-gradient(ellipse 86% 82% at 50% 48%, #000 50%, transparent 98%);
-  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse 88% 84% at 50% 48%, #000 54%, transparent 99%);
+  mask-image: radial-gradient(ellipse 88% 84% at 50% 48%, #000 54%, transparent 99%);
+  opacity: 0.92;
   filter: blur(0);
   transition: opacity .45s cubic-bezier(0.22, 1, 0.36, 1), filter .45s ease;
 }
 .ai-keep-ascii-pre.llm-mode {
-  font-size: 6.8px;
-  line-height: 7.2px;
-  letter-spacing: 0.04em;
+  font-size: 10.5px;
+  line-height: 11px;
+  letter-spacing: 0.03em;
 }
 .ai-keep-ascii-pre.loading {
   opacity: 0.34;
   filter: blur(1px);
 }
 .ai-keep-ascii-caption {
-  margin-top: 4px;
-  font: italic 400 11px/1.2 var(--reading, Georgia, serif);
-  color: rgba(226, 224, 235, 0.38);
+  margin-top: 6px;
+  font: italic 400 11.5px/1.2 var(--reading, Georgia, serif);
+  color: rgba(226, 224, 235, 0.42);
   opacity: 0;
   transition: opacity .28s ease;
   pointer-events: none;
@@ -708,12 +712,12 @@ body[data-view="cosmos"] .thought {
 #ai-ascii-stage:hover .ai-keep-ascii-caption {
   opacity: 1;
 }
-@media (height <= 760px) {
+@media (height <= 820px) {
   #ai-ascii-stage.ai-ascii-active {
-    max-height: 124px;
+    max-height: min(300px, 38vh);
   }
   .ai-keep-ascii-pre {
-    font-size: 4.6px;
-    line-height: 4.8px;
+    font-size: 7.4px;
+    line-height: 7.6px;
   }
 }
