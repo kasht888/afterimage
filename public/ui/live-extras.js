@@ -1319,10 +1319,18 @@
           z-index: 1;
         }
         .sitem .trace .aglow {
-          inset: -12% -10% !important;
-          opacity: 0.72;
-          -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 48%, #000 32%, transparent 95%);
-          mask-image: radial-gradient(ellipse 85% 80% at 50% 48%, #000 32%, transparent 95%);
+          display: none !important;
+        }
+        .sitem .trail-foil {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          z-index: 0;
+          opacity: 0.78;
+          -webkit-mask-image: radial-gradient(ellipse 80% 74% at 50% 48%, #000 26%, transparent 90%);
+          mask-image: radial-gradient(ellipse 80% 74% at 50% 48%, #000 26%, transparent 90%);
         }
         .sitem .ctrl {
           margin-top: auto !important;
@@ -2336,6 +2344,204 @@
     requestAnimationFrame(render);
   }
 
+  /* ── Foil Drift Specular Mica Flakes inside Trail Cards (replaces ASCII .aglow) ── */
+  function initTrailFoilCards() {
+    function parseHexRgb(str, fb) {
+      if (!str) return fb;
+      const s = str.trim();
+      if (s.startsWith('#')) {
+        const h = s.slice(1);
+        if (h.length === 3) return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+        if (h.length >= 6) return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+      }
+      const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+      return m ? [+m[1], +m[2], +m[3]] : fb;
+    }
+
+    function makeFlakes(seed) {
+      let a = seed >>> 0;
+      const rnd = () => {
+        a += 0x6d2b79f5;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const cols = 18, rows = 18;
+      const list = [];
+      for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+          list.push({
+            sx: (gx + rnd()) / cols,
+            sy: (gy + rnd()) / rows,
+            phase: rnd() * Math.PI * 2,
+            rate: 0.5 + rnd(),
+            depth: 0.55 + 0.8 * rnd(),
+            tilt: 2.55 * Math.pow(rnd(), 2),
+            sz: 0.55 + 0.85 * rnd(),
+          });
+        }
+      }
+      return list;
+    }
+
+    const cards = new Map(); // sitem -> state
+    let rafId = 0;
+    let running = false;
+    let last = performance.now();
+    let clock = 0;
+
+    function scanTrails() {
+      const root = document.getElementById('trails')?.shadowRoot;
+      if (!root) return;
+      const items = root.querySelectorAll('.sitem');
+      const live = new Set(items);
+      for (const el of cards.keys()) {
+        if (!live.has(el)) cards.delete(el);
+      }
+      items.forEach((item, idx) => {
+        if (cards.has(item)) return;
+        let cv = item.querySelector('canvas.trail-foil');
+        if (!cv) {
+          cv = document.createElement('canvas');
+          cv.className = 'trail-foil';
+          cv.setAttribute('aria-hidden', 'true');
+          item.prepend(cv);
+        }
+        const orbEl = item.querySelector('.torb');
+        const orbCol = orbEl ? orbEl.style.getPropertyValue('--orb') : '';
+        const accent = parseHexRgb(orbCol, [247, 165, 82]);
+        const high = [
+          Math.min(255, Math.round(accent[0] * 0.4 + 255 * 0.6)),
+          Math.min(255, Math.round(accent[1] * 0.4 + 246 * 0.6)),
+          Math.min(255, Math.round(accent[2] * 0.4 + 232 * 0.6)),
+        ];
+        const st = {
+          cv,
+          ctx: cv.getContext('2d', { alpha: true }),
+          flakes: makeFlakes(31337 + idx * 97),
+          accent,
+          high,
+          px: 0.5,
+          py: 0.5,
+          tx: 0.5,
+          ty: 0.5,
+          on: 0,
+          onTarget: 0,
+        };
+        item.addEventListener('pointermove', (e) => {
+          const r = item.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          st.tx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+          st.ty = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+          st.onTarget = 1;
+        }, { passive: true });
+        item.addEventListener('pointerleave', () => { st.onTarget = 0; }, { passive: true });
+        cards.set(item, st);
+      });
+    }
+
+    function tick(now) {
+      if (!running) { rafId = 0; return; }
+      rafId = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      clock = (clock + dt * 0.65) % 3600;
+
+      scanTrails();
+      const k = 1 - Math.exp(-6 * dt);
+
+      for (const [item, st] of cards.entries()) {
+        const ctx = st.ctx;
+        if (!ctx) continue;
+        const w = item.clientWidth || 300;
+        const h = item.clientHeight || 380;
+        const bw = Math.max(120, Math.round(w * 0.75));
+        const bh = Math.max(140, Math.round(h * 0.75));
+        if (st.cv.width !== bw || st.cv.height !== bh) {
+          st.cv.width = bw;
+          st.cv.height = bh;
+        }
+
+        st.on += (st.onTarget - st.on) * k;
+        st.px += ((st.onTarget > 0 ? st.tx : 0.5) - st.px) * k;
+        st.py += ((st.onTarget > 0 ? st.ty : 0.5) - st.py) * k;
+
+        const ar = bw / Math.max(1, bh);
+        const dx = 0.52 * ar * Math.cos(clock * 0.36);
+        const dy = 0.36 * Math.sin(clock * 0.28);
+        const mx = (st.px - 0.5) * 1.9 * ar;
+        const my = (st.py - 0.5) * 1.9;
+        const lx = dx + (mx - dx) * st.on;
+        const ly = dy + (my - dy) * st.on;
+
+        ctx.clearRect(0, 0, bw, bh);
+        ctx.globalCompositeOperation = 'lighter';
+
+        const [arR, arG, arB] = st.accent;
+        const [hiR, hiG, hiB] = st.high;
+
+        for (let i = 0; i < st.flakes.length; i++) {
+          const f = st.flakes[i];
+          const qx = ((f.sx + clock * 0.014 * f.depth) % 1 + 1) % 1;
+          const qy = ((f.sy + clock * 0.006 * f.depth + 0.06 * Math.sin(clock * 0.22 + f.phase)) % 1 + 1) % 1;
+          const px = (qx - 0.5) * 2.0 * ar;
+          const py = (qy - 0.5) * 2.0;
+
+          const spin = clock * 1.8 * f.rate + f.phase;
+          const nx = f.tilt * Math.cos(spin);
+          const ny = f.tilt * Math.sin(spin);
+          const nLen = Math.hypot(nx, ny, 1);
+
+          const lvx = lx - px;
+          const lvy = ly - py;
+          const lvz = 1.65;
+          const lLen = Math.hypot(lvx, lvy, lvz);
+          const hx = lvx / lLen;
+          const hy = lvy / lLen;
+          const hz = lvz / lLen + 1;
+          const hLen = Math.hypot(hx, hy, hz);
+
+          const ndh = Math.max(0, (nx * hx + ny * hy + hz) / (nLen * hLen));
+          const atten = 1 / (1 + (lvx * lvx + lvy * lvy + lvz * lvz) * 0.45);
+          const spec = Math.pow(ndh, 13.5) * atten;
+          if (spec < 0.012) continue;
+
+          const rad = (0.9 + 1.5 * f.sz * f.depth) * (1 + 1.3 * spec);
+          const mixT = Math.min(1, spec * 0.9);
+          const r = Math.round(arR + (hiR - arR) * mixT);
+          const g = Math.round(arG + (hiG - arG) * mixT);
+          const b = Math.round(arB + (hiB - arB) * mixT);
+          const alpha = Math.min(0.85, 0.06 + spec * 1.9);
+
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(qx * bw, qy * bh, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+
+    function sync() {
+      const onTrails = document.body.dataset.view === 'trails';
+      if (onTrails && !running) {
+        running = true;
+        last = performance.now();
+        scanTrails();
+        rafId = requestAnimationFrame(tick);
+      } else if (!onTrails && running) {
+        running = false;
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    sync();
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
@@ -2346,6 +2552,7 @@
     initPixelDitherLogo();
     initShareButtons();
     initDynamicAmbientBg();
+    initTrailFoilCards();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
