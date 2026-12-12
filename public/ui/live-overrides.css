@@ -651,18 +651,3 @@ body[data-view="cosmos"] .thought {
   font: italic 400 12.5px/1.38 var(--reading, Georgia, serif);
   color: rgba(200, 198, 214, 0.58);
 }
-
-/* ── Interactive Drift Background: Restrained Hollow-Capsule Flow Field + Muted Chromatic Split ── */
-#ai-drift-bg {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .55s ease;
-}
-body[data-view="drift"] #ai-drift-bg {
-  opacity: 1;
-}
