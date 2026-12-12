@@ -1230,7 +1230,7 @@
       const st = document.createElement('style');
       st.id = 'ai-hide-add-trace';
       st.textContent = `
-        #sAdd, #sAdd2, #sRename, #sView, .endcap { display: none !important; }
+        #sAdd, #sAdd2, #sRename, #sView, .endcap, .sabout .sdesc, .sabout .ssep { display: none !important; }
         .sbtns {
           display: flex !important;
           align-items: center !important;

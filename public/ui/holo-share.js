@@ -54,43 +54,121 @@
     return Array.from({ length: 46 }, () => ({ x: rnd() * 236, y: rnd() * 110, r: 0.3 + rnd() * 0.8, o: 0.3 + rnd() * 0.6 }));
   })();
 
+  // Bayer 4x4 ordered dithering matrix for crisp pixel-art aurora artwork
+  const BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ].map((r) => r.map((v) => v / 16));
+
+  function paintPixelAurora(canvas) {
+    const PW = 58, PH = 44;
+    canvas.width = PW;
+    canvas.height = PH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const img = ctx.createImageData(PW, PH);
+    const d = img.data;
+
+    // 10-stop pixel-art palette: deep night -> indigo -> teal/emerald aurora -> white-hot wisp
+    const SKY_PAL = [
+      [11, 18, 48],
+      [18, 29, 66],
+      [28, 46, 88],
+      [42, 72, 112],
+    ];
+    const AUR_PAL = [
+      [78, 156, 242],
+      [111, 208, 232],
+      [111, 242, 194],
+      [217, 255, 241],
+      [255, 255, 255],
+    ];
+
+    const ridge1 = (x) => 33 + Math.round(Math.sin(x * 0.24) * 2.5 + Math.cos(x * 0.51) * 1.5);
+    const ridge2 = (x) => 37 + Math.round(Math.cos(x * 0.21 + 1.2) * 2.0 + Math.sin(x * 0.44) * 1.2);
+
+    for (let y = 0; y < PH; y++) {
+      for (let x = 0; x < PW; x++) {
+        const bVal = BAYER4[y & 3][x & 3];
+        const off = (y * PW + x) * 4;
+
+        // 1. Dithered night sky gradient
+        const skyT = (y / PH) * (SKY_PAL.length - 1);
+        const si = Math.min(SKY_PAL.length - 2, Math.floor(skyT));
+        const sc = SKY_PAL[si + ((skyT - si) > bVal ? 1 : 0)];
+        let r = sc[0], g = sc[1], b = sc[2];
+
+        // 2. Pixelated aurora ribbon
+        const bandY = 14 + Math.sin(x * 0.14) * 4.5 + Math.cos(x * 0.08 + 1) * 2.5;
+        const ad = Math.abs(y - bandY);
+        if (ad < 8) {
+          const av = (1 - ad / 8) * 0.78;
+          if (av > bVal * 0.85) {
+            const ai = Math.min(AUR_PAL.length - 2, Math.floor(av * 3.2));
+            const ac = AUR_PAL[ai];
+            r = Math.round(r * 0.35 + ac[0] * 0.65);
+            g = Math.round(g * 0.35 + ac[1] * 0.65);
+            b = Math.round(b * 0.35 + ac[2] * 0.65);
+          }
+        }
+
+        // 3. Glowing pixel wisp + comet tail at (38, 18)
+        const wd = Math.hypot(x - 38, y - 18);
+        if (wd < 11) {
+          const wv = Math.pow(1 - wd / 11, 1.35);
+          if (wv > bVal * 0.75) {
+            const wi = Math.min(AUR_PAL.length - 1, Math.floor(wv * AUR_PAL.length));
+            const wc = AUR_PAL[wi];
+            r = wc[0]; g = wc[1]; b = wc[2];
+          }
+        }
+        // Pixel comet tail
+        if (x >= 18 && x < 38) {
+          const ty = 18 + (38 - x) * 0.42 + Math.sin(x * 0.3) * 1.1;
+          if (Math.abs(y - ty) < 1.1 && ((x - 18) / 20) > bVal * 0.7) {
+            r = 210; g = 250; b = 236;
+          }
+        }
+
+        // 4. Stepped pixel mountain ridges
+        if (y >= ridge1(x)) { r = 22; g = 33; b = 63; }
+        if (y >= ridge2(x)) { r = 12; g = 19; b = 40; }
+
+        d[off] = r; d[off + 1] = g; d[off + 2] = b; d[off + 3] = 255;
+      }
+    }
+
+    // Crisp 1px stars
+    for (const s of STARS) {
+      const sx = Math.floor((s.x / 236) * PW);
+      const sy = Math.floor((s.y / 170) * PH);
+      if (sx >= 0 && sx < PW && sy >= 0 && sy < 29) {
+        const off = (sy * PW + sx) * 4;
+        if (s.o > 0.55) { d[off] = 255; d[off + 1] = 255; d[off + 2] = 255; }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
   function auroraSvg(quoteText = '') {
-    const stars = STARS.map((s) => `<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${s.r.toFixed(2)}" fill="#FFFFFF" opacity="${s.o.toFixed(2)}"/>`).join('');
     return `
-      <svg viewBox="0 0 236 170" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="display:block;position:absolute;inset:0">
-        <defs>
-          <linearGradient id="hfbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ADV.skyTop}"/><stop offset="1" stop-color="${ADV.skyBottom}"/></linearGradient>
-          <linearGradient id="hfbAur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6FF2C2" stop-opacity="0"/><stop offset="0.25" stop-color="#6FF2C2"/><stop offset="0.6" stop-color="#5FB8FF"/><stop offset="1" stop-color="#B98CFF" stop-opacity="0"/></linearGradient>
-          <radialGradient id="hfbGlow"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.22" stop-color="#D9FFF1" stop-opacity="0.9"/><stop offset="0.55" stop-color="#6FF2C2" stop-opacity="0.28"/><stop offset="1" stop-color="#6FF2C2" stop-opacity="0"/></radialGradient>
-          <linearGradient id="hfbTail" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/><stop offset="1" stop-color="#6FF2C2" stop-opacity="0"/></linearGradient>
-          <filter id="hfbBlur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
-        </defs>
-        <rect width="236" height="170" fill="url(#hfbSky)"/>
-        ${stars}
-        <g filter="url(#hfbBlur)">
-          <path d="M-10 62 C 40 18, 92 72, 140 34 S 220 26, 250 46" stroke="url(#hfbAur)" stroke-width="20" fill="none" opacity="0.6"/>
-          <path d="M-10 88 C 52 52, 112 96, 172 62 S 232 66, 250 76" stroke="url(#hfbAur)" stroke-width="12" fill="none" opacity="0.4"/>
-        </g>
-        <path d="M0 130 L28 108 L52 122 L84 94 L112 118 L140 100 L170 124 L198 104 L236 126 L236 170 L0 170 Z" fill="#16213F"/>
-        <path d="M0 146 L36 128 L66 142 L104 120 L138 140 L176 126 L210 144 L236 134 L236 170 L0 170 Z" fill="#0C1328"/>
-        <path d="M152 72 C 128 86, 104 78, 74 100" stroke="url(#hfbTail)" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path d="M152 72 C 132 94, 112 92, 92 112" stroke="url(#hfbTail)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.7"/>
-        <circle cx="152" cy="72" r="34" fill="url(#hfbGlow)"/>
-        <circle cx="152" cy="72" r="4.5" fill="#FFFFFF"/>
-        <path d="M184 52 l1.2 3.3 3.3 1.2 -3.3 1.2 -1.2 3.3 -1.2 -3.3 -3.3 -1.2 3.3 -1.2 Z" fill="#FFFFFF" opacity="0.85"/>
-        <path d="M120 46 l0.8 2.2 2.2 0.8 -2.2 0.8 -0.8 2.2 -0.8 -2.2 -2.2 -0.8 2.2 -0.8 Z" fill="#FFFFFF" opacity="0.6"/>
-      </svg>
+      <canvas class="hfb-px-art" aria-hidden="true"></canvas>
       ${quoteText ? `<div class="hfb-art-quote">“${esc(clip(quoteText, 92))}”</div>` : ''}
     `;
   }
 
   function setGlyphSvg(size, color) {
-    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="display:block"><path d="M12 2 L22 12 L12 22 L2 12 Z" stroke="${color}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M12 6.5 L13.3 10.7 L17.5 12 L13.3 13.3 L12 17.5 L10.7 13.3 L6.5 12 L10.7 10.7 Z" fill="${color}"/></svg>`;
+    return `<svg viewBox="0 0 9 9" width="${size}" height="${size}" shape-rendering="crispEdges" style="display:block"><path fill="${color}" d="M4 0h1v1H4zM3 1h1v1H3zM5 1h1v1H5zM2 2h1v1H2zM6 2h1v1H6zM1 3h1v1H1zM4 3h1v3H4zM7 3h1v1H7zM0 4h1v1H0zM3 4h3v1H3zM8 4h1v1H8zM1 5h1v1H1zM7 5h1v1H7zM2 6h1v1H2zM6 6h1v1H6zM3 7h1v1H3zM5 7h1v1H5zM4 8h1v1H4z"/></svg>`;
   }
 
   function emblemSvg(size, color) {
-    const ticks = Array.from({ length: 36 }, (_, i) => `<line x1="0" y1="${i % 3 === 0 ? -46 : -44}" x2="0" y2="-40" stroke="${color}" stroke-width="0.6" opacity="0.45" transform="rotate(${i * 10})"/>`).join('');
-    return `<svg viewBox="-50 -50 100 100" width="${size}" height="${size}" style="display:block"><circle r="46" stroke="${color}" stroke-width="0.8" fill="none" opacity="0.5"/><circle r="40" stroke="${color}" stroke-width="0.6" fill="none" opacity="0.35"/>${ticks}<path d="M0 -32 L32 0 L0 32 L-32 0 Z" stroke="${color}" stroke-width="1.2" fill="none" stroke-linejoin="round"/><path d="M0 -24 L24 0 L0 24 L-24 0 Z" stroke="${color}" stroke-width="0.6" fill="none" opacity="0.5"/><path d="M0 -18 L4.2 -4.2 L18 0 L4.2 4.2 L0 18 L-4.2 4.2 L-18 0 L-4.2 -4.2 Z" fill="${color}"/></svg>`;
+    return `<svg viewBox="0 0 21 21" width="${size}" height="${size}" shape-rendering="crispEdges" style="display:block">
+      <path fill="${color}" fill-opacity="0.45" d="M7 0h7v1H7zM4 1h3v1H4zM14 1h3v1h-3zM2 2h2v1H2zM17 2h2v1h-2zM1 4h1v3H1zM19 4h1v3h-1zM0 7h1v7H0zM20 7h1v7h-1zM1 14h1v3H1zM19 14h1v3h-1zM2 18h2v1H2zM17 18h2v1h-2zM4 19h3v1H4zM14 19h3v1h-3zM7 20h7v1H7z"/>
+      <path fill="${color}" fill-opacity="0.72" d="M10 3h1v1h-1zM9 4h1v1H9zM11 4h1v1h-1zM8 5h1v1H8zM12 5h1v1h-1zM7 6h1v1H7zM13 6h1v1h-1zM6 7h1v1H6zM14 7h1v1h-1zM5 8h1v1H5zM15 8h1v1h-1zM4 9h1v1H4zM16 9h1v1h-1zM3 10h1v1H3zM17 10h1v1h-1zM4 11h1v1H4zM16 11h1v1h-1zM5 12h1v1H5zM15 12h1v1h-1zM6 13h1v1H6zM14 13h1v1h-1zM7 14h1v1H7zM13 14h1v1h-1zM8 15h1v1H8zM12 15h1v1h-1zM9 16h1v1H9zM11 16h1v1h-1zM10 17h1v1h-1z"/>
+      <path fill="${color}" d="M10 6h1v9h-1zM6 10h9v1H6zM9 8h3v5H9zM8 9h5v3H8z"/>
+    </svg>`;
   }
 
   function buildLatticePath(w, h, step) {
@@ -302,7 +380,7 @@
 
     const holoGrad = `linear-gradient(125deg, ${ADV.holoPink} 0%, ${ADV.holoBlue} 18%, ${ADV.holoMint} 34%, #FFFFFF 48%, ${ADV.holoYellow} 60%, ${ADV.holoTint} 78%, ${ADV.holoPink} 100%)`;
     const glareGrad = `linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0) 62%)`;
-    const starsHtml = Array.from({ length: 5 }, (_, i) => `<svg viewBox="0 0 12 12" width="10" height="10" style="display:block"><path d="M6 0.8 L7.5 4.2 L11.2 4.6 L8.4 7.1 L9.2 10.8 L6 8.9 L2.8 10.8 L3.6 7.1 L0.8 4.6 L4.5 4.2 Z" fill="${i < data.rarity ? ADV.textColor : 'rgba(0,0,0,0.12)'}"/></svg>`).join('');
+    const starsHtml = Array.from({ length: 5 }, (_, i) => `<svg viewBox="0 0 7 7" width="9" height="9" shape-rendering="crispEdges" style="display:block"><path fill="${i < data.rarity ? ADV.textColor : 'rgba(0,0,0,0.14)'}" d="M3 0h1v2H3zM0 2h7v1H0zM1 3h5v1H1zM2 4h3v1H2zM1 5h2v1H1zM4 5h2v1H4zM1 6h1v1H1zM5 6h1v1H5z"/></svg>`).join('');
     const statsHtml = data.stats.map((s, i) => `
       <div class="hfb-stat-row" style="top:${258 + i * 20}px">
         <span class="hfb-stat-lab">${esc(s.label)}</span>
@@ -371,6 +449,9 @@
 
     modal.dataset.open = 'true';
     modal.setAttribute('aria-hidden', 'false');
+
+    const pxArt = modal.querySelector('.hfb-px-art');
+    if (pxArt) paintPixelAurora(pxArt);
 
     const stage = modal.querySelector('#hfb-stage');
     const wireSvg = modal.querySelector('#hfb-wire-svg');
