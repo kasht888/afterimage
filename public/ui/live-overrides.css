@@ -1084,3 +1084,70 @@ body[data-view="cosmos"] .thought {
 .ai-top-share:hover {
   color: rgba(245, 242, 236, 0.98);
 }
+
+/* ── Dead-Center Alignment for Bottom (Closer) & Top (Deeper) Directions ── */
+@media (min-width: 1101px) {
+  #drift .neighbour[data-dir="closer"],
+  #drift .neighbour[data-dir="deeper"] {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    margin-left: 0 !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+}
+#drift .neighbour[data-dir="closer"] .go,
+#drift .neighbour[data-dir="deeper"] .go {
+  align-items: center !important;
+  text-align: center !important;
+  width: 100%;
+}
+#drift .neighbour[data-dir="closer"] .label,
+#drift .neighbour[data-dir="deeper"] .label {
+  position: relative;
+  justify-content: center !important;
+  margin-inline: auto;
+}
+#drift .neighbour[data-dir="closer"] .title,
+#drift .neighbour[data-dir="deeper"] .title {
+  text-align: center !important;
+  margin-inline: auto;
+}
+
+/* ── Subtle Dynamic Color-Mixing Ambient Background (Keep + 4 Directions) ── */
+#ai-ambient-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.8s ease;
+}
+body[data-view="cosmos"] #ai-ambient-bg {
+  opacity: 0.22;
+}
+#ai-ambient-bg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Darkroom fovea calm mask: keeps center reading text crisp & never distracted */
+#ai-ambient-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 54% 50% at 50% 48%,
+    rgba(6, 7, 11, 0.74) 0%,
+    rgba(6, 7, 11, 0.34) 55%,
+    rgba(6, 7, 11, 0) 100%
+  );
+}

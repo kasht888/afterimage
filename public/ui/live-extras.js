@@ -1249,6 +1249,169 @@
     bodyObs.observe(document.body, { childList: true, attributes: true, attributeFilter: ['data-view'] });
   }
 
+  /* ── Subtle Dynamic Color-Mixing Ambient Background (Keeps + 4 Directions) ── */
+  function initDynamicAmbientBg() {
+    if (document.getElementById('ai-ambient-bg')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'ai-ambient-bg';
+    wrap.setAttribute('aria-hidden', 'true');
+    const canvas = document.createElement('canvas');
+    wrap.appendChild(canvas);
+    document.body.prepend(wrap);
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const DIR_COLORS = {
+      deeper: [247, 165, 82],   // warm amber (top)
+      kin: [111, 208, 232],     // cerulean blue (left)
+      stranger: [158, 162, 196],// cool slate-violet (right)
+      closer: [255, 98, 84],    // warm coral (bottom)
+      keep: [255, 218, 102],    // keep gold
+    };
+
+    const FORM_COLORS = {
+      passage: DIR_COLORS.deeper,
+      dialogue: DIR_COLORS.kin,
+      moment: DIR_COLORS.closer,
+      scene: DIR_COLORS.stranger,
+      concept: DIR_COLORS.keep,
+    };
+
+    const mixRgb = (a, b, t) => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t,
+    ];
+
+    let W = 0, H = 0;
+    function resize() {
+      // Half-res canvas is ultra-fast & naturally silky for soft ambient washes
+      W = Math.max(320, Math.round(window.innerWidth * 0.5));
+      H = Math.max(240, Math.round(window.innerHeight * 0.5));
+      canvas.width = W;
+      canvas.height = H;
+    }
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    // Target & current mixed colors for 4 directional washes + central keep aura
+    const state = {
+      keep: [...DIR_COLORS.deeper],
+      targetKeep: [...DIR_COLORS.deeper],
+      hoveredDir: null,
+      dirWeight: { deeper: 0.42, kin: 0.42, stranger: 0.36, closer: 0.42 },
+      trailIndex: 0,
+    };
+
+    function computeKeepPalette(nodeDetail) {
+      const T = window.__AI?.T || {};
+      const keeps = Object.values(T).filter((n) => n?.mine);
+      // Base mix from accumulated keeps
+      let base = [...DIR_COLORS.keep];
+      if (keeps.length > 0) {
+        let r = 0, g = 0, b = 0;
+        const recent = keeps.slice(-6);
+        for (const k of recent) {
+          const fc = FORM_COLORS[String(k.form || '').toLowerCase()] || DIR_COLORS.deeper;
+          r += fc[0]; g += fc[1]; b += fc[2];
+        }
+        base = [r / recent.length, g / recent.length, b / recent.length];
+      }
+      // Blend with current node's form/direction color
+      const curForm = String(nodeDetail?.node?.form || T[window.__AI_CUR]?.form || '').toLowerCase();
+      const curCol = FORM_COLORS[curForm] || DIR_COLORS.deeper;
+      state.targetKeep = mixRgb(base, curCol, 0.55);
+      state.trailIndex++;
+    }
+
+    window.addEventListener('ai:node', (ev) => computeKeepPalette(ev.detail));
+    computeKeepPalette(null);
+
+    // Subtle hover response on the 4 directions so hovering mixes that direction into the room
+    document.querySelectorAll('#drift .neighbour[data-dir]').forEach((nb) => {
+      const dir = nb.dataset.dir;
+      nb.addEventListener('pointerenter', () => { state.hoveredDir = dir; });
+      nb.addEventListener('pointerleave', () => { if (state.hoveredDir === dir) state.hoveredDir = null; });
+    });
+
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    let lastT = performance.now();
+    let t = 0;
+
+    function draw(now) {
+      requestAnimationFrame(draw);
+      if (document.hidden) return;
+      let dt = (now - lastT) / 1000;
+      lastT = now;
+      if (!Number.isFinite(dt) || dt < 0) dt = 0;
+      if (dt > 0.08) dt = 0.08;
+      if (!reduced?.matches) t += dt;
+
+      // Smoothly cross-fade keep color & directional weights
+      const ease = 1 - Math.exp(-dt * 1.2);
+      state.keep = mixRgb(state.keep, state.targetKeep, ease);
+
+      for (const dir of ['deeper', 'kin', 'stranger', 'closer']) {
+        const target = state.hoveredDir === dir ? 0.92 : (state.hoveredDir ? 0.24 : 0.45);
+        state.dirWeight[dir] += (target - state.dirWeight[dir]) * (1 - Math.exp(-dt * 2.2));
+      }
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+
+      const minD = Math.min(W, H);
+      const blobs = [
+        // Top (deeper) mixed with keep color
+        {
+          x: W * (0.5 + 0.09 * Math.sin(t * 0.17)),
+          y: H * (0.08 + 0.04 * Math.cos(t * 0.13)),
+          r: minD * 0.68,
+          col: mixRgb(DIR_COLORS.deeper, state.keep, 0.38),
+          a: 0.095 * state.dirWeight.deeper,
+        },
+        // Left (kin) mixed with keep color
+        {
+          x: W * (0.08 + 0.05 * Math.cos(t * 0.15 + 1.1)),
+          y: H * (0.52 + 0.08 * Math.sin(t * 0.12 + 0.7)),
+          r: minD * 0.66,
+          col: mixRgb(DIR_COLORS.kin, state.keep, 0.32),
+          a: 0.09 * state.dirWeight.kin,
+        },
+        // Right (stranger) mixed with keep color
+        {
+          x: W * (0.92 + 0.05 * Math.sin(t * 0.14 + 2.3)),
+          y: H * (0.48 + 0.08 * Math.cos(t * 0.11 + 1.9)),
+          r: minD * 0.66,
+          col: mixRgb(DIR_COLORS.stranger, state.keep, 0.34),
+          a: 0.08 * state.dirWeight.stranger,
+        },
+        // Bottom (closer) mixed with keep color
+        {
+          x: W * (0.5 + 0.09 * Math.cos(t * 0.16 + 3.1)),
+          y: H * (0.94 + 0.04 * Math.sin(t * 0.13 + 2.2)),
+          r: minD * 0.70,
+          col: mixRgb(DIR_COLORS.closer, state.keep, 0.38),
+          a: 0.095 * state.dirWeight.closer,
+        },
+      ];
+
+      for (const b of blobs) {
+        if (b.a < 0.002) continue;
+        const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+        const r = Math.round(b.col[0]), gr = Math.round(b.col[1]), bl = Math.round(b.col[2]);
+        g.addColorStop(0, `rgba(${r},${gr},${bl},${b.a.toFixed(4)})`);
+        g.addColorStop(0.5, `rgba(${r},${gr},${bl},${(b.a * 0.38).toFixed(4)})`);
+        g.addColorStop(1, `rgba(${r},${gr},${bl},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    requestAnimationFrame(draw);
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
@@ -1258,6 +1421,7 @@
     initCommentRefineSystem();
     initPixelDitherLogo();
     initShareButtons();
+    initDynamicAmbientBg();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
