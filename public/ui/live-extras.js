@@ -1766,12 +1766,13 @@
     }
   }
 
-  /* ── Bayer 4x4 Ordered-Dither + DPaint Palette-Cycling Pixel Logo (28x28 Crisp Canvas) ── */
+  /* ── Exact 1:1 Pixelated Conversion of Original First Logo (mark-D9Q9jAy8.svg, 24x24 Crisp Canvas) ── */
   function initPixelDitherLogo() {
     const keepBtn = document.querySelector('.dock .keep');
     if (!keepBtn || keepBtn.querySelector('.keep-px-canvas')) return;
 
-    const SIZE = 28;
+    // 24x24 is an exact 1:5 pixel grid of the original 120x120 mark-D9Q9jAy8.svg
+    const SIZE = 24;
     const canvas = document.createElement('canvas');
     canvas.width = SIZE;
     canvas.height = SIZE;
@@ -1791,20 +1792,22 @@
       [15 / 16, 7 / 16, 13 / 16, 5 / 16],
     ];
 
-    // Original Afterimage logo palette: warm glowing amber orb + cool cerulean blue ring
-    const ORB_PAL = [
-      [148, 66, 24, 155],   // outer dithered burnt-amber halo
-      [212, 118, 44, 225],  // warm amber edge
-      [247, 165, 82, 255],  // signature Afterimage amber (#F7A552)
-      [255, 212, 152, 255], // bright gold core
-      [255, 246, 230, 255], // incandescent cream center
+    // Website brand palette matching original mark-D9Q9jAy8.svg (#FFE7C8 -> #F2A65A + #5AA6F2 / #6FD0E8)
+    const TRACE_PAL = [
+      [182, 98, 42, 110],   // outer dithered amber whisper (78%..100%)
+      [226, 142, 68, 210],  // warm amber falloff
+      [242, 166, 90, 255],  // exact Afterimage amber (#F2A65A)
+      [247, 186, 120, 255], // warm gold transition
+      [255, 231, 200, 255], // exact original highlight (#FFE7C8)
+      [255, 246, 234, 255], // incandescent cream core
     ];
     const RING_PAL = [
-      [38, 96, 178, 200],   // deep cerulean shadow
-      [78, 156, 242, 255],  // signature Afterimage blue (#4E9CF2)
-      [148, 204, 255, 255], // orbiting specular glint
-      [230, 245, 255, 255], // peak highlight pixel
+      [64, 132, 214, 195],  // deep cerulean shadow
+      [90, 166, 242, 225],  // exact original Ghost ring (#5AA6F2)
+      [111, 208, 232, 245], // website kin cyan highlight (#6FD0E8)
+      [204, 238, 255, 255], // crisp orbiting specular pixel
     ];
+    const GLOW_COL = [90, 166, 242]; // #5AA6F2 Ghost glow
 
     const img = ctx.createImageData(SIZE, SIZE);
     const data = img.data;
@@ -1814,73 +1817,85 @@
     keepBtn.addEventListener('pointerleave', () => { hovered = false; });
 
     function draw() {
-      t += hovered ? 0.095 : 0.055;
+      t += hovered ? 0.085 : 0.045;
       data.fill(0);
 
-      // Subtle breathing of the amber orb & orbiting specular glint on the blue ring
-      const breathe = 1 + 0.045 * Math.sin(t * 1.15);
-      const ox = 10.6 + 0.25 * Math.cos(t * 0.7);
-      const oy = 10.4 + 0.25 * Math.sin(t * 0.85);
-      const orbRadius = 8.4 * breathe;
+      // Exact original geometry scaled 1/5 from 120x120 -> 24x24:
+      // Ghost glow & ring at (70, 70)/5 = (14.0, 14.0), r_glow = 31/5 = 6.2, r_ring = 25.9/5 = 5.18
+      // Trace orb at (50, 50)/5 = (10.0, 10.0), r_trace = 38/5 = 7.6, highlight at (43.92, 42.4)/5 = (8.78, 8.48)
+      const breathe = 1 + 0.03 * Math.sin(t * 1.1);
+      const gx = 14.0, gy = 14.0;
+      const glowR = 6.2;
+      const ringR = 5.18;
+      const ringHalfW = 0.72;
+      const glintAngle = t * 1.25;
 
-      const rx = 17.6;
-      const ry = 17.8;
-      const ringR = 6.7;
-      const ringHalfW = 1.08;
-      const glintAngle = t * 1.4;
+      const ox = 10.0, oy = 10.0;
+      const hx = 8.78 + 0.18 * Math.cos(t * 0.7);
+      const hy = 8.48 + 0.18 * Math.sin(t * 0.85);
+      const traceR = 7.6 * breathe;
 
       for (let y = 0; y < SIZE; y++) {
         const bRow = BAYER[y & 3];
         for (let x = 0; x < SIZE; x++) {
           const bVal = bRow[x & 3];
           const off = (y * SIZE + x) * 4;
+          const px = x + 0.5;
+          const py = y + 0.5;
 
-          // 1. Warm amber orb field (soft radial falloff -> Bayer ordered dither into 5-stop palette)
-          const od = Math.hypot(x - ox, y - oy);
           let r = 0, g = 0, b = 0, a = 0;
 
-          if (od < orbRadius) {
-            const norm = 1 - od / orbRadius;
-            // Subtle warm ripple inside the orb
-            const ripple = 0.035 * Math.sin(od * 1.1 - t * 2.2);
-            const v = Math.max(0, Math.min(0.999, Math.pow(Math.max(0, norm + ripple), 0.78)));
-            // Ordered Bayer dithering across palette stops (including transparent edge)
-            const scaled = v * ORB_PAL.length;
-            const baseIdx = Math.floor(scaled);
-            const frac = scaled - baseIdx;
-            const pick = baseIdx + (frac > bVal ? 1 : 0) - 1;
-            if (pick >= 0) {
-              const col = ORB_PAL[Math.min(ORB_PAL.length - 1, pick)];
-              r = col[0]; g = col[1]; b = col[2]; a = col[3];
+          // Layer 1: Ghost glow (radial #5AA6F2 32% -> 0%, Bayer dithered)
+          const gd = Math.hypot(px - gx, py - gy);
+          if (gd < glowR) {
+            const gv = Math.max(0, 1 - gd / glowR) * 0.36;
+            if (gv > bVal * 0.42) {
+              r = GLOW_COL[0];
+              g = GLOW_COL[1];
+              b = GLOW_COL[2];
+              a = Math.round(gv * 235);
             }
           }
 
-          // 2. Interlocking cool cerulean blue ring (crisp pixel ring + DPaint orbiting glint)
-          const rdx = x - rx;
-          const rdy = y - ry;
-          const rd = Math.hypot(rdx, rdy);
-          const ringDist = Math.abs(rd - ringR);
-
-          if (ringDist < ringHalfW) {
-            const ang = Math.atan2(rdy, rdx);
+          // Layer 2: Ghost ring (crisp 1px pixel circle in #5AA6F2 / #6FD0E8)
+          const rDist = Math.abs(gd - ringR);
+          if (rDist < ringHalfW) {
+            const ang = Math.atan2(py - gy, px - gx);
             const angDiff = Math.abs(Math.atan2(Math.sin(ang - glintAngle), Math.cos(ang - glintAngle)));
-            const edgeFade = 1 - ringDist / ringHalfW;
-            // DPaint palette cycling along the ring arc
-            const glint = Math.max(0, 1 - angDiff / 1.15);
-            const ringVal = Math.min(0.999, edgeFade * 0.58 + glint * 0.55);
-            const rScaled = ringVal * RING_PAL.length;
+            const edge = 1 - rDist / ringHalfW;
+            const glint = Math.max(0, 1 - angDiff / 1.1);
+            const rv = Math.min(0.999, edge * 0.62 + glint * 0.48);
+            const rScaled = rv * RING_PAL.length;
             const rIdx = Math.floor(rScaled);
             const rPick = rIdx + ((rScaled - rIdx) > bVal ? 1 : 0) - 1;
             if (rPick >= 0) {
               const rc = RING_PAL[Math.min(RING_PAL.length - 1, rPick)];
-              // Ring sits cleanly in front of orb on lower-right, blends softly where it crosses amber
-              if (a > 0 && y < 15 && x < 16) {
-                r = Math.round(r * 0.35 + rc[0] * 0.65);
-                g = Math.round(g * 0.35 + rc[1] * 0.65);
-                b = Math.round(b * 0.35 + rc[2] * 0.65);
-                a = Math.max(a, rc[3]);
-              } else {
-                r = rc[0]; g = rc[1]; b = rc[2]; a = rc[3];
+              r = rc[0]; g = rc[1]; b = rc[2]; a = rc[3];
+            }
+          }
+
+          // Layer 3: Trace orb IN FRONT (matching original SVG order & off-center highlight)
+          const od = Math.hypot(px - ox, py - oy);
+          if (od < traceR) {
+            // Distance from off-center highlight (8.78, 8.48), clipped cleanly by circle at (10, 10)
+            const hd = Math.hypot(px - hx, py - hy);
+            const circleEdge = Math.max(0, 1 - od / traceR);
+            const gradNorm = Math.max(0, 1 - hd / (traceR * 1.05));
+            const v = Math.max(0, Math.min(0.999, Math.pow(gradNorm, 0.72) * Math.min(1, circleEdge * 2.1)));
+            const scaled = v * TRACE_PAL.length;
+            const baseIdx = Math.floor(scaled);
+            const pick = baseIdx + ((scaled - baseIdx) > bVal ? 1 : 0) - 1;
+            if (pick >= 0) {
+              const tc = TRACE_PAL[Math.min(TRACE_PAL.length - 1, pick)];
+              // Alpha-composite Trace smoothly over Ghost ring just like the original SVG
+              const sa = tc[3] / 255;
+              const da = a / 255;
+              const outA = sa + da * (1 - sa);
+              if (outA > 0) {
+                r = Math.round((tc[0] * sa + r * da * (1 - sa)) / outA);
+                g = Math.round((tc[1] * sa + g * da * (1 - sa)) / outA);
+                b = Math.round((tc[2] * sa + b * da * (1 - sa)) / outA);
+                a = Math.round(outA * 255);
               }
             }
           }
