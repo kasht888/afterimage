@@ -1230,7 +1230,35 @@
       const st = document.createElement('style');
       st.id = 'ai-hide-add-trace';
       st.textContent = `
-        #sAdd, #sAdd2, .endcap { display: none !important; }
+        #sAdd, #sAdd2, #sRename, #sView, .endcap { display: none !important; }
+        .sbtns {
+          display: flex !important;
+          align-items: center !important;
+          width: 100% !important;
+          gap: 18px !important;
+        }
+        #sSearch {
+          margin-left: auto !important;
+          order: 99 !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          width: 32px !important;
+          height: 32px !important;
+          padding: 0 !important;
+          border-radius: 50% !important;
+          color: rgba(235, 232, 242, 0.72) !important;
+          transition: color 0.16s ease, background 0.16s ease !important;
+        }
+        #sSearch:hover {
+          color: #f6f3ee !important;
+          background: rgba(255, 255, 255, 0.07) !important;
+        }
+        #sSearch svg {
+          display: block;
+          width: 16px;
+          height: 16px;
+        }
         .stitle, .ph h2 { cursor: text; }
         .stitle:hover, .ph h2:hover { opacity: 0.85; }
         #sTitleIn {
@@ -2056,14 +2084,22 @@
       if (!root) return;
       const injectBtn = () => {
         const sbtns = root.querySelector('.sbtns');
-        if (!sbtns || sbtns.querySelector('#sShare')) return;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'sShare';
-        btn.className = 'act';
-        btn.textContent = 'Share';
-        btn.addEventListener('click', () => openTrailShare(root));
-        sbtns.appendChild(btn);
+        if (!sbtns) return;
+        const searchBtn = sbtns.querySelector('#sSearch');
+        if (searchBtn && !searchBtn.querySelector('svg')) {
+          searchBtn.setAttribute('aria-label', 'Search trail');
+          searchBtn.setAttribute('title', 'Search');
+          searchBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+        }
+        if (!sbtns.querySelector('#sShare')) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = 'sShare';
+          btn.className = 'act';
+          btn.textContent = 'Share';
+          btn.addEventListener('click', () => openTrailShare(root));
+          sbtns.appendChild(btn);
+        }
       };
       injectBtn();
       if (!root.__aiShareObs) {
