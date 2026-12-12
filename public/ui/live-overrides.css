@@ -1492,49 +1492,19 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   gap: 18px;
 }
 
-/* ── Rotating DNA Double-Helix Synthesis Loading Animation ── */
-.ai-dna-helix {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 18px;
-  vertical-align: middle;
+/* ── Unicode Braille Dot-Matrix DNA Loading Animation ── */
+.ai-dna-braille {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 17px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  color: rgba(245, 242, 236, 0.92);
   filter: none !important;
+  font-variant-ligatures: none;
+  vertical-align: middle;
 }
-.neighbour.loading .title:has(.ai-dna-helix) {
+.neighbour.loading .title:has(.ai-dna-braille) {
   filter: none !important;
   opacity: 0.92 !important;
-}
-.ai-dna-col {
-  position: relative;
-  width: 4px;
-  height: 16px;
-  flex: none;
-}
-.ai-dna-rung {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 1px;
-  transform: translate(-50%, -50%);
-  background: linear-gradient(180deg, rgba(247, 165, 82, 0.75), rgba(245, 242, 236, 0.45), rgba(111, 208, 232, 0.75));
-  pointer-events: none;
-}
-.ai-dna-dot {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 3.4px;
-  height: 3.4px;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-.ai-dna-a {
-  background: #f7a552;
-  box-shadow: 0 0 6px rgba(247, 165, 82, 0.65);
-}
-.ai-dna-b {
-  background: #6fd0e8;
-  box-shadow: 0 0 6px rgba(111, 208, 232, 0.65);
 }

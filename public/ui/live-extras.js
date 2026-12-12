@@ -1468,84 +1468,72 @@
     obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
   }
 
-  /* ── Smooth Rotating DNA Double-Helix Synthesis Loader (Drift + All 4 Synthesis Rows) ── */
+  /* ── Unicode Braille Dot-Matrix DNA Loader (exact 8x4 white pixel-dot helix across Drift & all 4 Synthesis rows) ── */
   function initAsciiSynthesisLoader() {
-    const COLS = 12;
+    // Braille 2x4 dot bitmasks: [col 0..1][row 0..3]
+    const DOT_BITS = [
+      [0x01, 0x02, 0x04, 0x40],
+      [0x08, 0x10, 0x20, 0x80],
+    ];
+    const CHARS = 5; // 5 Braille chars = 10x4 crisp dot matrix
+    const COLS = CHARS * 2;
 
-    function createDnaEl(phaseOffset = 0) {
-      const wrap = document.createElement('span');
-      wrap.className = 'ai-dna-helix';
-      wrap.setAttribute('aria-label', 'Synthesising');
-      wrap.dataset.phaseOffset = String(phaseOffset);
-      for (let i = 0; i < COLS; i++) {
-        const col = document.createElement('span');
-        col.className = 'ai-dna-col';
-        const rung = document.createElement('i');
-        rung.className = 'ai-dna-rung';
-        const dotA = document.createElement('i');
-        dotA.className = 'ai-dna-dot ai-dna-a';
-        const dotB = document.createElement('i');
-        dotB.className = 'ai-dna-dot ai-dna-b';
-        col.append(rung, dotA, dotB);
-        wrap.appendChild(col);
+    function buildDnaBraille(phase) {
+      let out = '';
+      for (let ch = 0; ch < CHARS; ch++) {
+        let mask = 0;
+        for (let dx = 0; dx < 2; dx++) {
+          const x = ch * 2 + dx;
+          const s = Math.sin(x * 0.72 - phase);
+          const rA = Math.max(0, Math.min(3, Math.round(1.5 + 1.45 * s)));
+          const rB = Math.max(0, Math.min(3, Math.round(1.5 - 1.45 * s)));
+          mask |= DOT_BITS[dx][rA] | DOT_BITS[dx][rB];
+        }
+        out += String.fromCharCode(0x2800 | mask);
       }
-      return wrap;
+      return out;
     }
 
-    function updateDnaEl(wrap, t) {
-      const offset = parseFloat(wrap.dataset.phaseOffset) || 0;
-      const cols = wrap.children;
-      const amp = 6.2; // vertical half-amplitude in px
-      for (let i = 0; i < cols.length; i++) {
-        const ang = t * 3.4 - i * 0.52 + offset;
-        const s = Math.sin(ang);
-        const c = Math.cos(ang); // depth: +1 front, -1 back
-        const yA = s * amp;
-        const yB = -s * amp;
-        const scaleA = 0.68 + 0.42 * (0.5 + 0.5 * c);
-        const scaleB = 0.68 + 0.42 * (0.5 - 0.5 * c);
-        const opA = 0.34 + 0.66 * (0.5 + 0.5 * c);
-        const opB = 0.34 + 0.66 * (0.5 - 0.5 * c);
+    let tickCount = 0;
 
-        const col = cols[i];
-        const rung = col.children[0];
-        const dotA = col.children[1];
-        const dotB = col.children[2];
+    function paintDna() {
+      const basePhase = tickCount * 0.42;
 
-        const rungH = Math.abs(yA - yB);
-        rung.style.height = `${Math.max(0, rungH - 2).toFixed(1)}px`;
-        rung.style.opacity = (0.14 + 0.24 * Math.abs(s)).toFixed(2);
-
-        dotA.style.transform = `translate(-50%, calc(-50% + ${yA.toFixed(2)}px)) scale(${scaleA.toFixed(2)})`;
-        dotA.style.opacity = opA.toFixed(2);
-        dotA.style.zIndex = c >= 0 ? '2' : '1';
-
-        dotB.style.transform = `translate(-50%, calc(-50% + ${yB.toFixed(2)}px)) scale(${scaleB.toFixed(2)})`;
-        dotB.style.opacity = opB.toFixed(2);
-        dotB.style.zIndex = c < 0 ? '2' : '1';
-      }
-    }
-
-    function ensureLoaders() {
       const loadingTitles = document.querySelectorAll('.neighbour.loading .title');
       let nbIdx = 0;
       for (const el of loadingTitles) {
-        if (!el.querySelector('.ai-dna-helix')) {
+        let w = el.querySelector('.ai-dna-braille');
+        if (!w) {
           el.textContent = '';
-          el.appendChild(createDnaEl(nbIdx * 0.9));
+          w = document.createElement('span');
+          w.className = 'ai-dna-braille';
+          w.setAttribute('aria-label', 'Synthesising');
+          el.appendChild(w);
         }
+        const frame = buildDnaBraille(basePhase + nbIdx * 0.9);
+        if (w.textContent !== frame) w.textContent = frame;
         nbIdx++;
       }
 
       const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
       let rowIdx = 0;
       for (const sp of stepSpans) {
-        const hasDna = Boolean(sp.querySelector('.ai-dna-helix'));
         const txt = sp.textContent.trim();
-        const isPendingPlaceholder = !hasDna && (txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…');
-        if (isPendingPlaceholder) {
-          sp.textContent = '';
-          sp.appendChild(createDnaEl(rowIdx * 0.75));
+        const isPending = txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…';
+        if (isPending || sp.dataset.aiDna === '1') {
+          if (txt && !isPending && sp.dataset.aiLast !== txt) {
+            delete sp.dataset.aiDna;
+            delete sp.dataset.aiLast;
+            sp.classList.remove('ai-dna-braille');
+            continue;
+          }
+          sp.dataset.aiDna = '1';
+          const frame = buildDnaBraille(basePhase + rowIdx * 0.65);
+          if (sp.dataset.aiLast !== frame) {
+            sp.dataset.aiLast = frame;
+            sp.classList.add('ai-dna-braille');
+            sp.textContent = frame;
+          }
         }
         rowIdx++;
       }
@@ -1553,37 +1541,30 @@
 
     // Observe ONLY class attribute changes on .neighbour (never subtree/childList, preventing recursion!)
     const obs = new MutationObserver((muts) => {
+      let needPaint = false;
       for (const m of muts) {
         const nb = m.target;
         if (!nb?.classList) continue;
         if (nb.classList.contains('loading')) {
-          ensureLoaders();
+          needPaint = true;
         } else if (!nb.classList.contains('ai-settled')) {
           nb.classList.add('ai-settled');
           setTimeout(() => nb.classList.remove('ai-settled'), 280);
         }
       }
+      if (needPaint) paintDna();
     });
     document.querySelectorAll('.neighbour').forEach((nb) => {
       obs.observe(nb, { attributes: true, attributeFilter: ['class'] });
     });
 
-    let t = 0;
-    let last = performance.now();
-    function tick(now) {
-      requestAnimationFrame(tick);
+    setInterval(() => {
       if (document.hidden) return;
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      ensureLoaders();
-      const helices = document.querySelectorAll('.ai-dna-helix');
-      if (helices.length === 0) return;
-      t += dt;
-      for (let i = 0; i < helices.length; i++) {
-        updateDnaEl(helices[i], t);
+      if (document.querySelector('.neighbour.loading, #found li span, #seed-steps li span')) {
+        tickCount++;
+        paintDna();
       }
-    }
-    requestAnimationFrame(tick);
+    }, 75);
   }
 
   /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */
