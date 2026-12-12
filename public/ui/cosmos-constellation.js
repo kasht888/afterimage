@@ -264,12 +264,17 @@
         ctx.fill();
       }
 
-      // 3. Connect stars to EACH OTHER through the cursor (only pairs currently linked via cursor)
+      // 3. Stage 2: ONLY AFTER both stars have connected to the mouse cursor, connect them to EACH OTHER
       const activePairs = new Set();
+      const pairInEase = 1 - Math.exp(-dt * 7.5);
+      const pairOutEase = 1 - Math.exp(-dt * 11.5);
       for (let i = 0; i < connected.length; i++) {
         const a = connected[i];
         for (let j = i + 1; j < connected.length; j++) {
           const b = connected[j];
+          // Wait until both cursor->star filaments have mostly arrived (> 0.72) before linking A <-> B
+          const bothLinkedToCursor = Math.min(a.st.prog, b.st.prog) > 0.72;
+          if (!bothLinkedToCursor) continue;
           const dx = a.x - b.x;
           const dy = a.y - b.y;
           const d2 = dx * dx + dy * dy;
@@ -278,7 +283,7 @@
           const key = `${a.id}:${b.id}`;
           activePairs.add(key);
           const prev = pairAnim.get(key) || 0;
-          const prog = prev + (1 - prev) * inEase;
+          const prog = prev + (1 - prev) * pairInEase;
           pairAnim.set(key, prog);
 
           const distT = 1 - d2 / pr2;
@@ -290,10 +295,10 @@
         }
       }
 
-      // Decay inactive pairs
+      // Retract inactive star-to-star pairs first (faster than cursor filaments)
       for (const [k, v] of pairAnim.entries()) {
         if (!activePairs.has(k)) {
-          const nv = v * (1 - outEase);
+          const nv = v * (1 - pairOutEase);
           if (nv < 0.01) pairAnim.delete(k);
           else pairAnim.set(k, nv);
         }
