@@ -1218,79 +1218,97 @@
       }
     }
 
-    // Ultra-detailed 1:1 Image -> Complex ASCII converter (96 cols x up to 30 rows, directional contours + 52-char tonal ramp)
+    // Proper Photographic Image -> Complex ASCII Converter:
+    // Gamma-calibrated luminance + percentile auto-contrast + Sobel edge contours + Floyd-Steinberg error-diffusion dithering
     function imageToAsciiFrames(imgUrl) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
-          const maxCols = 94;
-          const maxRows = 34;
+          const maxCols = 86;
+          const maxRows = 28;
           const charAspect = 0.52;
           const ratio = (img.naturalWidth || 1) / Math.max(1, img.naturalHeight || 1);
           let cols = maxCols;
           let rows = Math.round((cols / ratio) * charAspect);
           if (rows > maxRows) {
             rows = maxRows;
-            cols = Math.min(maxCols, Math.max(36, Math.round((rows * ratio) / charAspect)));
+            cols = Math.min(maxCols, Math.max(34, Math.round((rows * ratio) / charAspect)));
           }
           const cv = document.createElement('canvas');
           cv.width = cols;
           cv.height = rows;
           const ctx = cv.getContext('2d', { willReadFrequently: true });
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, cols, rows);
           const { data } = ctx.getImageData(0, 0, cols, rows);
 
-          const lum = new Float32Array(cols * rows);
+          // 1. Gamma-corrected perceptual luminance
+          const total = cols * rows;
+          const lum = new Float32Array(total);
           const hist = new Uint32Array(256);
-          for (let i = 0; i < cols * rows; i++) {
+          for (let i = 0; i < total; i++) {
             const p = i * 4;
             const a = data[p + 3] / 255;
-            const y = (0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]) * a;
+            const y = (0.2126 * data[p] + 0.7152 * data[p + 1] + 0.0722 * data[p + 2]) * a;
             lum[i] = y;
             hist[Math.min(255, Math.max(0, Math.round(y)))]++;
           }
-          const total = cols * rows;
+
+          // 2. Robust 3%–97% percentile contrast stretch + mild S-curve gamma for crisp darkroom depth
           let acc = 0, lo = 0, hi = 255;
           for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.03) { lo = i; break; } }
           acc = 0;
           for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.03) { hi = i; break; } }
           const span = Math.max(20, hi - lo);
-          const norm = new Float32Array(cols * rows);
+          const baseNorm = new Float32Array(total);
           for (let i = 0; i < total; i++) {
-            norm[i] = Math.max(0, Math.min(1, (lum[i] - lo) / span));
+            const u = Math.max(0, Math.min(1, (lum[i] - lo) / span));
+            baseNorm[i] = Math.pow(u, 0.92);
           }
 
-          const RAMP = ' .`\'^",:;Il!i~+_-?)(|/tfjrxnuvczXYUJCLQ0OZ#MW&8%B@$';
+          // 3. Monotonically calibrated density ramp + Floyd-Steinberg error-diffusion dithering + Sobel contours
+          const RAMP = ' .·:;-~=+*x#%@';
           const rMax = RAMP.length - 1;
+
           const buildFrame = (phase) => {
+            const buf = new Float32Array(baseNorm);
             const lines = new Array(rows);
             for (let y = 0; y < rows; y++) {
               let rowStr = '';
               for (let x = 0; x < cols; x++) {
                 const idx = y * cols + x;
-                let v = norm[idx];
+                // Gentle breathing shimmer before dithering
+                const v = Math.max(0, Math.min(1, buf[idx] + 0.018 * Math.sin(phase + x * 0.13 + y * 0.21)));
+
+                // Detect sharp structural contour via Sobel gradient
                 let ch = '';
                 if (x > 0 && x < cols - 1 && y > 0 && y < rows - 1) {
-                  const gx = norm[idx + 1] - norm[idx - 1];
-                  const gy = norm[idx + cols] - norm[idx - cols];
+                  const gx = baseNorm[idx + 1] - baseNorm[idx - 1];
+                  const gy = baseNorm[idx + cols] - baseNorm[idx - cols];
                   const mag = Math.hypot(gx, gy);
-                  if (mag > 0.42 && v > 0.22 && v < 0.78) {
+                  if (mag > 0.48 && v > 0.2 && v < 0.82) {
                     const ang = Math.atan2(gy, gx);
                     const absA = Math.abs(ang);
                     if (absA < 0.35 || absA > 2.79) ch = '|';
                     else if (absA > 1.22 && absA < 1.92) ch = '_';
                     else ch = (ang > 0 && ang < Math.PI * 0.5) || (ang < -Math.PI * 0.5) ? '\\' : '/';
-                  } else {
-                    v = Math.min(1, v + Math.min(0.24, mag * 0.38) * (v > 0.18 ? 0.5 : 0.12));
                   }
                 }
-                if (!ch) {
-                  const wave = 0.02 * Math.sin(phase + x * 0.12 + y * 0.2);
-                  const ci = Math.max(0, Math.min(rMax, Math.round((v + wave) * rMax)));
-                  ch = RAMP[ci];
+
+                // Quantize to calibrated ramp + diffuse quantization error (Floyd-Steinberg)
+                const qIdx = Math.max(0, Math.min(rMax, Math.round(v * rMax)));
+                const qVal = qIdx / rMax;
+                const err = (v - qVal) * 0.72;
+                if (x + 1 < cols) buf[idx + 1] += err * (7 / 16);
+                if (y + 1 < rows) {
+                  if (x > 0) buf[idx + cols - 1] += err * (3 / 16);
+                  buf[idx + cols] += err * (5 / 16);
+                  if (x + 1 < cols) buf[idx + cols + 1] += err * (1 / 16);
                 }
-                rowStr += ch;
+
+                rowStr += ch || RAMP[qIdx];
               }
               lines[y] = rowStr;
             }
