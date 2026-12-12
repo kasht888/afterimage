@@ -276,7 +276,7 @@
         const t = 1 - d2 / r2;
         const strength = Math.pow(t, 1.35);
         const keepMul = (focal.isKeep && b.isKeep) ? 1.18 : 1.0;
-        const alpha = Math.min(0.68, (0.16 + strength * 0.48) * vis * keepMul);
+        const alpha = Math.min(0.28, (0.16 + strength * 0.48) * vis * keepMul * 0.4);
 
         const colA = mix(focal.col, BRAND.amber, 0.25);
         const colB = mix(b.col, BRAND.silver, 0.30);
@@ -301,7 +301,7 @@
         const br2 = (curReach * 0.82) ** 2;
         if (bd2 < br2) {
           const bt = 1 - bd2 / br2;
-          const bAlpha = bt * bt * 0.26 * vis;
+          const bAlpha = bt * bt * 0.26 * vis * 0.4;
           drawFilament(
             ctx,
             n0.x,
