@@ -1353,15 +1353,9 @@
           } catch {}
         }
 
-        if (!res.ok || !Array.isArray(data.frames) || !data.frames.length) {
-          stopTimers();
-          host.hidden = true;
-          return;
-        }
-        const caption = data.subject || '';
-        clientAsciiCache.set(detail.id, { frames: data.frames, fps: data.fps || 5, isLlm: true, caption });
-        subEl.textContent = caption;
-        playFrames(data.frames, data.fps || 5, true);
+        // Pure web-image mode: if no relevant photograph is found, hide stage cleanly (never render LLM ASCII)
+        stopTimers();
+        host.hidden = true;
       } catch {
         if (mySeq !== reqSeq) return;
         stopTimers();

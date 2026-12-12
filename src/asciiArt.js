@@ -2,43 +2,55 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-export const ASCII_MODELS = [
-  { id: 'flash-lite', label: '3.5 Flash Lite', candidates: ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'] },
-  { id: 'flash-38', label: '3.8 Flash', candidates: ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'] },
-  { id: 'omni-flash', label: 'Omni 1.2 Flash', candidates: ['gemini-omni-1.2-flash', 'gemini-omni-1.1-flash', 'gemini-3.5-flash-lite'] },
-];
+const UA = 'AfterImageNeo/1.0 (Wikimedia Commons relevant photograph lookup)';
 
-const ASCII_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    subject: { type: 'string' },
-    frame: { type: 'string' },
-  },
-  required: ['subject', 'frame'],
-};
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about', 'what', 'when', 'where',
+  'your', 'their', 'there', 'here', 'have', 'been', 'were', 'they', 'them', 'then', 'than', 'just', 'like', 'very',
+  'some', 'more', 'most', 'only', 'also', 'even', 'much', 'such', 'same', 'other', 'each', 'make', 'made', 'said',
+  'says', 'keep', 'kept', 'drift', 'passage', 'scene', 'dialogue', 'moment', 'concept', 'feeling', 'thought', 'idea',
+  'underneath', 'both', 'instance', 'leap', 'always', 'never', 'still', 'being', 'between', 'through', 'against',
+]);
 
-const COLS = 58;
-const ROWS = 18;
-
-function normalizeFrame(raw) {
-  const lines = String(raw || '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
-    .split('\n');
-  while (lines.length && !lines[0].trim()) lines.shift();
-  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  const sliced = lines.slice(0, ROWS);
-  while (sliced.length < ROWS) sliced.push('');
-  return sliced
-    .map((l) => {
-      const clean = l.slice(0, COLS);
-      return clean + ' '.repeat(Math.max(0, COLS - clean.length));
-    })
-    .join('\n');
+function extractVisualKeywords(title, text, essence) {
+  const raw = `${title || ''} ${essence || ''} ${text || ''}`
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !STOP_WORDS.has(w));
+  const unique = [...new Set(raw)];
+  return unique.slice(0, 3).join(' ');
 }
 
-export function createAsciiArtEngine(llm, dataDir, media = null) {
+async function searchCommonsPhoto(query) {
+  if (!query || query.length < 3) return null;
+  const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=480&format=json`;
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': UA, Accept: 'application/json' },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return null;
+    const j = await res.json();
+    const pages = Object.values(j?.query?.pages || {});
+    for (const p of pages) {
+      const info = p.imageinfo?.[0];
+      const mime = String(info?.mime || '');
+      const imgUrl = info?.thumburl || info?.url || '';
+      if (imgUrl && /^image\/(jpeg|png|webp)$/i.test(mime) && !/\.svg(\?|$)/i.test(imgUrl)) {
+        const cleanTitle = String(p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ').slice(0, 60);
+        return {
+          url: imgUrl,
+          title: cleanTitle || query,
+          attribution: `Wikimedia · ${cleanTitle || query}`,
+        };
+      }
+    }
+  } catch {}
+  return null;
+}
+
+export function createAsciiArtEngine(_llm, dataDir, media = null) {
   const cachePath = join(dataDir, 'ascii_cache.json');
   const mem = new Map();
   const inflight = new Map();
@@ -47,7 +59,7 @@ export function createAsciiArtEngine(llm, dataDir, media = null) {
     try {
       const parsed = JSON.parse(readFileSync(cachePath, 'utf8'));
       for (const [k, v] of Object.entries(parsed || {})) {
-        if (v && (v.image_url || (Array.isArray(v.frames) && v.frames.length))) mem.set(k, v);
+        if (v && v.mode === 'image' && v.image_url) mem.set(k, v);
       }
     } catch {}
   }
@@ -64,26 +76,21 @@ export function createAsciiArtEngine(llm, dataDir, media = null) {
     }
   }
 
-  function resolveCandidates(modelKey) {
-    const spec = ASCII_MODELS.find((m) => m.id === modelKey) || ASCII_MODELS[0];
-    const useVertex = Boolean(llm.config?.vertex);
-    return {
-      spec,
-      models: spec.candidates.map((m) => (useVertex ? `vertex:${m}` : m)),
-    };
-  }
-
-  function cacheKey(mode, modelId, nodeId, title, text) {
+  function cacheKey(nodeId, title, source, text) {
     return createHash('sha1')
-      .update(`v3|${mode}|${modelId}|${nodeId}|${title}|${String(text || '').slice(0, 160)}`)
+      .update(`imgonly|${nodeId}|${title}|${source}|${String(text || '').slice(0, 120)}`)
       .digest('hex')
       .slice(0, 16);
   }
 
-  async function resolve({ node_id = '', title = '', text = '', essence = '', source = '', form = 'passage', mode = 'image', model = 'flash-lite', force = false }) {
-    const { spec, models } = resolveCandidates(model);
-    const sig = cacheKey(mode, mode === 'image' ? 'img' : spec.id, node_id, title, text);
-
+  /**
+   * Pure web-image resolver (ZERO LLM generation):
+   * 1. Exact work/scene/person photograph via Wikipedia/Wikimedia (media.lookup)
+   * 2. Fast concrete-keyword photograph fallback via Wikimedia Commons
+   * Returns { mode: 'image', image_url, subject, attribution } or { mode: 'none' }
+   */
+  async function resolve({ node_id = '', title = '', text = '', essence = '', source = '', form = 'passage', force = false }) {
+    const sig = cacheKey(node_id, title, source, text);
     if (!force && mem.has(sig)) {
       return { ...mem.get(sig), cached: true, ms: 0 };
     }
@@ -91,69 +98,37 @@ export function createAsciiArtEngine(llm, dataDir, media = null) {
 
     const job = (async () => {
       const t0 = Date.now();
+      let found = null;
 
-      // 1. In 'image' mode (default), resolve real associated photograph first for 1:1 high-detail ASCII
-      if (mode === 'image' && media?.lookup) {
+      // 1. Primary: exact work / author / film / artwork photograph
+      if (media?.lookup) {
         try {
           const img = await media.lookup({ title: title || text.slice(0, 70), source, form });
           if (img?.url) {
-            const out = {
-              mode: 'image',
-              image_url: `/api/image-proxy?url=${encodeURIComponent(img.url)}`,
-              subject: img.title || title || 'Image',
+            found = {
+              url: img.url,
+              title: img.title || title || 'Image',
               attribution: img.attribution || '',
-              model_id: 'image',
             };
-            mem.set(sig, out);
-            persist();
-            return { ...out, cached: false, ms: Date.now() - t0 };
           }
-        } catch (err) {
-          console.error('[asciiArt] image lookup warning:', err.message);
-        }
+        } catch {}
       }
 
-      // 2. Ultra-fast single-frame complex, densely shaded 58x18 LLM ASCII (animated smoothly on client -> ~3x faster!)
-      const res = await llm.askJSON({
-        task: 'afterimage_keep_complex_ascii_v3',
-        maxTokens: 760,
-        effort: 'minimal',
-        temperature: 0.62,
-        models,
-        skipCache: Boolean(force),
-        ground: false,
-        system: `You are a master editorial ASCII illustrator creating COMPLEX, HIGH-DETAIL, DENSELY SHADED monochrome ASCII art for Afterimage.
-NEVER draw simple, sparse, or childish stick figures or empty doodles.
+      // 2. Fallback: fast Wikimedia Commons photograph by concrete visual keywords
+      if (!found) {
+        const kw = extractVisualKeywords(title, text, essence);
+        if (kw) found = await searchCommonsPhoto(kw);
+      }
 
-STRICT CRAFT RULES:
-- Return ONE single high-detail frame in "frame": 16-18 lines tall, 52-58 characters wide.
-- Use rich layered tonal shading from deep shadow to bright highlight (" .\`':;,-~=+*x#%@&") plus crisp structural strokes ("/ \\ | _ ( ) [ ] < > ^").
-- Render a CONCRETE, RECOGNIZABLE, CINEMATIC visual scene or object representing the Keep with foreground, midground, and atmospheric background shading (like a woodcut engraving or film still converted to ASCII).
-- At least 40% of the canvas must carry intentional tonal shading, contours, and texture.
-- NEVER draw a rectangular border box around the art. NEVER write words or labels inside the ASCII art.
-- "subject": 3-6 words naming the concrete scene depicted.`,
-        user: `KEEP TO RENDER AS COMPLEX 58x18 SHADED ASCII:
-Title: ${title || '(untitled)'}
-Text: ${String(text || '').slice(0, 260)}
-Essence: ${String(essence || '').slice(0, 160)}
-Source: ${source || ''}
-Form: ${form}
-
-Return JSON: { "subject": "...", "frame": "..." }`,
-        schema: ASCII_SCHEMA,
-      });
-
-      const norm = normalizeFrame(res.data?.frame || '');
-      if (!norm.trim()) throw new Error('Model returned empty ASCII frame.');
+      if (!found?.url) {
+        return { mode: 'none', image_url: null, subject: '', attribution: '', cached: false, ms: Date.now() - t0 };
+      }
 
       const out = {
-        mode: 'llm',
-        subject: String(res.data?.subject || title || 'Visual echo').slice(0, 64),
-        fps: 5,
-        frames: [norm],
-        model_id: spec.id,
-        model_label: spec.label,
-        model_used: res.model || models[0],
+        mode: 'image',
+        image_url: `/api/image-proxy?url=${encodeURIComponent(found.url)}`,
+        subject: found.title,
+        attribution: found.attribution,
       };
       mem.set(sig, out);
       persist();
@@ -164,8 +139,8 @@ Return JSON: { "subject": "...", "frame": "..." }`,
     return job;
   }
 
-  /** Background 1-step-ahead prefetch for upcoming Keep/Drift nodes (matches 4-direction prefetching). */
-  function prefetchNodes(nodeMap = {}, model = 'flash-lite') {
+  /** Background 1-step-ahead prefetch for upcoming Keep/Drift nodes. */
+  function prefetchNodes(nodeMap = {}) {
     const entries = Object.entries(nodeMap || {}).slice(0, 5);
     for (const [id, raw] of entries) {
       if (!raw || typeof raw !== 'object') continue;
@@ -177,12 +152,10 @@ Return JSON: { "subject": "...", "frame": "..." }`,
         essence: raw.res || raw.meta?.why || '',
         source: src || '',
         form: raw.form || 'passage',
-        mode: 'image',
-        model,
         force: false,
       }).catch(() => {});
     }
   }
 
-  return { models: ASCII_MODELS, generate: resolve, resolve, prefetchNodes };
+  return { generate: resolve, resolve, prefetchNodes };
 }
