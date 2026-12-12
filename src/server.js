@@ -186,7 +186,7 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, eventLog.renderAdminHtml(), 'text/html; charset=utf-8', 'no-store');
     }
 
-    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/licenses.txt' || path === '/live-extras.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/keep-reflect-bg.js' || path === '/live-overrides.css')) {
+    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/scenes/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/licenses.txt' || path === '/live-extras.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/keep-reflect-bg.js' || path === '/live-overrides.css')) {
       if (serveStatic(req, res, path)) return;
       return send(req, res, 404, { error: 'Asset not found.' });
     }

@@ -263,159 +263,949 @@
 
   /* ── Login / Sign Up / Logout UI (Credentials + Permanent Per-User Keeps) ── */
   function initAuthUI() {
-    const controls = document.querySelector('header .controls') || document.querySelector('header');
-    if (!controls || document.getElementById('ai-auth-bar')) return;
-
-    const bar = document.createElement('div');
-    bar.id = 'ai-auth-bar';
-    bar.className = 'auth-bar';
-    controls.appendChild(bar);
-
-    const backdrop = document.createElement('div');
-    backdrop.id = 'ai-auth-modal';
-    backdrop.className = 'auth-backdrop';
-    backdrop.setAttribute('aria-hidden', 'true');
-    backdrop.innerHTML = `
+		const controls = document.querySelector("header .controls") || document.querySelector("header");
+		if (!controls || document.getElementById("ai-auth-bar")) return;
+		const bar = document.createElement("div");
+		bar.id = "ai-auth-bar";
+		bar.className = "auth-bar";
+		controls.appendChild(bar);
+		const backdrop = document.createElement("div");
+		backdrop.id = "ai-auth-modal";
+		backdrop.className = "auth-backdrop";
+		backdrop.setAttribute("aria-hidden", "true");
+		backdrop.innerHTML = `
       <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="ai-auth-title">
         <div class="auth-head">
           <div class="auth-tabs" role="tablist">
             <button type="button" class="auth-tab" data-mode="login" role="tab" aria-selected="true" id="ai-auth-title">Log in</button>
             <button type="button" class="auth-tab" data-mode="signup" role="tab" aria-selected="false">Sign up</button>
           </div>
-          <button type="button" class="auth-close" aria-label="Close">×</button>
         </div>
         <p class="auth-sub" id="ai-auth-sub">Sign in to load your saved keeps, drifts, and cosmos.</p>
         <form id="ai-auth-form" novalidate>
           <div class="auth-field">
             <label for="ai-auth-user">Username</label>
-            <input id="ai-auth-user" class="auth-input" name="username" type="text" autocomplete="username" placeholder="yourname" required />
+            <input id="ai-auth-user" class="auth-input" name="username" type="text" autocomplete="username" placeholder="yourname" maxlength="52" required />
+          </div>
+          <div class="auth-field signup-only">
+            <label for="ai-auth-email">Email</label>
+            <input id="ai-auth-email" class="auth-input" name="email" type="email" autocomplete="email" placeholder="you@example.com" required disabled />
           </div>
           <div class="auth-field">
             <label for="ai-auth-pass">Password</label>
             <input id="ai-auth-pass" class="auth-input" name="password" type="password" autocomplete="current-password" placeholder="••••••" required />
           </div>
+          <div class="auth-field signup-only">
+            <label for="ai-auth-confirm">Confirm password</label>
+            <input id="ai-auth-confirm" class="auth-input" name="confirm" type="password" autocomplete="new-password" placeholder="••••••" required disabled />
+          </div>
           <div class="auth-err" id="ai-auth-err" role="alert"></div>
-          <button type="submit" class="auth-submit" id="ai-auth-submit">Log in</button>
+          <div class="auth-row"><button type="submit" class="auth-submit" id="ai-auth-submit">Log in</button><button type="button" class="auth-close">Back</button></div>
         </form>
       </div>
     `;
-    document.body.appendChild(backdrop);
-
-    let mode = 'login';
-    const tabs = backdrop.querySelectorAll('.auth-tab');
-    const subEl = backdrop.querySelector('#ai-auth-sub');
-    const form = backdrop.querySelector('#ai-auth-form');
-    const userInput = backdrop.querySelector('#ai-auth-user');
-    const passInput = backdrop.querySelector('#ai-auth-pass');
-    const errEl = backdrop.querySelector('#ai-auth-err');
-    const submitBtn = backdrop.querySelector('#ai-auth-submit');
-    const closeBtn = backdrop.querySelector('.auth-close');
-
-    const setMode = (next) => {
-      mode = next;
-      tabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.mode === mode ? 'true' : 'false'));
-      subEl.textContent = mode === 'login'
-        ? 'Sign in to load your saved keeps, drifts, and cosmos.'
-        : 'Create an account to keep your thoughts across devices.';
-      passInput.setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
-      submitBtn.textContent = mode === 'login' ? 'Log in' : 'Create account';
-      errEl.textContent = '';
-    };
-
-    const openModal = (initialMode = 'login') => {
-      setMode(initialMode);
-      backdrop.dataset.open = 'true';
-      backdrop.setAttribute('aria-hidden', 'false');
-      setTimeout(() => userInput.focus(), 40);
-    };
-
-    const closeModal = () => {
-      backdrop.dataset.open = 'false';
-      backdrop.setAttribute('aria-hidden', 'true');
-      errEl.textContent = '';
-    };
-
-    tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode)));
-    closeBtn.addEventListener('click', closeModal);
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
-    addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && backdrop.dataset.open === 'true') closeModal();
-    });
-
-    const renderBar = (user) => {
-      bar.innerHTML = '';
-      if (user && user.username) {
-        const nameEl = document.createElement('span');
-        nameEl.className = 'auth-user';
-        nameEl.textContent = '@' + user.username;
-        const sep = document.createElement('span');
-        sep.className = 'auth-sep';
-        sep.textContent = '·';
-        const outBtn = document.createElement('button');
-        outBtn.type = 'button';
-        outBtn.className = 'auth-btn';
-        outBtn.textContent = 'Log out';
-        outBtn.addEventListener('click', async () => {
-          outBtn.disabled = true;
-          outBtn.textContent = '…';
-          try {
-            await origFetch('/api/auth/logout', { method: 'POST' });
-          } catch {}
-          window.location.reload();
-        });
-        bar.append(nameEl, sep, outBtn);
-      } else {
-        const inBtn = document.createElement('button');
-        inBtn.type = 'button';
-        inBtn.className = 'auth-btn';
-        inBtn.textContent = 'Log in';
-        inBtn.addEventListener('click', () => openModal('login'));
-        bar.append(inBtn);
-      }
-    };
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      errEl.textContent = '';
-      const username = userInput.value.trim();
-      const password = passInput.value;
-      if (!username || !password) {
-        errEl.textContent = 'Enter both a username and password.';
-        return;
-      }
-      submitBtn.disabled = true;
-      submitBtn.textContent = mode === 'login' ? 'Signing in…' : 'Creating account…';
-      try {
-        const res = await origFetch(mode === 'login' ? '/api/auth/login' : '/api/auth/signup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          errEl.textContent = data.error || 'Could not sign in.';
-          submitBtn.disabled = false;
-          submitBtn.textContent = mode === 'login' ? 'Log in' : 'Create account';
-          return;
-        }
-        window.location.reload();
-      } catch {
-        errEl.textContent = 'Network error. Try again.';
-        submitBtn.disabled = false;
-        submitBtn.textContent = mode === 'login' ? 'Log in' : 'Create account';
-      }
-    });
-
-    // Hydrate from server-injected window.__AI.user (or fallback to /api/auth/me)
-    if (window.__AI && 'user' in window.__AI) {
-      renderBar(window.__AI.user);
-    } else {
-      renderBar(null);
-      origFetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).then((d) => {
-        if (d && 'user' in d) renderBar(d.user);
-      }).catch(() => {});
-    }
-  }
+		document.body.appendChild(backdrop);
+		const field = document.createElement("div");
+		field.className = "auth-stars";
+		field.setAttribute("aria-hidden", "true");
+		const any = (lo, hi) => lo + Math.random() * (hi - lo);
+		const TINTS = [
+			"#ffffff",
+			"#ffffff",
+			"#e4ecff",
+			"#cddcff",
+			"#b4cbff",
+			"#fff3dc",
+			"#ffe0b5"
+		];
+		const makeStar = () => {
+			const star = document.createElement("i");
+			const bright = Math.random() ** 4;
+			const size = .7 + bright * 3.3;
+			for (const [name, value] of Object.entries({
+				left: `${any(0, 100)}%`,
+				top: `${any(0, 100)}%`,
+				"--size": `${size.toFixed(2)}px`,
+				"--dx": `${(any(-1, 1) * size * 9).toFixed(0)}px`,
+				"--dy": `${(any(-1, 1) * size * 7).toFixed(0)}px`,
+				"--glow": (.45 + bright * .55).toFixed(2),
+				"--float": `${any(24, 44).toFixed(1)}s`,
+				"--twinkle": `${any(1.6, 4.2).toFixed(1)}s`,
+				"--at": `-${any(0, 40).toFixed(1)}s`,
+				"--depth": (size / 4).toFixed(2),
+				"--tint": TINTS[Math.floor(Math.random() * TINTS.length)]
+			})) star.style.setProperty(name, value);
+			field.append(star);
+			return star;
+		};
+		for (let i = 0; i < 52; i++) makeStar();
+		backdrop.prepend(field);
+		const bloom = document.createElement("canvas");
+		bloom.className = "auth-flower";
+		bloom.setAttribute("aria-hidden", "true");
+		backdrop.prepend(bloom);
+		const lens = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+		lens.setAttribute("aria-hidden", "true");
+		lens.setAttribute("class", "auth-lens");
+		lens.innerHTML = `<filter id="auth-td" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+      <feOffset in="r" dx="0" dy="0" result="ro" />
+      <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g" />
+      <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b" />
+      <feOffset in="b" dx="0" dy="0" result="bo" />
+      <feBlend in="ro" in2="g" mode="screen" result="rg" />
+      <feBlend in="rg" in2="bo" mode="screen" result="split" />
+      <feGaussianBlur in="split" stdDeviation="2" result="soft" />
+      <feColorMatrix in="soft" values="0.35 0 0 0 0.05  0 0.4 0 0 0.08  0 0 1 0 0.25  0 0 0 1 0" result="bloom" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="1" result="noise" />
+      <feColorMatrix in="noise" values="1.6 0 0 0 -0.2  0 1.6 0 0 -0.2  0 0 1.6 0 -0.2  0 0 0 7 -5.1" result="specks" />
+      <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="near" />
+      <feComposite in="specks" in2="near" operator="in" result="grain" />
+      <feMerge><feMergeNode in="bloom" /><feMergeNode in="split" /><feMergeNode in="grain" /></feMerge>
+    </filter>`;
+		backdrop.append(lens);
+		const [redShift, blueShift] = lens.querySelectorAll("feOffset");
+		const [haze] = lens.querySelectorAll("feGaussianBlur");
+		const [crackle] = lens.querySelectorAll("feTurbulence");
+		const FLOWER_RAMP = " .:-=+*#%@";
+		const SCENES = [
+			{
+				name: "flower",
+				height: .78,
+				heart: [.4, .42],
+				at: [.84, .548],
+				own: .45,
+				alpha: 1,
+				bounce: true
+			},
+			{
+				name: "tiger",
+				height: 1.02,
+				heart: [0, .5],
+				at: [-.24, .5],
+				own: .85,
+				alpha: 1.5,
+				bounce: false
+			},
+			{
+				name: "clouds",
+				align: [.5, .5],
+				heart: [.5, .5],
+				own: .8,
+				alpha: 1.25,
+				bounce: true,
+				ramp: " .·:*oO0@@"
+			},
+			{
+				name: "koi",
+				align: [.5, .5],
+				heart: [.5, .5],
+				own: 1,
+				alpha: 1.15,
+				bounce: false,
+				speed: .55
+			}
+		];
+		const reels = {};
+		let scene = null;
+		let film = null;
+		const sceneDir = new URL("scenes/", document.querySelector("script[src$=\"live-extras.js\"]")?.src || location.href).href;
+		const loadFilm = (name) => reels[name] || (reels[name] = fetch(`${sceneDir}${name}.json`).then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((text) => Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0))).then((bytes) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()).then((buf) => {
+			const head = new DataView(buf);
+			const [cols, rows, fps, n] = [
+				head.getUint16(0, true),
+				head.getUint16(2, true),
+				head.getUint8(4),
+				head.getUint8(5)
+			];
+			const palette = Array.from({ length: n }, (_, i) => [
+				0,
+				1,
+				2
+			].map((j) => head.getUint8(6 + i * 3 + j)));
+			const cells = new Uint8Array(buf, 6 + n * 3);
+			return {
+				cols,
+				rows,
+				fps,
+				frames: Math.floor(cells.length / (cols * rows)),
+				cells,
+				palette
+			};
+		}).catch(() => {
+			delete reels[name];
+			return null;
+		}));
+		let blooming = 0;
+		let bloomedAt = 0;
+		let playedAt = 0;
+		let reel = 0;
+		let flowerAt = null;
+		const holes = [];
+		let glowAt = -1e9;
+		const keyTimes = [];
+		let pace = 1;
+		const HOLE = 1100;
+		const lit = [];
+		const drawFlower = () => {
+			if (!film) return;
+			const ratio = devicePixelRatio || 1;
+			const [w, h] = [innerWidth, innerHeight];
+			if (bloom.width !== Math.round(w * ratio) || bloom.height !== Math.round(h * ratio)) {
+				bloom.width = Math.round(w * ratio);
+				bloom.height = Math.round(h * ratio);
+			}
+			const ctx = bloom.getContext("2d");
+			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+			ctx.clearRect(0, 0, w, h);
+			const ch = scene.at ? h * scene.height / film.rows : Math.max(h / film.rows, w / (film.cols * .6));
+			const cw = ch * .6;
+			const [gw, gh] = [film.cols * cw, film.rows * ch];
+			const [gx, gy] = scene.at ? [w * scene.at[0] - gw * scene.heart[0], h * scene.at[1] - gh * scene.heart[1]] : [(w - gw) * scene.align[0], (h - gh) * scene.align[1]];
+			flowerAt = {
+				x: gx + gw * scene.heart[0],
+				y: gy + gh * scene.heart[1],
+				r: gh * .12
+			};
+			ctx.font = `${ch.toFixed(2)}px ui-monospace, Menlo, monospace`;
+			ctx.textBaseline = "top";
+			const loop = scene.bounce ? film.frames * 2 - 2 : film.frames;
+			const at = Math.floor(reel) % loop;
+			const frame = at < film.frames ? at : loop - at;
+			const cells = film.cells.subarray(frame * film.cols * film.rows, (frame + 1) * film.cols * film.rows);
+			const now = performance.now();
+			while (holes.length && now - holes[0].at > HOLE) holes.shift();
+			const pulse = Math.max(0, 1 - (now - glowAt) / 1100) ** 1.4;
+			lit.length = 0;
+			const blue = pulse * .8;
+			if (pulse > .01) {
+				const split = pulse * 3.2 + Math.random() * pulse * 1.5;
+				redShift.setAttribute("dx", (-split).toFixed(2));
+				blueShift.setAttribute("dx", split.toFixed(2));
+				redShift.setAttribute("dy", ((Math.random() - .5) * pulse * 1.2).toFixed(2));
+				haze.setAttribute("stdDeviation", (2 + pulse * 7).toFixed(1));
+				crackle.setAttribute("seed", String(Math.floor(Math.random() * 1e3)));
+				bloom.style.filter = "url(#auth-td)";
+				bloom.style.translate = `${((Math.random() - .5) * pulse * 3).toFixed(1)}px 0`;
+			} else if (bloom.style.filter) {
+				bloom.style.filter = "";
+				bloom.style.translate = "";
+			}
+			for (let r = 0; r < film.rows; r++) {
+				for (let c = 0; c < film.cols; c++) {
+					const v = cells[r * film.cols + c];
+					if (!v) continue;
+					const [x, y] = [gx + c * cw, gy + r * ch];
+					if (x > w || x < -cw) continue;
+					if (holes.length && holes.some((o) => Math.hypot(x - o.x, y - o.y) < o.r * (1 - (now - o.at) / HOLE))) continue;
+					const light = ((v & 15) + .5) / 10 * (.85 + Math.random() * .3);
+					const ramp = scene.ramp || FLOWER_RAMP;
+					const glyph = ramp[Math.min(ramp.length - 1, Math.max(1, Math.floor(light * ramp.length)))];
+					const [R, G, B] = (film.palette[v >> 4] || [
+						236,
+						234,
+						240
+					]).map((n) => n * scene.own + 236 * (1 - scene.own));
+					const tone = (n, e) => Math.round(n * (1 - blue) + e * blue);
+					ctx.fillStyle = `rgba(${tone(R, 200)}, ${tone(G, 192)}, ${tone(B, 255)}, ${((.12 + light * (.6 + pulse * .3)) * scene.alpha).toFixed(3)})`;
+					ctx.fillText(glyph, x, y);
+					if ((v & 15) >= 4 && x > 0 && x < w - cw && y > 0 && y < h - ch) lit.push(x + cw / 2, y + ch / 2);
+				}
+			}
+		};
+		const flowerFrame = (now) => {
+			while (keyTimes.length && now - keyTimes[0] > 1e3) keyTimes.shift();
+			const hurry = 1 + Math.min(2.5, Math.max(0, keyTimes.length - 2) * .4);
+			pace += (hurry - pace) * .06;
+			if (film) reel += Math.min(100, now - (playedAt || now)) / 1e3 * film.fps * pace * (scene.speed || 1);
+			playedAt = now;
+			if (now - bloomedAt > 50) {
+				bloomedAt = now;
+				drawFlower();
+			}
+			blooming = requestAnimationFrame(flowerFrame);
+		};
+		new MutationObserver(() => {
+			cancelAnimationFrame(blooming);
+			playedAt = 0;
+			if (backdrop.dataset.open !== "true") return;
+			const others = SCENES.filter((v) => v !== scene);
+			const next = others[Math.floor(Math.random() * others.length)];
+			film = null;
+			reel = 0;
+			bloom.getContext("2d").clearRect(0, 0, bloom.width, bloom.height);
+			Promise.resolve(loadFilm(next.name)).then((loaded) => {
+				if (backdrop.dataset.open !== "true" || !loaded) return;
+				[scene, film] = [next, loaded];
+				bloom.dataset.scene = next.name;
+				bloom.animate([{ opacity: 0 }, { opacity: 1 }], {
+					duration: 900,
+					easing: "ease-out"
+				});
+				if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+					reel = 48;
+					drawFlower();
+					return;
+				}
+				blooming = requestAnimationFrame(flowerFrame);
+			});
+		}).observe(backdrop, {
+			attributes: true,
+			attributeFilter: ["data-open"]
+		});
+		const aim = {
+			x: 0,
+			y: 0
+		};
+		const lean = {
+			x: 0,
+			y: 0
+		};
+		let leaning = 0;
+		let leanedAt = 0;
+		backdrop.addEventListener("pointermove", (event) => {
+			if (event.pointerType === "touch") return;
+			aim.x = event.clientX / innerWidth - .5;
+			aim.y = event.clientY / innerHeight - .5;
+		});
+		const glide = (now) => {
+			const dt = Math.min(.05, (now - (leanedAt || now)) / 1e3);
+			leanedAt = now;
+			const k = 1 - Math.exp(-dt * 3.5);
+			lean.x += (aim.x - lean.x) * k;
+			lean.y += (aim.y - lean.y) * k;
+			field.style.setProperty("--px", `${(-lean.x * 48).toFixed(2)}px`);
+			field.style.setProperty("--py", `${(-lean.y * 36).toFixed(2)}px`);
+			leaning = requestAnimationFrame(glide);
+		};
+		new MutationObserver(() => {
+			cancelAnimationFrame(leaning);
+			leanedAt = 0;
+			if (backdrop.dataset.open === "true" && !matchMedia("(prefers-reduced-motion: reduce)").matches) leaning = requestAnimationFrame(glide);
+		}).observe(backdrop, {
+			attributes: true,
+			attributeFilter: ["data-open"]
+		});
+		let mode = "login";
+		const tabs = backdrop.querySelectorAll(".auth-tab");
+		const subEl = backdrop.querySelector("#ai-auth-sub");
+		const form = backdrop.querySelector("#ai-auth-form");
+		const userInput = backdrop.querySelector("#ai-auth-user");
+		const passInput = backdrop.querySelector("#ai-auth-pass");
+		const errEl = backdrop.querySelector("#ai-auth-err");
+		const submitBtn = backdrop.querySelector("#ai-auth-submit");
+		const closeBtn = backdrop.querySelector(".auth-close");
+		const setMode = (next) => {
+			mode = next;
+			tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.mode === mode ? "true" : "false"));
+			subEl.textContent = mode === "login" ? "Sign in to load your saved keeps, drifts, and cosmos." : "Create an account to keep your thoughts across devices.";
+			passInput.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
+			backdrop.querySelector(".auth-card").dataset.mode = mode;
+			for (const extra of backdrop.querySelectorAll(".signup-only input")) extra.disabled = mode !== "signup";
+			submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
+			errEl.textContent = "";
+		};
+		const openModal = (initialMode = "login") => {
+			setMode(initialMode);
+			backdrop.dataset.open = "true";
+			backdrop.setAttribute("aria-hidden", "false");
+			setTimeout(() => userInput.focus(), 40);
+		};
+		const closeModal = () => {
+			backdrop.dataset.open = "false";
+			backdrop.setAttribute("aria-hidden", "true");
+			errEl.textContent = "";
+		};
+		const STARS = 52;
+		const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const typed = [
+			"#ai-auth-user",
+			"#ai-auth-pass",
+			"#ai-auth-confirm"
+		].map((id) => backdrop.querySelector(id)).map((input) => {
+			const copy = document.createElement("div");
+			copy.className = "auth-type" + (input.type === "password" ? " secret" : "");
+			copy.setAttribute("aria-hidden", "true");
+			const row = document.createElement("span");
+			copy.append(row);
+			input.after(copy);
+			return {
+				input,
+				copy,
+				row,
+				text: "",
+				ember: input.type === "password"
+			};
+		});
+		const letters = () => typed.reduce((n, t) => n + (t.ember ? 0 : t.row.children.length), 0);
+		const place = (t) => {
+			const c = getComputedStyle(t.input);
+			Object.assign(t.copy.style, {
+				left: `${t.input.offsetLeft}px`,
+				top: `${t.input.offsetTop}px`,
+				width: `${t.input.offsetWidth}px`,
+				height: `${t.input.offsetHeight}px`,
+				font: c.font,
+				letterSpacing: c.letterSpacing,
+				padding: c.padding,
+				borderWidth: c.borderWidth
+			});
+			t.row.style.translate = `${-t.input.scrollLeft}px 0`;
+		};
+		const glyph = (t, ch) => {
+			const span = document.createElement("span");
+			span.textContent = ch;
+			return span;
+		};
+		const centre = (el) => {
+			const r = el.getBoundingClientRect();
+			return [r.left + r.width / 2, r.top + r.height / 2];
+		};
+		const refill = (fade) => {
+			if (field.children.length + letters() >= STARS) return;
+			const star = makeStar();
+			if (fade && !still()) star.animate([{
+				"--glow": 0,
+				filter: "blur(1.5px)",
+				scale: .6
+			}, {
+				"--glow": star.style.getPropertyValue("--glow"),
+				filter: "blur(0px)",
+				scale: 1
+			}], {
+				duration: any(5e3, 8e3),
+				easing: "cubic-bezier(.45, 0, .25, 1)"
+			});
+		};
+		const arrive = (span, tint = "#ffffff") => {
+			span.style.opacity = "";
+			if (still()) return;
+			span.animate([{
+				textShadow: `0 0 8px #fff, 0 0 18px ${tint}, 0 0 34px ${tint}`,
+				color: "#fff"
+			}, {}], {
+				duration: 650,
+				easing: "ease-out"
+			});
+		};
+		const BOOM = " .·:-=+*#@";
+		const boom = (x, y, tint) => {
+			const pre = document.createElement("pre");
+			pre.className = "auth-boom";
+			pre.setAttribute("aria-hidden", "true");
+			pre.style.setProperty("--tint", tint);
+			backdrop.append(pre);
+			const [cols, rows, cw, ch] = [
+				11,
+				7,
+				3.6,
+				6
+			];
+			Object.assign(pre.style, {
+				left: `${x - cols * cw / 2}px`,
+				top: `${y - rows * ch / 2}px`
+			});
+			const begun = performance.now();
+			const LAST = 520;
+			let drawn = 0;
+			requestAnimationFrame(function burst(now) {
+				const t = (now - begun) / LAST;
+				if (t >= 1) {
+					pre.remove();
+					return;
+				}
+				if (now - drawn > 40) {
+					drawn = now;
+					const reach = 1 - (1 - t) ** 3;
+					let text = "";
+					for (let r = 0; r < rows; r++) {
+						for (let c = 0; c < cols; c++) {
+							const d = Math.hypot((c - (cols - 1) / 2) / ((cols - 1) / 2), (r - (rows - 1) / 2) / ((rows - 1) / 2));
+							const front = Math.exp(-(((d - reach) / .22) ** 2));
+							const core = Math.max(0, 1 - d / .35) * (1 - t) ** 2;
+							const light = (front * 1.1 + core) * (1 - t) * (.7 + Math.random() * .6);
+							text += d > 1.05 ? " " : BOOM[Math.min(BOOM.length - 1, Math.floor(light * BOOM.length))];
+						}
+						text += "\n";
+					}
+					pre.textContent = text;
+				}
+				requestAnimationFrame(burst);
+			});
+		};
+		const impact = (span, x, y, tint, angle) => {
+			const t = typed.find((v) => v.row.contains(span));
+			arrive(span, tint);
+			if (still() || !t) return;
+			boom(x, y, tint);
+			t.copy.parentElement.animate([
+				{ translate: "0 0" },
+				{
+					translate: `${Math.cos(angle) * 4}px ${Math.sin(angle) * 4}px`,
+					offset: .18
+				},
+				{
+					translate: `${-Math.cos(angle)}px ${-Math.sin(angle)}px`,
+					offset: .55
+				},
+				{ translate: "0 0" }
+			], {
+				duration: 380,
+				easing: "ease-out"
+			});
+			const line = document.createElement("i");
+			line.className = "auth-glint";
+			line.style.setProperty("--x", `${x - t.input.getBoundingClientRect().left}px`);
+			line.style.setProperty("--tint", tint);
+			Object.assign(line.style, {
+				left: `${t.input.offsetLeft}px`,
+				width: `${t.input.offsetWidth}px`,
+				top: `${t.input.offsetTop + t.input.offsetHeight - 1}px`
+			});
+			t.copy.parentElement.append(line);
+			line.animate([{
+				opacity: 1,
+				scale: "0.02 1"
+			}, {
+				opacity: 0,
+				scale: "1 1"
+			}], {
+				duration: 700,
+				easing: "cubic-bezier(.16, 1, .3, 1)",
+				fill: "forwards"
+			}).finished.then(() => line.remove());
+			if (flowerAt) {
+				bloom.style.transformOrigin = `${flowerAt.x}px ${flowerAt.y}px`;
+				glowAt = performance.now();
+				bloom.animate([
+					{ scale: 1 },
+					{
+						scale: 1.045,
+						offset: .22
+					},
+					{ scale: 1 }
+				], {
+					duration: 1100,
+					easing: "cubic-bezier(.2, .8, .3, 1)"
+				});
+			}
+		};
+		const sky = document.createElement("canvas");
+		sky.className = "auth-trails";
+		sky.setAttribute("aria-hidden", "true");
+		backdrop.append(sky);
+		const meteors = [];
+		const TAIL = 170;
+		let streaking = 0;
+		const streak = (now) => {
+			const ratio = devicePixelRatio || 1;
+			if (sky.width !== Math.round(innerWidth * ratio) || sky.height !== Math.round(innerHeight * ratio)) {
+				sky.width = Math.round(innerWidth * ratio);
+				sky.height = Math.round(innerHeight * ratio);
+			}
+			const ctx = sky.getContext("2d");
+			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+			ctx.clearRect(0, 0, innerWidth, innerHeight);
+			ctx.lineCap = "round";
+			for (const m of meteors) {
+				while (m.pts.length && now - m.pts[0].at > TAIL) m.pts.shift();
+				for (let i = 1; i < m.pts.length; i++) {
+					const k = i / (m.pts.length - 1 || 1);
+					ctx.strokeStyle = k > .85 ? `rgba(255, 255, 255, ${(.9 * k).toFixed(3)})` : `rgba(${parseInt(m.tint.slice(1, 3), 16)}, ${parseInt(m.tint.slice(3, 5), 16)}, ${parseInt(m.tint.slice(5, 7), 16)}, ${(k ** 1.6 * .85).toFixed(3)})`;
+					ctx.lineWidth = .4 + k * 1.1;
+					ctx.beginPath();
+					ctx.moveTo(m.pts[i - 1].x, m.pts[i - 1].y);
+					ctx.lineTo(m.pts[i].x, m.pts[i].y);
+					ctx.stroke();
+				}
+			}
+			for (let i = meteors.length - 1; i >= 0; i--) if (!meteors[i].live && meteors[i].pts.length < 2) meteors.splice(i, 1);
+			streaking = meteors.length ? requestAnimationFrame(streak) : 0;
+		};
+		const shed = (x, y) => {
+			holes.push({
+				x,
+				y,
+				r: 16,
+				at: performance.now()
+			});
+			for (let k = 0; k < 6; k++) {
+				const bit = document.createElement("span");
+				bit.className = "auth-shed";
+				bit.textContent = ".:*+'`"[Math.floor(Math.random() * 6)];
+				if (Math.random() < .35) bit.style.color = "rgb(236 214 140)";
+				backdrop.append(bit);
+				const [ax, ay] = [x + any(-10, 10), y + any(-8, 8)];
+				bit.animate([{
+					translate: `${ax}px ${ay}px`,
+					opacity: .9
+				}, {
+					translate: `${ax + any(-26, 26)}px ${ay + any(30, 80)}px`,
+					opacity: 0,
+					rotate: `${any(-90, 90)}deg`
+				}], {
+					duration: any(900, 1500),
+					easing: "cubic-bezier(.3, .1, .6, 1)",
+					fill: "forwards"
+				}).finished.then(() => bit.remove());
+			}
+		};
+		const flyIn = (span) => {
+			if (still()) {
+				arrive(span);
+				return;
+			}
+			let x0, y0;
+			if (lit.length) {
+				const k = Math.floor(Math.random() * (lit.length / 2)) * 2;
+				[x0, y0] = [lit[k], lit[k + 1]];
+			} else {
+				const from = flowerAt || {
+					x: innerWidth * .84,
+					y: innerHeight * .42,
+					r: 30
+				};
+				[x0, y0] = [from.x, from.y];
+			}
+			const [size, tint] = [`${any(1.6, 3).toFixed(2)}px`, TINTS[Math.floor(Math.random() * TINTS.length)]];
+			span.style.opacity = "0";
+			const flyer = document.createElement("i");
+			flyer.className = "auth-flyer";
+			flyer.style.setProperty("--size", size);
+			flyer.style.setProperty("--tint", tint);
+			backdrop.append(flyer);
+			shed(x0, y0);
+			keyTimes.push(performance.now());
+			const [x1, y1] = centre(span);
+			const [dx, dy] = [x1 - x0, y1 - y0];
+			const trip = Math.hypot(dx, dy);
+			const angle = Math.atan2(dy, dx);
+			const length = 220 + trip * .2;
+			const bend = trip * any(.18, .38) * (Math.random() < .5 ? -1 : 1);
+			const [cx, cy] = [x0 + dx / 2 - Math.sin(angle) * bend, y0 + dy / 2 + Math.cos(angle) * bend];
+			const at = (e) => [(1 - e) ** 2 * x0 + 2 * (1 - e) * e * cx + e * e * x1, (1 - e) ** 2 * y0 + 2 * (1 - e) * e * cy + e * e * y1];
+			const meteor = {
+				pts: [],
+				tint: tint || "#ffffff",
+				live: true
+			};
+			meteors.push(meteor);
+			if (!streaking) streaking = requestAnimationFrame(streak);
+			const begun = performance.now();
+			requestAnimationFrame(function step(now) {
+				const t = Math.min(1, (now - begun) / length);
+				const e = t ** 2.2;
+				const [x, y] = at(e);
+				flyer.style.translate = `${x}px ${y}px`;
+				flyer.style.scale = 1 + e * .35;
+				meteor.pts.push({
+					x,
+					y,
+					at: now
+				});
+				if (t < 1) return requestAnimationFrame(step);
+				meteor.live = false;
+				flyer.remove();
+				const [ex, ey] = at(.97);
+				if (span.isConnected) impact(span, x1, y1, tint || "#ffffff", Math.atan2(y1 - ey, x1 - ex));
+			});
+		};
+		const flyOut = (t, span) => {
+			if (!still()) {
+				const r = span.getBoundingClientRect();
+				const c = getComputedStyle(t.copy);
+				const ghost = (cls) => {
+					const g = document.createElement("span");
+					g.className = `auth-ghost ${cls}${t.input.type === "password" ? " secret" : ""}`;
+					g.textContent = span.textContent;
+					Object.assign(g.style, {
+						left: `${r.left}px`,
+						top: `${r.top}px`,
+						font: c.font,
+						letterSpacing: c.letterSpacing
+					});
+					backdrop.append(g);
+					return g;
+				};
+				const gone = (g, frames, options) => g.animate(frames, {
+					fill: "forwards",
+					...options
+				}).finished.then(() => g.remove());
+				gone(ghost("moving"), [{ opacity: 1 }, {
+					opacity: 0,
+					translate: "0 -70px",
+					filter: "blur(2px)"
+				}], {
+					duration: 650,
+					easing: "cubic-bezier(.16, 1, .3, 1)"
+				});
+				gone(ghost("burn"), [
+					{ opacity: .45 },
+					{
+						opacity: .45,
+						offset: .3,
+						easing: "ease-out"
+					},
+					{ opacity: 0 }
+				], { duration: 650 });
+			}
+			span.remove();
+			setTimeout(() => refill(true), still() ? 0 : any(2500, 14e3));
+		};
+		const ignite = (span) => {
+			if (still()) return;
+			span.animate([
+				{
+					color: "#fff",
+					textShadow: "0 0 6px #fff, 0 0 14px #9cc8ff, 0 0 26px #6fa8ff"
+				},
+				{
+					color: "#d9e8ff",
+					textShadow: "0 0 4px #9cc8ff",
+					offset: .35
+				},
+				{}
+			], {
+				duration: 900,
+				easing: "ease-out"
+			});
+			const t = typed.find((v) => v.row.contains(span));
+			const [x] = centre(span);
+			const line = document.createElement("i");
+			line.className = "auth-glint ember";
+			line.style.setProperty("--x", `${x - t.input.getBoundingClientRect().left}px`);
+			Object.assign(line.style, {
+				left: `${t.input.offsetLeft}px`,
+				width: `${t.input.offsetWidth}px`,
+				top: `${t.input.offsetTop + t.input.offsetHeight - 1}px`
+			});
+			t.copy.parentElement.append(line);
+			line.animate([{
+				opacity: .9,
+				scale: "0.04 1"
+			}, {
+				opacity: 0,
+				scale: "0.35 1"
+			}], {
+				duration: 600,
+				easing: "cubic-bezier(.16, 1, .3, 1)",
+				fill: "forwards"
+			}).finished.then(() => line.remove());
+		};
+		const cool = (t, span) => {
+			if (!still()) {
+				const r = span.getBoundingClientRect();
+				const c = getComputedStyle(t.copy);
+				const g = document.createElement("span");
+				g.className = "auth-ghost burn secret ember";
+				g.textContent = span.textContent;
+				Object.assign(g.style, {
+					left: `${r.left}px`,
+					top: `${r.top}px`,
+					font: c.font,
+					letterSpacing: c.letterSpacing
+				});
+				backdrop.append(g);
+				g.animate([{ opacity: .5 }, {
+					opacity: 0,
+					scale: 1.6
+				}], {
+					duration: 450,
+					easing: "ease-out",
+					fill: "forwards"
+				}).finished.then(() => g.remove());
+			}
+			span.remove();
+		};
+		const edit = (t) => {
+			const [was, now] = [t.text, t.input.value];
+			let a = 0;
+			while (a < was.length && a < now.length && was[a] === now[a]) a++;
+			let b = 0;
+			while (b < was.length - a && b < now.length - a && was[was.length - 1 - b] === now[now.length - 1 - b]) b++;
+			const out = [...t.row.children].slice(a, was.length - b);
+			if (t.ember) out.forEach((span) => cool(t, span));
+			else out.forEach((span, i) => i < 12 ? flyOut(t, span) : (span.remove(), refill(false)));
+			const at = t.row.children[a] || null;
+			const added = [...now.slice(a, now.length - b)].map((ch) => t.row.insertBefore(glyph(t, ch), at));
+			t.text = now;
+			place(t);
+			if (t.ember) added.forEach(ignite);
+			else added.forEach((span, i) => i < 12 ? flyIn(span) : (field.lastElementChild?.remove(), arrive(span)));
+		};
+		let refusing = null;
+		typed[0].input.addEventListener("beforeinput", (event) => {
+			const input = typed[0].input;
+			if (!event.inputType.startsWith("insert") || input.value.length < input.maxLength || input.selectionStart !== input.selectionEnd || still() || refusing) return;
+			const field = input.parentElement;
+			refusing = field.animate([
+				{ translate: "0 0" },
+				{ translate: "-6px 0" },
+				{ translate: "5px 0" },
+				{ translate: "-3px 0" },
+				{ translate: "2px 0" },
+				{ translate: "0 0" }
+			], {
+				duration: 380,
+				easing: "ease-out"
+			});
+			refusing.finished.then(() => {
+				refusing = null;
+			});
+			const line = document.createElement("i");
+			line.className = "auth-glint full";
+			Object.assign(line.style, {
+				left: `${input.offsetLeft}px`,
+				width: `${input.offsetWidth}px`,
+				top: `${input.offsetTop + input.offsetHeight - 1}px`
+			});
+			field.append(line);
+			line.animate([
+				{ opacity: 0 },
+				{
+					opacity: 1,
+					offset: .2
+				},
+				{ opacity: 0 }
+			], {
+				duration: 700,
+				easing: "ease-out",
+				fill: "forwards"
+			}).finished.then(() => line.remove());
+			const last = typed[0].row.lastElementChild;
+			if (last) {
+				const [x, y] = centre(last);
+				boom(x, y, "#ffb37a");
+				arrive(last, "#ffb37a");
+			}
+		});
+		for (const t of typed) {
+			t.input.addEventListener("input", () => edit(t));
+			for (const type of [
+				"scroll",
+				"keyup",
+				"click",
+				"select",
+				"focus"
+			]) t.input.addEventListener(type, () => place(t));
+		}
+		new MutationObserver(() => {
+			if (backdrop.dataset.open !== "true") return;
+			requestAnimationFrame(() => {
+				for (const t of typed) {
+					t.row.replaceChildren(...[...t.input.value].map((ch) => glyph(t, ch)));
+					t.text = t.input.value;
+					place(t);
+				}
+				while (field.children.length && field.children.length + letters() > STARS) field.lastElementChild.remove();
+				while (field.children.length + letters() < STARS) makeStar();
+			});
+		}).observe(backdrop, {
+			attributes: true,
+			attributeFilter: ["data-open"]
+		});
+		addEventListener("resize", () => typed.forEach(place));
+		tabs.forEach((t) => t.addEventListener("click", () => {
+			setMode(t.dataset.mode);
+			requestAnimationFrame(() => typed.forEach(place));
+		}));
+		closeBtn.addEventListener("click", closeModal);
+		document.addEventListener("click", (e) => {
+			if (backdrop.dataset.open === "true" && e.target.closest?.(".dock [data-view], .brand")) closeModal();
+		}, true);
+		addEventListener("keydown", (e) => {
+			if (e.key === "Escape" && backdrop.dataset.open === "true") closeModal();
+		});
+		const renderBar = (user) => {
+			bar.innerHTML = "";
+			if (user && user.username) {
+				const nameEl = document.createElement("span");
+				nameEl.className = "auth-user";
+				nameEl.textContent = "@" + user.username;
+				const sep = document.createElement("span");
+				sep.className = "auth-sep";
+				sep.textContent = "·";
+				const outBtn = document.createElement("button");
+				outBtn.type = "button";
+				outBtn.className = "auth-btn";
+				outBtn.textContent = "Log out";
+				outBtn.addEventListener("click", async () => {
+					outBtn.disabled = true;
+					outBtn.textContent = "…";
+					try {
+						await origFetch("/api/auth/logout", { method: "POST" });
+					} catch {}
+					window.location.reload();
+				});
+				bar.append(nameEl, sep, outBtn);
+			} else {
+				const inBtn = document.createElement("button");
+				inBtn.type = "button";
+				inBtn.className = "auth-btn";
+				inBtn.textContent = "Log in";
+				inBtn.addEventListener("click", () => openModal("login"));
+				bar.append(inBtn);
+			}
+		};
+		form.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			errEl.textContent = "";
+			const username = userInput.value.trim();
+			const password = passInput.value;
+			if (!username || !password) {
+				errEl.textContent = "Enter both a username and password.";
+				return;
+			}
+			const emailInput = backdrop.querySelector("#ai-auth-email");
+			const email = emailInput.value.trim();
+			if (mode === "signup") {
+				if (!email || !emailInput.validity.valid) {
+					errEl.textContent = "Enter a valid email.";
+					return;
+				}
+				if (password !== backdrop.querySelector("#ai-auth-confirm").value) {
+					errEl.textContent = "The passwords don’t match.";
+					return;
+				}
+			}
+			submitBtn.disabled = true;
+			submitBtn.textContent = mode === "login" ? "Signing in…" : "Creating account…";
+			try {
+				const res = await origFetch(mode === "login" ? "/api/auth/login" : "/api/auth/signup", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(mode === "signup" ? {
+						username,
+						email,
+						password
+					} : {
+						username,
+						password
+					})
+				});
+				const data = await res.json().catch(() => ({}));
+				if (!res.ok) {
+					errEl.textContent = data.error || "Could not sign in.";
+					submitBtn.disabled = false;
+					submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
+					return;
+				}
+				window.location.reload();
+			} catch {
+				errEl.textContent = "Network error. Try again.";
+				submitBtn.disabled = false;
+				submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
+			}
+		});
+		if (window.__AI && "user" in window.__AI) {
+			renderBar(window.__AI.user);
+		} else {
+			renderBar(null);
+			origFetch("/api/auth/me").then((r) => r.ok ? r.json() : null).then((d) => {
+				if (d && "user" in d) renderBar(d.user);
+			}).catch(() => {});
+		}
+	}
 
   function hideAddATrace() {
     const inject = () => {
