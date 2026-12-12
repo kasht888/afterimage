@@ -1121,319 +1121,195 @@
     requestAnimationFrame(loop);
   }
 
-  /* ── Seamless Darkroom 1:1 Image-to-ASCII + Fastest-Model Complex ASCII Stage with 1-Ahead Prefetch ── */
-  function initKeepAsciiStage() {
-    const fovea = document.querySelector('#drift .fovea');
-    const traceEl = document.getElementById('trace');
-    if (!fovea || !traceEl || document.getElementById('ai-ascii-stage')) return;
+  /* ── Interactive Drift Background: Hollow-Capsule Flow Field + Restrained Chromatic Split ── */
+  function initDriftCapsuleField() {
+    if (document.getElementById('ai-drift-bg')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const host = document.createElement('figure');
-    host.id = 'ai-ascii-stage';
-    host.className = 'ai-ascii-active';
-    host.innerHTML = `
-      <pre class="ai-keep-ascii-pre loading" id="ai-keep-ascii-pre" aria-hidden="true"></pre>
-      <figcaption class="ai-keep-ascii-caption" id="ai-keep-ascii-sub"></figcaption>
-    `;
-    fovea.insertBefore(host, traceEl);
+    const canvas = document.createElement('canvas');
+    canvas.id = 'ai-drift-bg';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(canvas, document.body.firstChild);
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
 
-    const pre = host.querySelector('#ai-keep-ascii-pre');
-    const subEl = host.querySelector('#ai-keep-ascii-sub');
+    const SPACING = 40;
+    const CAP_W = 13;
+    const CAP_H = 4.6;
+    const CAP_R = CAP_H * 0.5;
 
-    let frames = [];
-    let frameIdx = 0;
-    let loopTimer = null;
-    let loaderTimer = null;
-    let reqSeq = 0;
-    let activeNodeId = '';
-    const clientAsciiCache = new Map();
+    let W = 0, H = 0, dpr = 1;
+    let cols = 0, rows = 0;
+    let angles = null;
+    let energies = null;
+    let sparks = [];
 
-    function stopTimers() {
-      clearInterval(loopTimer);
-      clearInterval(loaderTimer);
-      loopTimer = null;
-      loaderTimer = null;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(W / SPACING) + 2;
+      rows = Math.ceil(H / SPACING) + 2;
+      angles = new Float32Array(cols * rows);
+      energies = new Float32Array(cols * rows);
     }
+    resize();
+    addEventListener('resize', resize);
 
-    function startLoader() {
-      stopTimers();
-      pre.classList.add('loading', 'llm-mode');
-      let tick = 0;
-      const paint = () => {
-        const W = 40, H = 6;
-        const head = tick++ % (W + 8);
-        let out = '';
-        for (let r = 0; r < H; r++) {
-          let row = '';
-          const rh = (head - r * 2 + W + 8) % (W + 8);
-          for (let c = 0; c < W; c++) {
-            const d = rh - c;
-            row += d === 0 ? '┃' : (d === 1 || d === -1) ? '│' : (d > 1 && d <= 4) ? '·' : ' ';
-          }
-          out += row + (r < H - 1 ? '\n' : '');
+    let px = -999, py = -999;
+    let vx = 0, vy = 0;
+    let pointerAng = 0;
+    let pointerActive = 0;
+    let lastMove = 0;
+
+    addEventListener('pointermove', (e) => {
+      if (document.body.dataset.view !== 'drift') return;
+      if (px > -500) {
+        const dx = e.clientX - px;
+        const dy = e.clientY - py;
+        vx = vx * 0.65 + dx * 0.35;
+        vy = vy * 0.65 + dy * 0.35;
+        if (Math.hypot(vx, vy) > 0.6) {
+          pointerAng = Math.atan2(vy, vx);
         }
-        pre.textContent = out;
-      };
-      paint();
-      loaderTimer = setInterval(() => { if (!document.hidden) paint(); }, 80);
+        // Spawn 1-2 whisper-subtle micro-pixel dust specs along pointer wake
+        if (Math.hypot(dx, dy) > 4 && sparks.length < 48) {
+          const isWarm = Math.random() < 0.5;
+          sparks.push({
+            x: e.clientX + (Math.random() - 0.5) * 44,
+            y: e.clientY + (Math.random() - 0.5) * 44,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: (Math.random() - 0.5) * 0.35,
+            life: 1,
+            warm: isWarm,
+          });
+        }
+      }
+      px = e.clientX;
+      py = e.clientY;
+      pointerActive = 1;
+      lastMove = performance.now();
+    }, { passive: true });
+
+    function strokeCapsule(x, y, ang, strokeStyle, lineW) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      const hw = CAP_W * 0.5;
+      const hh = CAP_H * 0.5;
+      ctx.moveTo(-hw + CAP_R, -hh);
+      ctx.lineTo(hw - CAP_R, -hh);
+      ctx.arc(hw - CAP_R, 0, CAP_R, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.lineTo(-hw + CAP_R, hh);
+      ctx.arc(-hw + CAP_R, 0, CAP_R, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.closePath();
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineW;
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // Procedural 6-frame darkroom light-wave animation from a single complex LLM ASCII frame
-    function animateSingleAsciiFrame(baseFrame) {
-      const SHADE = ' .·:,-~=+*x#%@&';
-      const lines = String(baseFrame || '').split('\n');
-      return [0, 1, 2, 3, 4, 5].map((k) => {
-        const phase = (k / 6) * Math.PI * 2;
-        return lines.map((line, y) => {
-          let out = '';
-          for (let x = 0; x < line.length; x++) {
-            const ch = line[x];
-            const idx = SHADE.indexOf(ch);
-            if (idx > 0) {
-              const wave = Math.sin(phase + x * 0.18 + y * 0.32);
-              const shift = wave > 0.72 ? 1 : wave < -0.78 ? -1 : 0;
-              out += SHADE[Math.max(1, Math.min(SHADE.length - 1, idx + shift))];
-            } else {
-              out += ch;
+    let t = 0;
+    let lastFrame = 0;
+
+    function tick(now) {
+      requestAnimationFrame(tick);
+      if (document.hidden || document.body.dataset.view !== 'drift') return;
+      if (now - lastFrame < 24) return; // smooth ~40fps, low CPU
+      lastFrame = now;
+      t += 0.012;
+
+      if (now - lastMove > 180) {
+        pointerActive *= 0.94;
+        vx *= 0.92;
+        vy *= 0.92;
+      }
+
+      ctx.clearRect(0, 0, W, H);
+
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+      const ox = ((W % SPACING) * 0.5) - SPACING * 0.5;
+      const oy = ((H % SPACING) * 0.5) - SPACING * 0.5;
+      const radius = 210;
+
+      for (let r = 0; r < rows; r++) {
+        const y = oy + r * SPACING;
+        for (let c = 0; c < cols; c++) {
+          const x = ox + c * SPACING;
+          const idx = r * cols + c;
+
+          // Organic S-curve flow ribbon field (inspired by Pinterest capsule ribbon)
+          const wave = Math.sin(y * 0.0055 + t * 0.85) * 1.15 + Math.cos(x * 0.0045 - t * 0.6) * 0.75;
+          const ribbon = Math.exp(-Math.pow(Math.sin((x - cx) * 0.0042 + Math.sin(y * 0.0048 + t * 0.45) * 1.35), 2) * 9.0);
+          let targetAng = wave;
+
+          // Interactive cursor proximity & wake energy
+          let prox = 0;
+          if (pointerActive > 0.01) {
+            const dx = x - px;
+            const dy = y - py;
+            const d = Math.hypot(dx, dy);
+            if (d < radius) {
+              prox = Math.pow(1 - d / radius, 1.75) * pointerActive;
+              // Gently bend capsules to align with cursor flow + soft swirl
+              const toPtr = Math.atan2(dy, dx) + Math.PI * 0.35;
+              const speedBlend = Math.min(1, Math.hypot(vx, vy) / 10);
+              const hoverAng = toPtr * (1 - speedBlend) + pointerAng * speedBlend;
+              targetAng = wave * (1 - prox * 0.85) + hoverAng * (prox * 0.85);
             }
           }
-          return out;
-        }).join('\n');
-      });
-    }
 
-    function playFrames(nextFrames, fps = 5, isLlm = false) {
-      stopTimers();
-      frames = (nextFrames.length === 1 && isLlm) ? animateSingleAsciiFrame(nextFrames[0]) : nextFrames;
-      frameIdx = 0;
-      pre.classList.remove('loading');
-      pre.classList.toggle('llm-mode', isLlm);
-      pre.textContent = frames[0] || '';
-      if (frames.length > 1) {
-        const interval = Math.max(130, Math.round(1000 / Math.max(2, Math.min(8, fps))));
-        loopTimer = setInterval(() => {
-          if (document.hidden || document.body.dataset.view !== 'drift') return;
-          frameIdx = (frameIdx + 1) % frames.length;
-          pre.textContent = frames[frameIdx];
-        }, interval);
-      }
-    }
+          // Smooth angular & energy inertia (lingering afterimage trail!)
+          const diff = Math.atan2(Math.sin(targetAng - angles[idx]), Math.cos(targetAng - angles[idx]));
+          angles[idx] += diff * 0.14;
+          energies[idx] = Math.max(energies[idx] * 0.935, prox);
 
-    // Proper Photographic Image -> Complex ASCII Converter:
-    // Gamma-calibrated luminance + percentile auto-contrast + Sobel edge contours + Floyd-Steinberg error-diffusion dithering
-    function imageToAsciiFrames(imgUrl) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const maxCols = 86;
-          const maxRows = 28;
-          const charAspect = 0.52;
-          const ratio = (img.naturalWidth || 1) / Math.max(1, img.naturalHeight || 1);
-          let cols = maxCols;
-          let rows = Math.round((cols / ratio) * charAspect);
-          if (rows > maxRows) {
-            rows = maxRows;
-            cols = Math.min(maxCols, Math.max(34, Math.round((rows * ratio) / charAspect)));
-          }
-          const cv = document.createElement('canvas');
-          cv.width = cols;
-          cv.height = rows;
-          const ctx = cv.getContext('2d', { willReadFrequently: true });
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, cols, rows);
-          const { data } = ctx.getImageData(0, 0, cols, rows);
+          const e = energies[idx];
+          // Soften behind center .fovea so Keep text stays 100% readable
+          const centerDist = Math.hypot((x - cx) / 320, (y - cy) / 210);
+          const centerFade = Math.min(1, Math.max(0.22, (centerDist - 0.55) / 0.75));
 
-          // 1. Gamma-corrected perceptual luminance
-          const total = cols * rows;
-          const lum = new Float32Array(total);
-          const hist = new Uint32Array(256);
-          for (let i = 0; i < total; i++) {
-            const p = i * 4;
-            const a = data[p + 3] / 255;
-            const y = (0.2126 * data[p] + 0.7152 * data[p + 1] + 0.0722 * data[p + 2]) * a;
-            lum[i] = y;
-            hist[Math.min(255, Math.max(0, Math.round(y)))]++;
+          const baseAlpha = ribbon * 0.095 * centerFade;
+          const hoverAlpha = e * 0.32 * centerFade;
+          const totalAlpha = baseAlpha + hoverAlpha;
+          if (totalAlpha < 0.018) continue;
+
+          const ang = angles[idx];
+
+          // Restrained muted chromatic aberration split ONLY when energized by hover (never loud/neon)
+          if (e > 0.07) {
+            const split = 1.65 * e;
+            const nx = Math.cos(ang + Math.PI * 0.5) * split;
+            const ny = Math.sin(ang + Math.PI * 0.5) * split;
+            const cAlpha = (e * 0.21 * centerFade).toFixed(3);
+            strokeCapsule(x - nx, y - ny, ang, `rgba(214, 122, 88, ${cAlpha})`, 1.0);
+            strokeCapsule(x + nx, y + ny, ang, `rgba(98, 166, 206, ${cAlpha})`, 1.0);
           }
 
-          // 2. Robust 3%–97% percentile contrast stretch + mild S-curve gamma for crisp darkroom depth
-          let acc = 0, lo = 0, hi = 255;
-          for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.03) { lo = i; break; } }
-          acc = 0;
-          for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.03) { hi = i; break; } }
-          const span = Math.max(20, hi - lo);
-          const baseNorm = new Float32Array(total);
-          for (let i = 0; i < total; i++) {
-            const u = Math.max(0, Math.min(1, (lum[i] - lo) / span));
-            baseNorm[i] = Math.pow(u, 0.92);
-          }
-
-          // 3. Monotonically calibrated density ramp + Floyd-Steinberg error-diffusion dithering + Sobel contours
-          const RAMP = ' .·:;-~=+*x#%@';
-          const rMax = RAMP.length - 1;
-
-          const buildFrame = (phase) => {
-            const buf = new Float32Array(baseNorm);
-            const lines = new Array(rows);
-            for (let y = 0; y < rows; y++) {
-              let rowStr = '';
-              for (let x = 0; x < cols; x++) {
-                const idx = y * cols + x;
-                // Gentle breathing shimmer before dithering
-                const v = Math.max(0, Math.min(1, buf[idx] + 0.018 * Math.sin(phase + x * 0.13 + y * 0.21)));
-
-                // Detect sharp structural contour via Sobel gradient
-                let ch = '';
-                if (x > 0 && x < cols - 1 && y > 0 && y < rows - 1) {
-                  const gx = baseNorm[idx + 1] - baseNorm[idx - 1];
-                  const gy = baseNorm[idx + cols] - baseNorm[idx - cols];
-                  const mag = Math.hypot(gx, gy);
-                  if (mag > 0.48 && v > 0.2 && v < 0.82) {
-                    const ang = Math.atan2(gy, gx);
-                    const absA = Math.abs(ang);
-                    if (absA < 0.35 || absA > 2.79) ch = '|';
-                    else if (absA > 1.22 && absA < 1.92) ch = '_';
-                    else ch = (ang > 0 && ang < Math.PI * 0.5) || (ang < -Math.PI * 0.5) ? '\\' : '/';
-                  }
-                }
-
-                // Quantize to calibrated ramp + diffuse quantization error (Floyd-Steinberg)
-                const qIdx = Math.max(0, Math.min(rMax, Math.round(v * rMax)));
-                const qVal = qIdx / rMax;
-                const err = (v - qVal) * 0.72;
-                if (x + 1 < cols) buf[idx + 1] += err * (7 / 16);
-                if (y + 1 < rows) {
-                  if (x > 0) buf[idx + cols - 1] += err * (3 / 16);
-                  buf[idx + cols] += err * (5 / 16);
-                  if (x + 1 < cols) buf[idx + cols + 1] += err * (1 / 16);
-                }
-
-                rowStr += ch || RAMP[qIdx];
-              }
-              lines[y] = rowStr;
-            }
-            return lines.join('\n');
-          };
-
-          resolve([0, 1, 2, 3, 4, 5].map((k) => buildFrame((k / 6) * Math.PI * 2)));
-        };
-        img.onerror = () => reject(new Error('Image load failed'));
-        img.src = imgUrl;
-      });
-    }
-
-    async function loadForNode(detail) {
-      if (!detail?.id) return;
-      if (detail.id === activeNodeId && (loaderTimer || loopTimer)) return;
-      activeNodeId = detail.id;
-      const mySeq = ++reqSeq;
-      host.hidden = false;
-
-      // Instant hit from client cache (populated by 1-step-ahead prefetch!)
-      if (clientAsciiCache.has(detail.id)) {
-        const hit = clientAsciiCache.get(detail.id);
-        subEl.textContent = hit.caption || '';
-        playFrames(hit.frames, hit.fps, hit.isLlm);
-        return;
-      }
-
-      subEl.textContent = '';
-      startLoader();
-
-      const nd = detail.node || {};
-      const snap = snapOf(detail.id) || {};
-      const payload = {
-        node_id: detail.id,
-        title: nd.title || snap.title || '',
-        text: nd.text || snap.lit || '',
-        essence: nd.residue || snap.meta?.why || '',
-        source: (Array.isArray(nd.source) ? nd.source[0] : '') || (Array.isArray(snap.src) ? snap.src[0] : ''),
-        image_query: nd.meta?.image_query || snap.meta?.image_query || '',
-        form: (nd.form || snap.form || 'passage').toLowerCase(),
-      };
-
-      try {
-        const res = await origFetch('/api/ascii-art', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (mySeq !== reqSeq) return;
-
-        if (res.ok && data.mode === 'image' && data.image_url) {
-          try {
-            const imgFrames = await imageToAsciiFrames(data.image_url);
-            if (mySeq !== reqSeq) return;
-            const caption = data.attribution || data.subject || '';
-            clientAsciiCache.set(detail.id, { frames: imgFrames, fps: 5, isLlm: false, caption });
-            subEl.textContent = caption;
-            playFrames(imgFrames, 5, false);
-            return;
-          } catch {}
+          // Quiet smoky bone-white hollow capsule core
+          strokeCapsule(x, y, ang, `rgba(234, 230, 224, ${Math.min(0.38, totalAlpha).toFixed(3)})`, 0.95);
         }
+      }
 
-        // Pure web-image mode: if no relevant photograph is found, hide stage cleanly
-        stopTimers();
-        pre.textContent = '';
-        host.hidden = true;
-      } catch {
-        if (mySeq !== reqSeq) return;
-        stopTimers();
-        pre.textContent = '';
-        host.hidden = true;
+      // Whisper-subtle micro-pixel dust specs along pointer wake
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.022;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        const a = (s.life * 0.28).toFixed(3);
+        ctx.fillStyle = s.warm ? `rgba(220, 140, 102, ${a})` : `rgba(118, 178, 214, ${a})`;
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), 1.6, 1.6);
       }
     }
 
-    // 1-step-ahead prefetch for all 4 neighbouring directions (resolves backend + converts 1:1 image ASCII into clientAsciiCache!)
-    const asciiPrefetched = new Set();
-    function prefetchNeighbourAscii(parentId) {
-      const parent = nodeCache.get(parentId);
-      if (!parent?.n) return;
-      for (const dir of ['deeper', 'closer', 'kin', 'stranger']) {
-        const nid = parent.n[dir];
-        if (!nid || asciiPrefetched.has(nid) || clientAsciiCache.has(nid)) continue;
-        const nb = nodeCache.get(nid);
-        if (!nb) continue;
-        asciiPrefetched.add(nid);
-        origFetch('/api/ascii-art', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            node_id: nid,
-            title: nb.title || '',
-            text: nb.lit || nb.body || nb.say || '',
-            essence: nb.res || nb.meta?.why || '',
-            source: (Array.isArray(nb.src) ? nb.src[0] : (nb.film || nb.slug || '')),
-            image_query: nb.meta?.image_query || '',
-            form: (nb.form || 'passage').toLowerCase(),
-          }),
-        }).then((r) => (r.ok ? r.json() : null)).then(async (d) => {
-          if (!d) return;
-          if (d.mode === 'image' && d.image_url) {
-            try {
-              const imgFrames = await imageToAsciiFrames(d.image_url);
-              clientAsciiCache.set(nid, { frames: imgFrames, fps: 5, isLlm: false, caption: d.attribution || d.subject || '' });
-            } catch {}
-          } else if (Array.isArray(d.frames) && d.frames.length) {
-            clientAsciiCache.set(nid, { frames: d.frames, fps: d.fps || 5, isLlm: true, caption: d.subject || '' });
-          }
-        }).catch(() => {});
-      }
-    }
-
-    window.addEventListener('ai:node', (ev) => {
-      if (ev.detail?.id) {
-        loadForNode(ev.detail);
-        setTimeout(() => prefetchNeighbourAscii(ev.detail.id), 180);
-      }
-    });
-
-    if (window.__AI_CUR && window.__AI?.T?.[window.__AI_CUR]) {
-      const raw = window.__AI.T[window.__AI_CUR];
-      loadForNode({ id: window.__AI_CUR, node: { title: raw.title, text: raw.lit || raw.body || raw.say, residue: raw.res, form: raw.form, source: raw.src } });
-      setTimeout(() => prefetchNeighbourAscii(window.__AI_CUR), 250);
-    }
+    requestAnimationFrame(tick);
   }
 
   function boot() {
@@ -1444,7 +1320,7 @@
     initAsciiSynthesisLoader();
     initCommentRefineSystem();
     initPixelDitherLogo();
-    initKeepAsciiStage();
+    initDriftCapsuleField();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

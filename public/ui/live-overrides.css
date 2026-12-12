@@ -652,70 +652,17 @@ body[data-view="cosmos"] .thought {
   color: rgba(200, 198, 214, 0.58);
 }
 
-/* ── Seamless Darkroom ASCII Stage (Guaranteed Visible, Never Crushed by Flexbox) ── */
-#ai-ascii-stage[hidden] {
-  display: none !important;
-}
-body[data-view="drift"] .fovea:has(#ai-ascii-stage:not([hidden])) {
-  gap: 14px !important;
-  max-height: calc(100% - 196px) !important;
-}
-#ai-ascii-stage.ai-ascii-active {
-  display: flex !important;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto !important;
-  width: 100%;
-  min-height: 168px;
-  max-height: min(310px, 38vh);
-  margin: 0 0 2px;
-  padding: 2px 0;
-  background: transparent;
-  border: 0;
-  overflow: hidden;
-  position: relative;
-}
-.ai-keep-ascii-pre {
-  margin: 0;
-  padding: 0;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 7.4px;
-  line-height: 7.6px;
-  letter-spacing: 0.03em;
-  color: rgba(246, 241, 232, 0.92);
-  text-shadow: 0 0 12px rgba(247, 165, 82, 0.18);
-  white-space: pre;
-  user-select: none;
-  text-align: left;
-  -webkit-mask-image: radial-gradient(ellipse 90% 88% at 50% 50%, #000 62%, transparent 100%);
-  mask-image: radial-gradient(ellipse 90% 88% at 50% 50%, #000 62%, transparent 100%);
-  opacity: 0.94;
-  filter: blur(0);
-  transition: opacity .4s cubic-bezier(0.22, 1, 0.36, 1), filter .4s ease;
-}
-.ai-keep-ascii-pre.loading {
-  opacity: 0.38;
-  filter: blur(1px);
-}
-.ai-keep-ascii-caption {
-  margin-top: 4px;
-  font: italic 400 11px/1.2 var(--reading, Georgia, serif);
-  color: rgba(226, 224, 235, 0.45);
-  opacity: 0;
-  transition: opacity .28s ease;
+/* ── Interactive Drift Background: Restrained Hollow-Capsule Flow Field + Muted Chromatic Split ── */
+#ai-drift-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity .55s ease;
 }
-#ai-ascii-stage:hover .ai-keep-ascii-caption {
+body[data-view="drift"] #ai-drift-bg {
   opacity: 1;
-}
-@media (height <= 820px) {
-  #ai-ascii-stage.ai-ascii-active {
-    min-height: 140px;
-    max-height: min(230px, 32vh);
-  }
-  .ai-keep-ascii-pre {
-    font-size: 6.4px;
-    line-height: 6.6px;
-  }
 }
