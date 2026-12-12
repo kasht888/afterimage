@@ -1230,34 +1230,51 @@
       const st = document.createElement('style');
       st.id = 'ai-hide-add-trace';
       st.textContent = `
-        #sAdd, #sAdd2, #sRename, #sView, .endcap, .sabout .sdesc, .sabout .ssep { display: none !important; }
+        #sAdd, #sAdd2, #sRename, #sView, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep { display: none !important; }
         .sbtns {
           display: flex !important;
           align-items: center !important;
           width: 100% !important;
           gap: 18px !important;
         }
-        #sSearch {
-          margin-left: auto !important;
-          order: 99 !important;
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          width: 32px !important;
-          height: 32px !important;
-          padding: 0 !important;
-          border-radius: 50% !important;
-          color: rgba(235, 232, 242, 0.72) !important;
-          transition: color 0.16s ease, background 0.16s ease !important;
+        .ssearch-bar {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          width: min(460px, 100%);
+          padding: 9px 14px;
+          margin: 10px 0 12px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.045);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          -webkit-backdrop-filter: blur(16px);
+          backdrop-filter: blur(16px);
+          transition: border-color 0.18s ease, background 0.18s ease;
         }
-        #sSearch:hover {
-          color: #f6f3ee !important;
-          background: rgba(255, 255, 255, 0.07) !important;
+        .ssearch-bar:focus-within {
+          border-color: rgba(247, 165, 82, 0.55);
+          background: rgba(255, 255, 255, 0.065);
         }
-        #sSearch svg {
-          display: block;
-          width: 16px;
-          height: 16px;
+        .ssearch-bar svg {
+          width: 14px;
+          height: 14px;
+          flex: none;
+          color: rgba(226, 224, 235, 0.48);
+        }
+        #sQuickSearch {
+          width: 100%;
+          border: 0;
+          background: transparent;
+          color: #f5f2ec;
+          font: 400 13.5px/1.2 var(--f-ui, system-ui, sans-serif);
+          outline: none;
+        }
+        #sQuickSearch::placeholder {
+          color: rgba(226, 224, 235, 0.36);
+        }
+        .sitem.ai-filtered-out,
+        .cut.ai-filtered-out {
+          display: none !important;
         }
         .stitle, .ph h2 { cursor: text; }
         .stitle:hover, .ph h2:hover { opacity: 0.85; }
@@ -2085,11 +2102,29 @@
       const injectBtn = () => {
         const sbtns = root.querySelector('.sbtns');
         if (!sbtns) return;
-        const searchBtn = sbtns.querySelector('#sSearch');
-        if (searchBtn && !searchBtn.querySelector('svg')) {
-          searchBtn.setAttribute('aria-label', 'Search trail');
-          searchBtn.setAttribute('title', 'Search');
-          searchBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+        // Inject full-width Search text bar above .sbtns
+        if (!root.querySelector('#sQuickSearch')) {
+          const bar = document.createElement('div');
+          bar.className = 'ssearch-bar';
+          bar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="sQuickSearch" placeholder="Search this trail…" autocomplete="off" />';
+          const inp = bar.querySelector('#sQuickSearch');
+          inp.addEventListener('keydown', (ev) => {
+            ev.stopPropagation();
+            if (ev.key === 'Escape') { inp.value = ''; inp.dispatchEvent(new Event('input')); inp.blur(); }
+          });
+          inp.addEventListener('input', () => {
+            const q = inp.value.trim().toLowerCase();
+            const items = root.querySelectorAll('.sitem');
+            items.forEach((it) => {
+              const hit = !q || it.textContent.toLowerCase().includes(q);
+              it.classList.toggle('ai-filtered-out', !hit);
+              const next = it.nextElementSibling;
+              if (next && next.classList.contains('cut')) {
+                next.classList.toggle('ai-filtered-out', Boolean(q));
+              }
+            });
+          });
+          sbtns.parentNode.insertBefore(bar, sbtns);
         }
         if (!sbtns.querySelector('#sShare')) {
           const btn = document.createElement('button');
@@ -2699,6 +2734,19 @@
         if (!hasText) setOpen(false);
       };
 
+      // Pressing Enter (without Shift) submits the Keep directly; Shift+Enter adds a newline
+      ta.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const form = ta.closest('form');
+          if (form && ta.value.trim()) {
+            if (typeof form.requestSubmit === 'function') form.requestSubmit();
+            else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+          }
+        }
+      });
+
       ta.addEventListener('input', syncHeightAndPrompt);
       ta.addEventListener('change', syncHeightAndPrompt);
       requestAnimationFrame(syncHeightAndPrompt);
@@ -2706,6 +2754,142 @@
 
     enhanceTextarea(document.getElementById('thought'));
     enhanceTextarea(document.getElementById('seed'));
+  }
+
+  /* ── Full App Keyboard Shortcuts + Enter New-Window Bug Guard + Duplicate Status Cleaner ── */
+  function initKeyboardAndPolish() {
+    // 1. Suppress duplicate "Synthesising…" text beside the Keep / Keep it pill button
+    for (const id of ['keep-note', 'seed-note']) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const clean = () => {
+        const t = el.textContent.trim();
+        if (/^(synthesising|keeping|developing|reading)/i.test(t)) {
+          el.textContent = '';
+        }
+      };
+      clean();
+      new MutationObserver(clean).observe(el, { childList: true, characterData: true, subtree: true });
+    }
+
+    // 2. Prevent accidental new-window popups when pressing Enter on stray focused links
+    document.addEventListener('click', (ev) => {
+      const a = ev.target?.closest?.('a[target="_blank"]');
+      if (a) setTimeout(() => a.blur(), 0);
+    }, true);
+
+    const isEditable = (el) => {
+      if (!el) return false;
+      const tag = (el.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true;
+      // Also check activeElement inside any shadowRoot
+      const srActive = el.shadowRoot?.activeElement;
+      if (srActive && srActive !== el) return isEditable(srActive);
+      return false;
+    };
+
+    const isModalOpen = () => (
+      document.querySelector('.auth-backdrop[data-open="true"], .hfb-backdrop[data-open="true"], .ai-fb-backdrop[data-open="true"]') !== null
+    );
+
+    const clickDir = (dir) => {
+      const btn = document.querySelector(`#drift .neighbour[data-dir="${dir}"] .go:not(:disabled)`);
+      if (btn) btn.click();
+    };
+
+    window.addEventListener('keydown', (ev) => {
+      const active = document.activeElement;
+
+      // Guard: never let Enter accidentally open a new tab/window from an external link
+      if (ev.key === 'Enter' && active && active.tagName === 'A' && active.target === '_blank') {
+        ev.preventDefault();
+        active.blur();
+        return;
+      }
+
+      if (isModalOpen() || isEditable(active) || ev.isComposing) return;
+
+      const view = document.body.dataset.view;
+      const key = ev.key.toLowerCase();
+
+      // Ctrl+Z / Cmd+Z -> Go back in the trail
+      if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && key === 'z') {
+        const dots = document.querySelectorAll('#trail ol li button, #trail ol li a');
+        if (dots.length >= 2) {
+          ev.preventDefault();
+          dots[dots.length - 2].click();
+          return;
+        }
+        // Fallback: dispatch Backspace which Drift binds to step back in trail
+        if (view === 'drift') {
+          ev.preventDefault();
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+          return;
+        }
+      }
+
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+
+      // View & repetitive task shortcuts (outside text boxes)
+      if (key === 'k') {
+        ev.preventDefault();
+        document.querySelector('.dock .keep')?.click();
+        setTimeout(() => document.getElementById('thought')?.focus(), 80);
+        return;
+      }
+      if (key === 'd') {
+        ev.preventDefault();
+        document.querySelector('.dock [data-view="drift"]')?.click();
+        return;
+      }
+      if (key === 'c') {
+        ev.preventDefault();
+        document.querySelector('.dock [data-view="cosmos"]')?.click();
+        return;
+      }
+      if (key === 't') {
+        ev.preventDefault();
+        document.querySelector('.dock [data-view="trails"]')?.click();
+        return;
+      }
+      if (key === 's') {
+        ev.preventDefault();
+        document.getElementById('ai-top-share')?.click();
+        return;
+      }
+      if (ev.key === '/') {
+        const trailSearch = document.getElementById('trails')?.shadowRoot?.querySelector('#sQuickSearch');
+        if (view === 'trails' && trailSearch) {
+          ev.preventDefault();
+          trailSearch.focus();
+          return;
+        }
+        const cosmosSearch = document.getElementById('cosmos-head')?.shadowRoot?.querySelector('input[type="search"], input[type="text"]');
+        if (view === 'cosmos' && cosmosSearch) {
+          ev.preventDefault();
+          cosmosSearch.focus();
+          return;
+        }
+      }
+
+      // Drift-specific shortcuts: R to refresh, 1/2/3/4 & Arrow keys for 4 directions
+      if (view === 'drift') {
+        if (key === 'r') {
+          ev.preventDefault();
+          const refAll = document.getElementById('refresh-all');
+          if (refAll && !refAll.hidden) {
+            refAll.click();
+          } else {
+            document.querySelectorAll('#drift .neighbour .again:not(:disabled)').forEach((b) => b.click());
+          }
+          return;
+        }
+        if (ev.key === '1' || ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopPropagation(); clickDir('deeper'); return; }
+        if (ev.key === '2' || ev.key === 'ArrowLeft') { ev.preventDefault(); ev.stopPropagation(); clickDir('kin'); return; }
+        if (ev.key === '3' || ev.key === 'ArrowRight') { ev.preventDefault(); ev.stopPropagation(); clickDir('stranger'); return; }
+        if (ev.key === '4' || ev.key === 'ArrowDown') { ev.preventDefault(); ev.stopPropagation(); clickDir('closer'); return; }
+      }
+    }, true);
   }
 
   function boot() {
@@ -2718,6 +2902,7 @@
     initShareButtons();
     initDynamicAmbientBg();
     initKeepComposerUX();
+    initKeyboardAndPolish();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
