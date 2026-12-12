@@ -1555,6 +1555,7 @@
     initCommentRefineSystem();
     initPixelDitherLogo();
     initShareButtons();
+    initDynamicAmbientBg();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

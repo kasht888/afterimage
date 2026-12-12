@@ -1124,7 +1124,7 @@ body[data-view="cosmos"] .thought {
   margin-inline: auto;
 }
 
-/* ── Subtle Dynamic Wireframe Room Background (Low Opacity + Keep Color Mixing) ── */
+/* ── Subtle Dynamic Foil Drift Background (Originkit FoilDrift + Keep/4-Direction Color Mixing) ── */
 #ai-ambient-bg {
   position: fixed;
   inset: 0;
@@ -1133,11 +1133,11 @@ body[data-view="cosmos"] .thought {
   pointer-events: none;
   z-index: -1;
   overflow: hidden;
-  opacity: 0.24;
+  opacity: 0.44;
   transition: opacity 0.8s ease;
 }
 body[data-view="cosmos"] #ai-ambient-bg {
-  opacity: 0;
+  opacity: 0.06;
 }
 #ai-ambient-bg canvas {
   position: absolute;
