@@ -1,22 +1,9 @@
-// Cosmos Constellation — Cursor-Hub Animated Constellation (Afterimage brand port of messaged.txt)
-// Stars connect smoothly to the mouse cursor as you hover, and connect to each other
-// through the cursor's live field with animated line draw-in/retract and balanced brightness.
-// Range scales dynamically with your Keeps & Stars count.
+// Cosmos Constellation — Cursor-Only, Relative-Density Animated Constellation
+// Stars connect strictly through the mouse cursor (no star-to-star mesh triangles).
+// Line count & reach are relative to visible stars on screen, zoom depth, and Keeps/Stars count,
+// so zooming in deep keeps connections sparse, calm, and never absolute/cluttered.
 (() => {
   const WHITE = [255, 255, 255];
-
-  function parseColor(str, fallback) {
-    if (!str) return fallback;
-    const s = str.trim();
-    if (s.startsWith('#')) {
-      const h = s.slice(1);
-      if (h.length === 3) return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
-      if (h.length >= 6) return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-    }
-    const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
-    if (m) return [+m[1], +m[2], +m[3]];
-    return fallback;
-  }
 
   function parseTransformXY(tr) {
     if (!tr || tr === 'none') return null;
@@ -35,14 +22,9 @@
     return t * t * (3 - 2 * t);
   };
   const rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
-  const mix = (a, b, t) => [
-    Math.round(a[0] + (b[0] - a[0]) * t),
-    Math.round(a[1] + (b[1] - a[1]) * t),
-    Math.round(a[2] + (b[2] - a[2]) * t),
-  ];
 
-  // Animated filament: `progress` (0..1) extends the line smoothly from A toward B
-  function drawAnimatedLink(ctx, ax, ay, bx, by, colA, colB, alpha, width, progress, padA = 0, padB = 10) {
+  // Animated white filament extending smoothly from the cursor (A) toward star (B)
+  function drawAnimatedLink(ctx, ax, ay, bx, by, alpha, width, progress, padA = 2, padB = 8) {
     if (progress <= 0.01 || alpha < 0.006) return;
     const dx = bx - ax;
     const dy = by - ay;
@@ -57,20 +39,20 @@
     const ey = sy + uy * span * progress;
 
     const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-    grad.addColorStop(0, rgb(colA, alpha * 0.85));
-    grad.addColorStop(0.55, rgb(mix(colA, colB, 0.5), alpha));
-    grad.addColorStop(1, rgb(colB, alpha * (0.35 + 0.55 * progress)));
+    grad.addColorStop(0, rgb(WHITE, alpha * 0.85));
+    grad.addColorStop(0.55, rgb(WHITE, alpha));
+    grad.addColorStop(1, rgb(WHITE, alpha * (0.35 + 0.55 * progress)));
 
     // Soft luminous outer bloom
     ctx.strokeStyle = grad;
-    ctx.lineWidth = width * 2.6;
-    ctx.globalAlpha = 0.24;
+    ctx.lineWidth = width * 2.4;
+    ctx.globalAlpha = 0.22;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(ex, ey);
     ctx.stroke();
 
-    // Crisp core hairline
+    // Crisp white hairline core
     ctx.lineWidth = width;
     ctx.globalAlpha = 1;
     ctx.beginPath();
@@ -104,7 +86,6 @@
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    // Smoothly eased pointer (cursor acts as live constellation node)
     let rawX = W / 2, rawY = H / 2;
     let curX = W / 2, curY = H / 2;
     let grip = 0, targetGrip = 0;
@@ -112,17 +93,17 @@
     window.addEventListener('pointermove', (e) => {
       rawX = e.clientX;
       rawY = e.clientY;
-      targetGrip = 1;
+      // Retract lines cleanly when hovering over Cosmos UI controls or dock
+      const overUI = Boolean(e.target?.closest?.('#cosmos-head, .dock, header, #trail'));
+      targetGrip = overUI ? 0 : 1;
     }, { passive: true });
     window.addEventListener('pointerleave', () => { targetGrip = 0; }, { passive: true });
     window.addEventListener('blur', () => { targetGrip = 0; }, { passive: true });
 
-    // Per-star and per-pair animation state (smooth draw-in & retract)
+    // Per-star smooth draw-in & retract state
     const starAnim = new WeakMap(); // el -> { prog: 0..1, hover: 0..1 }
-    const pairAnim = new Map();     // "i:j" -> prog 0..1
 
-    let curCursorReach = 220;
-    let curPairReach = 240;
+    let curCursorReach = 200;
     let zoomGate = 0;
     let lastT = performance.now();
     let rafId = 0;
@@ -136,7 +117,6 @@
       return k;
     }
 
-    // Reads live Cosmos zoom fraction (0 = Regions/wide, ~0.5 = Titles, 1 = Words/deep)
     function getZoomFraction() {
       const head = document.getElementById('cosmos-head');
       const slider = head?.shadowRoot?.querySelector('input[type="range"]');
@@ -172,13 +152,12 @@
         return;
       }
 
-      // Zoom gate: ONLY connect to the cursor once zoomed in past Regions (Titles -> Words)
+      // Zoom gate: ONLY connect once zoomed in past Regions (Titles -> Words)
       const zFrac = getZoomFraction();
       const targetZoomGate = smoothstep(0.24, 0.52, zFrac);
       zoomGate += (targetZoomGate - zoomGate) * (1 - Math.exp(-dt * 6));
 
-      // Eased cursor grip & position (smooth organic follow like messaged.txt)
-      grip += (targetGrip - grip) * (1 - Math.exp(-dt * 4.5));
+      grip += (targetGrip - grip) * (1 - Math.exp(-dt * 5));
       const pEase = 1 - Math.exp(-dt * 18);
       curX += (rawX - curX) * pEase;
       curY += (rawY - curY) * pEase;
@@ -187,10 +166,7 @@
       ctx.clearRect(0, 0, W, H);
 
       const activeGrip = grip * zoomGate;
-      if (activeGrip < 0.01) {
-        pairAnim.clear();
-        return;
-      }
+      if (activeGrip < 0.01) return;
 
       const thoughtsEl = document.getElementById('thoughts');
       const els = thoughtsEl ? thoughtsEl.querySelectorAll('.thought') : [];
@@ -204,111 +180,66 @@
         const xy = parseTransformXY(el.style.transform);
         if (!xy) continue;
         const [x, y] = xy;
-        if (x < -160 || x > W + 160 || y < -160 || y > H + 160) continue;
+        if (x < -80 || x > W + 80 || y < -80 || y > H + 80) continue;
         const isKeep = !el.classList.contains('unkept');
         const isDim = el.classList.contains('dim');
         if (!isDim) {
           activeStarCount++;
           if (isKeep) visibleKeepCount++;
         }
-        const col = WHITE;
         let st = starAnim.get(el);
         if (!st) {
           st = { prog: 0, hover: 0 };
           starAnim.set(el, st);
         }
-        nodes.push({ id: i, el, x, y, col, isKeep, isDim, st });
+        const dx = curX - x;
+        const dy = curY - y;
+        nodes.push({ el, x, y, isKeep, isDim, st, d2: dx * dx + dy * dy });
       }
       if (nodes.length === 0) return;
 
-      // Dynamic range scaling: more keeps/stars -> wider cursor & constellation reach
+      // Relative range & relative max line count:
+      //  - Expands gently with total keeps/stars, contracts gently as you zoom deeper
+      //  - Max lines is proportional to visible stars on screen and tapers down at deeper zoom
       const totalKeeps = Math.max(visibleKeepCount, countSavedKeeps());
       const effectiveCount = activeStarCount * 0.65 + totalKeeps * 1.35;
       const growth = clamp01(Math.log1p(Math.max(0, effectiveCount - 1)) / Math.log1p(48));
       const minDim = Math.min(W, H);
 
-      const targetCursorReach = minDim * (0.19 + growth * 0.24);
-      const targetPairReach = minDim * (0.22 + growth * 0.26);
-      const rEase = 1 - Math.exp(-dt * 4.5);
-      curCursorReach += (targetCursorReach - curCursorReach) * rEase;
-      curPairReach += (targetPairReach - curPairReach) * rEase;
-
+      const zoomTighten = 1.05 - zFrac * 0.28; // tighter & calmer when zoomed in deep
+      const targetCursorReach = minDim * (0.16 + growth * 0.16) * zoomTighten;
+      curCursorReach += (targetCursorReach - curCursorReach) * (1 - Math.exp(-dt * 4.5));
       const cr2 = curCursorReach * curCursorReach;
-      const pr2 = curPairReach * curPairReach;
+
+      // Relative cap: ~22% of visible stars at Titles zoom, tapering down to ~10% at Words zoom
+      const relRatio = 0.24 - zFrac * 0.13;
+      const maxLinks = Math.max(1, Math.min(4, Math.round(activeStarCount * relRatio)));
+
+      // Pick only the closest `maxLinks` stars inside cursorReach
+      const candidates = nodes
+        .filter((n) => !n.isDim && n.d2 <= cr2 && zoomGate > 0.04)
+        .sort((a, b) => a.d2 - b.d2);
+      const selected = new Set(candidates.slice(0, maxLinks));
+
       const inEase = 1 - Math.exp(-dt * 9.5);
-      const outEase = 1 - Math.exp(-dt * 6.5);
-
-      // 1. Update cursor-to-star connection animations
-      const connected = [];
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        const dx = curX - n.x;
-        const dy = curY - n.y;
-        const d2 = dx * dx + dy * dy;
-        const inside = !n.isDim && d2 <= cr2 && zoomGate > 0.04;
-        const targetHover = inside ? (1 - d2 / cr2) * activeGrip : 0;
-        const targetProg = inside ? 1 : 0;
-
-        n.st.hover += (targetHover - n.st.hover) * (inside ? inEase : outEase);
-        n.st.prog += (targetProg - n.st.prog) * (inside ? inEase : outEase);
-
-        if (n.st.prog > 0.015 && n.st.hover > 0.008) {
-          connected.push(n);
-        }
-      }
-
-      if (connected.length === 0) {
-        pairAnim.clear();
-        return;
-      }
+      const outEase = 1 - Math.exp(-dt * 7.5);
 
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
 
-      // 2. Draw animated white star-to-cursor filaments (no circular rings around stars)
-      for (let i = 0; i < connected.length; i++) {
-        const n = connected[i];
-        const t = n.st.hover;
-        const prog = n.st.prog;
-        const alpha = Math.min(0.52, (0.14 + t * 0.38) * prog);
-        drawAnimatedLink(ctx, curX, curY, n.x, n.y, WHITE, WHITE, alpha, 1.0, prog, 2, 8);
-      }
+      // Draw ONLY cursor-to-star animated white lines (no star-to-star cross mesh)
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const isPicked = selected.has(n);
+        const targetHover = isPicked ? (1 - n.d2 / cr2) * activeGrip : 0;
+        const targetProg = isPicked ? 1 : 0;
 
-      // 3. Stage 2: ONLY AFTER both stars have connected to the mouse cursor, connect them to EACH OTHER
-      const activePairs = new Set();
-      const pairInEase = 1 - Math.exp(-dt * 7.5);
-      const pairOutEase = 1 - Math.exp(-dt * 11.5);
-      for (let i = 0; i < connected.length; i++) {
-        const a = connected[i];
-        for (let j = i + 1; j < connected.length; j++) {
-          const b = connected[j];
-          // Wait until both cursor->star filaments have mostly arrived (> 0.72) before linking A <-> B
-          const bothLinkedToCursor = Math.min(a.st.prog, b.st.prog) > 0.72;
-          if (!bothLinkedToCursor) continue;
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 > pr2) continue;
+        n.st.hover += (targetHover - n.st.hover) * (isPicked ? inEase : outEase);
+        n.st.prog += (targetProg - n.st.prog) * (isPicked ? inEase : outEase);
 
-          const key = `${a.id}:${b.id}`;
-          activePairs.add(key);
-          const prev = pairAnim.get(key) || 0;
-          const prog = prev + (1 - prev) * pairInEase;
-          pairAnim.set(key, prog);
-
-          const distT = 1 - d2 / pr2;
-          const bridgeGate = Math.min(a.st.hover, b.st.hover);
-          const alpha = Math.min(0.34, distT * distT * 0.4 * (0.35 + bridgeGate * 0.9) * prog);
-          drawAnimatedLink(ctx, a.x, a.y, b.x, b.y, WHITE, WHITE, alpha, 0.85, prog, 8, 8);
-        }
-      }
-
-      // Retract inactive star-to-star pairs first (faster than cursor filaments)
-      for (const [k, v] of pairAnim.entries()) {
-        if (!activePairs.has(k)) {
-          const nv = v * (1 - pairOutEase);
-          if (nv < 0.01) pairAnim.delete(k);
-          else pairAnim.set(k, nv);
+        if (n.st.prog > 0.015 && n.st.hover > 0.008) {
+          const alpha = Math.min(0.46, (0.12 + n.st.hover * 0.34) * n.st.prog);
+          drawAnimatedLink(ctx, curX, curY, n.x, n.y, alpha, 1.0, n.st.prog, 2, 8);
         }
       }
 
@@ -327,7 +258,6 @@
         running = false;
         cancelAnimationFrame(rafId);
         rafId = 0;
-        pairAnim.clear();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
       }
