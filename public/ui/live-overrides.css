@@ -1144,6 +1144,10 @@ body[data-view="cosmos"] .thought {
 body[data-view="cosmos"] #ai-ambient-bg {
   opacity: 0.06;
 }
+body[data-view="keep"] #ai-ambient-bg {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
 #ai-ambient-bg canvas {
   position: absolute;
   inset: 0;
