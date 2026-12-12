@@ -1468,67 +1468,84 @@
     obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
   }
 
-  /* ── Seamless Left-to-Right Vertical-Bar + Text-Scramble Loader (Zero Wrap Jump / Zero End Glitch) ── */
+  /* ── Smooth Rotating DNA Double-Helix Synthesis Loader (Drift + All 4 Synthesis Rows) ── */
   function initAsciiSynthesisLoader() {
-    const TARGET = 'synthesising';
-    const SCRAMBLE = 'aceilnorstuv│┆';
-    const LEN = TARGET.length;
-    const CYCLE = LEN + 8;
-    let phase = 0;
+    const COLS = 12;
 
-    function buildWave(tick) {
-      const head = tick % CYCLE;
-      let out = '';
-      for (let i = 0; i < LEN; i++) {
-        // Circular left-to-right distance so wrapping never flashes the whole row
-        const d = ((head - i) % CYCLE + CYCLE) % CYCLE;
-        if (d === 0) {
-          out += '┃';
-        } else if (d === 1 || d === CYCLE - 1) {
-          out += '│';
-        } else if (d >= 2 && d <= 5) {
-          out += TARGET[i];
-        } else if (d === 6 || d === CYCLE - 2) {
-          out += SCRAMBLE[(tick * 2 + i * 5) % SCRAMBLE.length];
-        } else {
-          out += '·';
-        }
+    function createDnaEl(phaseOffset = 0) {
+      const wrap = document.createElement('span');
+      wrap.className = 'ai-dna-helix';
+      wrap.setAttribute('aria-label', 'Synthesising');
+      wrap.dataset.phaseOffset = String(phaseOffset);
+      for (let i = 0; i < COLS; i++) {
+        const col = document.createElement('span');
+        col.className = 'ai-dna-col';
+        const rung = document.createElement('i');
+        rung.className = 'ai-dna-rung';
+        const dotA = document.createElement('i');
+        dotA.className = 'ai-dna-dot ai-dna-a';
+        const dotB = document.createElement('i');
+        dotB.className = 'ai-dna-dot ai-dna-b';
+        col.append(rung, dotA, dotB);
+        wrap.appendChild(col);
       }
-      return out;
+      return wrap;
     }
 
-    function paintLoading(wave) {
+    function updateDnaEl(wrap, t) {
+      const offset = parseFloat(wrap.dataset.phaseOffset) || 0;
+      const cols = wrap.children;
+      const amp = 6.2; // vertical half-amplitude in px
+      for (let i = 0; i < cols.length; i++) {
+        const ang = t * 3.4 - i * 0.52 + offset;
+        const s = Math.sin(ang);
+        const c = Math.cos(ang); // depth: +1 front, -1 back
+        const yA = s * amp;
+        const yB = -s * amp;
+        const scaleA = 0.68 + 0.42 * (0.5 + 0.5 * c);
+        const scaleB = 0.68 + 0.42 * (0.5 - 0.5 * c);
+        const opA = 0.34 + 0.66 * (0.5 + 0.5 * c);
+        const opB = 0.34 + 0.66 * (0.5 - 0.5 * c);
+
+        const col = cols[i];
+        const rung = col.children[0];
+        const dotA = col.children[1];
+        const dotB = col.children[2];
+
+        const rungH = Math.abs(yA - yB);
+        rung.style.height = `${Math.max(0, rungH - 2).toFixed(1)}px`;
+        rung.style.opacity = (0.14 + 0.24 * Math.abs(s)).toFixed(2);
+
+        dotA.style.transform = `translate(-50%, calc(-50% + ${yA.toFixed(2)}px)) scale(${scaleA.toFixed(2)})`;
+        dotA.style.opacity = opA.toFixed(2);
+        dotA.style.zIndex = c >= 0 ? '2' : '1';
+
+        dotB.style.transform = `translate(-50%, calc(-50% + ${yB.toFixed(2)}px)) scale(${scaleB.toFixed(2)})`;
+        dotB.style.opacity = opB.toFixed(2);
+        dotB.style.zIndex = c < 0 ? '2' : '1';
+      }
+    }
+
+    function ensureLoaders() {
       const loadingTitles = document.querySelectorAll('.neighbour.loading .title');
+      let nbIdx = 0;
       for (const el of loadingTitles) {
-        let w = el.querySelector('.ai-ascii-wave');
-        if (!w) {
+        if (!el.querySelector('.ai-dna-helix')) {
           el.textContent = '';
-          w = document.createElement('span');
-          w.className = 'ai-ascii-wave';
-          el.appendChild(w);
+          el.appendChild(createDnaEl(nbIdx * 0.9));
         }
-        if (w.textContent !== wave) w.textContent = wave;
+        nbIdx++;
       }
 
       const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
       let rowIdx = 0;
       for (const sp of stepSpans) {
+        const hasDna = Boolean(sp.querySelector('.ai-dna-helix'));
         const txt = sp.textContent.trim();
-        const isPendingPlaceholder = txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…';
-        if (isPendingPlaceholder || sp.dataset.aiWave === '1') {
-          if (txt && !isPendingPlaceholder && sp.dataset.aiLast !== txt) {
-            delete sp.dataset.aiWave;
-            delete sp.dataset.aiLast;
-            sp.classList.remove('ai-ascii-wave');
-            continue;
-          }
-          sp.dataset.aiWave = '1';
-          const rowWave = buildWave(phase + rowIdx * 3);
-          if (sp.dataset.aiLast !== rowWave) {
-            sp.dataset.aiLast = rowWave;
-            sp.classList.add('ai-ascii-wave');
-            sp.textContent = rowWave;
-          }
+        const isPendingPlaceholder = !hasDna && (txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…');
+        if (isPendingPlaceholder) {
+          sp.textContent = '';
+          sp.appendChild(createDnaEl(rowIdx * 0.75));
         }
         rowIdx++;
       }
@@ -1536,29 +1553,37 @@
 
     // Observe ONLY class attribute changes on .neighbour (never subtree/childList, preventing recursion!)
     const obs = new MutationObserver((muts) => {
-      let needPaint = false;
       for (const m of muts) {
         const nb = m.target;
         if (!nb?.classList) continue;
         if (nb.classList.contains('loading')) {
-          needPaint = true;
+          ensureLoaders();
         } else if (!nb.classList.contains('ai-settled')) {
           nb.classList.add('ai-settled');
           setTimeout(() => nb.classList.remove('ai-settled'), 280);
         }
       }
-      if (needPaint) paintLoading(buildWave(phase));
     });
     document.querySelectorAll('.neighbour').forEach((nb) => {
       obs.observe(nb, { attributes: true, attributeFilter: ['class'] });
     });
 
-    setInterval(() => {
+    let t = 0;
+    let last = performance.now();
+    function tick(now) {
+      requestAnimationFrame(tick);
       if (document.hidden) return;
-      if (document.querySelector('.neighbour.loading, #found li span, #seed-steps li span')) {
-        paintLoading(buildWave(phase++));
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      ensureLoaders();
+      const helices = document.querySelectorAll('.ai-dna-helix');
+      if (helices.length === 0) return;
+      t += dt;
+      for (let i = 0; i < helices.length; i++) {
+        updateDnaEl(helices[i], t);
       }
-    }, 85);
+    }
+    requestAnimationFrame(tick);
   }
 
   /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */

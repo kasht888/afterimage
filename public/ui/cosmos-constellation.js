@@ -43,10 +43,10 @@
     grad.addColorStop(0.55, rgb(WHITE, alpha));
     grad.addColorStop(1, rgb(WHITE, alpha * (0.35 + 0.55 * progress)));
 
-    // Soft luminous outer bloom
+    // Soft luminous outer bloom (scales with proximity brightness)
     ctx.strokeStyle = grad;
-    ctx.lineWidth = width * 2.4;
-    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = width * 2.8;
+    ctx.globalAlpha = Math.min(0.45, 0.16 + alpha * 0.34);
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(ex, ey);
@@ -229,19 +229,24 @@
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
 
-      // Draw ONLY cursor-to-star animated white lines (no star-to-star cross mesh)
+      // Draw ONLY cursor-to-star animated white lines with strong proximity-driven variable brightness
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const isPicked = selected.has(n);
-        const targetHover = isPicked ? (1 - n.d2 / cr2) * activeGrip : 0;
+        const dist = Math.sqrt(n.d2);
+        // Closeness 0 (at outer edge of reach) -> 1 (right on top of the star)
+        const prox = isPicked ? clamp01(1 - dist / Math.max(1, curCursorReach)) : 0;
+        const targetHover = isPicked ? Math.pow(prox, 1.35) * activeGrip : 0;
         const targetProg = isPicked ? 1 : 0;
 
         n.st.hover += (targetHover - n.st.hover) * (isPicked ? inEase : outEase);
         n.st.prog += (targetProg - n.st.prog) * (isPicked ? inEase : outEase);
 
-        if (n.st.prog > 0.015 && n.st.hover > 0.008) {
-          const alpha = Math.min(0.36, (0.1 + n.st.hover * 0.26) * n.st.prog);
-          drawAnimatedLink(ctx, curX, curY, n.x, n.y, alpha, 0.95, n.st.prog, 2, 8);
+        if (n.st.prog > 0.015 && n.st.hover > 0.005) {
+          // Far = whisper-faint (~0.04), Very close to star = radiant bright (~0.88)
+          const alpha = Math.min(0.88, (0.04 + n.st.hover * 0.84) * n.st.prog);
+          const lineW = 0.7 + n.st.hover * 0.75;
+          drawAnimatedLink(ctx, curX, curY, n.x, n.y, alpha, lineW, n.st.prog, 2, 8);
         }
       }
 
