@@ -287,6 +287,7 @@ const server = http.createServer(async (req, res) => {
         convo_topic: body.convo_topic || '',
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
         model: body.model || '',
+        keep_form: body.keep_form || '',
       });
       const ui = synthesisToUiState(out.synthesis, ctx.driftStore.read());
       const kid = out.keep.keep_id;

@@ -59,10 +59,13 @@
     }
   }
 
+  let selectedKeepForm = '';
+
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : (input?.url || '');
+    const pathOnly = url.split('?')[0];
     const isApiPost = init && String(init.method || '').toUpperCase() === 'POST' && typeof init.body === 'string'
-      && /\/api\/(keeps|drift\/expand|drift\/stranger)$/.test(url.split('?')[0]);
+      && /\/api\/(keeps|drift\/expand|drift\/stranger)$/.test(pathOnly);
 
     let nextInit = init;
     let parsedBody = null;
@@ -72,6 +75,9 @@
         if (parsedBody.node_id && !parsedBody.node_snapshot) {
           const snap = snapOf(parsedBody.node_id);
           if (snap) parsedBody.node_snapshot = snap;
+        }
+        if (/\/api\/keeps$/.test(pathOnly) && selectedKeepForm && !parsedBody.keep_form) {
+          parsedBody.keep_form = selectedKeepForm;
         }
         nextInit = { ...init, body: JSON.stringify(parsedBody) };
       } catch {}
@@ -83,7 +89,11 @@
         if (j?.ui?.T) rememberNodes(j.ui.T);
         if (j?.nodes) rememberNodes(j.nodes);
         if (j?.stranger_id && j?.node) nodeCache.set(j.stranger_id, j.node);
-        if (j?.keep?.keep_id) setTimeout(() => prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id]), 120);
+        if (j?.keep?.keep_id) {
+          selectedKeepForm = '';
+          document.querySelectorAll('#keeping .keep-form-chip[aria-pressed="true"]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          setTimeout(() => prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id]), 120);
+        }
         if (j?.id && j?.node && !parsedBody?.prefetch) {
           if (nodeCache.has(j.id)) Object.assign(nodeCache.get(j.id), { n: j.node.n, r: j.node.r, x_open: false });
           setTimeout(() => prefetchNeighbours(j.id, Array.isArray(parsedBody?.trail) ? parsedBody.trail : [j.id]), 120);
@@ -2546,6 +2556,44 @@
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
+  /* ── Repurpose Keep Screen "Try a sample" into Pre-Synthesis Form Filters (incl. Concept) ── */
+  function initKeepFormFilters() {
+    const row = document.querySelector('#keeping .samples');
+    if (!row || row.dataset.aiFilters === '1') return;
+    row.dataset.aiFilters = '1';
+    const FORMS = [
+      { id: 'passage', label: 'Passage' },
+      { id: 'scene', label: 'Scene' },
+      { id: 'dialogue', label: 'Dialogue' },
+      { id: 'moment', label: 'Moment' },
+      { id: 'concept', label: 'Concept' },
+    ];
+    row.innerHTML = '';
+    const lab = document.createElement('span');
+    lab.className = 'keep-filter-label';
+    lab.textContent = 'Label (optional):';
+    row.appendChild(lab);
+
+    FORMS.forEach((f) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'action keep-form-chip';
+      btn.dataset.form = f.id;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = f.label;
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const next = selectedKeepForm === f.id ? '' : f.id;
+        selectedKeepForm = next;
+        row.querySelectorAll('.keep-form-chip').forEach((b) => {
+          b.setAttribute('aria-pressed', b.dataset.form === next ? 'true' : 'false');
+        });
+      });
+      row.appendChild(btn);
+    });
+  }
+
   function boot() {
     initCosmosZoom();
     initAuthUI();
@@ -2555,6 +2603,7 @@
     initPixelDitherLogo();
     initShareButtons();
     initDynamicAmbientBg();
+    initKeepFormFilters();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

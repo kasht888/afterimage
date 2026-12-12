@@ -1319,3 +1319,35 @@ body:has(.auth-backdrop[data-open="true"]) #ai-ambient-bg {
 body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   background: radial-gradient(60% 55% at 50% 45%, rgba(217, 217, 217, 0.04), rgba(9, 9, 14, 0.56) 70%), rgba(9, 9, 14, 0.58) !important;
 }
+
+/* ── Pre-Synthesis Keep Form Filters (repurposed .samples row; hide redundant post-synthesis #forms) ── */
+#keeping #change,
+#keeping #forms {
+  display: none !important;
+}
+#keeping .samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+#keeping .keep-filter-label {
+  font: 400 12.5px/1.2 var(--ui, system-ui, sans-serif);
+  color: rgba(226, 224, 235, 0.48);
+  letter-spacing: 0.02em;
+}
+#keeping .keep-form-chip {
+  opacity: 0.56;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+  transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+#keeping .keep-form-chip:hover {
+  opacity: 0.9;
+}
+#keeping .keep-form-chip[aria-pressed="true"] {
+  opacity: 1;
+  color: rgba(247, 165, 82, 0.96);
+  border-bottom-color: rgba(247, 165, 82, 0.78);
+}

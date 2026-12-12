@@ -206,8 +206,10 @@
       const growth = clamp01(Math.log1p(Math.max(0, effectiveCount - 1)) / Math.log1p(48));
       const minDim = Math.min(W, H);
 
-      const zoomTighten = 1.0 - zFrac * 0.25; // tighter & calmer when zoomed in deep
-      const targetCursorReach = minDim * (0.12 + growth * 0.11) * zoomTighten;
+      // When zoomed in deep, stars sit farther apart in screen pixels -> expand reach with zoom
+      // while keeping the relative line cap (1-3) tight so it connects cleanly without clutter.
+      const zoomExpand = 1.0 + zFrac * 0.72;
+      const targetCursorReach = minDim * (0.14 + growth * 0.12) * zoomExpand;
       curCursorReach += (targetCursorReach - curCursorReach) * (1 - Math.exp(-dt * 4.5));
       const cr2 = curCursorReach * curCursorReach;
 

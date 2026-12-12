@@ -201,10 +201,12 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
     return serialIngest(() => runIngestKeep(payload));
   }
 
-  async function runIngestKeep({ raw_keep, convo_topic = '', convert = false, model = '' }) {
+  async function runIngestKeep({ raw_keep, convo_topic = '', convert = false, model = '', keep_form = '' }) {
     const rawKeep = String(raw_keep || '').trim();
     if (!rawKeep) throw new Error('raw_keep is required.');
     const topic = String(convo_topic || '').trim();
+    const rawForm = String(keep_form || '').trim().toLowerCase();
+    const preferredForm = KEEP_FORMS.includes(rawForm) ? rawForm : '';
 
     const skills = loadSkills(rootDir);
     const currentDoc = store.read();
@@ -238,7 +240,7 @@ DEPTH & ANTI-CLICHÉ RULES:
 - CLOSER & KIN must point to a SPECIFIC moment or scene inside a real work, not just a vague title.
 - DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original — never fabricate).
 - HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").`,
-      user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}
+      user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${preferredForm ? ` | USER_LABELED_FORM: "${preferredForm}" (use "${preferredForm}" as keep_form and frame synthesis accordingly)` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}
 Ultra-crisp JSON:
 - reference_medium, source_attribution ("" if personal/original), essence (<=15 words), image_query (3-5 concrete visual words naming the exact film/work/scene/object to photograph), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
 - deeper: form, thread_title (3-5 words, real named idea), what_this_is_really_about ("Underneath: ...", <=16 words), base_proposition (<=12 words, noun-scrubbed), image_query (3-5 concrete visual words), show_image.
@@ -251,15 +253,16 @@ Vary "form" across the 4 directions.`,
     const rawS1 = s1Res.data;
     const isPersonal = rawS1.reference_medium === 'personal_moment';
     const detectedAttr = isPersonal ? '' : String(rawS1.source_attribution || '').trim();
+    const resolvedForm = preferredForm || rawS1.keep_form;
     const stage1 = {
       essence: rawS1.essence,
-      keep_form: rawS1.keep_form,
+      keep_form: resolvedForm,
       is_personal_moment: isPersonal,
       source_attribution: detectedAttr,
       altitude: 'mixed',
       is_real_example: Boolean(detectedAttr),
       convo_topics: [],
-      execution_signature: { medium: rawS1.keep_form, tone: '', domain: '', framing: '' },
+      execution_signature: { medium: resolvedForm, tone: '', domain: '', framing: '' },
       deeper: {
         ...rawS1.deeper,
         lineage: '',
