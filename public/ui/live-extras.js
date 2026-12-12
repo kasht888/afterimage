@@ -1121,6 +1121,88 @@
     requestAnimationFrame(loop);
   }
 
+  /* ── Share Buttons (Drift Keep + Trails) -> Holo Flip Badge ── */
+  function initShareButtons() {
+    let lastNodeDetail = null;
+    window.addEventListener('ai:node', (ev) => {
+      if (ev.detail) lastNodeDetail = ev.detail;
+    });
+
+    // 1. Drift fovea Share button
+    const actions = document.querySelector('#drift .fovea .actions');
+    if (actions && !document.getElementById('ai-share-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ai-share-btn';
+      btn.className = 'action';
+      btn.textContent = 'Share';
+      btn.addEventListener('click', () => {
+        if (typeof window.__AI_OPEN_SHARE !== 'function') return;
+        const d = lastNodeDetail?.node || {};
+        const curId = lastNodeDetail?.id || window.__AI_CUR || '';
+        const tNode = (curId && window.__AI?.T?.[curId]) || {};
+        const domTitle = document.querySelector('#drift .fovea .title')?.textContent?.trim() || '';
+        const domText = document.querySelector('#drift .fovea .text')?.textContent?.trim() || '';
+        const domSrc = document.querySelector('#drift .fovea .source')?.textContent?.trim() || '';
+        const domForm = document.querySelector('#drift .fovea .form')?.textContent?.trim() || '';
+        const srcStr = Array.isArray(d.source) ? d.source.filter(Boolean).join(' · ') : (d.source || tNode.src?.join(' · ') || domSrc);
+        window.__AI_OPEN_SHARE({
+          kind: 'keep',
+          title: d.title || tNode.title || domTitle || 'afterimage',
+          text: d.text || tNode.lit || domText || '',
+          source: srcStr,
+          form: d.form || tNode.form || domForm || 'PASSAGE',
+          essence: tNode.ess || d.meta?.essence || d.title || domTitle || '',
+        });
+      });
+      actions.appendChild(btn);
+    }
+
+    // 2. Trails shadow DOM Share button inside .sbtns
+    const attachTrailShare = () => {
+      const host = document.getElementById('trails');
+      const root = host?.shadowRoot;
+      if (!root) return;
+      const injectBtn = () => {
+        const sbtns = root.querySelector('.sbtns');
+        if (!sbtns || sbtns.querySelector('#sShare')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'sShare';
+        btn.className = 'act';
+        btn.textContent = 'Share';
+        btn.addEventListener('click', () => {
+          if (typeof window.__AI_OPEN_SHARE !== 'function') return;
+          const title = root.querySelector('.stitle')?.textContent?.trim() || 'afterimage trail';
+          const subtitle = root.querySelector('.sdesc')?.textContent?.trim() || '';
+          const meta = root.querySelector('.smeta')?.textContent?.trim() || '';
+          const countMatch = meta.match(/(\d+)/);
+          const items = root.querySelectorAll('.sitem');
+          const cuts = root.querySelectorAll('.cut .ctext, .cut .sugg').length;
+          const firstQuote = items[0]?.querySelector('.quote, .lit, p')?.textContent?.trim() || subtitle || title;
+          window.__AI_OPEN_SHARE({
+            kind: 'trail',
+            title,
+            subtitle: subtitle || meta,
+            count: countMatch ? Number(countMatch[1]) : Math.max(1, items.length),
+            cuts,
+            quote: firstQuote,
+            flavour: subtitle || firstQuote,
+          });
+        });
+        sbtns.appendChild(btn);
+      };
+      injectBtn();
+      if (!root.__aiShareObs) {
+        root.__aiShareObs = new MutationObserver(injectBtn);
+        root.__aiShareObs.observe(root, { childList: true, subtree: true });
+      }
+    };
+    attachTrailShare();
+    const bodyObs = new MutationObserver(attachTrailShare);
+    bodyObs.observe(document.body, { childList: true, attributes: true, attributeFilter: ['data-view'] });
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
@@ -1129,6 +1211,7 @@
     initAsciiSynthesisLoader();
     initCommentRefineSystem();
     initPixelDitherLogo();
+    initShareButtons();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
