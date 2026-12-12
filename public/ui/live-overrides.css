@@ -1051,3 +1051,18 @@ body[data-view="cosmos"] .thought {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* ── Cosmos Constellation Overlay (brand-colored star-to-star + cursor threads) ── */
+#ai-constellation {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+#ai-constellation[data-active="true"] {
+  opacity: 1;
+}
