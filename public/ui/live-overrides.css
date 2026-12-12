@@ -653,6 +653,9 @@ body[data-view="cosmos"] .thought {
 }
 
 /* ── Seamless Darkroom ASCII Stage (Borderless, Radial Vignette Melt, Never Clips .fovea) ── */
+#ai-ascii-stage[hidden] {
+  display: none !important;
+}
 #ai-ascii-stage.ai-ascii-active {
   display: flex !important;
   flex-direction: column;

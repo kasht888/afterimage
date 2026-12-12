@@ -1144,6 +1144,7 @@
     let loopTimer = null;
     let loaderTimer = null;
     let reqSeq = 0;
+    let activeNodeId = '';
     const clientAsciiCache = new Map();
 
     function stopTimers() {
@@ -1305,6 +1306,8 @@
 
     async function loadForNode(detail) {
       if (!detail?.id) return;
+      if (detail.id === activeNodeId && (loaderTimer || loopTimer)) return;
+      activeNodeId = detail.id;
       const mySeq = ++reqSeq;
       host.hidden = false;
 
@@ -1352,12 +1355,14 @@
           } catch {}
         }
 
-        // Pure web-image mode: if no relevant photograph is found, hide stage cleanly (never render LLM ASCII)
+        // Pure web-image mode: if no relevant photograph is found, hide stage cleanly
         stopTimers();
+        pre.textContent = '';
         host.hidden = true;
       } catch {
         if (mySeq !== reqSeq) return;
         stopTimers();
+        pre.textContent = '';
         host.hidden = true;
       }
     }
