@@ -1107,8 +1107,16 @@ body[data-view="cosmos"] .thought {
 #drift .neighbour[data-dir="closer"] .label,
 #drift .neighbour[data-dir="deeper"] .label {
   position: relative;
+  display: inline-flex !important;
   justify-content: center !important;
   margin-inline: auto;
+}
+#drift .neighbour[data-dir="closer"] .label .again,
+#drift .neighbour[data-dir="deeper"] .label .again {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
 }
 #drift .neighbour[data-dir="closer"] .title,
 #drift .neighbour[data-dir="deeper"] .title {
@@ -1116,7 +1124,7 @@ body[data-view="cosmos"] .thought {
   margin-inline: auto;
 }
 
-/* ── Subtle Dynamic Color-Mixing Ambient Background (Keep + 4 Directions) ── */
+/* ── Subtle Dynamic Foil Drift Background (Originkit FoilDrift + Keep/4-Direction Color Mixing) ── */
 #ai-ambient-bg {
   position: fixed;
   inset: 0;
@@ -1125,11 +1133,11 @@ body[data-view="cosmos"] .thought {
   pointer-events: none;
   z-index: -1;
   overflow: hidden;
-  opacity: 1;
+  opacity: 0.44;
   transition: opacity 0.8s ease;
 }
 body[data-view="cosmos"] #ai-ambient-bg {
-  opacity: 0.22;
+  opacity: 0.06;
 }
 #ai-ambient-bg canvas {
   position: absolute;
@@ -1145,9 +1153,9 @@ body[data-view="cosmos"] #ai-ambient-bg {
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 54% 50% at 50% 48%,
-    rgba(6, 7, 11, 0.74) 0%,
-    rgba(6, 7, 11, 0.34) 55%,
+    ellipse 52% 48% at 50% 48%,
+    rgba(6, 7, 11, 0.82) 0%,
+    rgba(6, 7, 11, 0.42) 55%,
     rgba(6, 7, 11, 0) 100%
   );
 }

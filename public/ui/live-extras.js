@@ -1249,7 +1249,7 @@
     bodyObs.observe(document.body, { childList: true, attributes: true, attributeFilter: ['data-view'] });
   }
 
-  /* ── Subtle Dynamic Color-Mixing Ambient Background (Keeps + 4 Directions) ── */
+  /* ── Subtle Dynamic Foil Drift Background (Originkit FoilDrift WebGL + Keep & 4-Direction Color Mixing) ── */
   function initDynamicAmbientBg() {
     if (document.getElementById('ai-ambient-bg')) return;
     const wrap = document.createElement('div');
@@ -1259,157 +1259,291 @@
     wrap.appendChild(canvas);
     document.body.prepend(wrap);
 
-    const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
+    const gl = canvas.getContext('webgl', {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      premultipliedAlpha: true,
+    });
+    if (!gl) return;
 
-    const DIR_COLORS = {
-      deeper: [247, 165, 82],   // warm amber (top)
-      kin: [111, 208, 232],     // cerulean blue (left)
-      stranger: [158, 162, 196],// cool slate-violet (right)
-      closer: [255, 98, 84],    // warm coral (bottom)
-      keep: [255, 218, 102],    // keep gold
+    const VERT_SRC = `
+      precision highp float;
+      attribute vec2 a_seed;
+      attribute vec4 a_rnd;
+      uniform vec2  uRes;
+      uniform float uTime, uPx, uTumble, uSharp, uDrift, uSpread, uTilt;
+      uniform vec2  uLight;
+      varying float v_spec;
+      void main(){
+        float ar = uRes.x / max(uRes.y, 1.0);
+        float par = mix(0.55, 1.35, a_rnd.z);
+        vec2 q = a_seed;
+        q.x = fract(q.x + uTime * uDrift * 0.010 * par);
+        q.y = fract(q.y + uTime * uDrift * 0.004 * par + 0.10 * sin(uTime * 0.20 + a_rnd.x * 6.283));
+        vec2 p = (q - 0.5) * 2.05 * vec2(ar, 1.0);
+        float spin = uTime * uTumble * (0.50 + a_rnd.y) + a_rnd.x * 6.283;
+        float amp = uTilt * a_rnd.w * a_rnd.w;
+        vec3 N = normalize(vec3(amp * cos(spin), amp * sin(spin), 1.0));
+        vec3 lv = vec3(uLight, uSpread) - vec3(p, 0.0);
+        vec3 L = normalize(lv);
+        vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+        float atten = 1.0 / (1.0 + dot(lv, lv) * 0.42);
+        float spec = pow(max(dot(N, H), 0.0), uSharp) * atten;
+        v_spec = spec;
+        float sz = uPx * (0.55 + 0.85 * fract(a_rnd.x * 7.13)) * par * (1.0 + 1.45 * spec);
+        gl_PointSize = clamp(sz, 0.0, 80.0);
+        gl_Position = vec4(p / vec2(ar, 1.0), 0.0, 1.0);
+      }
+    `;
+
+    const FRAG_SRC = `
+      precision mediump float;
+      uniform vec3 uBase, uAccent, uHigh;
+      varying float v_spec;
+      void main(){
+        vec2 q = gl_PointCoord - 0.5;
+        float m = 1.0 - smoothstep(0.55, 1.0, length(q) * 2.0);
+        float s = v_spec;
+        vec3 col = uBase * 0.38 + mix(uAccent, uHigh, clamp(s * 0.85, 0.0, 1.0)) * s * 2.25;
+        float a = m * clamp(0.035 + s * 2.0, 0.0, 0.88);
+        gl_FragColor = vec4(min(col * a, vec3(1.0)), a);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      if (!sh) return null;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+
+    const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!vs || !fs) return;
+    const prog = gl.createProgram();
+    if (!prog) return;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+
+    const aSeed = gl.getAttribLocation(prog, 'a_seed');
+    const aRnd = gl.getAttribLocation(prog, 'a_rnd');
+    gl.enableVertexAttribArray(aSeed);
+    gl.enableVertexAttribArray(aRnd);
+
+    const locs = {};
+    const u = (name) => (name in locs ? locs[name] : (locs[name] = gl.getUniformLocation(prog, name)));
+
+    function rng(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a += 0x6d2b79f5;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Jittered grid flakes (subtle density tuned for crisp text readability)
+    const DENSITY = 5800;
+    const R = rng(31337);
+    const cols = Math.max(1, Math.round(Math.sqrt(DENSITY * 1.5)));
+    const rows = Math.max(1, Math.ceil(DENSITY / cols));
+    const count = cols * rows;
+    const seedArr = new Float32Array(count * 2);
+    const rndArr = new Float32Array(count * 4);
+    let idx = 0;
+    for (let gy = 0; gy < rows; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        seedArr[idx * 2] = (gx + R()) / cols;
+        seedArr[idx * 2 + 1] = (gy + R()) / rows;
+        rndArr[idx * 4] = R();
+        rndArr[idx * 4 + 1] = R();
+        rndArr[idx * 4 + 2] = R();
+        rndArr[idx * 4 + 3] = R();
+        idx++;
+      }
+    }
+
+    const bSeed = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bSeed);
+    gl.bufferData(gl.ARRAY_BUFFER, seedArr, gl.STATIC_DRAW);
+
+    const bRnd = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bRnd);
+    gl.bufferData(gl.ARRAY_BUFFER, rndArr, gl.STATIC_DRAW);
+
+    // Brand colors in 0..1 RGB: 4 directions + keeps
+    const DIR_C = {
+      deeper: [247 / 255, 165 / 255, 82 / 255],   // warm amber
+      kin: [111 / 255, 208 / 255, 232 / 255],     // cerulean blue
+      stranger: [165 / 255, 166 / 255, 198 / 255],// cool slate-violet
+      closer: [255 / 255, 91 / 255, 77 / 255],    // warm coral
+      keep: [255 / 255, 220 / 255, 94 / 255],     // keep gold
     };
-
-    const FORM_COLORS = {
-      passage: DIR_COLORS.deeper,
-      dialogue: DIR_COLORS.kin,
-      moment: DIR_COLORS.closer,
-      scene: DIR_COLORS.stranger,
-      concept: DIR_COLORS.keep,
+    const FORM_C = {
+      passage: DIR_C.deeper,
+      dialogue: DIR_C.kin,
+      moment: DIR_C.closer,
+      scene: DIR_C.stranger,
+      concept: DIR_C.keep,
     };
-
-    const mixRgb = (a, b, t) => [
+    const mix3 = (a, b, t) => [
       a[0] + (b[0] - a[0]) * t,
       a[1] + (b[1] - a[1]) * t,
       a[2] + (b[2] - a[2]) * t,
     ];
 
-    let W = 0, H = 0;
-    function resize() {
-      // Half-res canvas is ultra-fast & naturally silky for soft ambient washes
-      W = Math.max(320, Math.round(window.innerWidth * 0.5));
-      H = Math.max(240, Math.round(window.innerHeight * 0.5));
-      canvas.width = W;
-      canvas.height = H;
-    }
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
-
-    // Target & current mixed colors for 4 directional washes + central keep aura
-    const state = {
-      keep: [...DIR_COLORS.deeper],
-      targetKeep: [...DIR_COLORS.deeper],
+    const colState = {
+      base: [0.15, 0.16, 0.21],
+      accent: [...DIR_C.deeper],
+      high: [1.0, 0.95, 0.85],
+      keepMix: [...DIR_C.deeper],
       hoveredDir: null,
-      dirWeight: { deeper: 0.42, kin: 0.42, stranger: 0.36, closer: 0.42 },
-      trailIndex: 0,
     };
 
-    function computeKeepPalette(nodeDetail) {
+    function updateKeepMix(nodeDetail) {
       const T = window.__AI?.T || {};
       const keeps = Object.values(T).filter((n) => n?.mine);
-      // Base mix from accumulated keeps
-      let base = [...DIR_COLORS.keep];
+      let avg = [...DIR_C.keep];
       if (keeps.length > 0) {
+        const recent = keeps.slice(-8);
         let r = 0, g = 0, b = 0;
-        const recent = keeps.slice(-6);
         for (const k of recent) {
-          const fc = FORM_COLORS[String(k.form || '').toLowerCase()] || DIR_COLORS.deeper;
+          const fc = FORM_C[String(k.form || '').toLowerCase()] || DIR_C.deeper;
           r += fc[0]; g += fc[1]; b += fc[2];
         }
-        base = [r / recent.length, g / recent.length, b / recent.length];
+        avg = [r / recent.length, g / recent.length, b / recent.length];
       }
-      // Blend with current node's form/direction color
       const curForm = String(nodeDetail?.node?.form || T[window.__AI_CUR]?.form || '').toLowerCase();
-      const curCol = FORM_COLORS[curForm] || DIR_COLORS.deeper;
-      state.targetKeep = mixRgb(base, curCol, 0.55);
-      state.trailIndex++;
+      const curCol = FORM_C[curForm] || DIR_C.deeper;
+      colState.keepMix = mix3(avg, curCol, 0.55);
     }
+    window.addEventListener('ai:node', (ev) => updateKeepMix(ev.detail));
+    updateKeepMix(null);
 
-    window.addEventListener('ai:node', (ev) => computeKeepPalette(ev.detail));
-    computeKeepPalette(null);
-
-    // Subtle hover response on the 4 directions so hovering mixes that direction into the room
     document.querySelectorAll('#drift .neighbour[data-dir]').forEach((nb) => {
       const dir = nb.dataset.dir;
-      nb.addEventListener('pointerenter', () => { state.hoveredDir = dir; });
-      nb.addEventListener('pointerleave', () => { if (state.hoveredDir === dir) state.hoveredDir = null; });
+      nb.addEventListener('pointerenter', () => { colState.hoveredDir = dir; });
+      nb.addEventListener('pointerleave', () => { if (colState.hoveredDir === dir) colState.hoveredDir = null; });
     });
 
+    // Window-level pointer tracking (canvas stays pointer-events: none)
+    const ptr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, on: 0, onTarget: 0 };
+    window.addEventListener('pointermove', (e) => {
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      ptr.tx = Math.max(0, Math.min(1, e.clientX / w));
+      ptr.ty = Math.max(0, Math.min(1, e.clientY / h));
+      ptr.onTarget = 1;
+    }, { passive: true });
+    window.addEventListener('pointerleave', () => { ptr.onTarget = 0; }, { passive: true });
+    window.addEventListener('blur', () => { ptr.onTarget = 0; }, { passive: true });
+
+    // Originkit preset tuned slightly calmer for reading comfort:
+    // tilt: 300, drift: 300, spread: 200, tumble: 300, sharpness: 24
+    const PRESET = {
+      dotSize: 0.42,
+      speed: 0.55,
+      hover: 0.85,
+      tumble: 1.65,
+      tilt: (300 / 100) * 0.85,
+      sharpness: 55.0 * (24 / 100),
+      drift: 1.45,
+      spread: 200 / 100,
+    };
+
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-    let lastT = performance.now();
-    let t = 0;
+    let last = performance.now();
+    let clock = 0;
 
-    function draw(now) {
-      requestAnimationFrame(draw);
+    function render(now) {
+      requestAnimationFrame(render);
       if (document.hidden) return;
-      let dt = (now - lastT) / 1000;
-      lastT = now;
-      if (!Number.isFinite(dt) || dt < 0) dt = 0;
-      if (dt > 0.08) dt = 0.08;
-      if (!reduced?.matches) t += dt;
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      if (!reduced?.matches) clock = (clock + dt * PRESET.speed) % 3600;
 
-      // Smoothly cross-fade keep color & directional weights
-      const ease = 1 - Math.exp(-dt * 1.2);
-      state.keep = mixRgb(state.keep, state.targetKeep, ease);
+      const k = 1 - Math.exp(-6 * dt);
+      ptr.on += (ptr.onTarget - ptr.on) * k;
+      ptr.x += ((ptr.onTarget > 0 ? ptr.tx : 0.5) - ptr.x) * k;
+      ptr.y += ((ptr.onTarget > 0 ? ptr.ty : 0.5) - ptr.y) * k;
 
-      for (const dir of ['deeper', 'kin', 'stranger', 'closer']) {
-        const target = state.hoveredDir === dir ? 0.92 : (state.hoveredDir ? 0.24 : 0.45);
-        state.dirWeight[dir] += (target - state.dirWeight[dir]) * (1 - Math.exp(-dt * 2.2));
+      // Dynamic color mixing: Keeps + 4 directions smoothly blending as you go & hover
+      const dirCycle = (Math.sin(clock * 0.22) * 0.5 + 0.5);
+      const dirCycle2 = (Math.cos(clock * 0.17 + 1.2) * 0.5 + 0.5);
+      const fourMix = mix3(
+        mix3(DIR_C.deeper, DIR_C.kin, dirCycle),
+        mix3(DIR_C.stranger, DIR_C.closer, dirCycle2),
+        0.48
+      );
+      let targetAccent = mix3(colState.keepMix, fourMix, 0.45);
+      if (colState.hoveredDir && DIR_C[colState.hoveredDir]) {
+        targetAccent = mix3(targetAccent, DIR_C[colState.hoveredDir], 0.68);
       }
+      const targetBase = mix3([0.13, 0.14, 0.19], targetAccent, 0.28);
+      const targetHigh = mix3([1.0, 0.97, 0.92], targetAccent, 0.32);
 
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'lighter';
+      const cEase = 1 - Math.exp(-dt * 1.6);
+      colState.base = mix3(colState.base, targetBase, cEase);
+      colState.accent = mix3(colState.accent, targetAccent, cEase);
+      colState.high = mix3(colState.high, targetHigh, cEase);
 
-      const minD = Math.min(W, H);
-      const blobs = [
-        // Top (deeper) mixed with keep color
-        {
-          x: W * (0.5 + 0.09 * Math.sin(t * 0.17)),
-          y: H * (0.08 + 0.04 * Math.cos(t * 0.13)),
-          r: minD * 0.68,
-          col: mixRgb(DIR_COLORS.deeper, state.keep, 0.38),
-          a: 0.095 * state.dirWeight.deeper,
-        },
-        // Left (kin) mixed with keep color
-        {
-          x: W * (0.08 + 0.05 * Math.cos(t * 0.15 + 1.1)),
-          y: H * (0.52 + 0.08 * Math.sin(t * 0.12 + 0.7)),
-          r: minD * 0.66,
-          col: mixRgb(DIR_COLORS.kin, state.keep, 0.32),
-          a: 0.09 * state.dirWeight.kin,
-        },
-        // Right (stranger) mixed with keep color
-        {
-          x: W * (0.92 + 0.05 * Math.sin(t * 0.14 + 2.3)),
-          y: H * (0.48 + 0.08 * Math.cos(t * 0.11 + 1.9)),
-          r: minD * 0.66,
-          col: mixRgb(DIR_COLORS.stranger, state.keep, 0.34),
-          a: 0.08 * state.dirWeight.stranger,
-        },
-        // Bottom (closer) mixed with keep color
-        {
-          x: W * (0.5 + 0.09 * Math.cos(t * 0.16 + 3.1)),
-          y: H * (0.94 + 0.04 * Math.sin(t * 0.13 + 2.2)),
-          r: minD * 0.70,
-          col: mixRgb(DIR_COLORS.closer, state.keep, 0.38),
-          a: 0.095 * state.dirWeight.closer,
-        },
-      ];
-
-      for (const b of blobs) {
-        if (b.a < 0.002) continue;
-        const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-        const r = Math.round(b.col[0]), gr = Math.round(b.col[1]), bl = Math.round(b.col[2]);
-        g.addColorStop(0, `rgba(${r},${gr},${bl},${b.a.toFixed(4)})`);
-        g.addColorStop(0.5, `rgba(${r},${gr},${bl},${(b.a * 0.38).toFixed(4)})`);
-        g.addColorStop(1, `rgba(${r},${gr},${bl},0)`);
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, W, H);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const bw = Math.max(1, Math.round((window.innerWidth || 1200) * dpr));
+      const bh = Math.max(1, Math.round((window.innerHeight || 800) * dpr));
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
       }
+      gl.viewport(0, 0, bw, bh);
+      const ar = bw / Math.max(bh, 1);
+      const shortEdge = Math.min(bw, bh);
 
-      ctx.globalCompositeOperation = 'source-over';
+      const hv = Math.min(1, ptr.on) * PRESET.hover;
+      const dx = 0.62 * ar * Math.cos(clock * 0.30);
+      const dy = 0.40 * Math.sin(clock * 0.23);
+      const mx = (ptr.x - 0.5) * 2.05 * ar;
+      const my = (1 - ptr.y - 0.5) * 2.05;
+      const lx = dx + (mx - dx) * Math.min(1, hv);
+      const ly = dy + (my - dy) * Math.min(1, hv);
+
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, bSeed);
+      gl.vertexAttribPointer(aSeed, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bRnd);
+      gl.vertexAttribPointer(aRnd, 4, gl.FLOAT, false, 0, 0);
+
+      gl.uniform2f(u('uRes'), bw, bh);
+      gl.uniform1f(u('uTime'), clock);
+      gl.uniform1f(u('uPx'), Math.max(1.0, (shortEdge / 1080) * 5.0 * PRESET.dotSize));
+      gl.uniform1f(u('uTumble'), PRESET.tumble);
+      gl.uniform1f(u('uTilt'), PRESET.tilt);
+      gl.uniform1f(u('uSharp'), PRESET.sharpness);
+      gl.uniform1f(u('uDrift'), PRESET.drift);
+      gl.uniform1f(u('uSpread'), PRESET.spread);
+      gl.uniform2f(u('uLight'), lx, ly);
+      gl.uniform3f(u('uBase'), colState.base[0], colState.base[1], colState.base[2]);
+      gl.uniform3f(u('uAccent'), colState.accent[0], colState.accent[1], colState.accent[2]);
+      gl.uniform3f(u('uHigh'), colState.high[0], colState.high[1], colState.high[2]);
+
+      gl.drawArrays(gl.POINTS, 0, count);
     }
-    requestAnimationFrame(draw);
+    requestAnimationFrame(render);
   }
 
   function boot() {
