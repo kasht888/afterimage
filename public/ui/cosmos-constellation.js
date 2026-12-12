@@ -3,14 +3,7 @@
 // through the cursor's live field with animated line draw-in/retract and balanced brightness.
 // Range scales dynamically with your Keeps & Stars count.
 (() => {
-  const BRAND = {
-    amber: [247, 165, 82],     // #f7a552 (deeper / signature amber)
-    blue: [111, 208, 232],     // #6fd0e8 (kin / signature cerulean)
-    gold: [255, 220, 94],      // #ffdc5e (user keep)
-    coral: [255, 91, 77],      // #ff5b4d (closer)
-    silver: [204, 212, 234],   // starlight silver
-    warmWhite: [255, 239, 205],// #FFEBAF warm hover highlight
-  };
+  const WHITE = [255, 255, 255];
 
   function parseColor(str, fallback) {
     if (!str) return fallback;
@@ -218,8 +211,7 @@
           activeStarCount++;
           if (isKeep) visibleKeepCount++;
         }
-        const rawCol = el.style.getPropertyValue('--thought');
-        const col = parseColor(rawCol, isKeep ? BRAND.gold : BRAND.blue);
+        const col = WHITE;
         let st = starAnim.get(el);
         if (!st) {
           st = { prog: 0, hover: 0 };
@@ -273,27 +265,13 @@
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
 
-      // 2. Draw animated star-to-cursor filaments (messaged.txt cursor hub)
+      // 2. Draw animated white star-to-cursor filaments (no circular rings around stars)
       for (let i = 0; i < connected.length; i++) {
         const n = connected[i];
         const t = n.st.hover;
         const prog = n.st.prog;
-        const alpha = Math.min(0.56, (0.14 + t * 0.44) * prog);
-        const curCol = mix(BRAND.amber, BRAND.warmWhite, 0.35);
-        const starCol = mix(n.col, BRAND.warmWhite, t * 0.45);
-
-        drawAnimatedLink(ctx, curX, curY, n.x, n.y, curCol, starCol, alpha, 1.05, prog, 3, 11);
-
-        // Soft hover halo on connected star (matching messaged.txt dotHover bloom)
-        const rad = 11 + t * 15;
-        const halo = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, rad);
-        halo.addColorStop(0, rgb(starCol, t * 0.32 * prog));
-        halo.addColorStop(0.5, rgb(n.col, t * 0.11 * prog));
-        halo.addColorStop(1, rgb(n.col, 0));
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
-        ctx.fill();
+        const alpha = Math.min(0.52, (0.14 + t * 0.38) * prog);
+        drawAnimatedLink(ctx, curX, curY, n.x, n.y, WHITE, WHITE, alpha, 1.0, prog, 2, 8);
       }
 
       // 3. Stage 2: ONLY AFTER both stars have connected to the mouse cursor, connect them to EACH OTHER
@@ -320,10 +298,8 @@
 
           const distT = 1 - d2 / pr2;
           const bridgeGate = Math.min(a.st.hover, b.st.hover);
-          const alpha = Math.min(0.36, distT * distT * 0.42 * (0.35 + bridgeGate * 0.9) * prog);
-          const colA = mix(a.col, BRAND.silver, 0.35);
-          const colB = mix(b.col, BRAND.silver, 0.35);
-          drawAnimatedLink(ctx, a.x, a.y, b.x, b.y, colA, colB, alpha, 0.85, prog, 11, 11);
+          const alpha = Math.min(0.34, distT * distT * 0.4 * (0.35 + bridgeGate * 0.9) * prog);
+          drawAnimatedLink(ctx, a.x, a.y, b.x, b.y, WHITE, WHITE, alpha, 0.85, prog, 8, 8);
         }
       }
 
@@ -335,17 +311,6 @@
           else pairAnim.set(k, nv);
         }
       }
-
-      // 4. Subtle starlight node at the cursor itself when linking stars
-      const cRad = 9 * activeGrip;
-      const cHalo = ctx.createRadialGradient(curX, curY, 0, curX, curY, cRad);
-      cHalo.addColorStop(0, rgb(BRAND.warmWhite, 0.42 * activeGrip));
-      cHalo.addColorStop(0.45, rgb(BRAND.amber, 0.16 * activeGrip));
-      cHalo.addColorStop(1, rgb(BRAND.amber, 0));
-      ctx.fillStyle = cHalo;
-      ctx.beginPath();
-      ctx.arc(curX, curY, cRad, 0, Math.PI * 2);
-      ctx.fill();
 
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
