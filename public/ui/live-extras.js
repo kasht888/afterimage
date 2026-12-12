@@ -1121,6 +1121,306 @@
     requestAnimationFrame(loop);
   }
 
+  /* ── Seamless Darkroom 1:1 Image-to-ASCII + Fastest-Model Complex ASCII Stage with 1-Ahead Prefetch ── */
+  function initKeepAsciiStage() {
+    const fovea = document.querySelector('#drift .fovea');
+    const traceEl = document.getElementById('trace');
+    if (!fovea || !traceEl || document.getElementById('ai-ascii-stage')) return;
+
+    const host = document.createElement('figure');
+    host.id = 'ai-ascii-stage';
+    host.className = 'ai-ascii-active';
+    host.innerHTML = `
+      <pre class="ai-keep-ascii-pre loading" id="ai-keep-ascii-pre" aria-hidden="true"></pre>
+      <figcaption class="ai-keep-ascii-caption" id="ai-keep-ascii-sub"></figcaption>
+    `;
+    fovea.insertBefore(host, traceEl);
+
+    const pre = host.querySelector('#ai-keep-ascii-pre');
+    const subEl = host.querySelector('#ai-keep-ascii-sub');
+
+    let frames = [];
+    let frameIdx = 0;
+    let loopTimer = null;
+    let loaderTimer = null;
+    let reqSeq = 0;
+    const clientAsciiCache = new Map();
+
+    function stopTimers() {
+      clearInterval(loopTimer);
+      clearInterval(loaderTimer);
+      loopTimer = null;
+      loaderTimer = null;
+    }
+
+    function startLoader() {
+      stopTimers();
+      pre.classList.add('loading', 'llm-mode');
+      let tick = 0;
+      const paint = () => {
+        const W = 40, H = 6;
+        const head = tick++ % (W + 8);
+        let out = '';
+        for (let r = 0; r < H; r++) {
+          let row = '';
+          const rh = (head - r * 2 + W + 8) % (W + 8);
+          for (let c = 0; c < W; c++) {
+            const d = rh - c;
+            row += d === 0 ? '┃' : (d === 1 || d === -1) ? '│' : (d > 1 && d <= 4) ? '·' : ' ';
+          }
+          out += row + (r < H - 1 ? '\n' : '');
+        }
+        pre.textContent = out;
+      };
+      paint();
+      loaderTimer = setInterval(() => { if (!document.hidden) paint(); }, 80);
+    }
+
+    // Procedural 6-frame darkroom light-wave animation from a single complex LLM ASCII frame
+    function animateSingleAsciiFrame(baseFrame) {
+      const SHADE = ' .·:,-~=+*x#%@&';
+      const lines = String(baseFrame || '').split('\n');
+      return [0, 1, 2, 3, 4, 5].map((k) => {
+        const phase = (k / 6) * Math.PI * 2;
+        return lines.map((line, y) => {
+          let out = '';
+          for (let x = 0; x < line.length; x++) {
+            const ch = line[x];
+            const idx = SHADE.indexOf(ch);
+            if (idx > 0) {
+              const wave = Math.sin(phase + x * 0.18 + y * 0.32);
+              const shift = wave > 0.72 ? 1 : wave < -0.78 ? -1 : 0;
+              out += SHADE[Math.max(1, Math.min(SHADE.length - 1, idx + shift))];
+            } else {
+              out += ch;
+            }
+          }
+          return out;
+        }).join('\n');
+      });
+    }
+
+    function playFrames(nextFrames, fps = 5, isLlm = false) {
+      stopTimers();
+      frames = (nextFrames.length === 1 && isLlm) ? animateSingleAsciiFrame(nextFrames[0]) : nextFrames;
+      frameIdx = 0;
+      pre.classList.remove('loading');
+      pre.classList.toggle('llm-mode', isLlm);
+      pre.textContent = frames[0] || '';
+      if (frames.length > 1) {
+        const interval = Math.max(130, Math.round(1000 / Math.max(2, Math.min(8, fps))));
+        loopTimer = setInterval(() => {
+          if (document.hidden || document.body.dataset.view !== 'drift') return;
+          frameIdx = (frameIdx + 1) % frames.length;
+          pre.textContent = frames[frameIdx];
+        }, interval);
+      }
+    }
+
+    // Ultra-detailed 1:1 Image -> Complex ASCII converter (96 cols x up to 30 rows, directional contours + 52-char tonal ramp)
+    function imageToAsciiFrames(imgUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const maxCols = 96;
+          const maxRows = 30;
+          const charAspect = 0.52;
+          const ratio = (img.naturalWidth || 1) / Math.max(1, img.naturalHeight || 1);
+          let cols = maxCols;
+          let rows = Math.round((cols / ratio) * charAspect);
+          if (rows > maxRows) {
+            rows = maxRows;
+            cols = Math.min(maxCols, Math.max(36, Math.round((rows * ratio) / charAspect)));
+          }
+          const cv = document.createElement('canvas');
+          cv.width = cols;
+          cv.height = rows;
+          const ctx = cv.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, cols, rows);
+          const { data } = ctx.getImageData(0, 0, cols, rows);
+
+          const lum = new Float32Array(cols * rows);
+          const hist = new Uint32Array(256);
+          for (let i = 0; i < cols * rows; i++) {
+            const p = i * 4;
+            const a = data[p + 3] / 255;
+            const y = (0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]) * a;
+            lum[i] = y;
+            hist[Math.min(255, Math.max(0, Math.round(y)))]++;
+          }
+          const total = cols * rows;
+          let acc = 0, lo = 0, hi = 255;
+          for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.03) { lo = i; break; } }
+          acc = 0;
+          for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.03) { hi = i; break; } }
+          const span = Math.max(20, hi - lo);
+          const norm = new Float32Array(cols * rows);
+          for (let i = 0; i < total; i++) {
+            norm[i] = Math.max(0, Math.min(1, (lum[i] - lo) / span));
+          }
+
+          const RAMP = ' .`\'^",:;Il!i~+_-?)(|/tfjrxnuvczXYUJCLQ0OZ#MW&8%B@$';
+          const rMax = RAMP.length - 1;
+          const buildFrame = (phase) => {
+            const lines = new Array(rows);
+            for (let y = 0; y < rows; y++) {
+              let rowStr = '';
+              for (let x = 0; x < cols; x++) {
+                const idx = y * cols + x;
+                let v = norm[idx];
+                let ch = '';
+                if (x > 0 && x < cols - 1 && y > 0 && y < rows - 1) {
+                  const gx = norm[idx + 1] - norm[idx - 1];
+                  const gy = norm[idx + cols] - norm[idx - cols];
+                  const mag = Math.hypot(gx, gy);
+                  if (mag > 0.42 && v > 0.22 && v < 0.78) {
+                    const ang = Math.atan2(gy, gx);
+                    const absA = Math.abs(ang);
+                    if (absA < 0.35 || absA > 2.79) ch = '|';
+                    else if (absA > 1.22 && absA < 1.92) ch = '_';
+                    else ch = (ang > 0 && ang < Math.PI * 0.5) || (ang < -Math.PI * 0.5) ? '\\' : '/';
+                  } else {
+                    v = Math.min(1, v + Math.min(0.24, mag * 0.38) * (v > 0.18 ? 0.5 : 0.12));
+                  }
+                }
+                if (!ch) {
+                  const wave = 0.02 * Math.sin(phase + x * 0.12 + y * 0.2);
+                  const ci = Math.max(0, Math.min(rMax, Math.round((v + wave) * rMax)));
+                  ch = RAMP[ci];
+                }
+                rowStr += ch;
+              }
+              lines[y] = rowStr;
+            }
+            return lines.join('\n');
+          };
+
+          resolve([0, 1, 2, 3, 4, 5].map((k) => buildFrame((k / 6) * Math.PI * 2)));
+        };
+        img.onerror = () => reject(new Error('Image load failed'));
+        img.src = imgUrl;
+      });
+    }
+
+    async function loadForNode(detail) {
+      if (!detail?.id) return;
+      const mySeq = ++reqSeq;
+      host.hidden = false;
+
+      // Instant hit from client cache (populated by 1-step-ahead prefetch!)
+      if (clientAsciiCache.has(detail.id)) {
+        const hit = clientAsciiCache.get(detail.id);
+        subEl.textContent = hit.caption || '';
+        playFrames(hit.frames, hit.fps, hit.isLlm);
+        return;
+      }
+
+      subEl.textContent = '';
+      startLoader();
+
+      const nd = detail.node || {};
+      const snap = snapOf(detail.id) || {};
+      const payload = {
+        node_id: detail.id,
+        title: nd.title || snap.title || '',
+        text: nd.text || snap.lit || '',
+        essence: nd.residue || snap.meta?.why || '',
+        source: (Array.isArray(nd.source) ? nd.source[0] : '') || (Array.isArray(snap.src) ? snap.src[0] : ''),
+        form: (nd.form || snap.form || 'passage').toLowerCase(),
+        mode: 'image',
+        model: 'flash-lite',
+      };
+
+      try {
+        const res = await origFetch('/api/ascii-art', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (mySeq !== reqSeq) return;
+
+        if (res.ok && data.mode === 'image' && data.image_url) {
+          try {
+            const imgFrames = await imageToAsciiFrames(data.image_url);
+            if (mySeq !== reqSeq) return;
+            const caption = data.attribution || data.subject || '';
+            clientAsciiCache.set(detail.id, { frames: imgFrames, fps: 5, isLlm: false, caption });
+            subEl.textContent = caption;
+            playFrames(imgFrames, 5, false);
+            return;
+          } catch {}
+        }
+
+        if (!res.ok || !Array.isArray(data.frames) || !data.frames.length) {
+          stopTimers();
+          host.hidden = true;
+          return;
+        }
+        const caption = data.subject || '';
+        clientAsciiCache.set(detail.id, { frames: data.frames, fps: data.fps || 5, isLlm: true, caption });
+        subEl.textContent = caption;
+        playFrames(data.frames, data.fps || 5, true);
+      } catch {
+        if (mySeq !== reqSeq) return;
+        stopTimers();
+        host.hidden = true;
+      }
+    }
+
+    // 1-step-ahead prefetch for all 4 neighbouring directions (resolves backend + converts 1:1 image ASCII into clientAsciiCache!)
+    const asciiPrefetched = new Set();
+    function prefetchNeighbourAscii(parentId) {
+      const parent = nodeCache.get(parentId);
+      if (!parent?.n) return;
+      for (const dir of ['deeper', 'closer', 'kin', 'stranger']) {
+        const nid = parent.n[dir];
+        if (!nid || asciiPrefetched.has(nid) || clientAsciiCache.has(nid)) continue;
+        const nb = nodeCache.get(nid);
+        if (!nb) continue;
+        asciiPrefetched.add(nid);
+        origFetch('/api/ascii-art', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            node_id: nid,
+            title: nb.title || '',
+            text: nb.lit || nb.body || nb.say || '',
+            essence: nb.res || nb.meta?.why || '',
+            source: (Array.isArray(nb.src) ? nb.src[0] : (nb.film || nb.slug || '')),
+            form: (nb.form || 'passage').toLowerCase(),
+            mode: 'image',
+            model: 'flash-lite',
+          }),
+        }).then((r) => (r.ok ? r.json() : null)).then(async (d) => {
+          if (!d) return;
+          if (d.mode === 'image' && d.image_url) {
+            try {
+              const imgFrames = await imageToAsciiFrames(d.image_url);
+              clientAsciiCache.set(nid, { frames: imgFrames, fps: 5, isLlm: false, caption: d.attribution || d.subject || '' });
+            } catch {}
+          } else if (Array.isArray(d.frames) && d.frames.length) {
+            clientAsciiCache.set(nid, { frames: d.frames, fps: d.fps || 5, isLlm: true, caption: d.subject || '' });
+          }
+        }).catch(() => {});
+      }
+    }
+
+    window.addEventListener('ai:node', (ev) => {
+      if (ev.detail?.id) {
+        loadForNode(ev.detail);
+        setTimeout(() => prefetchNeighbourAscii(ev.detail.id), 180);
+      }
+    });
+
+    if (window.__AI_CUR && window.__AI?.T?.[window.__AI_CUR]) {
+      const raw = window.__AI.T[window.__AI_CUR];
+      loadForNode({ id: window.__AI_CUR, node: { title: raw.title, text: raw.lit || raw.body || raw.say, residue: raw.res, form: raw.form, source: raw.src } });
+      setTimeout(() => prefetchNeighbourAscii(window.__AI_CUR), 250);
+    }
+  }
+
   function boot() {
     initReactiveAscii();
     initCosmosZoom();
@@ -1129,6 +1429,7 @@
     initAsciiSynthesisLoader();
     initCommentRefineSystem();
     initPixelDitherLogo();
+    initKeepAsciiStage();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

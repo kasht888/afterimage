@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { createAsciiArtEngine } from './asciiArt.js';
 import { createAuthManager } from './auth.js';
 import { convertSource } from './converter.js';
 import { createEventLogger } from './eventLog.js';
@@ -26,6 +27,8 @@ const media = createMediaFetcher(ROOT);
 const sessions = createSessionManager(ROOT, llm, media);
 const eventLog = createEventLogger(ROOT);
 const auth = createAuthManager(ROOT);
+const asciiArt = createAsciiArtEngine(llm, sessions.dataDir, media);
+const imgProxyCache = new Map();
 
 const LS = String.fromCharCode(0x2028);
 const PS = String.fromCharCode(0x2029);
@@ -225,6 +228,55 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, { url: null }, 'application/json; charset=utf-8', 'public, max-age=3600');
     }
 
+    if (req.method === 'GET' && path === '/api/image-proxy') {
+      const rawUrl = url.searchParams.get('url') || '';
+      let parsed;
+      try { parsed = new URL(rawUrl); } catch { return send(req, res, 400, { error: 'Invalid url' }); }
+      const allowedHost = /(^|\.)(wikimedia\.org|wikipedia\.org|unsplash\.com|media-amazon\.com|tmdb\.org)$/i.test(parsed.hostname);
+      if (parsed.protocol !== 'https:' || !allowedHost) {
+        return send(req, res, 403, { error: 'Host not allowed' });
+      }
+      const key = parsed.toString();
+      let cachedImg = imgProxyCache.get(key);
+      if (!cachedImg) {
+        const upstream = await fetch(key, {
+          headers: { 'User-Agent': 'AfterImageNeo/1.0 (local ASCII preview)' },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!upstream.ok) return send(req, res, 502, { error: 'Upstream image failed' });
+        cachedImg = {
+          buf: Buffer.from(await upstream.arrayBuffer()),
+          ct: upstream.headers.get('content-type') || 'image/jpeg',
+        };
+        imgProxyCache.set(key, cachedImg);
+        if (imgProxyCache.size > 120) imgProxyCache.delete(imgProxyCache.keys().next().value);
+      }
+      res.writeHead(200, {
+        'Content-Type': cachedImg.ct,
+        'Cache-Control': 'public, max-age=86400',
+        'Access-Control-Allow-Origin': '*',
+        'Content-Length': cachedImg.buf.length,
+      });
+      res.end(cachedImg.buf);
+      return;
+    }
+
+    if (req.method === 'POST' && path === '/api/ascii-art') {
+      const body = await readJSON(req);
+      const out = await asciiArt.resolve({
+        node_id: String(body.node_id || ''),
+        title: String(body.title || ''),
+        text: String(body.text || ''),
+        essence: String(body.essence || ''),
+        source: String(body.source || ''),
+        form: String(body.form || 'passage'),
+        mode: String(body.mode || 'image'),
+        model: String(body.model || 'flash-lite'),
+        force: Boolean(body.force),
+      });
+      return send(req, res, 200, { ok: true, ...out }, 'application/json; charset=utf-8', 'no-store');
+    }
+
     if (req.method === 'GET' && path === '/api/source') {
       const q = url.searchParams.get('q') || '';
       const src = url.searchParams.get('src') || '';
@@ -290,6 +342,14 @@ const server = http.createServer(async (req, res) => {
       });
       const ui = synthesisToUiState(out.synthesis, ctx.driftStore.read());
       const kid = out.keep.keep_id;
+      // Background prefetch ASCII for the new Keep + all 4 initial directions
+      asciiArt.prefetchNodes({
+        [kid]: ui.T[kid],
+        [`ext_${kid}_deeper`]: ui.T[`ext_${kid}_deeper`],
+        [`ext_${kid}_closer`]: ui.T[`ext_${kid}_closer`],
+        [`ext_${kid}_kin`]: ui.T[`ext_${kid}_kin`],
+        [`ext_${kid}_stranger`]: ui.T[`ext_${kid}_stranger`],
+      });
       eventLog.record({
         type: 'keep',
         sid: ctx.sid,
@@ -358,6 +418,8 @@ const server = http.createServer(async (req, res) => {
         prefetch: isPrefetch,
       });
       if (!out.already) {
+        // Background prefetch ASCII for all 4 newly expanded directions
+        if (out.nodes) asciiArt.prefetchNodes(out.nodes);
         eventLog.record({
           type: 'drift_expand',
           sid: ctx.sid,
