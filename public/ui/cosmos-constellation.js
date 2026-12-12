@@ -1,17 +1,15 @@
-// Cosmos Constellation — Hover + Zoom-Gated Focal Constellation (Afterimage brand)
-// Design principles:
-//  1. Zero resting spiderweb: at wide zoom ("Regions") or without hover, Cosmos stays pure dark sky.
-//  2. Zoom-gated progressive disclosure: constellations wake up smoothly once zoomed into Titles/Words.
-//  3. Hover-only focal neighborhood: only the hovered/focused star connects to its nearest neighbors
-//     (never an all-pairs triangulated mesh), with tapered star-core clearance and brand colors.
-//  4. Dynamic range scaling: reach expands smoothly as your Keeps & Stars grow, and contracts when lower.
+// Cosmos Constellation — Cursor-Hub Animated Constellation (Afterimage brand port of messaged.txt)
+// Stars connect smoothly to the mouse cursor as you hover, and connect to each other
+// through the cursor's live field with animated line draw-in/retract and balanced brightness.
+// Range scales dynamically with your Keeps & Stars count.
 (() => {
   const BRAND = {
     amber: [247, 165, 82],     // #f7a552 (deeper / signature amber)
     blue: [111, 208, 232],     // #6fd0e8 (kin / signature cerulean)
     gold: [255, 220, 94],      // #ffdc5e (user keep)
     coral: [255, 91, 77],      // #ff5b4d (closer)
-    silver: [198, 206, 228],   // starlight silver
+    silver: [204, 212, 234],   // starlight silver
+    warmWhite: [255, 239, 205],// #FFEBAF warm hover highlight
   };
 
   function parseColor(str, fallback) {
@@ -39,10 +37,6 @@
   }
 
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-  const smoothstep = (e0, e1, x) => {
-    const t = clamp01((x - e0) / (e1 - e0));
-    return t * t * (3 - 2 * t);
-  };
   const rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
   const mix = (a, b, t) => [
     Math.round(a[0] + (b[0] - a[0]) * t),
@@ -50,35 +44,36 @@
     Math.round(a[2] + (b[2] - a[2]) * t),
   ];
 
-  // Draws a tapered hairline filament with star-core clearance so lines kiss halos instead of stabbing star centers
-  function drawFilament(ctx, ax, ay, bx, by, colA, colB, alpha, width = 1.0, padA = 12, padB = 12) {
+  // Animated filament: `progress` (0..1) extends the line smoothly from A toward B
+  function drawAnimatedLink(ctx, ax, ay, bx, by, colA, colB, alpha, width, progress, padA = 0, padB = 10) {
+    if (progress <= 0.01 || alpha < 0.006) return;
     const dx = bx - ax;
     const dy = by - ay;
     const len = Math.hypot(dx, dy);
-    if (len <= padA + padB + 4 || alpha < 0.008) return;
+    if (len <= padA + padB + 4) return;
     const ux = dx / len;
     const uy = dy / len;
     const sx = ax + ux * padA;
     const sy = ay + uy * padA;
-    const ex = bx - ux * padB;
-    const ey = by - uy * padB;
+    const span = len - padA - padB;
+    const ex = sx + ux * span * progress;
+    const ey = sy + uy * span * progress;
 
     const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-    grad.addColorStop(0, rgb(colA, alpha * 0.25));
-    grad.addColorStop(0.22, rgb(colA, alpha));
-    grad.addColorStop(0.78, rgb(colB, alpha));
-    grad.addColorStop(1, rgb(colB, alpha * 0.25));
+    grad.addColorStop(0, rgb(colA, alpha * 0.85));
+    grad.addColorStop(0.55, rgb(mix(colA, colB, 0.5), alpha));
+    grad.addColorStop(1, rgb(colB, alpha * (0.35 + 0.55 * progress)));
 
-    // Soft outer luminous glow
+    // Soft luminous outer bloom
     ctx.strokeStyle = grad;
-    ctx.lineWidth = width * 2.4;
-    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = width * 2.6;
+    ctx.globalAlpha = 0.24;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(ex, ey);
     ctx.stroke();
 
-    // Crisp hairline core
+    // Crisp core hairline
     ctx.lineWidth = width;
     ctx.globalAlpha = 1;
     ctx.beginPath();
@@ -112,29 +107,28 @@
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    let ptrX = -9999, ptrY = -9999;
+    // Smoothly eased pointer (cursor acts as live constellation node)
+    let rawX = W / 2, rawY = H / 2;
+    let curX = W / 2, curY = H / 2;
     let grip = 0, targetGrip = 0;
-    let hoveredThoughtEl = null;
 
     window.addEventListener('pointermove', (e) => {
-      ptrX = e.clientX;
-      ptrY = e.clientY;
+      rawX = e.clientX;
+      rawY = e.clientY;
       targetGrip = 1;
-      hoveredThoughtEl = e.target?.closest?.('.thought') || null;
     }, { passive: true });
-    window.addEventListener('pointerleave', () => { targetGrip = 0; hoveredThoughtEl = null; }, { passive: true });
-    window.addEventListener('blur', () => { targetGrip = 0; hoveredThoughtEl = null; }, { passive: true });
+    window.addEventListener('pointerleave', () => { targetGrip = 0; }, { passive: true });
+    window.addEventListener('blur', () => { targetGrip = 0; }, { passive: true });
 
-    let curReach = 180;
-    let curCursorReach = 160;
-    let zoomGate = 0;
+    // Per-star and per-pair animation state (smooth draw-in & retract)
+    const starAnim = new WeakMap(); // el -> { prog: 0..1, hover: 0..1 }
+    const pairAnim = new Map();     // "i:j" -> prog 0..1
+
+    let curCursorReach = 220;
+    let curPairReach = 240;
     let lastT = performance.now();
     let rafId = 0;
     let running = false;
-
-    // Smooth per-star focus persistence so fading out when leaving a star is silky
-    let lastAnchorEl = null;
-    let anchorStrength = 0;
 
     function countSavedKeeps() {
       const T = window.__AI?.T;
@@ -142,24 +136,6 @@
       let k = 0;
       for (const id in T) if (T[id]?.mine) k++;
       return k;
-    }
-
-    // Reads live Cosmos zoom fraction (0 = Regions/wide, ~0.5 = Titles, 1 = Words/deep)
-    function getZoomFraction() {
-      const head = document.getElementById('cosmos-head');
-      const slider = head?.shadowRoot?.querySelector('input[type="range"]');
-      if (slider) {
-        const min = parseFloat(slider.min);
-        const max = parseFloat(slider.max);
-        const val = parseFloat(slider.value);
-        if (Number.isFinite(min) && Number.isFinite(max) && Number.isFinite(val) && max > min) {
-          return clamp01((val - min) / (max - min));
-        }
-      }
-      const dist = document.body.dataset.distance;
-      if (dist === 'words') return 1;
-      if (dist === 'titles') return 0.62;
-      return 0;
     }
 
     function step(now) {
@@ -180,20 +156,16 @@
         return;
       }
 
-      // 1. Zoom gate: ONLY connect once zoomed in past Regions (into Titles -> Words)
-      const zFrac = getZoomFraction();
-      const targetZoomGate = smoothstep(0.24, 0.52, zFrac);
-      zoomGate += (targetZoomGate - zoomGate) * (1 - Math.exp(-dt * 6));
-      grip += (targetGrip - grip) * (1 - Math.exp(-dt * 5.5));
+      // Eased cursor grip & position (smooth organic follow like messaged.txt)
+      grip += (targetGrip - grip) * (1 - Math.exp(-dt * 4.5));
+      const pEase = 1 - Math.exp(-dt * 18);
+      curX += (rawX - curX) * pEase;
+      curY += (rawY - curY) * pEase;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      // Completely clean sky when zoomed out or pointer inactive
-      if (zoomGate < 0.01 || grip < 0.01) {
-        anchorStrength = 0;
-        return;
-      }
+      if (grip < 0.01) return;
 
       const thoughtsEl = document.getElementById('thoughts');
       const els = thoughtsEl ? thoughtsEl.querySelectorAll('.thought') : [];
@@ -216,107 +188,127 @@
         }
         const rawCol = el.style.getPropertyValue('--thought');
         const col = parseColor(rawCol, isKeep ? BRAND.gold : BRAND.blue);
-        nodes.push({ el, x, y, col, isKeep, isDim });
+        let st = starAnim.get(el);
+        if (!st) {
+          st = { prog: 0, hover: 0 };
+          starAnim.set(el, st);
+        }
+        nodes.push({ id: i, el, x, y, col, isKeep, isDim, st });
       }
       if (nodes.length === 0) return;
 
-      // 2. Dynamic range scaling based on Keeps & Stars count
+      // Dynamic range scaling: more keeps/stars -> wider cursor & constellation reach
       const totalKeeps = Math.max(visibleKeepCount, countSavedKeeps());
       const effectiveCount = activeStarCount * 0.65 + totalKeeps * 1.35;
       const growth = clamp01(Math.log1p(Math.max(0, effectiveCount - 1)) / Math.log1p(48));
       const minDim = Math.min(W, H);
 
-      // Tight & intimate when few keeps/stars, wider constellation reach when rich
-      const targetReach = minDim * (0.16 + growth * 0.24) * (0.9 + zFrac * 0.25);
-      const targetCursorReach = minDim * (0.14 + growth * 0.14);
+      const targetCursorReach = minDim * (0.19 + growth * 0.24);
+      const targetPairReach = minDim * (0.22 + growth * 0.26);
       const rEase = 1 - Math.exp(-dt * 4.5);
-      curReach += (targetReach - curReach) * rEase;
       curCursorReach += (targetCursorReach - curCursorReach) * rEase;
+      curPairReach += (targetPairReach - curPairReach) * rEase;
 
-      // 3. ONLY activate when hovering directly on an actual .thought star
-      let focal = hoveredThoughtEl ? (nodes.find((n) => n.el === hoveredThoughtEl && !n.isDim) || null) : null;
+      const cr2 = curCursorReach * curCursorReach;
+      const pr2 = curPairReach * curPairReach;
+      const inEase = 1 - Math.exp(-dt * 9.5);
+      const outEase = 1 - Math.exp(-dt * 6.5);
 
-      if (focal) {
-        lastAnchorEl = focal.el;
-        anchorStrength += (1 - anchorStrength) * (1 - Math.exp(-dt * 8));
-      } else {
-        anchorStrength += (0 - anchorStrength) * (1 - Math.exp(-dt * 7));
-        if (anchorStrength > 0.015 && lastAnchorEl) {
-          focal = nodes.find((n) => n.el === lastAnchorEl) || null;
+      // 1. Update cursor-to-star connection animations
+      const connected = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const dx = curX - n.x;
+        const dy = curY - n.y;
+        const d2 = dx * dx + dy * dy;
+        const inside = !n.isDim && d2 <= cr2;
+        const targetHover = inside ? (1 - d2 / cr2) * grip : 0;
+        const targetProg = inside ? 1 : 0;
+
+        n.st.hover += (targetHover - n.st.hover) * (inside ? inEase : outEase);
+        n.st.prog += (targetProg - n.st.prog) * (inside ? inEase : outEase);
+
+        if (n.st.prog > 0.015 && n.st.hover > 0.008) {
+          connected.push(n);
         }
       }
 
-      if (!focal || anchorStrength <= 0.015) return;
+      if (connected.length === 0) {
+        pairAnim.clear();
+        return;
+      }
 
-      const masterVis = zoomGate * grip;
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
 
-      // 4. Focal star local constellation (ONLY around the hovered star, max 3-5 closest neighbors)
-      const vis = masterVis * anchorStrength;
-      const maxNeighbors = Math.round(3 + growth * 2); // 3 when few keeps, up to 5 when many
-      const r2 = curReach * curReach;
+      // 2. Draw animated star-to-cursor filaments (messaged.txt cursor hub)
+      for (let i = 0; i < connected.length; i++) {
+        const n = connected[i];
+        const t = n.st.hover;
+        const prog = n.st.prog;
+        const alpha = Math.min(0.56, (0.14 + t * 0.44) * prog);
+        const curCol = mix(BRAND.amber, BRAND.warmWhite, 0.35);
+        const starCol = mix(n.col, BRAND.warmWhite, t * 0.45);
 
-      const neighbors = [];
-      for (let i = 0; i < nodes.length; i++) {
-        const b = nodes[i];
-        if (b === focal || b.isDim) continue;
-        const dx = focal.x - b.x;
-        const dy = focal.y - b.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 > r2 || d2 < 9) continue;
-        neighbors.push({ node: b, d2 });
-      }
-      neighbors.sort((a, b) => a.d2 - b.d2);
-      const picked = neighbors.slice(0, maxNeighbors);
+        drawAnimatedLink(ctx, curX, curY, n.x, n.y, curCol, starCol, alpha, 1.05, prog, 3, 11);
 
-      // Draw primary 1-hop filaments from hovered star to its closest neighbors
-      for (let i = 0; i < picked.length; i++) {
-        const { node: b, d2 } = picked[i];
-        const t = 1 - d2 / r2;
-        const strength = Math.pow(t, 1.35);
-        const keepMul = (focal.isKeep && b.isKeep) ? 1.18 : 1.0;
-        const alpha = Math.min(0.28, (0.16 + strength * 0.48) * vis * keepMul * 0.4);
-
-        const colA = mix(focal.col, BRAND.amber, 0.25);
-        const colB = mix(b.col, BRAND.silver, 0.30);
-        drawFilament(ctx, focal.x, focal.y, b.x, b.y, colA, colB, alpha, 1.05, 14, 12);
-
-        // Soft companion glow halo on connected neighbor star
-        const nRad = 12 + strength * 12;
-        const nHalo = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, nRad);
-        nHalo.addColorStop(0, rgb(b.col, alpha * 0.36));
-        nHalo.addColorStop(1, rgb(b.col, 0));
-        ctx.fillStyle = nHalo;
+        // Soft hover halo on connected star (matching messaged.txt dotHover bloom)
+        const rad = 11 + t * 15;
+        const halo = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, rad);
+        halo.addColorStop(0, rgb(starCol, t * 0.32 * prog));
+        halo.addColorStop(0.5, rgb(n.col, t * 0.11 * prog));
+        halo.addColorStop(1, rgb(n.col, 0));
+        ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.arc(b.x, b.y, nRad, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // At most 1 ultra-subtle secondary bridge between the two closest neighbors
-      if (picked.length >= 2) {
-        const n0 = picked[0].node;
-        const n1 = picked[1].node;
-        const bd2 = (n0.x - n1.x) ** 2 + (n0.y - n1.y) ** 2;
-        const br2 = (curReach * 0.82) ** 2;
-        if (bd2 < br2) {
-          const bt = 1 - bd2 / br2;
-          const bAlpha = bt * bt * 0.26 * vis * 0.4;
-          drawFilament(
-            ctx,
-            n0.x,
-            n0.y,
-            n1.x,
-            n1.y,
-            mix(n0.col, BRAND.silver, 0.45),
-            mix(n1.col, BRAND.silver, 0.45),
-            bAlpha,
-            0.8,
-            12,
-            12
-          );
+      // 3. Connect stars to EACH OTHER through the cursor (only pairs currently linked via cursor)
+      const activePairs = new Set();
+      for (let i = 0; i < connected.length; i++) {
+        const a = connected[i];
+        for (let j = i + 1; j < connected.length; j++) {
+          const b = connected[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > pr2) continue;
+
+          const key = `${a.id}:${b.id}`;
+          activePairs.add(key);
+          const prev = pairAnim.get(key) || 0;
+          const prog = prev + (1 - prev) * inEase;
+          pairAnim.set(key, prog);
+
+          const distT = 1 - d2 / pr2;
+          const bridgeGate = Math.min(a.st.hover, b.st.hover);
+          const alpha = Math.min(0.36, distT * distT * 0.42 * (0.35 + bridgeGate * 0.9) * prog);
+          const colA = mix(a.col, BRAND.silver, 0.35);
+          const colB = mix(b.col, BRAND.silver, 0.35);
+          drawAnimatedLink(ctx, a.x, a.y, b.x, b.y, colA, colB, alpha, 0.85, prog, 11, 11);
         }
       }
+
+      // Decay inactive pairs
+      for (const [k, v] of pairAnim.entries()) {
+        if (!activePairs.has(k)) {
+          const nv = v * (1 - outEase);
+          if (nv < 0.01) pairAnim.delete(k);
+          else pairAnim.set(k, nv);
+        }
+      }
+
+      // 4. Subtle starlight node at the cursor itself when linking stars
+      const cRad = 9 * grip;
+      const cHalo = ctx.createRadialGradient(curX, curY, 0, curX, curY, cRad);
+      cHalo.addColorStop(0, rgb(BRAND.warmWhite, 0.42 * grip));
+      cHalo.addColorStop(0.45, rgb(BRAND.amber, 0.16 * grip));
+      cHalo.addColorStop(1, rgb(BRAND.amber, 0));
+      ctx.fillStyle = cHalo;
+      ctx.beginPath();
+      ctx.arc(curX, curY, cRad, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
@@ -333,7 +325,7 @@
         running = false;
         cancelAnimationFrame(rafId);
         rafId = 0;
-        anchorStrength = 0;
+        pairAnim.clear();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
       }
