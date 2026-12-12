@@ -76,9 +76,18 @@
         bVal * 1.12 + gVal * 0.08
       );
 
-      // Soft radial bloom around cursor origin
+      // Soft expanding concentric circle ripples radiating outward from cursor origin
       float dist = length(p - m);
-      float bloom = exp(-dist * dist * 2.2) * 0.24;
+      float ringPhase = fract(dist * 0.72 - uTime * 0.24);
+      float ring1 = exp(-pow((ringPhase - 0.5) * 9.0, 2.0)) * exp(-dist * 0.65);
+      float ring2 = exp(-pow((fract(dist * 0.72 - uTime * 0.24 + 0.5) - 0.5) * 11.0, 2.0)) * exp(-dist * 0.85);
+      // Chromatic fringe on the expanding circle edge
+      float ringR = exp(-pow((fract((dist - 0.025) * 0.72 - uTime * 0.24) - 0.5) * 9.0, 2.0)) * exp(-dist * 0.65);
+      float ringB = exp(-pow((fract((dist + 0.025) * 0.72 - uTime * 0.24) - 0.5) * 9.0, 2.0)) * exp(-dist * 0.65);
+      col += vec3(ringR * 0.42, (ring1 + ring2 * 0.5) * 0.36, ringB * 0.46);
+
+      // Soft radial bloom around cursor origin
+      float bloom = exp(-dist * dist * 2.2) * 0.18;
       col += vec3(0.95, 0.86, 0.78) * bloom;
 
       // Gentle vignette so edges settle cleanly into the darkroom ground

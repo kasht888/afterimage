@@ -1160,7 +1160,7 @@ body[data-view="keep"] #ai-ambient-bg {
   transition: opacity 0.6s ease;
 }
 #ai-keep-reflect[data-active="true"] {
-  opacity: 0.42;
+  opacity: 0.26;
 }
 #ai-keep-reflect canvas {
   position: absolute;
