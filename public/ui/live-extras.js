@@ -1121,12 +1121,94 @@
     requestAnimationFrame(loop);
   }
 
-  /* ── Share Buttons (Drift Keep + Trails) -> Holo Flip Badge ── */
+  /* ── Share Buttons (Top-Right Header + Drift Keep + Trails) -> Holo Flip Badge ── */
   function initShareButtons() {
     let lastNodeDetail = null;
     window.addEventListener('ai:node', (ev) => {
       if (ev.detail) lastNodeDetail = ev.detail;
     });
+
+    const openKeepShare = () => {
+      if (typeof window.__AI_OPEN_SHARE !== 'function') return;
+      const d = lastNodeDetail?.node || {};
+      const curId = lastNodeDetail?.id || window.__AI_CUR || '';
+      const tNode = (curId && window.__AI?.T?.[curId]) || {};
+      const domTitle = document.querySelector('#drift .fovea .title')?.textContent?.trim() || '';
+      const domText = document.querySelector('#drift .fovea .text')?.textContent?.trim() || '';
+      const domSrc = document.querySelector('#drift .fovea .source')?.textContent?.trim() || '';
+      const domForm = document.querySelector('#drift .fovea .form')?.textContent?.trim() || '';
+      const srcStr = Array.isArray(d.source) ? d.source.filter(Boolean).join(' · ') : (d.source || tNode.src?.join(' · ') || domSrc);
+      window.__AI_OPEN_SHARE({
+        kind: 'keep',
+        title: d.title || tNode.title || domTitle || 'afterimage',
+        text: d.text || tNode.lit || domText || '',
+        source: srcStr,
+        form: d.form || tNode.form || domForm || 'PASSAGE',
+        essence: tNode.ess || d.meta?.essence || d.title || domTitle || '',
+      });
+    };
+
+    const openTrailShare = (root) => {
+      if (typeof window.__AI_OPEN_SHARE !== 'function') return;
+      const title = root?.querySelector('.stitle')?.textContent?.trim() || 'afterimage';
+      const subtitle = root?.querySelector('.sdesc')?.textContent?.trim() || '';
+      const meta = root?.querySelector('.smeta')?.textContent?.trim() || '';
+      const countMatch = meta.match(/(\d+)/);
+      const items = root ? root.querySelectorAll('.sitem') : [];
+      const cuts = root ? root.querySelectorAll('.cut .ctext, .cut .sugg').length : 0;
+      const firstQuote = items[0]?.querySelector('.quote, .lit, p')?.textContent?.trim() || subtitle || title;
+      window.__AI_OPEN_SHARE({
+        kind: 'trail',
+        title,
+        subtitle: subtitle || meta,
+        count: countMatch ? Number(countMatch[1]) : Math.max(1, items.length),
+        cuts,
+        quote: firstQuote,
+        flavour: subtitle || firstQuote,
+      });
+    };
+
+    const openContextShare = () => {
+      if (typeof window.__AI_OPEN_SHARE !== 'function') return;
+      const view = document.body.dataset.view;
+      if (view === 'trails') {
+        const root = document.getElementById('trails')?.shadowRoot;
+        if (root && root.querySelector('.stitle')) return openTrailShare(root);
+      }
+      if (view === 'cosmos') {
+        const T = window.__AI?.T || {};
+        const ids = Object.keys(T);
+        const keeps = ids.filter((id) => T[id]?.mine);
+        const latest = keeps.length ? T[keeps[keeps.length - 1]] : (ids.length ? T[ids[0]] : null);
+        return window.__AI_OPEN_SHARE({
+          kind: 'trail',
+          title: 'afterimage',
+          subtitle: `${keeps.length} KEEPS · ${ids.length} STARS`,
+          count: Math.max(1, keeps.length || ids.length),
+          cuts: Math.min(4, Math.floor(keeps.length / 2)),
+          quote: latest?.lit || latest?.title || 'A constellation of kept thoughts.',
+          flavour: latest?.ess || 'Seen only on the coldest nights, where the whole sky burns green.',
+        });
+      }
+      openKeepShare();
+    };
+
+    // 0. Top-right Header "Share" button (sits cleanly beside Log in / @user)
+    const controls = document.querySelector('header .controls') || document.querySelector('header');
+    if (controls && !document.getElementById('ai-top-share')) {
+      const topBtn = document.createElement('button');
+      topBtn.type = 'button';
+      topBtn.id = 'ai-top-share';
+      topBtn.className = 'auth-btn ai-top-share';
+      topBtn.textContent = 'Share';
+      topBtn.addEventListener('click', openContextShare);
+      const authBar = document.getElementById('ai-auth-bar');
+      if (authBar && authBar.parentNode === controls) {
+        controls.insertBefore(topBtn, authBar);
+      } else {
+        controls.appendChild(topBtn);
+      }
+    }
 
     // 1. Drift fovea Share button
     const actions = document.querySelector('#drift .fovea .actions');
@@ -1136,25 +1218,7 @@
       btn.id = 'ai-share-btn';
       btn.className = 'action';
       btn.textContent = 'Share';
-      btn.addEventListener('click', () => {
-        if (typeof window.__AI_OPEN_SHARE !== 'function') return;
-        const d = lastNodeDetail?.node || {};
-        const curId = lastNodeDetail?.id || window.__AI_CUR || '';
-        const tNode = (curId && window.__AI?.T?.[curId]) || {};
-        const domTitle = document.querySelector('#drift .fovea .title')?.textContent?.trim() || '';
-        const domText = document.querySelector('#drift .fovea .text')?.textContent?.trim() || '';
-        const domSrc = document.querySelector('#drift .fovea .source')?.textContent?.trim() || '';
-        const domForm = document.querySelector('#drift .fovea .form')?.textContent?.trim() || '';
-        const srcStr = Array.isArray(d.source) ? d.source.filter(Boolean).join(' · ') : (d.source || tNode.src?.join(' · ') || domSrc);
-        window.__AI_OPEN_SHARE({
-          kind: 'keep',
-          title: d.title || tNode.title || domTitle || 'afterimage',
-          text: d.text || tNode.lit || domText || '',
-          source: srcStr,
-          form: d.form || tNode.form || domForm || 'PASSAGE',
-          essence: tNode.ess || d.meta?.essence || d.title || domTitle || '',
-        });
-      });
+      btn.addEventListener('click', openKeepShare);
       actions.appendChild(btn);
     }
 
@@ -1171,25 +1235,7 @@
         btn.id = 'sShare';
         btn.className = 'act';
         btn.textContent = 'Share';
-        btn.addEventListener('click', () => {
-          if (typeof window.__AI_OPEN_SHARE !== 'function') return;
-          const title = root.querySelector('.stitle')?.textContent?.trim() || 'afterimage trail';
-          const subtitle = root.querySelector('.sdesc')?.textContent?.trim() || '';
-          const meta = root.querySelector('.smeta')?.textContent?.trim() || '';
-          const countMatch = meta.match(/(\d+)/);
-          const items = root.querySelectorAll('.sitem');
-          const cuts = root.querySelectorAll('.cut .ctext, .cut .sugg').length;
-          const firstQuote = items[0]?.querySelector('.quote, .lit, p')?.textContent?.trim() || subtitle || title;
-          window.__AI_OPEN_SHARE({
-            kind: 'trail',
-            title,
-            subtitle: subtitle || meta,
-            count: countMatch ? Number(countMatch[1]) : Math.max(1, items.length),
-            cuts,
-            quote: firstQuote,
-            flavour: subtitle || firstQuote,
-          });
-        });
+        btn.addEventListener('click', () => openTrailShare(root));
         sbtns.appendChild(btn);
       };
       injectBtn();
