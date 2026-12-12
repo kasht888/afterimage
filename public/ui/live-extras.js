@@ -1511,22 +1511,26 @@
       }
 
       const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
+      let rowIdx = 0;
       for (const sp of stepSpans) {
         const txt = sp.textContent.trim();
-        if (txt === 'Synthesising…' || sp.dataset.aiWave === '1') {
-          if (txt && txt !== 'Synthesising…' && sp.dataset.aiLast !== txt) {
+        const isPendingPlaceholder = txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…';
+        if (isPendingPlaceholder || sp.dataset.aiWave === '1') {
+          if (txt && !isPendingPlaceholder && sp.dataset.aiLast !== txt) {
             delete sp.dataset.aiWave;
             delete sp.dataset.aiLast;
             sp.classList.remove('ai-ascii-wave');
             continue;
           }
           sp.dataset.aiWave = '1';
-          if (sp.dataset.aiLast !== wave) {
-            sp.dataset.aiLast = wave;
+          const rowWave = buildWave(phase + rowIdx * 3);
+          if (sp.dataset.aiLast !== rowWave) {
+            sp.dataset.aiLast = rowWave;
             sp.classList.add('ai-ascii-wave');
-            sp.textContent = wave;
+            sp.textContent = rowWave;
           }
         }
+        rowIdx++;
       }
     }
 
