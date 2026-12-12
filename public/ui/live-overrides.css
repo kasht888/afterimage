@@ -1320,34 +1320,174 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   background: radial-gradient(60% 55% at 50% 45%, rgba(217, 217, 217, 0.04), rgba(9, 9, 14, 0.56) 70%), rgba(9, 9, 14, 0.58) !important;
 }
 
-/* ── Pre-Synthesis Keep Form Filters (repurposed .samples row; hide redundant post-synthesis #forms) ── */
+/* ── Keep & Arrive Single-Line Reactive Composer + In-Box Hover Dropdown + Real Keep Button ── */
 #keeping #change,
-#keeping #forms {
+#keeping #forms,
+#keeping .samples {
   display: none !important;
 }
-#keeping .samples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin-top: 12px;
+.keep-box-wrap {
+  position: relative;
+  width: 100%;
 }
-#keeping .keep-filter-label {
-  font: 400 12.5px/1.2 var(--ui, system-ui, sans-serif);
-  color: rgba(226, 224, 235, 0.48);
-  letter-spacing: 0.02em;
+#keeping textarea#thought,
+#arrive textarea#seed {
+  min-height: 58px !important;
+  height: 58px;
+  padding: 16px 22px !important;
+  resize: none !important;
+  overflow-y: hidden;
+  line-height: 1.48 !important;
+  transition: height 0.16s ease, border-color 0.22s ease, padding-right 0.22s ease !important;
 }
-#keeping .keep-form-chip {
-  opacity: 0.56;
-  border-bottom: 1px solid transparent;
-  padding-bottom: 2px;
-  transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+.keep-box-wrap[data-has-text="true"] textarea {
+  padding-right: 146px !important;
 }
-#keeping .keep-form-chip:hover {
-  opacity: 0.9;
+
+/* In-box hover prompt ("What is this? ⌄") that appears smoothly once typing begins */
+.keep-type-dd {
+  position: absolute;
+  right: 14px;
+  bottom: 13px;
+  z-index: 12;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
-#keeping .keep-form-chip[aria-pressed="true"] {
+.keep-type-dd[data-visible="true"] {
   opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.keep-type-trigger {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 6px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 400 12.5px/1 var(--ui, system-ui, sans-serif);
+  letter-spacing: 0.02em;
+  color: rgba(226, 224, 235, 0.56);
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+.keep-type-dd[data-open="true"] .keep-type-trigger,
+.keep-type-trigger:hover {
+  color: rgba(245, 242, 236, 0.94);
+}
+.keep-type-dd[data-selected]:not([data-selected=""]) .keep-type-trigger {
   color: rgba(247, 165, 82, 0.96);
-  border-bottom-color: rgba(247, 165, 82, 0.78);
+}
+.keep-chev {
+  display: inline-block;
+  font-size: 11px;
+  transform: translateY(-1px);
+  transition: transform 0.2s ease;
+}
+.keep-type-dd[data-open="true"] .keep-chev {
+  transform: rotate(180deg) translateY(1px);
+}
+
+/* Cosmos-inspired hover dropdown with generous editorial spacing */
+.keep-type-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 224px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(11, 12, 20, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.22s;
+}
+.keep-type-dd[data-open="true"] .keep-type-menu {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+.keep-type-opt {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 11px;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.keep-type-opt:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.keep-opt-name {
+  font: 400 13px/1.2 var(--ui, system-ui, sans-serif);
+  color: rgba(245, 242, 236, 0.86);
+}
+.keep-opt-hint {
+  font: italic 400 11.5px/1.2 var(--reading, Georgia, serif);
+  color: rgba(200, 198, 214, 0.45);
+}
+.keep-type-opt[aria-selected="true"] {
+  background: rgba(247, 165, 82, 0.12);
+}
+.keep-type-opt[aria-selected="true"] .keep-opt-name {
+  color: rgba(247, 165, 82, 0.98);
+}
+
+/* Tactile real button for "Keep" / "Keep it" */
+#keeping #keep-button,
+#arrive #seed-form button[type="submit"] {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(12, 12, 20, 0.5) 100%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  color: var(--retina, #f5f2ec) !important;
+  font: 400 14px/1 var(--ui, system-ui, sans-serif) !important;
+  letter-spacing: 0.02em;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease !important;
+}
+#keeping #keep-button:hover,
+#arrive #seed-form button[type="submit"]:hover {
+  border-color: rgba(247, 165, 82, 0.55) !important;
+  background: linear-gradient(160deg, rgba(247, 165, 82, 0.22) 0%, rgba(255, 255, 255, 0.08) 60%, rgba(12, 12, 20, 0.52) 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+#keeping #keep-button:active,
+#arrive #seed-form button[type="submit"]:active {
+  transform: translateY(0) scale(0.98);
+}
+#keeping .say,
+#arrive .say {
+  margin-top: 18px !important;
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }

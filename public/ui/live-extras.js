@@ -91,7 +91,12 @@
         if (j?.stranger_id && j?.node) nodeCache.set(j.stranger_id, j.node);
         if (j?.keep?.keep_id) {
           selectedKeepForm = '';
-          document.querySelectorAll('#keeping .keep-form-chip[aria-pressed="true"]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          document.querySelectorAll('.keep-type-dd').forEach((dd) => {
+            dd.dataset.selected = '';
+            const trig = dd.querySelector('.keep-type-trigger');
+            if (trig) trig.innerHTML = 'What is this? <span class="keep-chev">⌄</span>';
+            dd.querySelectorAll('.keep-type-opt').forEach((o) => o.setAttribute('aria-selected', o.dataset.form === '' ? 'true' : 'false'));
+          });
           setTimeout(() => prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id]), 120);
         }
         if (j?.id && j?.node && !parsedBody?.prefetch) {
@@ -2556,42 +2561,105 @@
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
-  /* ── Repurpose Keep Screen "Try a sample" into Pre-Synthesis Form Filters (incl. Concept) ── */
-  function initKeepFormFilters() {
-    const row = document.querySelector('#keeping .samples');
-    if (!row || row.dataset.aiFilters === '1') return;
-    row.dataset.aiFilters = '1';
+  /* ── Keep & Arrive Composer UX: Reactive Single-Line Auto-Grow + In-Box Hover "What is this?" Dropdown ── */
+  function initKeepComposerUX() {
     const FORMS = [
-      { id: 'passage', label: 'Passage' },
-      { id: 'scene', label: 'Scene' },
-      { id: 'dialogue', label: 'Dialogue' },
-      { id: 'moment', label: 'Moment' },
-      { id: 'concept', label: 'Concept' },
+      { id: '', label: 'Auto-detect', hint: 'let afterimage tell' },
+      { id: 'passage', label: 'Passage', hint: 'a line or excerpt' },
+      { id: 'scene', label: 'Scene', hint: 'a visual moment' },
+      { id: 'dialogue', label: 'Dialogue', hint: 'spoken words' },
+      { id: 'moment', label: 'Moment', hint: 'something lived' },
+      { id: 'concept', label: 'Concept', hint: 'an idea or principle' },
     ];
-    row.innerHTML = '';
-    const lab = document.createElement('span');
-    lab.className = 'keep-filter-label';
-    lab.textContent = 'Label (optional):';
-    row.appendChild(lab);
 
-    FORMS.forEach((f) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'action keep-form-chip';
-      btn.dataset.form = f.id;
-      btn.setAttribute('aria-pressed', 'false');
-      btn.textContent = f.label;
-      btn.addEventListener('click', (ev) => {
+    function enhanceTextarea(ta) {
+      if (!ta || ta.dataset.aiComposer === '1') return;
+      ta.dataset.aiComposer = '1';
+      ta.setAttribute('rows', '1');
+
+      const wrap = document.createElement('div');
+      wrap.className = 'keep-box-wrap';
+      ta.parentNode.insertBefore(wrap, ta);
+      wrap.appendChild(ta);
+
+      // In-box hover-triggered dropdown (appears smoothly once user starts typing)
+      const dd = document.createElement('div');
+      dd.className = 'keep-type-dd';
+      dd.dataset.visible = 'false';
+      dd.dataset.open = 'false';
+      dd.innerHTML = `
+        <button type="button" class="keep-type-trigger" aria-haspopup="listbox" aria-expanded="false">What is this? <span class="keep-chev">⌄</span></button>
+        <div class="keep-type-menu" role="listbox" aria-label="Specify what this is">
+          ${FORMS.map((f) => `
+            <button type="button" class="keep-type-opt" role="option" data-form="${f.id}" aria-selected="${f.id === '' ? 'true' : 'false'}">
+              <span class="keep-opt-name">${f.label}</span>
+              <span class="keep-opt-hint">${f.hint}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      wrap.appendChild(dd);
+
+      const trigger = dd.querySelector('.keep-type-trigger');
+      const opts = dd.querySelectorAll('.keep-type-opt');
+      let closeTimer = 0;
+
+      const setOpen = (open) => {
+        clearTimeout(closeTimer);
+        dd.dataset.open = open ? 'true' : 'false';
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+
+      dd.addEventListener('pointerenter', () => setOpen(true));
+      dd.addEventListener('pointerleave', () => {
+        closeTimer = setTimeout(() => setOpen(false), 140);
+      });
+      trigger.addEventListener('click', (ev) => {
         ev.preventDefault();
-        ev.stopPropagation();
-        const next = selectedKeepForm === f.id ? '' : f.id;
-        selectedKeepForm = next;
-        row.querySelectorAll('.keep-form-chip').forEach((b) => {
-          b.setAttribute('aria-pressed', b.dataset.form === next ? 'true' : 'false');
+        setOpen(dd.dataset.open !== 'true');
+      });
+
+      opts.forEach((opt) => {
+        opt.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          selectedKeepForm = opt.dataset.form || '';
+          const match = FORMS.find((f) => f.id === selectedKeepForm);
+          document.querySelectorAll('.keep-type-dd').forEach((other) => {
+            other.dataset.selected = selectedKeepForm;
+            const tr = other.querySelector('.keep-type-trigger');
+            if (tr) {
+              tr.innerHTML = selectedKeepForm
+                ? `${match.label} <span class="keep-chev">⌄</span>`
+                : 'What is this? <span class="keep-chev">⌄</span>';
+            }
+            other.querySelectorAll('.keep-type-opt').forEach((o) => {
+              o.setAttribute('aria-selected', o.dataset.form === selectedKeepForm ? 'true' : 'false');
+            });
+          });
+          setOpen(false);
+          ta.focus();
         });
       });
-      row.appendChild(btn);
-    });
+
+      const syncHeightAndPrompt = () => {
+        ta.style.height = 'auto';
+        const nextH = Math.max(58, Math.min(320, ta.scrollHeight));
+        ta.style.height = `${nextH}px`;
+        ta.style.overflowY = ta.scrollHeight > 320 ? 'auto' : 'hidden';
+        const hasText = ta.value.trim().length > 0;
+        dd.dataset.visible = hasText ? 'true' : 'false';
+        wrap.dataset.hasText = hasText ? 'true' : 'false';
+        if (!hasText) setOpen(false);
+      };
+
+      ta.addEventListener('input', syncHeightAndPrompt);
+      ta.addEventListener('change', syncHeightAndPrompt);
+      requestAnimationFrame(syncHeightAndPrompt);
+    }
+
+    enhanceTextarea(document.getElementById('thought'));
+    enhanceTextarea(document.getElementById('seed'));
   }
 
   function boot() {
@@ -2603,7 +2671,7 @@
     initPixelDitherLogo();
     initShareButtons();
     initDynamicAmbientBg();
-    initKeepFormFilters();
+    initKeepComposerUX();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
