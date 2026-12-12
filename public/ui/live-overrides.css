@@ -1301,3 +1301,13 @@ body:has(.auth-backdrop[data-open="true"]) :is(header, .trail) { visibility: hid
 .auth-lens { position: absolute; width: 0; height: 0; overflow: hidden; }
 .auth-backdrop .auth-card::before { content: ""; position: absolute; inset: -60px -90px; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(9 9 14 / .82) 40%, transparent); }
 .auth-backdrop .auth-card::before { inset: -70px -110px; background: radial-gradient(closest-side, rgb(9 9 14 / .94) 55%, rgb(9 9 14 / .6) 78%, transparent); }
+
+/* ── Let Drift's Foil Drift background shimmer subtly through the Login screen ── */
+body:has(.auth-backdrop[data-open="true"]) #ai-ambient-bg {
+  z-index: 0 !important;
+  opacity: 0.48 !important;
+  visibility: visible !important;
+}
+body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
+  background: radial-gradient(60% 55% at 50% 45%, rgba(217, 217, 217, 0.04), rgba(9, 9, 14, 0.56) 70%), rgba(9, 9, 14, 0.58) !important;
+}

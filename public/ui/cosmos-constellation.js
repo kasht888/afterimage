@@ -206,14 +206,14 @@
       const growth = clamp01(Math.log1p(Math.max(0, effectiveCount - 1)) / Math.log1p(48));
       const minDim = Math.min(W, H);
 
-      const zoomTighten = 1.05 - zFrac * 0.28; // tighter & calmer when zoomed in deep
-      const targetCursorReach = minDim * (0.16 + growth * 0.16) * zoomTighten;
+      const zoomTighten = 1.0 - zFrac * 0.25; // tighter & calmer when zoomed in deep
+      const targetCursorReach = minDim * (0.12 + growth * 0.11) * zoomTighten;
       curCursorReach += (targetCursorReach - curCursorReach) * (1 - Math.exp(-dt * 4.5));
       const cr2 = curCursorReach * curCursorReach;
 
-      // Relative cap: ~22% of visible stars at Titles zoom, tapering down to ~10% at Words zoom
-      const relRatio = 0.24 - zFrac * 0.13;
-      const maxLinks = Math.max(1, Math.min(4, Math.round(activeStarCount * relRatio)));
+      // Ultra-clean relative cap: ~16% of visible stars at Titles zoom, tapering down to ~8% at Words zoom (max 3)
+      const relRatio = 0.16 - zFrac * 0.08;
+      const maxLinks = Math.max(1, Math.min(3, Math.round(activeStarCount * relRatio)));
 
       // Pick only the closest `maxLinks` stars inside cursorReach
       const candidates = nodes
@@ -238,8 +238,8 @@
         n.st.prog += (targetProg - n.st.prog) * (isPicked ? inEase : outEase);
 
         if (n.st.prog > 0.015 && n.st.hover > 0.008) {
-          const alpha = Math.min(0.46, (0.12 + n.st.hover * 0.34) * n.st.prog);
-          drawAnimatedLink(ctx, curX, curY, n.x, n.y, alpha, 1.0, n.st.prog, 2, 8);
+          const alpha = Math.min(0.36, (0.1 + n.st.hover * 0.26) * n.st.prog);
+          drawAnimatedLink(ctx, curX, curY, n.x, n.y, alpha, 0.95, n.st.prog, 2, 8);
         }
       }
 
