@@ -1144,7 +1144,8 @@ body[data-view="cosmos"] .thought {
 body[data-view="cosmos"] #ai-ambient-bg {
   opacity: 0.06;
 }
-body[data-view="keep"] #ai-ambient-bg {
+body[data-view="keep"] #ai-ambient-bg,
+body[data-view="trails"] #ai-ambient-bg {
   opacity: 0 !important;
   visibility: hidden !important;
 }

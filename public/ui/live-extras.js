@@ -1321,17 +1321,6 @@
         .sitem .trace .aglow {
           display: none !important;
         }
-        .sitem .trail-foil {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          pointer-events: none;
-          z-index: 0;
-          opacity: 0.78;
-          -webkit-mask-image: radial-gradient(ellipse 80% 74% at 50% 48%, #000 26%, transparent 90%);
-          mask-image: radial-gradient(ellipse 80% 74% at 50% 48%, #000 26%, transparent 90%);
-        }
         .sitem .ctrl {
           margin-top: auto !important;
           padding-top: 8px;
@@ -2552,7 +2541,6 @@
     initPixelDitherLogo();
     initShareButtons();
     initDynamicAmbientBg();
-    initTrailFoilCards();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
