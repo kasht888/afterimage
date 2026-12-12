@@ -2547,7 +2547,6 @@
   }
 
   function boot() {
-    initReactiveAscii();
     initCosmosZoom();
     initAuthUI();
     hideAddATrace();

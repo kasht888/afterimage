@@ -1,3 +1,10 @@
+/* ── Remove background line ASCII (.glow .ascii & .neighbour .ascii) ── */
+.glow .ascii,
+.neighbour .ascii {
+  display: none !important;
+  opacity: 0 !important;
+}
+
 /* ── Hide header extras (First run / Guide / Why?) & top-left logo only (keep "afterimage" text) ── */
 header .extras,
 .brand .brand-px {
