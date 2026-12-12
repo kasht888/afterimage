@@ -76,18 +76,21 @@ const STAGE_1_SLIM_SCHEMA = obj({
   reference_medium: { type: 'string', enum: REF_MEDIUMS },
   source_attribution: str,
   essence: str,
+  image_query: str,
   keep_form: formEnum,
   deeper: obj({
     form: formEnum,
     thread_title: str,
     what_this_is_really_about: str,
     base_proposition: str,
+    image_query: str,
     show_image: bool,
   }),
   closer: obj({
     form: formEnum,
     specimen: str,
     proof: str,
+    image_query: str,
     show_image: bool,
   }),
   kin: obj({
@@ -95,6 +98,7 @@ const STAGE_1_SLIM_SCHEMA = obj({
     form: formEnum,
     work: str,
     why: str,
+    image_query: str,
     show_image: bool,
   }),
   stranger: obj({
@@ -102,6 +106,7 @@ const STAGE_1_SLIM_SCHEMA = obj({
     execution: str,
     why_it_surprises: str,
     divergent_axes: arr(str),
+    image_query: str,
     show_image: bool,
   }),
 });
@@ -235,11 +240,11 @@ DEPTH & ANTI-CLICHÉ RULES:
 - HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").`,
       user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}
 Ultra-crisp JSON:
-- reference_medium, source_attribution ("" if personal/original), essence (<=15 words), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
-- deeper: form, thread_title (3-5 words, real named idea), what_this_is_really_about ("Underneath: ...", <=16 words), base_proposition (<=12 words, noun-scrubbed), show_image.
-- closer (same feeling, SAME device): form, specimen (<8 words, real work), proof ("An instance: ...", <=16 words), show_image.
-- kin (same feeling, DIFFERENT device): feeling_tension ("[A] against/under [B]"), form, work (<8 words, real work), why ("Both: ...", <=16 words), show_image.
-- stranger (key element missing/flipped): MUST be a REAL look-up-able work/figure (ZERO hypotheticals), form, execution (<10 words), why_it_surprises ("A leap: ...", <=16 words), divergent_axes (>=2 of domain/tone/medium/framing), show_image.
+- reference_medium, source_attribution ("" if personal/original), essence (<=15 words), image_query (3-5 concrete visual words naming the exact film/work/scene/object to photograph), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
+- deeper: form, thread_title (3-5 words, real named idea), what_this_is_really_about ("Underneath: ...", <=16 words), base_proposition (<=12 words, noun-scrubbed), image_query (3-5 concrete visual words), show_image.
+- closer (same feeling, SAME device): form, specimen (<8 words, real work), proof ("An instance: ...", <=16 words), image_query (3-5 concrete visual words), show_image.
+- kin (same feeling, DIFFERENT device): feeling_tension ("[A] against/under [B]"), form, work (<8 words, real work), why ("Both: ...", <=16 words), image_query (3-5 concrete visual words), show_image.
+- stranger (key element missing/flipped): MUST be a REAL look-up-able work/figure (ZERO hypotheticals), form, execution (<10 words), why_it_surprises ("A leap: ...", <=16 words), divergent_axes (>=2 of domain/tone/medium/framing), image_query (3-5 concrete visual words), show_image.
 Vary "form" across the 4 directions.`,
       schema: STAGE_1_SLIM_SCHEMA,
     });
@@ -336,6 +341,7 @@ Vary "form" across the 4 directions.`,
       timestamp: now,
       raw_keep: rawKeep,
       essence: stage1.essence,
+      image_query: String(rawS1.image_query || '').trim(),
       keep_form: stage1.keep_form,
       reference_medium: hasDetectedRef ? refCheck.reference_medium : (stage1.is_personal_moment ? 'personal_moment' : refCheck.reference_medium),
       source_attribution: hasDetectedRef ? detectedAttr : (stage1.is_personal_moment ? '' : String(stage1.source_attribution || '').trim()),

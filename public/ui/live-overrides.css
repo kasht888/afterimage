@@ -671,10 +671,10 @@ body[data-view="cosmos"] .thought {
   margin: 0;
   padding: 0;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 5.4px;
-  line-height: 5.6px;
-  letter-spacing: 0.03em;
-  color: rgba(244, 239, 230, 0.86);
+  font-size: 5px;
+  line-height: 5.2px;
+  letter-spacing: 0.025em;
+  color: rgba(244, 239, 230, 0.88);
   text-shadow: 0 0 12px rgba(247, 165, 82, 0.16);
   white-space: pre;
   user-select: none;

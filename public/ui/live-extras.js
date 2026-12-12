@@ -1223,8 +1223,8 @@
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
-          const maxCols = 96;
-          const maxRows = 30;
+          const maxCols = 110;
+          const maxRows = 34;
           const charAspect = 0.52;
           const ratio = (img.naturalWidth || 1) / Math.max(1, img.naturalHeight || 1);
           let cols = maxCols;
@@ -1327,9 +1327,8 @@
         text: nd.text || snap.lit || '',
         essence: nd.residue || snap.meta?.why || '',
         source: (Array.isArray(nd.source) ? nd.source[0] : '') || (Array.isArray(snap.src) ? snap.src[0] : ''),
+        image_query: nd.meta?.image_query || snap.meta?.image_query || '',
         form: (nd.form || snap.form || 'passage').toLowerCase(),
-        mode: 'image',
-        model: 'flash-lite',
       };
 
       try {
@@ -1383,9 +1382,8 @@
             text: nb.lit || nb.body || nb.say || '',
             essence: nb.res || nb.meta?.why || '',
             source: (Array.isArray(nb.src) ? nb.src[0] : (nb.film || nb.slug || '')),
+            image_query: nb.meta?.image_query || '',
             form: (nb.form || 'passage').toLowerCase(),
-            mode: 'image',
-            model: 'flash-lite',
           }),
         }).then((r) => (r.ok ? r.json() : null)).then(async (d) => {
           if (!d) return;

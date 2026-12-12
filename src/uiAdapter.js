@@ -53,6 +53,7 @@ function makeKeepTrace(k, idx) {
     y,
     res: k.essence || '',
     title: clip(k.raw_keep, 48),
+    meta: { image_query: k.image_query || '' },
     n: {},
     r: {},
   };

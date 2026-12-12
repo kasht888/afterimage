@@ -101,10 +101,10 @@ const EXPAND_SCHEMA = obj({
     base_proposition: str,
     feeling_tension: str,
   }),
-  deeper: obj({ form: formEnum, title: str, text: str, source: str, why: str, base_proposition: str, show_image: bool }),
-  closer: obj({ form: formEnum, title: str, text: str, source: str, why: str, show_image: bool }),
-  kin: obj({ form: formEnum, title: str, text: str, source: str, why: str, feeling_tension: str, show_image: bool }),
-  stranger: obj({ form: formEnum, title: str, text: str, source: str, why: str, divergent_axes: arr(str), show_image: bool }),
+  deeper: obj({ form: formEnum, title: str, text: str, source: str, why: str, base_proposition: str, image_query: str, show_image: bool }),
+  closer: obj({ form: formEnum, title: str, text: str, source: str, why: str, image_query: str, show_image: bool }),
+  kin: obj({ form: formEnum, title: str, text: str, source: str, why: str, feeling_tension: str, image_query: str, show_image: bool }),
+  stranger: obj({ form: formEnum, title: str, text: str, source: str, why: str, divergent_axes: arr(str), image_query: str, show_image: bool }),
 });
 
 const STRANGER_ONLY_SCHEMA = obj({
@@ -115,6 +115,7 @@ const STRANGER_ONLY_SCHEMA = obj({
     source: str,
     why: str,
     divergent_axes: arr(str),
+    image_query: str,
     show_image: bool,
   }),
 });
@@ -202,6 +203,7 @@ function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain,
       base,
       feeling,
       domain,
+      image_query: String(item.image_query || '').trim(),
       axes: lens === 'stranger' ? item.divergent_axes : undefined,
       source: srcLabel,
     },
@@ -338,7 +340,7 @@ PATH: ${JSON.stringify(pathTitles.slice(-6))} | USED DOMAINS: ${JSON.stringify(u
 AVOID TITLES (never repeat any of these or any user keep): ${JSON.stringify(avoid)}${feedbackCtx ? `\n\n${feedbackCtx}` : ''}
 
 Rules:
-- title: 3-7 words naming the real idea/work itself (must NOT be identical to text); text: 1-2 crisp sentences (<=30 words) showing the actual scene/passage/dialogue/concept; source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") or "Principle" — NEVER invent a fake work; why: <=18 words.
+- title: 3-7 words naming the real idea/work itself (must NOT be identical to text); text: 1-2 crisp sentences (<=30 words) showing the actual scene/passage/dialogue/concept; source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") or "Principle" — NEVER invent a fake work; why: <=18 words; image_query: 3-5 concrete visual words naming the exact work/scene/object to photograph.
 - form (for ALL 4 directions — deeper, closer, kin, stranger): pick the best native form ("passage" | "scene" | "dialogue" | "moment" | "concept") and actively vary forms across the 4 directions so they feel rich and distinct (mix concept, scene, dialogue, moment, and passage naturally — if "dialogue", format text as 2 short lines separated by " | " like "SPEAKER: line | SPEAKER2: line").
 - DEEPER: real named concept/mechanism you could look up (never vague words like "memory" or "time") + own noun-scrubbed base_proposition; why MUST start with "Underneath:".
 - CLOSER: specific real scene/passage/song/artwork creating the SAME feeling with the SAME technique/device, ZERO hypotheticals; why MUST start with "An instance:".
@@ -439,7 +441,7 @@ AVOID TITLES (never repeat previous Stranger or any user keep): ${JSON.stringify
 
 Rules:
 - form: best native form ("passage" | "scene" | "dialogue" | "moment" | "concept").
-- title: 3-7 words naming the real work/idea; text: 1-2 crisp sentences (<=30 words, if dialogue use "SPEAKER: line | SPEAKER2: line"); source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") — NEVER fabricate; why: <=18 words starting with "A leap:" naming what is missing or flipped.
+- title: 3-7 words naming the real work/idea; text: 1-2 crisp sentences (<=30 words, if dialogue use "SPEAKER: line | SPEAKER2: line"); source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") — NEVER fabricate; why: <=18 words starting with "A leap:" naming what is missing or flipped; image_query: 3-5 concrete visual words naming the exact work/scene/object.
 - show_image: true ONLY for a visually iconic film/scene, painting/artwork, photograph, or architecture; otherwise false.`;
 
     const res = await llm.askJSON({

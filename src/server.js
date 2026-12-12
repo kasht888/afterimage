@@ -269,9 +269,8 @@ const server = http.createServer(async (req, res) => {
         text: String(body.text || ''),
         essence: String(body.essence || ''),
         source: String(body.source || ''),
+        image_query: String(body.image_query || ''),
         form: String(body.form || 'passage'),
-        mode: String(body.mode || 'image'),
-        model: String(body.model || 'flash-lite'),
         force: Boolean(body.force),
       });
       return send(req, res, 200, { ok: true, ...out }, 'application/json; charset=utf-8', 'no-store');
