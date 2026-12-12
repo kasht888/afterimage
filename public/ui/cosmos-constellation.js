@@ -37,6 +37,10 @@
   }
 
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp01((x - e0) / (e1 - e0));
+    return t * t * (3 - 2 * t);
+  };
   const rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
   const mix = (a, b, t) => [
     Math.round(a[0] + (b[0] - a[0]) * t),
@@ -126,6 +130,7 @@
 
     let curCursorReach = 220;
     let curPairReach = 240;
+    let zoomGate = 0;
     let lastT = performance.now();
     let rafId = 0;
     let running = false;
@@ -136,6 +141,24 @@
       let k = 0;
       for (const id in T) if (T[id]?.mine) k++;
       return k;
+    }
+
+    // Reads live Cosmos zoom fraction (0 = Regions/wide, ~0.5 = Titles, 1 = Words/deep)
+    function getZoomFraction() {
+      const head = document.getElementById('cosmos-head');
+      const slider = head?.shadowRoot?.querySelector('input[type="range"]');
+      if (slider) {
+        const min = parseFloat(slider.min);
+        const max = parseFloat(slider.max);
+        const val = parseFloat(slider.value);
+        if (Number.isFinite(min) && Number.isFinite(max) && Number.isFinite(val) && max > min) {
+          return clamp01((val - min) / (max - min));
+        }
+      }
+      const dist = document.body.dataset.distance;
+      if (dist === 'words') return 1;
+      if (dist === 'titles') return 0.62;
+      return 0;
     }
 
     function step(now) {
@@ -156,6 +179,11 @@
         return;
       }
 
+      // Zoom gate: ONLY connect to the cursor once zoomed in past Regions (Titles -> Words)
+      const zFrac = getZoomFraction();
+      const targetZoomGate = smoothstep(0.24, 0.52, zFrac);
+      zoomGate += (targetZoomGate - zoomGate) * (1 - Math.exp(-dt * 6));
+
       // Eased cursor grip & position (smooth organic follow like messaged.txt)
       grip += (targetGrip - grip) * (1 - Math.exp(-dt * 4.5));
       const pEase = 1 - Math.exp(-dt * 18);
@@ -165,7 +193,11 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      if (grip < 0.01) return;
+      const activeGrip = grip * zoomGate;
+      if (activeGrip < 0.01) {
+        pairAnim.clear();
+        return;
+      }
 
       const thoughtsEl = document.getElementById('thoughts');
       const els = thoughtsEl ? thoughtsEl.querySelectorAll('.thought') : [];
@@ -221,8 +253,8 @@
         const dx = curX - n.x;
         const dy = curY - n.y;
         const d2 = dx * dx + dy * dy;
-        const inside = !n.isDim && d2 <= cr2;
-        const targetHover = inside ? (1 - d2 / cr2) * grip : 0;
+        const inside = !n.isDim && d2 <= cr2 && zoomGate > 0.04;
+        const targetHover = inside ? (1 - d2 / cr2) * activeGrip : 0;
         const targetProg = inside ? 1 : 0;
 
         n.st.hover += (targetHover - n.st.hover) * (inside ? inEase : outEase);
@@ -305,10 +337,10 @@
       }
 
       // 4. Subtle starlight node at the cursor itself when linking stars
-      const cRad = 9 * grip;
+      const cRad = 9 * activeGrip;
       const cHalo = ctx.createRadialGradient(curX, curY, 0, curX, curY, cRad);
-      cHalo.addColorStop(0, rgb(BRAND.warmWhite, 0.42 * grip));
-      cHalo.addColorStop(0.45, rgb(BRAND.amber, 0.16 * grip));
+      cHalo.addColorStop(0, rgb(BRAND.warmWhite, 0.42 * activeGrip));
+      cHalo.addColorStop(0.45, rgb(BRAND.amber, 0.16 * activeGrip));
       cHalo.addColorStop(1, rgb(BRAND.amber, 0));
       ctx.fillStyle = cHalo;
       ctx.beginPath();
