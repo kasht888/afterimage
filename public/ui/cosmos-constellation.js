@@ -233,124 +233,88 @@
       curReach += (targetReach - curReach) * rEase;
       curCursorReach += (targetCursorReach - curCursorReach) * rEase;
 
-      // 3. Determine focal hovered star (direct hover on .thought OR closest star within capture radius)
-      const captureR = Math.max(72, curCursorReach * 0.62);
-      let focal = null;
-      let bestDist = captureR;
-
-      if (hoveredThoughtEl) {
-        focal = nodes.find((n) => n.el === hoveredThoughtEl) || null;
-      }
-      if (!focal) {
-        for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i];
-          if (n.isDim) continue;
-          const d = Math.hypot(ptrX - n.x, ptrY - n.y);
-          if (d < bestDist) {
-            bestDist = d;
-            focal = n;
-          }
-        }
-      }
+      // 3. ONLY activate when hovering directly on an actual .thought star
+      let focal = hoveredThoughtEl ? (nodes.find((n) => n.el === hoveredThoughtEl && !n.isDim) || null) : null;
 
       if (focal) {
         lastAnchorEl = focal.el;
-        anchorStrength += (1 - anchorStrength) * (1 - Math.exp(-dt * 7));
+        anchorStrength += (1 - anchorStrength) * (1 - Math.exp(-dt * 8));
       } else {
-        anchorStrength += (0 - anchorStrength) * (1 - Math.exp(-dt * 5.5));
-        if (anchorStrength > 0.02 && lastAnchorEl) {
+        anchorStrength += (0 - anchorStrength) * (1 - Math.exp(-dt * 7));
+        if (anchorStrength > 0.015 && lastAnchorEl) {
           focal = nodes.find((n) => n.el === lastAnchorEl) || null;
         }
       }
+
+      if (!focal || anchorStrength <= 0.015) return;
 
       const masterVis = zoomGate * grip;
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
 
-      // 4. Focal star local constellation (ONLY around hovered star, max 3-5 closest neighbors)
-      if (focal && anchorStrength > 0.015) {
-        const vis = masterVis * anchorStrength;
-        const maxNeighbors = Math.round(3 + growth * 2); // 3 when few keeps, up to 5 when many
-        const r2 = curReach * curReach;
+      // 4. Focal star local constellation (ONLY around the hovered star, max 3-5 closest neighbors)
+      const vis = masterVis * anchorStrength;
+      const maxNeighbors = Math.round(3 + growth * 2); // 3 when few keeps, up to 5 when many
+      const r2 = curReach * curReach;
 
-        const neighbors = [];
-        for (let i = 0; i < nodes.length; i++) {
-          const b = nodes[i];
-          if (b === focal || b.isDim) continue;
-          const dx = focal.x - b.x;
-          const dy = focal.y - b.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 > r2 || d2 < 9) continue;
-          neighbors.push({ node: b, d2 });
-        }
-        neighbors.sort((a, b) => a.d2 - b.d2);
-        const picked = neighbors.slice(0, maxNeighbors);
+      const neighbors = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const b = nodes[i];
+        if (b === focal || b.isDim) continue;
+        const dx = focal.x - b.x;
+        const dy = focal.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > r2 || d2 < 9) continue;
+        neighbors.push({ node: b, d2 });
+      }
+      neighbors.sort((a, b) => a.d2 - b.d2);
+      const picked = neighbors.slice(0, maxNeighbors);
 
-        // Draw primary 1-hop filaments from focal star to its closest neighbors
-        for (let i = 0; i < picked.length; i++) {
-          const { node: b, d2 } = picked[i];
-          const t = 1 - d2 / r2;
-          const strength = Math.pow(t, 1.35);
-          const keepMul = (focal.isKeep && b.isKeep) ? 1.18 : 1.0;
-          const alpha = Math.min(0.68, (0.16 + strength * 0.48) * vis * keepMul);
+      // Draw primary 1-hop filaments from hovered star to its closest neighbors
+      for (let i = 0; i < picked.length; i++) {
+        const { node: b, d2 } = picked[i];
+        const t = 1 - d2 / r2;
+        const strength = Math.pow(t, 1.35);
+        const keepMul = (focal.isKeep && b.isKeep) ? 1.18 : 1.0;
+        const alpha = Math.min(0.68, (0.16 + strength * 0.48) * vis * keepMul);
 
-          const colA = mix(focal.col, BRAND.amber, 0.25);
-          const colB = mix(b.col, BRAND.silver, 0.30);
-          drawFilament(ctx, focal.x, focal.y, b.x, b.y, colA, colB, alpha, 1.05, 14, 12);
+        const colA = mix(focal.col, BRAND.amber, 0.25);
+        const colB = mix(b.col, BRAND.silver, 0.30);
+        drawFilament(ctx, focal.x, focal.y, b.x, b.y, colA, colB, alpha, 1.05, 14, 12);
 
-          // Soft companion glow halo on connected neighbor star
-          const nRad = 12 + strength * 12;
-          const nHalo = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, nRad);
-          nHalo.addColorStop(0, rgb(b.col, alpha * 0.36));
-          nHalo.addColorStop(1, rgb(b.col, 0));
-          ctx.fillStyle = nHalo;
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, nRad, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        // Soft companion glow halo on connected neighbor star
+        const nRad = 12 + strength * 12;
+        const nHalo = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, nRad);
+        nHalo.addColorStop(0, rgb(b.col, alpha * 0.36));
+        nHalo.addColorStop(1, rgb(b.col, 0));
+        ctx.fillStyle = nHalo;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, nRad, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-        // At most 1 ultra-subtle secondary bridge between the two closest neighbors (authentic constellation geometry, never a mesh)
-        if (picked.length >= 2) {
-          const n0 = picked[0].node;
-          const n1 = picked[1].node;
-          const bd2 = (n0.x - n1.x) ** 2 + (n0.y - n1.y) ** 2;
-          const br2 = (curReach * 0.82) ** 2;
-          if (bd2 < br2) {
-            const bt = 1 - bd2 / br2;
-            const bAlpha = bt * bt * 0.26 * vis;
-            drawFilament(
-              ctx,
-              n0.x,
-              n0.y,
-              n1.x,
-              n1.y,
-              mix(n0.col, BRAND.silver, 0.45),
-              mix(n1.col, BRAND.silver, 0.45),
-              bAlpha,
-              0.8,
-              12,
-              12
-            );
-          }
-        }
-      } else {
-        // 5. Whisper-thin cursor filaments when gliding between stars while zoomed in (max 3 closest)
-        const cr2 = curCursorReach * curCursorReach;
-        const near = [];
-        for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i];
-          if (n.isDim) continue;
-          const d2 = (ptrX - n.x) ** 2 + (ptrY - n.y) ** 2;
-          if (d2 <= cr2) near.push({ node: n, d2 });
-        }
-        near.sort((a, b) => a.d2 - b.d2);
-        const top = near.slice(0, 3);
-        for (let i = 0; i < top.length; i++) {
-          const { node: n, d2 } = top[i];
-          const t = 1 - d2 / cr2;
-          const alpha = t * t * 0.42 * masterVis;
-          const curCol = n.isKeep ? BRAND.amber : BRAND.blue;
-          drawFilament(ctx, ptrX, ptrY, n.x, n.y, curCol, mix(n.col, BRAND.silver, 0.25), alpha, 0.9, 4, 12);
+      // At most 1 ultra-subtle secondary bridge between the two closest neighbors
+      if (picked.length >= 2) {
+        const n0 = picked[0].node;
+        const n1 = picked[1].node;
+        const bd2 = (n0.x - n1.x) ** 2 + (n0.y - n1.y) ** 2;
+        const br2 = (curReach * 0.82) ** 2;
+        if (bd2 < br2) {
+          const bt = 1 - bd2 / br2;
+          const bAlpha = bt * bt * 0.26 * vis;
+          drawFilament(
+            ctx,
+            n0.x,
+            n0.y,
+            n1.x,
+            n1.y,
+            mix(n0.col, BRAND.silver, 0.45),
+            mix(n1.col, BRAND.silver, 0.45),
+            bAlpha,
+            0.8,
+            12,
+            12
+          );
         }
       }
 
