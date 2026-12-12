@@ -43,10 +43,10 @@
     grad.addColorStop(0.55, rgb(WHITE, alpha));
     grad.addColorStop(1, rgb(WHITE, alpha * (0.35 + 0.55 * progress)));
 
-    // Soft luminous outer bloom (scales with proximity brightness)
+    // Soft luminous outer bloom (scales strongly with proximity brightness)
     ctx.strokeStyle = grad;
-    ctx.lineWidth = width * 2.8;
-    ctx.globalAlpha = Math.min(0.45, 0.16 + alpha * 0.34);
+    ctx.lineWidth = width * 3.1;
+    ctx.globalAlpha = Math.min(0.62, 0.22 + alpha * 0.44);
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(ex, ey);
@@ -198,24 +198,38 @@
       }
       if (nodes.length === 0) return;
 
-      // Relative range & relative max line count:
-      //  - Expands gently with total keeps/stars, contracts gently as you zoom deeper
-      //  - Max lines is proportional to visible stars on screen and tapers down at deeper zoom
+      // Adaptive relative range: measures actual nearest-neighbor star spacing on screen so that
+      // when zoomed in deep (stars spread farther apart in pixels), cursor reach expands naturally
+      // to match the real star spacing without ever becoming an arbitrary absolute pixel radius.
       const totalKeeps = Math.max(visibleKeepCount, countSavedKeeps());
       const effectiveCount = activeStarCount * 0.65 + totalKeeps * 1.35;
       const growth = clamp01(Math.log1p(Math.max(0, effectiveCount - 1)) / Math.log1p(48));
       const minDim = Math.min(W, H);
 
-      // When zoomed in deep, stars sit farther apart in screen pixels -> expand reach with zoom
-      // while keeping the relative line cap (1-3) tight so it connects cleanly without clutter.
-      const zoomExpand = 1.0 + zFrac * 0.72;
-      const targetCursorReach = minDim * (0.14 + growth * 0.12) * zoomExpand;
+      const visibleActive = nodes.filter((n) => !n.isDim);
+      let meanGap = minDim * 0.22;
+      if (visibleActive.length >= 2) {
+        let sumMin = 0;
+        for (let i = 0; i < visibleActive.length; i++) {
+          let best = Infinity;
+          for (let j = 0; j < visibleActive.length; j++) {
+            if (i === j) continue;
+            const d = Math.hypot(visibleActive[i].x - visibleActive[j].x, visibleActive[i].y - visibleActive[j].y);
+            if (d < best) best = d;
+          }
+          if (Number.isFinite(best)) sumMin += best;
+        }
+        meanGap = sumMin / visibleActive.length;
+      }
+
+      const baseReach = minDim * (0.18 + growth * 0.14) * (1.0 + zFrac * 0.45);
+      const targetCursorReach = Math.min(minDim * 0.72, Math.max(baseReach, meanGap * 0.92));
       curCursorReach += (targetCursorReach - curCursorReach) * (1 - Math.exp(-dt * 4.5));
       const cr2 = curCursorReach * curCursorReach;
 
-      // Ultra-clean relative cap: ~16% of visible stars at Titles zoom, tapering down to ~8% at Words zoom (max 3)
-      const relRatio = 0.16 - zFrac * 0.08;
-      const maxLinks = Math.max(1, Math.min(3, Math.round(activeStarCount * relRatio)));
+      // Relative cap: 2-3 closest stars depending on visible star density & zoom depth
+      const relRatio = 0.22 - zFrac * 0.08;
+      const maxLinks = Math.min(visibleActive.length, Math.max(2, Math.min(3, Math.round(activeStarCount * relRatio))));
 
       // Pick only the closest `maxLinks` stars inside cursorReach
       const candidates = nodes
@@ -223,29 +237,29 @@
         .sort((a, b) => a.d2 - b.d2);
       const selected = new Set(candidates.slice(0, maxLinks));
 
-      const inEase = 1 - Math.exp(-dt * 9.5);
+      const inEase = 1 - Math.exp(-dt * 12);
       const outEase = 1 - Math.exp(-dt * 7.5);
 
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
 
-      // Draw ONLY cursor-to-star animated white lines with strong proximity-driven variable brightness
+      // Draw ONLY cursor-to-star animated white lines with strong proximity-driven variable intensity
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const isPicked = selected.has(n);
         const dist = Math.sqrt(n.d2);
         // Closeness 0 (at outer edge of reach) -> 1 (right on top of the star)
         const prox = isPicked ? clamp01(1 - dist / Math.max(1, curCursorReach)) : 0;
-        const targetHover = isPicked ? Math.pow(prox, 1.35) * activeGrip : 0;
+        const targetHover = isPicked ? Math.pow(prox, 1.15) * activeGrip : 0;
         const targetProg = isPicked ? 1 : 0;
 
         n.st.hover += (targetHover - n.st.hover) * (isPicked ? inEase : outEase);
         n.st.prog += (targetProg - n.st.prog) * (isPicked ? inEase : outEase);
 
         if (n.st.prog > 0.015 && n.st.hover > 0.005) {
-          // Far = whisper-faint (~0.04), Very close to star = radiant bright (~0.88)
-          const alpha = Math.min(0.88, (0.04 + n.st.hover * 0.84) * n.st.prog);
-          const lineW = 0.7 + n.st.hover * 0.75;
+          // Far = subtle (~0.08), Close to star = crisp radiant intensity (up to 1.0)
+          const alpha = Math.min(1.0, (0.08 + n.st.hover * 0.96) * n.st.prog);
+          const lineW = 0.9 + n.st.hover * 0.95;
           drawAnimatedLink(ctx, curX, curY, n.x, n.y, alpha, lineW, n.st.prog, 2, 8);
         }
       }
