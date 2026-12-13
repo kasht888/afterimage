@@ -1231,7 +1231,11 @@
       const st = document.createElement('style');
       st.id = 'ai-hide-add-trace';
       st.textContent = `
-        #sAdd, #sAdd2, #sRename, #sView, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep { display: none !important; }
+        #sAdd, #sAdd2, #sRename, #sView, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep, .aglow, .trace .aglow, .sitem .aglow { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+        .seqwrap, .stripwrap {
+          -webkit-mask-image: none !important;
+          mask-image: none !important;
+        }
         .shead {
           display: flex !important;
           flex-direction: column !important;
@@ -1255,7 +1259,8 @@
         .strip {
           display: flex !important;
           align-items: stretch !important;
-          padding: 16px 28px 32px 4px !important;
+          margin: 0 !important;
+          padding: 20px 28px 36px 8px !important;
           min-height: auto !important;
         }
         .ssearch-bar {
@@ -1532,6 +1537,13 @@
     inject();
     const obs = new MutationObserver(inject);
     obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
+    // Guarantee injection once module bundle attaches #trails shadowRoot (even on direct /#trails load)
+    const retry = setInterval(() => {
+      inject();
+      if (document.getElementById('trails')?.shadowRoot?.getElementById('ai-hide-add-trace')) {
+        clearInterval(retry);
+      }
+    }, 150);
   }
 
   /* ── Crisp Pixel Dot-Matrix DNA Loader (Filled Dots ONLY — Zero Empty Braille Outlines) ── */
