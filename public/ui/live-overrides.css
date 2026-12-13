@@ -1340,6 +1340,18 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   position: relative;
   width: 100%;
 }
+.keep-mirror {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
+  z-index: -1;
+}
 #keeping textarea#thought,
 #arrive textarea#seed {
   min-height: 58px !important;
@@ -1348,86 +1360,118 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   resize: none !important;
   overflow-y: hidden;
   line-height: 1.48 !important;
-  transition: height 0.16s ease, border-color 0.22s ease, padding-right 0.22s ease !important;
-}
-.keep-box-wrap[data-has-text="true"] textarea {
-  padding-right: 146px !important;
+  transition: height 0.16s ease, border-color 0.22s ease !important;
 }
 
-/* In-box hover prompt ("What is this? ⌄") that appears smoothly once typing begins */
+/* Inline ghost-tag ("Specify?") gliding smoothly right beside typed text */
 .keep-type-dd {
   position: absolute;
-  right: 14px;
-  bottom: 13px;
+  left: 24px;
+  top: 17px;
   z-index: 12;
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(3px) scale(0.97);
   pointer-events: none;
-  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    left 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .keep-type-dd[data-visible="true"] {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
   pointer-events: auto;
 }
 .keep-type-trigger {
   appearance: none;
-  background: transparent;
-  border: 0;
-  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  padding: 4px 10px 4px 8px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font: 400 12.5px/1 var(--ui, system-ui, sans-serif);
+  gap: 6px;
+  font: 400 12px/1 var(--ui, system-ui, sans-serif);
   letter-spacing: 0.02em;
-  color: rgba(226, 224, 235, 0.56);
+  color: rgba(226, 224, 235, 0.62);
   cursor: pointer;
-  transition: color 0.18s ease;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.keep-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(226, 224, 235, 0.42);
+  flex: none;
+  transition: background 0.18s ease, box-shadow 0.18s ease;
 }
 .keep-type-dd[data-open="true"] .keep-type-trigger,
 .keep-type-trigger:hover {
-  color: rgba(245, 242, 236, 0.94);
+  color: rgba(245, 242, 236, 0.96);
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+.keep-type-dd[data-open="true"] .keep-dot,
+.keep-type-trigger:hover .keep-dot {
+  background: rgba(245, 242, 236, 0.85);
 }
 .keep-type-dd[data-selected]:not([data-selected=""]) .keep-type-trigger {
-  color: rgba(247, 165, 82, 0.96);
+  color: rgba(247, 165, 82, 0.98);
+  border-color: rgba(247, 165, 82, 0.36);
+  background: rgba(247, 165, 82, 0.11);
+}
+.keep-type-dd[data-selected]:not([data-selected=""]) .keep-dot {
+  background: #f7a552;
+  box-shadow: 0 0 8px rgba(247, 165, 82, 0.75);
 }
 .keep-chev {
-  display: inline-block;
-  font-size: 11px;
-  transform: translateY(-1px);
-  transition: transform 0.2s ease;
+  display: block;
+  flex: none;
+  opacity: 0.72;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
 .keep-type-dd[data-open="true"] .keep-chev {
-  transform: rotate(180deg) translateY(1px);
+  transform: rotate(180deg);
+  opacity: 1;
 }
 
-/* Cosmos-inspired hover dropdown with generous editorial spacing */
+/* Thoughtful editorial hover dropdown anchored cleanly beneath inline trigger */
 .keep-type-menu {
   position: absolute;
-  right: 0;
+  left: 0;
   top: calc(100% + 8px);
-  min-width: 224px;
-  padding: 8px;
+  min-width: 232px;
+  padding: 6px;
   border-radius: 14px;
-  background: rgba(11, 12, 20, 0.92);
+  background: rgba(11, 12, 20, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateY(-5px) scale(0.98);
+  transform-origin: top left;
   pointer-events: none;
   visibility: hidden;
-  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.22s;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.2s;
+}
+.keep-type-dd[data-align="right"] .keep-type-menu {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
 }
 .keep-type-dd[data-open="true"] .keep-type-menu {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
   pointer-events: auto;
   visibility: visible;
-  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 .keep-type-opt {
   appearance: none;
@@ -1439,24 +1483,24 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .keep-type-opt:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.065);
 }
 .keep-opt-name {
-  font: 400 13px/1.2 var(--ui, system-ui, sans-serif);
-  color: rgba(245, 242, 236, 0.86);
+  font: 500 12.5px/1.2 var(--ui, system-ui, sans-serif);
+  color: rgba(245, 242, 236, 0.88);
 }
 .keep-opt-hint {
-  font: italic 400 11.5px/1.2 var(--reading, Georgia, serif);
-  color: rgba(200, 198, 214, 0.45);
+  font: 400 11.5px/1.2 var(--reading, Georgia, serif);
+  color: rgba(200, 198, 214, 0.44);
 }
 .keep-type-opt[aria-selected="true"] {
-  background: rgba(247, 165, 82, 0.12);
+  background: rgba(247, 165, 82, 0.13);
 }
 .keep-type-opt[aria-selected="true"] .keep-opt-name {
   color: rgba(247, 165, 82, 0.98);

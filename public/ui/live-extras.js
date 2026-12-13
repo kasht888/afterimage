@@ -94,7 +94,7 @@
           document.querySelectorAll('.keep-type-dd').forEach((dd) => {
             dd.dataset.selected = '';
             const trig = dd.querySelector('.keep-type-trigger');
-            if (trig) trig.innerHTML = 'Specify? <span class="keep-chev">⌄</span>';
+            if (trig) trig.innerHTML = '<span class="keep-dot"></span><span class="keep-lbl">Specify?</span><svg class="keep-chev" viewBox="0 0 10 6" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l4 4 4-4"/></svg>';
             dd.querySelectorAll('.keep-type-opt').forEach((o) => o.setAttribute('aria-selected', o.dataset.form === '' ? 'true' : 'false'));
           });
           setTimeout(() => prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id]), 120);
@@ -2725,13 +2725,21 @@
       ta.parentNode.insertBefore(wrap, ta);
       wrap.appendChild(ta);
 
-      // In-box hover-triggered dropdown (appears smoothly once user starts typing)
+      const CHEV_SVG = '<svg class="keep-chev" viewBox="0 0 10 6" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l4 4 4-4"/></svg>';
+
+      // Hidden mirror to measure the exact (x, y) right beside the end of typed text
+      const mirror = document.createElement('div');
+      mirror.className = 'keep-mirror';
+      mirror.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(mirror);
+
+      // Inline ghost-tag dropdown that glides right beside your typing inside the box
       const dd = document.createElement('div');
       dd.className = 'keep-type-dd';
       dd.dataset.visible = 'false';
       dd.dataset.open = 'false';
       dd.innerHTML = `
-        <button type="button" class="keep-type-trigger" aria-haspopup="listbox" aria-expanded="false">Specify? <span class="keep-chev">⌄</span></button>
+        <button type="button" class="keep-type-trigger" aria-haspopup="listbox" aria-expanded="false"><span class="keep-dot"></span><span class="keep-lbl">Specify?</span>${CHEV_SVG}</button>
         <div class="keep-type-menu" role="listbox" aria-label="Specify what this is">
           ${FORMS.map((f) => `
             <button type="button" class="keep-type-opt" role="option" data-form="${f.id}" aria-selected="${f.id === '' ? 'true' : 'false'}">
@@ -2755,12 +2763,44 @@
 
       dd.addEventListener('pointerenter', () => setOpen(true));
       dd.addEventListener('pointerleave', () => {
-        closeTimer = setTimeout(() => setOpen(false), 140);
+        closeTimer = setTimeout(() => setOpen(false), 150);
       });
       trigger.addEventListener('click', (ev) => {
         ev.preventDefault();
         setOpen(dd.dataset.open !== 'true');
       });
+
+      const positionBesideText = () => {
+        const val = ta.value;
+        if (!val.trim()) return;
+        const cs = getComputedStyle(ta);
+        mirror.style.font = cs.font;
+        mirror.style.letterSpacing = cs.letterSpacing;
+        mirror.style.lineHeight = cs.lineHeight;
+        mirror.style.padding = cs.padding;
+        mirror.style.width = `${ta.clientWidth}px`;
+        mirror.textContent = val;
+        const marker = document.createElement('span');
+        marker.textContent = '\u200b';
+        mirror.appendChild(marker);
+
+        const trigW = dd.offsetWidth || 88;
+        const trigH = dd.offsetHeight || 24;
+        const padR = 16;
+        const maxLeft = Math.max(22, ta.clientWidth - trigW - padR);
+        let left = marker.offsetLeft + 12;
+        let top = marker.offsetTop - ta.scrollTop + Math.max(0, (marker.offsetHeight - trigH) / 2);
+
+        if (left > maxLeft) {
+          left = Math.min(maxLeft, ta.clientWidth - trigW - padR);
+        }
+        top = Math.max(10, Math.min(ta.clientHeight - trigH - 10, top));
+
+        dd.style.left = `${Math.round(left)}px`;
+        dd.style.top = `${Math.round(top)}px`;
+        // Flip dropdown menu right-aligned if trigger is near the right half of the box
+        dd.dataset.align = left + 236 > ta.clientWidth ? 'right' : 'left';
+      };
 
       opts.forEach((opt) => {
         opt.addEventListener('click', (ev) => {
@@ -2772,15 +2812,14 @@
             other.dataset.selected = selectedKeepForm;
             const tr = other.querySelector('.keep-type-trigger');
             if (tr) {
-              tr.innerHTML = selectedKeepForm
-                ? `${match.label} <span class="keep-chev">⌄</span>`
-                : 'Specify? <span class="keep-chev">⌄</span>';
+              tr.innerHTML = `<span class="keep-dot"></span><span class="keep-lbl">${selectedKeepForm ? match.label : 'Specify?'}</span>${CHEV_SVG}`;
             }
             other.querySelectorAll('.keep-type-opt').forEach((o) => {
               o.setAttribute('aria-selected', o.dataset.form === selectedKeepForm ? 'true' : 'false');
             });
           });
           setOpen(false);
+          requestAnimationFrame(positionBesideText);
           ta.focus();
         });
       });
@@ -2793,7 +2832,8 @@
         const hasText = ta.value.trim().length > 0;
         dd.dataset.visible = hasText ? 'true' : 'false';
         wrap.dataset.hasText = hasText ? 'true' : 'false';
-        if (!hasText) setOpen(false);
+        if (hasText) positionBesideText();
+        else setOpen(false);
       };
 
       // Pressing Enter (without Shift) submits the Keep directly; Shift+Enter adds a newline
@@ -2811,6 +2851,8 @@
 
       ta.addEventListener('input', syncHeightAndPrompt);
       ta.addEventListener('change', syncHeightAndPrompt);
+      ta.addEventListener('scroll', positionBesideText, { passive: true });
+      window.addEventListener('resize', positionBesideText, { passive: true });
       requestAnimationFrame(syncHeightAndPrompt);
     }
 
