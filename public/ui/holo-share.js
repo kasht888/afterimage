@@ -1,7 +1,7 @@
 (() => {
 	const ADV = {
 		hover: 65,
-		autoPlay: true,
+		autoPlay: false,
 		cycleMs: 6500,
 		holdMs: 1800,
 		flipStiffness: 60,
@@ -34,8 +34,8 @@
 		holoYellow: "#F1EEC0",
 		holoTint: "#D8CBF3"
 	};
-	const CARD_W = 260;
-	const CARD_H = 364;
+	const CARD_W = 300;
+	const CARD_H = 430;
 	const TAU = Math.PI * 2;
 	const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 	const clip = (s, n) => {
@@ -173,99 +173,336 @@
 			shareText: `✦ afterimage · "${clip(text || title, 120)}"${source ? ` — ${source}` : ""}\n${window.location.href}`
 		};
 	}
-	function renderCardPng(data) {
-		const scale = 3;
-		const W = CARD_W * scale;
-		const H = CARD_H * scale;
-		const cv = document.createElement("canvas");
-		cv.width = W;
-		cv.height = H;
-		const ctx = cv.getContext("2d");
-		if (!ctx) return;
-		const r = 14 * scale;
-		ctx.fillStyle = "#F2F1EC";
-		ctx.beginPath();
-		ctx.roundRect(0, 0, W, H, r);
-		ctx.fill();
-		ctx.strokeStyle = "rgba(0,0,0,0.08)";
-		ctx.lineWidth = 2 * scale;
-		ctx.beginPath();
-		ctx.roundRect(6 * scale, 6 * scale, W - 12 * scale, H - 12 * scale, 8 * scale);
-		ctx.stroke();
-		ctx.fillStyle = ADV.textColor;
-		ctx.font = `600 ${15 * scale}px Inter, system-ui, sans-serif`;
-		ctx.fillText(data.cardName, 16 * scale, 29 * scale);
-		ctx.fillStyle = ADV.textColor;
-		ctx.font = `${10 * scale}px system-ui, sans-serif`;
-		ctx.textAlign = "right";
-		ctx.fillText("★".repeat(data.rarity), W - 16 * scale, 28 * scale);
+	const INK = "#f7f5f0", GLOW = "rgba(255, 255, 255, 0.85)", DIM = "rgba(236, 231, 223, 0.6)", FAINT = "rgba(255, 255, 255, 0.12)";
+	const MONO = "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace";
+	const RAMP = " .·:-=+";
+	function svgImage(svg, w, h) {
+		const src = svg.trim().replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" ").replace("width=\"100%\" height=\"100%\"", `width="${w}" height="${h}"`);
+		return new Promise((resolve) => {
+			const img = new Image();
+			img.onload = () => resolve(img);
+			img.onerror = () => resolve(null);
+			img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(src)}`;
+		});
+	}
+	function asciiPanel(ctx, img, x, y, w, h, cell, cover, drift = 0, bright = 1) {
+		const cw = cell * .62;
+		const cols = Math.floor(w / cw), rows = Math.floor(h / cell);
+		const off = document.createElement("canvas");
+		off.width = cols;
+		off.height = rows;
+		const o = off.getContext("2d", { willReadFrequently: true });
+		o.fillStyle = "#000";
+		o.fillRect(0, 0, cols, rows);
+		if (img) {
+			const iw = img.videoWidth || img.width, ih = img.videoHeight || img.height;
+			const k = cover ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+			const dw = iw * k / cw, dh = ih * k / cell;
+			const dx = (cols - dw) / 2 - drift * 1.2 % dw, dy = (rows - dh) / 2;
+			o.drawImage(img, dx, dy, dw, dh);
+			if (drift) o.drawImage(img, dx + dw, dy, dw, dh);
+		}
+		const px = o.getImageData(0, 0, cols, rows).data;
+		ctx.font = `400 ${cell}px ${MONO}`;
+		ctx.textBaseline = "top";
 		ctx.textAlign = "left";
-		const ax = 14 * scale, ay = 40 * scale, aw = 232 * scale, ah = 174 * scale;
-		const grad = ctx.createLinearGradient(0, ay, 0, ay + ah);
-		grad.addColorStop(0, ADV.skyTop);
-		grad.addColorStop(1, ADV.skyBottom);
-		ctx.save();
-		ctx.beginPath();
-		ctx.roundRect(ax, ay, aw, ah, 8 * scale);
-		ctx.clip();
-		ctx.fillStyle = grad;
-		ctx.fillRect(ax, ay, aw, ah);
-		const rad = ctx.createRadialGradient(ax + aw * .65, ay + ah * .42, 2, ax + aw * .65, ay + ah * .42, aw * .28);
-		rad.addColorStop(0, "rgba(255,255,255,0.95)");
-		rad.addColorStop(.35, "rgba(111,242,194,0.35)");
-		rad.addColorStop(1, "rgba(111,242,194,0)");
-		ctx.fillStyle = rad;
-		ctx.fillRect(ax, ay, aw, ah);
-		ctx.fillStyle = "rgba(246, 243, 238, 0.94)";
-		ctx.font = `italic ${11 * scale}px Georgia, serif`;
-		const words = `“${clip(data.quote, 110)}”`.split(" ");
-		let line = "", ly = ay + ah * .56;
-		for (const w of words) {
-			const test = line ? `${line} ${w}` : w;
-			if (ctx.measureText(test).width > aw - 28 * scale) {
-				ctx.fillText(line, ax + 14 * scale, ly);
-				line = w;
-				ly += 15 * scale;
-				if (ly > ay + ah - 12 * scale) break;
-			} else {
-				line = test;
+		for (let r = 0; r < rows; r++) {
+			for (let c = 0; c < cols; c++) {
+				const i = (r * cols + c) * 4;
+				const lum = Math.min(1, Math.max(0, ((.3 * px[i] + .59 * px[i + 1] + .11 * px[i + 2]) / 255 - .14) / .86) ** .7 * 1.2);
+				const k = Math.round(lum * (RAMP.length - 1));
+				if (!k) continue;
+				ctx.globalAlpha = (.3 + .7 * lum) * bright;
+				ctx.fillText(RAMP[k], x + c * cw, y + r * cell);
 			}
 		}
-		if (line && ly <= ay + ah - 10 * scale) ctx.fillText(line, ax + 14 * scale, ly);
-		ctx.restore();
-		ctx.fillStyle = "rgba(0,0,0,0.05)";
-		ctx.beginPath();
-		ctx.roundRect(14 * scale, 222 * scale, 232 * scale, 22 * scale, 6 * scale);
-		ctx.fill();
-		ctx.fillStyle = ADV.textColor;
-		ctx.font = `600 ${7.5 * scale}px Inter, system-ui, sans-serif`;
-		ctx.fillText(data.cardType.toUpperCase(), 22 * scale, 235.5 * scale);
-		data.stats.forEach((s, i) => {
-			const y = (258 + i * 20) * scale;
-			ctx.fillStyle = ADV.mutedColor;
-			ctx.font = `600 ${7 * scale}px Inter, system-ui, sans-serif`;
-			ctx.fillText(s.label.toUpperCase(), 16 * scale, y + 6 * scale);
-			ctx.fillStyle = "rgba(0,0,0,0.08)";
+		ctx.globalAlpha = 1;
+	}
+	const STAR = [
+		[0, -18],
+		[4.2, -4.2],
+		[18, 0],
+		[4.2, 4.2],
+		[0, 18],
+		[-4.2, 4.2],
+		[-18, 0],
+		[-4.2, -4.2]
+	];
+	function inStar(x, y) {
+		let inside = false;
+		for (let i = 0, j = STAR.length - 1; i < STAR.length; j = i++) {
+			const [xi, yi] = STAR[i], [xj, yj] = STAR[j];
+			if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+		}
+		return inside;
+	}
+	const along = (tx, ty) => Math.abs(ty) < .4 * Math.abs(tx) ? "-" : Math.abs(tx) < .4 * Math.abs(ty) ? "|" : tx * ty > 0 ? "\\" : "/";
+	function emblemAscii(ctx, x, y, w, h, cell, bright) {
+		const cw = cell * .62;
+		const cols = Math.floor(w / cw), rows = Math.floor(h / cell);
+		const S = Math.min(cols * cw, rows * cell) * .8;
+		const ux = cw * 100 / S, uy = cell * 100 / S;
+		const on = (f, nx, ny) => Math.abs(f) < .42 * (Math.abs(nx) * ux + Math.abs(ny) * uy);
+		ctx.font = `400 ${cell}px ${MONO}`;
+		ctx.textBaseline = "top";
+		ctx.textAlign = "left";
+		const ox = x + (w - cols * cw) / 2, oy = y + (h - rows * cell) / 2;
+		for (let r = 0; r < rows; r++) {
+			for (let c = 0; c < cols; c++) {
+				const ex = ((c + .5) * cw - cols * cw / 2) * (100 / S);
+				const ey = ((r + .5) * cell - rows * cell / 2) * (100 / S);
+				const d = Math.hypot(ex, ey) || 1e-6;
+				const rx = ex / d, ry = ey / d;
+				let ch = "", a = 0;
+				if (inStar(ex, ey)) {
+					ch = "#";
+					a = 1;
+				} else if (on((Math.abs(ex) + Math.abs(ey) - 32) / Math.SQRT2, Math.SQRT1_2, Math.SQRT1_2)) {
+					ch = Math.sign(ex) === Math.sign(ey) ? "/" : "\\";
+					a = 1;
+				} else if (on((Math.abs(ex) + Math.abs(ey) - 24) / Math.SQRT2, Math.SQRT1_2, Math.SQRT1_2)) {
+					ch = Math.sign(ex) === Math.sign(ey) ? "/" : "\\";
+					a = .55;
+				} else {
+					const k = Math.round(Math.atan2(ey, ex) / (Math.PI / 18));
+					const ta = k * (Math.PI / 18);
+					const off = d * Math.sin(Math.atan2(ey, ex) - ta);
+					const inner = 40, outer = (k % 3 + 3) % 3 === 0 ? 46 : 44;
+					if (d > inner - .5 && d < outer + .5 && on(off, -Math.sin(ta), Math.cos(ta))) {
+						ch = along(Math.cos(ta), Math.sin(ta));
+						a = .6;
+					} else if (on(d - 46, rx, ry)) {
+						ch = along(-ry, rx);
+						a = .75;
+					} else if (on(d - 40, rx, ry)) {
+						ch = along(-ry, rx);
+						a = .45;
+					}
+				}
+				if (!ch) continue;
+				ctx.globalAlpha = a * bright;
+				ctx.fillText(ch, ox + c * cw, oy + r * cell);
+			}
+		}
+		ctx.globalAlpha = 1;
+	}
+	function wrapLines(ctx, text, width, most) {
+		const words = String(text || "").replace(/\s+/g, " ").trim().split(" ");
+		const lines = [];
+		let line = "";
+		let used = 0;
+		for (const word of words) {
+			const next = line ? `${line} ${word}` : word;
+			if (line && ctx.measureText(next).width > width) {
+				lines.push(line);
+				if (lines.length === most) break;
+				line = word;
+			} else line = next;
+			used++;
+		}
+		if (lines.length < most && line) {
+			lines.push(line);
+			line = "";
+		}
+		if (used < words.length || line) {
+			let last = lines[lines.length - 1];
+			while (last && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1);
+			lines[lines.length - 1] = `${last}…`;
+		}
+		return lines;
+	}
+	function fit(ctx, text, width) {
+		let t = String(text || "");
+		if (ctx.measureText(t).width <= width) return t;
+		while (t && ctx.measureText(`${t}…`).width > width) t = t.slice(0, -1);
+		return `${t}…`;
+	}
+	function filmOf(name) {
+		const src = new URL(`scenes/${name}`, document.querySelector("script[src$=\"holo-share.js\"]")?.src || location.href).href;
+		return new Promise((resolve) => {
+			const v = Object.assign(document.createElement("video"), {
+				src,
+				muted: true,
+				loop: true,
+				playsInline: true,
+				preload: "auto"
+			});
+			v.addEventListener("loadeddata", () => resolve(v), { once: true });
+			v.addEventListener("error", () => resolve(null), { once: true });
+			v.load();
+		});
+	}
+	let artLoad = null;
+	const loadArt = () => artLoad ??= Promise.all([
+		filmOf("trees.mp4"),
+		svgImage(auroraSvg(""), 236, 170),
+		svgImage(emblemSvg(200, "#ffffff"), 200, 200)
+	]).then(([film, sky, mark]) => ({
+		film,
+		sky: film || sky,
+		mark
+	}));
+	function drawDossier(canvas, data, scale, { sky, mark }, t = 99, live = false) {
+		const W = CARD_W, H = CARD_H;
+		if (canvas.width !== W * scale) {
+			canvas.width = W * scale;
+			canvas.height = H * scale;
+		}
+		const typed = (text, from, rate = 70) => String(text).slice(0, Math.max(0, Math.floor((t - from) * rate)));
+		const grow = (from, span) => Math.min(1, Math.max(0, (t - from) / span)) ** .5;
+		const ctx = canvas.getContext("2d");
+		ctx.setTransform(scale, 0, 0, scale, 0, 0);
+		ctx.fillStyle = "#060608";
+		ctx.fillRect(0, 0, W, H);
+		if ("letterSpacing" in ctx) ctx.letterSpacing = "0.6px";
+		const L = 10, R = W - 10, T = 10, B = H - 10;
+		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, yRows = yQuote + 38, rowH = 17;
+		const rows = [
+			["Name", data.cardName],
+			["Type", data.cardType],
+			["Set", `${data.setName} · ${data.edition}`],
+			["Rarity", `${data.rarityLabel} ${"★".repeat(data.rarity || 0)}`],
+			["Illus.", data.illustrator],
+			["No.", data.cardNumber]
+		];
+		const yStats = yRows + rowH * rows.length, yFlav = yStats + 72;
+		ctx.save();
+		ctx.shadowColor = GLOW;
+		ctx.shadowBlur = 5;
+		ctx.strokeStyle = INK;
+		ctx.fillStyle = INK;
+		ctx.lineWidth = 1;
+		const line = (x0, y0, x1, y1) => {
 			ctx.beginPath();
-			ctx.roundRect(66 * scale, y + 1 * scale, 150 * scale, 4 * scale, 2 * scale);
-			ctx.fill();
-			ctx.fillStyle = ADV.textColor;
+			ctx.moveTo(x0 + .5, y0 + .5);
+			ctx.lineTo(x1 + .5, y1 + .5);
+			ctx.stroke();
+		};
+		const node = (x, y) => ctx.fillRect(x - 1, y - 1, 3, 3);
+		ctx.strokeRect(L + .5, T + .5, R - L, B - T);
+		for (const y of [
+			yTop,
+			yQuote,
+			yRows,
+			yStats,
+			yFlav
+		]) {
+			line(L, y, R, y);
+			node(L, y);
+			node(R, y);
+		}
+		line(ySplit, yTop, ySplit, yQuote);
+		node(ySplit, yTop);
+		node(ySplit, yQuote);
+		for (const [x, y] of [
+			[L, T],
+			[R, T],
+			[L, B],
+			[R, B]
+		]) node(x, y);
+		ctx.globalAlpha = .45;
+		for (let i = 1; i < rows.length; i++) line(L + 6, yRows + i * rowH, R - 6, yRows + i * rowH);
+		ctx.globalAlpha = 1;
+		ctx.textBaseline = "middle";
+		ctx.font = `700 12px ${MONO}`;
+		const head = fit(ctx, String(data.cardName).toUpperCase(), R - L - 60);
+		ctx.fillText(typed(head, 0, 30), L + 8, T + 13.5);
+		if (Math.floor(t * 1.6) % 2 === 0) ctx.fillRect(L + 10 + ctx.measureText(typed(head, 0, 30)).width, T + 8, 6, 11);
+		ctx.strokeRect(R - 27.5, T + 7.5, 18, 12);
+		ctx.fillRect(R - 24, T + 11, 9, 5);
+		ctx.strokeRect(L + 6.5, yTop + 18.5, ySplit - L - 13, yQuote - yTop - 25);
+		for (let i = 0; i < 3; i++) {
 			ctx.beginPath();
-			ctx.roundRect(66 * scale, y + 1 * scale, 150 * s.value / 100 * scale, 4 * scale, 2 * scale);
-			ctx.fill();
+			ctx.arc(ySplit - 34 + i * 10, yTop + 10, 3, 0, Math.PI * 2);
+			ctx.stroke();
+		}
+		asciiPanel(ctx, sky, L + 9, yTop + 21, ySplit - L - 18, yQuote - yTop - 30, 3.6, true, live && !sky?.videoWidth ? t : 0, grow(.1, .8));
+		ctx.strokeRect(ySplit + 6.5, yTop + 6.5, R - ySplit - 13, yQuote - yTop - 13);
+		emblemAscii(ctx, ySplit + 9, yTop + 9, R - ySplit - 18, yQuote - yTop - 18, 3, grow(.3, .8) * (live ? .85 + .15 * Math.sin(t * 2.2) : 1));
+		ctx.textBaseline = "top";
+		ctx.font = `600 8.5px ${MONO}`;
+		wrapLines(ctx, `“${data.quote}”`, R - L - 16, 2).forEach((line, i) => ctx.fillText(typed(line, .4 + i * .7), L + 8, yQuote + 7 + i * 12));
+		ctx.textBaseline = "middle";
+		rows.forEach(([label, value], i) => {
+			const y = yRows + i * rowH + rowH / 2 + .5;
+			ctx.font = `700 8.5px ${MONO}`;
+			ctx.textAlign = "left";
+			const lw = ctx.measureText(label.toUpperCase()).width;
+			ctx.fillText(typed(label.toUpperCase(), .8 + i * .12, 40), L + 8, y);
 			ctx.textAlign = "right";
-			ctx.font = `600 ${8.5 * scale}px Inter, system-ui, sans-serif`;
-			ctx.fillText(String(s.value), W - 16 * scale, y + 6 * scale);
+			ctx.fillText(typed(fit(ctx, String(value).toUpperCase(), R - L - 26 - lw), 1 + i * .12, 50), R - 8, y);
+		});
+		ctx.textAlign = "left";
+		const gx = L + 8, gy = yStats + 8, gw = 118, gh = yFlav - yStats - 16;
+		ctx.save();
+		ctx.shadowBlur = 0;
+		ctx.strokeStyle = FAINT;
+		for (let x = gx; x <= gx + gw; x += 9) line(x, gy, x, gy + gh);
+		for (let y = gy; y <= gy + gh; y += 9) line(gx, y, gx + gw, y);
+		ctx.restore();
+		ctx.strokeRect(gx + .5, gy + .5, gw, gh);
+		data.stats.forEach((s, i) => {
+			ctx.globalAlpha = 1 - i * .28;
+			ctx.beginPath();
+			for (let x = 0; x <= gw; x++) {
+				const y = gy + gh / 2 + Math.sin(x / gw * Math.PI * (2 + i * 1.5) + i * 1.3 - (live ? t * (1.4 + i * .5) : 0)) * (gh / 2 - 3) * (s.value / 100) * grow(1.4, .6);
+				x ? ctx.lineTo(gx + x, y) : ctx.moveTo(gx + x, y);
+			}
+			ctx.stroke();
+		});
+		ctx.globalAlpha = 1;
+		ctx.font = `700 7.5px ${MONO}`;
+		ctx.textBaseline = "middle";
+		data.stats.forEach((s, i) => {
+			const y = gy + 4 + i * ((gh - 4) / 3);
+			const sx = gx + gw + 10;
+			ctx.fillText(String(s.label).toUpperCase(), sx, y);
+			const n = Math.floor((R - 8 - sx) / ctx.measureText("█").width);
+			const full = Math.round(s.value / 100 * n * grow(1.5 + i * .15, .8));
+			ctx.fillText(`${"█".repeat(full)}${"░".repeat(n - full)}`, sx, y + 8.5);
+			ctx.textAlign = "right";
+			ctx.fillText(String(Math.round(s.value * grow(1.5 + i * .15, .8))), R - 8, y);
 			ctx.textAlign = "left";
 		});
-		ctx.fillStyle = "rgba(0,0,0,0.06)";
-		ctx.fillRect(16 * scale, 326 * scale, W - 32 * scale, 2 * scale);
-		ctx.fillStyle = ADV.textColor;
-		ctx.font = `600 ${7 * scale}px Inter, system-ui, sans-serif`;
-		ctx.fillText(data.cardNumber.toUpperCase(), 16 * scale, 344 * scale);
-		ctx.fillStyle = ADV.mutedColor;
-		ctx.textAlign = "right";
-		ctx.fillText(`Illus. ${data.illustrator}`, W - 16 * scale, 344 * scale);
+		ctx.fillStyle = DIM;
+		ctx.textBaseline = "top";
+		ctx.font = `500 7.5px ${MONO}`;
+		wrapLines(ctx, `“${data.flavour}”`, R - L - 16, 3).forEach((line, i) => ctx.fillText(typed(line, 2 + i * .6, 90), L + 8, yFlav + 7 + i * 10.5));
+		ctx.restore();
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		const bloom = document.createElement("canvas");
+		bloom.width = canvas.width;
+		bloom.height = canvas.height;
+		bloom.getContext("2d").drawImage(canvas, 0, 0);
+		ctx.save();
+		ctx.globalCompositeOperation = "lighter";
+		ctx.globalAlpha = .5;
+		ctx.filter = `blur(${3 * scale}px)`;
+		ctx.drawImage(bloom, 0, 0);
+		ctx.restore();
+		ctx.setTransform(scale, 0, 0, scale, 0, 0);
+		ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+		for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, .7);
+		let seed = 11;
+		const rnd = () => {
+			seed = seed * 16807 % 0x7fffffff;
+			return seed / 0x7fffffff;
+		};
+		ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+		for (let i = 0; i < 900; i++) ctx.fillRect(rnd() * W, rnd() * H, .6, .6);
+		const v = ctx.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75);
+		v.addColorStop(0, "rgba(0,0,0,0)");
+		v.addColorStop(1, "rgba(0,0,0,0.5)");
+		ctx.fillStyle = v;
+		ctx.fillRect(0, 0, W, H);
+		if (live) {
+			ctx.fillStyle = `rgba(0, 0, 0, ${.04 + .04 * Math.random()})`;
+			ctx.fillRect(0, 0, W, H);
+		}
+	}
+	async function renderCardPng(data) {
+		const cv = document.createElement("canvas");
+		drawDossier(cv, data, 4, await loadArt());
 		const a = document.createElement("a");
 		a.download = `afterimage-${Date.now()}.png`;
 		a.href = cv.toDataURL("image/png");
@@ -312,54 +549,37 @@
           <div class="hfb-string" id="hfb-string"></div>
           <div class="hfb-persp" id="hfb-persp">
             <div class="hfb-card" id="hfb-card">
-              <!-- FRONT -->
-              <div class="hfb-face hfb-front">
-                <div class="hfb-keyline"></div>
-                <div class="hfb-name">${esc(data.cardName)}</div>
-                <div class="hfb-stars">${starsHtml}</div>
-                <div class="hfb-art">${auroraSvg(data.quote)}</div>
-                <div class="hfb-type-pill">
-                  <span>${esc(data.cardType)}</span>
-                  ${setGlyphSvg(11, ADV.textColor)}
-                </div>
-                <div class="hfb-stats" id="hfb-stats">${statsHtml}</div>
-                <div class="hfb-rule" style="top:326px"></div>
-                <div class="hfb-num">${esc(data.cardNumber)}</div>
-                <div class="hfb-illus">Illus. ${esc(data.illustrator)}</div>
-                <div class="hfb-sheen" id="hfb-sheen" style="background:${holoGrad};background-size:250% 250%"></div>
-                <div class="hfb-glare" id="hfb-glare-f" style="background:${glareGrad};background-size:250% 250%"></div>
-              </div>
-              <!-- BACK -->
-              <div class="hfb-face hfb-back">
-                <div class="hfb-holo" id="hfb-holo" style="background:${holoGrad};background-size:250% 250%"></div>
-                <div class="hfb-holo-wash"></div>
-                <div class="hfb-lattice"><svg width="100%" height="100%" style="display:block"><path d="${lattice}" stroke="rgba(0,0,0,0.07)" stroke-width="1" fill="none"/></svg></div>
-                <div class="hfb-keyline"></div>
-                <div class="hfb-back-set">${esc(data.setName)}</div>
-                <div class="hfb-back-ed">${esc(data.edition)}</div>
-                <div class="hfb-emblem">${emblemSvg(108, ADV.textColor)}</div>
-                <div class="hfb-rarity-pill">✦ ${esc(data.rarityLabel)} ✦</div>
-                <div class="hfb-flavour">“${esc(data.flavour)}”</div>
-                <div class="hfb-rule" style="top:306px"></div>
-                <div class="hfb-back-num">${esc(data.cardNumber)}</div>
-                <div class="hfb-back-cap">Card No.</div>
-                <div class="hfb-back-glyph">${setGlyphSvg(24, ADV.textColor)}</div>
-                <div class="hfb-glare" id="hfb-glare-b" style="background:${glareGrad};background-size:250% 250%"></div>
-              </div>
-              <!-- 3D Metal Clip (front + back halves) -->
-              <div class="hfb-clip" style="transform:translateZ(0.5px)"><i></i></div>
-              <div class="hfb-clip" style="transform:rotateY(180deg) translateZ(0.5px)"><i></i></div>
+              <canvas class="hfb-dossier" id="hfb-dossier" role="img" aria-label="${esc(`${data.cardName}: “${data.quote}”`)}"></canvas>
+              <div hidden><div id="hfb-sheen"></div><div id="hfb-glare-f"></div><div id="hfb-holo"></div><div id="hfb-glare-b"></div><div id="hfb-stats"></div></div>
             </div>
           </div>
         </div>
         <div class="hfb-actions">
-          <button type="button" class="hfb-act" id="hfb-copy">Copy share link</button>
-          <button type="button" class="hfb-act" id="hfb-png">Download card</button>
-          <button type="button" class="hfb-act" id="hfb-flip-btn">Flip</button>
+          <button type="button" class="hfb-act" id="hfb-copy" title="Copy share link">Copy share link</button>
+          <button type="button" class="hfb-act" id="hfb-png" title="Download card">Download card</button>
         </div>
-        <p class="hfb-hint">Click either side of the card to flip</p>
       </div>
     `;
+		const dossier = modal.querySelector("#hfb-dossier");
+		const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		loadArt().then((art) => {
+			const res = Math.min(4, (devicePixelRatio || 1) * (layout.scale || 1));
+			const born = performance.now();
+			let lastDraw = 0;
+			art.film?.play().catch(() => {});
+			const play = (now) => {
+				if (modal.dataset.open !== "true" || !dossier.isConnected) {
+					art.film?.pause();
+					return;
+				}
+				if (now - lastDraw > 70) {
+					lastDraw = now;
+					drawDossier(dossier, data, res, art, calm ? 99 : (now - born) / 1e3, !calm);
+				}
+				if (!calm) requestAnimationFrame(play);
+			};
+			requestAnimationFrame(play);
+		});
 		modal.dataset.open = "true";
 		modal.setAttribute("aria-hidden", "false");
 		const stage = modal.querySelector("#hfb-stage");
@@ -376,7 +596,6 @@
 		const closeBtn = modal.querySelector("#hfb-close");
 		const copyBtn = modal.querySelector("#hfb-copy");
 		const pngBtn = modal.querySelector("#hfb-png");
-		const flipBtn = modal.querySelector("#hfb-flip-btn");
 		let layout = {
 			cx: 0,
 			beadY: 0,
@@ -396,8 +615,8 @@
 			const lineHalf = w * ADV.lineWidth / 200;
 			const x0 = cx - lineHalf;
 			const x1 = cx + lineHalf;
-			const scale = Math.min(1.08, Math.max(.72, Math.min((h - beadY - 170) / (ADV.stringLength + CARD_H), w * .86 / CARD_W)));
-			const cardOffset = ADV.stringLength * scale + 6;
+			const scale = Math.min(1.7, Math.max(.72, Math.min((h - 150) / CARD_H, w * .9 / CARD_W)));
+			const cardOffset = Math.max(24, (h - 110 - CARD_H * scale) / 2) - beadY;
 			layout = {
 				cx,
 				beadY,
@@ -409,12 +628,7 @@
 				h: CARD_H * scale
 			};
 			wireSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-			wireSvg.innerHTML = `
-        <path d="M ${x0} ${lineY} Q ${cx} ${lineY + 2 * sag} ${x1} ${lineY}" stroke="${ADV.wireColor}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-        <circle cx="${x0}" cy="${lineY}" r="2.6" fill="${ADV.wireColor}"/>
-        <circle cx="${x1}" cy="${lineY}" r="2.6" fill="${ADV.wireColor}"/>
-        <circle cx="${cx}" cy="${beadY}" r="3.4" fill="${ADV.wireColor}"/>
-      `;
+			wireSvg.innerHTML = "";
 			swingEl.style.left = `${cx}px`;
 			swingEl.style.top = `${beadY}px`;
 			stringEl.style.height = `${cardOffset + 24}px`;
@@ -474,11 +688,7 @@
 			if (e.target.closest("button")) return;
 			onMove(e);
 			ptr.down = true;
-			if (inCard(ptr.x, ptr.y)) {
-				const sign = ptr.x >= layout.left + layout.w / 2 ? 1 : -1;
-				st.flipT += 180 * sign;
-				st.swV += ADV.swingKick * sign;
-			} else {
+			if (!inCard(ptr.x, ptr.y)) {
 				closeShareModal();
 			}
 		};
@@ -499,20 +709,21 @@
 		window.addEventListener("resize", updateLayout);
 		window.addEventListener("keydown", onKey);
 		closeBtn.addEventListener("click", closeShareModal);
-		flipBtn.addEventListener("click", () => {
-			st.flipT += 180;
-			st.swV += ADV.swingKick;
-		});
 		pngBtn.addEventListener("click", () => renderCardPng(data));
 		copyBtn.addEventListener("click", async () => {
 			try {
 				await navigator.clipboard.writeText(data.shareText);
-				copyBtn.textContent = "Copied ✓";
+				copyBtn.textContent = copyBtn.title = "Copied ✓";
+				copyBtn.classList.add("done");
 				setTimeout(() => {
-					copyBtn.textContent = "Copy share link";
+					copyBtn.textContent = copyBtn.title = "Copy share link";
+					copyBtn.classList.remove("done");
 				}, 1800);
 			} catch {
-				copyBtn.textContent = "Copy failed";
+				copyBtn.textContent = copyBtn.title = "Copy failed";
+				setTimeout(() => {
+					copyBtn.textContent = copyBtn.title = "Copy share link";
+				}, 1800);
 			}
 		});
 		cleanupFns.push(() => {
@@ -604,8 +815,8 @@
 			const front = Math.cos((st.flip + st.ty) * Math.PI / 180) > 0;
 			if (front && !st.front) replayStats();
 			st.front = front;
-			swingEl.style.transform = `rotate(${st.sw.toFixed(3)}deg)`;
-			cardEl.style.transform = `rotateX(${st.tx.toFixed(3)}deg) rotateY(${(st.flip + st.ty).toFixed(3)}deg)`;
+			swingEl.style.transform = "none";
+			cardEl.style.transform = "none";
 			const nu = st.ty / ADV.tiltMax;
 			const nv = st.tx / ADV.tiltMax;
 			const fs = Math.sin(st.flip * Math.PI / 180);

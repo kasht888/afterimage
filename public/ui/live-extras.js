@@ -2034,7 +2034,7 @@
 			const curId = lastNodeDetail?.id || window.__AI_CUR || "";
 			const tNode = curId && window.__AI?.T?.[curId] || {};
 			const domTitle = document.querySelector("#drift .fovea .title")?.textContent?.trim() || "";
-			const domText = document.querySelector("#drift .fovea .text")?.textContent?.trim() || "";
+			const domText = document.querySelector("#drift .fovea :is(.text, blockquote, .lines)")?.textContent?.replace(/\s+/g, " ").trim() || "";
 			const domSrc = document.querySelector("#drift .fovea .source")?.textContent?.trim() || "";
 			const domForm = document.querySelector("#drift .fovea .form")?.textContent?.trim() || "";
 			const srcStr = Array.isArray(d.source) ? d.source.filter(Boolean).join(" · ") : d.source || tNode.src?.join(" · ") || domSrc;
@@ -2044,7 +2044,7 @@
 				text: d.text || tNode.lit || domText || "",
 				source: srcStr,
 				form: d.form || tNode.form || domForm || "PASSAGE",
-				essence: tNode.ess || d.meta?.essence || d.title || domTitle || ""
+				essence: tNode.ess || d.meta?.essence || d.title || domTitle || document.querySelector("#drift .fovea .residue")?.textContent?.trim() || ""
 			});
 		};
 		const openTrailShare = (root) => {
@@ -2110,6 +2110,7 @@
 			const btn = document.createElement("button");
 			btn.type = "button";
 			btn.id = "ai-share-btn";
+			btn.title = "Share";
 			btn.className = "action";
 			btn.textContent = "Share";
 			btn.addEventListener("click", openKeepShare);
