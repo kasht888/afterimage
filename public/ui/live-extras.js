@@ -1239,6 +1239,9 @@
         .shead {
           display: flex !important;
           flex-direction: column !important;
+          align-items: flex-start !important;
+          justify-content: flex-start !important;
+          text-align: left !important;
           gap: 6px !important;
           padding-bottom: 8px !important;
         }
