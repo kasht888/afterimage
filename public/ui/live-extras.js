@@ -94,7 +94,7 @@
           document.querySelectorAll('.keep-type-dd').forEach((dd) => {
             dd.dataset.selected = '';
             const trig = dd.querySelector('.keep-type-trigger');
-            if (trig) trig.innerHTML = 'What is this? <span class="keep-chev">⌄</span>';
+            if (trig) trig.innerHTML = 'Specify? <span class="keep-chev">⌄</span>';
             dd.querySelectorAll('.keep-type-opt').forEach((o) => o.setAttribute('aria-selected', o.dataset.form === '' ? 'true' : 'false'));
           });
           setTimeout(() => prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id]), 120);
@@ -2670,7 +2670,7 @@
       dd.dataset.visible = 'false';
       dd.dataset.open = 'false';
       dd.innerHTML = `
-        <button type="button" class="keep-type-trigger" aria-haspopup="listbox" aria-expanded="false">What is this? <span class="keep-chev">⌄</span></button>
+        <button type="button" class="keep-type-trigger" aria-haspopup="listbox" aria-expanded="false">Specify? <span class="keep-chev">⌄</span></button>
         <div class="keep-type-menu" role="listbox" aria-label="Specify what this is">
           ${FORMS.map((f) => `
             <button type="button" class="keep-type-opt" role="option" data-form="${f.id}" aria-selected="${f.id === '' ? 'true' : 'false'}">
@@ -2713,7 +2713,7 @@
             if (tr) {
               tr.innerHTML = selectedKeepForm
                 ? `${match.label} <span class="keep-chev">⌄</span>`
-                : 'What is this? <span class="keep-chev">⌄</span>';
+                : 'Specify? <span class="keep-chev">⌄</span>';
             }
             other.querySelectorAll('.keep-type-opt').forEach((o) => {
               o.setAttribute('aria-selected', o.dataset.form === selectedKeepForm ? 'true' : 'false');
