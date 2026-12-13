@@ -1241,9 +1241,13 @@
           width: 0 !important;
           height: 0 !important;
         }
-        .seqwrap, .stripwrap {
+        .seqwrap {
           -webkit-mask-image: none !important;
           mask-image: none !important;
+        }
+        .stripwrap {
+          -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 72px), transparent 100%) !important;
+          mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 72px), transparent 100%) !important;
         }
         .shead {
           display: flex !important;
