@@ -93,8 +93,11 @@
     window.addEventListener('pointermove', (e) => {
       rawX = e.clientX;
       rawY = e.clientY;
-      // Retract lines cleanly when hovering over Cosmos UI controls or dock
-      const overUI = Boolean(e.target?.closest?.('#cosmos-head, .dock, header, #trail'));
+      // Only retract when directly hovering interactive UI widgets (not the empty #cosmos-head overlay)
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+      const overUI = path.some((el) => (
+        el && el.matches && el.matches('.dock, header, #trail, .fctl .slide, .fctl .dd, #headSearch')
+      ));
       targetGrip = overUI ? 0 : 1;
     }, { passive: true });
     window.addEventListener('pointerleave', () => { targetGrip = 0; }, { passive: true });
@@ -207,33 +210,38 @@
       const minDim = Math.min(W, H);
 
       const visibleActive = nodes.filter((n) => !n.isDim);
-      let meanGap = minDim * 0.22;
-      if (visibleActive.length >= 2) {
+      // If a Show filter leaves 0 non-dimmed stars on screen, softly fall back to dimmed stars
+      const pool = visibleActive.length > 0 ? visibleActive : nodes;
+      const isFilteredSparse = visibleActive.length > 0 && visibleActive.length <= 4;
+
+      let meanGap = minDim * (isFilteredSparse ? 0.46 : 0.22);
+      if (pool.length >= 2) {
         let sumMin = 0;
-        for (let i = 0; i < visibleActive.length; i++) {
+        for (let i = 0; i < pool.length; i++) {
           let best = Infinity;
-          for (let j = 0; j < visibleActive.length; j++) {
+          for (let j = 0; j < pool.length; j++) {
             if (i === j) continue;
-            const d = Math.hypot(visibleActive[i].x - visibleActive[j].x, visibleActive[i].y - visibleActive[j].y);
+            const d = Math.hypot(pool[i].x - pool[j].x, pool[i].y - pool[j].y);
             if (d < best) best = d;
           }
           if (Number.isFinite(best)) sumMin += best;
         }
-        meanGap = sumMin / visibleActive.length;
+        meanGap = sumMin / pool.length;
       }
 
       const baseReach = minDim * (0.18 + growth * 0.14) * (1.0 + zFrac * 0.45);
-      const targetCursorReach = Math.min(minDim * 0.72, Math.max(baseReach, meanGap * 0.92));
+      const sparseFloor = isFilteredSparse ? minDim * 0.46 : 0;
+      const targetCursorReach = Math.min(minDim * 0.78, Math.max(baseReach, meanGap * 0.92, sparseFloor));
       curCursorReach += (targetCursorReach - curCursorReach) * (1 - Math.exp(-dt * 4.5));
       const cr2 = curCursorReach * curCursorReach;
 
       // Relative cap: 2-3 closest stars depending on visible star density & zoom depth
       const relRatio = 0.22 - zFrac * 0.08;
-      const maxLinks = Math.min(visibleActive.length, Math.max(2, Math.min(3, Math.round(activeStarCount * relRatio))));
+      const maxLinks = Math.min(pool.length, Math.max(2, Math.min(3, Math.round(pool.length * relRatio))));
 
       // Pick only the closest `maxLinks` stars inside cursorReach
-      const candidates = nodes
-        .filter((n) => !n.isDim && n.d2 <= cr2 && zoomGate > 0.04)
+      const candidates = pool
+        .filter((n) => n.d2 <= cr2 && zoomGate > 0.04)
         .sort((a, b) => a.d2 - b.d2);
       const selected = new Set(candidates.slice(0, maxLinks));
 
