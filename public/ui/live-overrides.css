@@ -1661,6 +1661,24 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   display: inline-flex !important;
 }
 
+/* ── Hide native scrollbars visually (scrolling still works smoothly) ── */
+html, body, #trails, #keeping, #arrive, #trace, #about, .ai-fb-wrap {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#trails::-webkit-scrollbar,
+#keeping::-webkit-scrollbar,
+#arrive::-webkit-scrollbar,
+#trace::-webkit-scrollbar,
+#about::-webkit-scrollbar,
+.ai-fb-wrap::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* ── Designer One-Sided ASCII Dossier Share Card (from 1812bd5) ── */
 .hfb-string, .hfb-clip, .hfb-wire-svg { display: none !important; }
 .hfb-backdrop { background: rgb(6 7 11 / .25); backdrop-filter: none; -webkit-backdrop-filter: none; transition: opacity .35s ease; }

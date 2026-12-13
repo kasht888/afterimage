@@ -1232,6 +1232,15 @@
       st.id = 'ai-hide-add-trace';
       st.textContent = `
         #sAdd, #sAdd2, #sRename, #sView, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep, .aglow, .trace .aglow, .sitem .aglow { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+        *, :host {
+          scrollbar-width: none !important;
+          -ms-overflow-style: none !important;
+        }
+        *::-webkit-scrollbar {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
+        }
         .seqwrap, .stripwrap {
           -webkit-mask-image: none !important;
           mask-image: none !important;
