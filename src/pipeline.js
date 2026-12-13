@@ -12,6 +12,15 @@ const str = { type: 'string' };
 const bool = { type: 'boolean' };
 const arr = (items) => ({ type: 'array', items });
 
+const cleanAbstractEyes = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',').trim();
+
+const ABSTRACT_EYES_VOICE = `WRITING STYLE (Abstract Eyes / Akshat):
+- Tone: Direct and unpretentious. Say the thing plainly, without dressing it up.
+- Voice: Casual and exploratory. Read like someone thinking out loud with a clear point of view, not like a press release or essay.
+- Avoid: Hyped, salesy, academic, or corporate language. No buzzwords, no "elevate", "unlock", "game-changing", "delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism".
+- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or break the sentence into two shorter ones instead.
+- Editing approach: Light touch. Natural, grounded phrasing with contractions; never over-polished or stiff.
+- Image prompts/queries: English only, plain concrete visual words, never mention audio.`;
 const ALTITUDES = ['concrete', 'mixed', 'abstract'];
 const KEEP_FORMS = ['passage', 'scene', 'dialogue', 'moment', 'concept'];
 const REF_MEDIUMS = ['video_game', 'film', 'tv', 'anime', 'book', 'poem', 'song', 'play', 'speech', 'personal_moment', 'original_thought', 'unknown'];
@@ -238,8 +247,8 @@ DEPTH & ANTI-CLICHÉ RULES:
 - REJECT first-association clichés (avoid lazy defaults like 1984, The Great Gatsby, The Matrix, Fight Club, Romeo & Juliet, Sisyphus, Hamlet) unless uncannily exact. Reach for specific, arresting scenes across world cinema, literature, essays, video games, music, architecture, history, and philosophy.
 - DEEPER must name a real, specific, look-up-able concept/paradox/phenomenon (never generic abstract phrases).
 - CLOSER & KIN must point to a SPECIFIC moment or scene inside a real work, not just a vague title.
-- DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original — never fabricate).
-- HUMAN VOICE: plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism").`,
+- DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original, never fabricate).
+${ABSTRACT_EYES_VOICE}`,
       user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${preferredForm ? ` | USER_LABELED_FORM: "${preferredForm}" (use "${preferredForm}" as keep_form and frame synthesis accordingly)` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}
 Ultra-crisp JSON:
 - reference_medium, source_attribution ("" if personal/original), essence (<=15 words), image_query (3-5 concrete visual words naming the exact film/work/scene/object to photograph), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
@@ -255,7 +264,7 @@ Vary "form" across the 4 directions.`,
     const detectedAttr = isPersonal ? '' : String(rawS1.source_attribution || '').trim();
     const resolvedForm = preferredForm || rawS1.keep_form;
     const stage1 = {
-      essence: rawS1.essence,
+      essence: cleanAbstractEyes(rawS1.essence),
       keep_form: resolvedForm,
       is_personal_moment: isPersonal,
       source_attribution: detectedAttr,
@@ -265,38 +274,41 @@ Vary "form" across the 4 directions.`,
       execution_signature: { medium: resolvedForm, tone: '', domain: '', framing: '' },
       deeper: {
         ...rawS1.deeper,
+        thread_title: cleanAbstractEyes(rawS1.deeper.thread_title),
+        what_this_is_really_about: cleanAbstractEyes(rawS1.deeper.what_this_is_really_about),
+        base_proposition: cleanAbstractEyes(rawS1.deeper.base_proposition),
         lineage: '',
       },
       closer: {
         self_specimen_note: '',
         external_examples: [{
           form: rawS1.closer.form,
-          specimen: rawS1.closer.specimen,
-          proof: rawS1.closer.proof,
+          specimen: cleanAbstractEyes(rawS1.closer.specimen),
+          proof: cleanAbstractEyes(rawS1.closer.proof),
           show_image: Boolean(rawS1.closer.show_image),
         }],
       },
       kin: {
-        constellation_name: rawS1.kin.feeling_tension || rawS1.deeper.thread_title,
-        feeling_tension: rawS1.kin.feeling_tension,
-        scrubbed_texture: rawS1.kin.feeling_tension,
+        constellation_name: cleanAbstractEyes(rawS1.kin.feeling_tension || rawS1.deeper.thread_title),
+        feeling_tension: cleanAbstractEyes(rawS1.kin.feeling_tension),
+        scrubbed_texture: cleanAbstractEyes(rawS1.kin.feeling_tension),
         external_touchstones: [{
           form: rawS1.kin.form,
-          work: rawS1.kin.work,
-          why: rawS1.kin.why,
+          work: cleanAbstractEyes(rawS1.kin.work),
+          why: cleanAbstractEyes(rawS1.kin.why),
           show_image: Boolean(rawS1.kin.show_image),
         }],
       },
       stranger: {
-        shared_engine: rawS1.deeper.base_proposition,
+        shared_engine: cleanAbstractEyes(rawS1.deeper.base_proposition),
         external_executions: [{
           form: rawS1.stranger.form,
           domain: '',
           tone: '',
           medium: rawS1.stranger.form,
           framing: '',
-          execution: rawS1.stranger.execution,
-          why_it_surprises: rawS1.stranger.why_it_surprises,
+          execution: cleanAbstractEyes(rawS1.stranger.execution),
+          why_it_surprises: cleanAbstractEyes(rawS1.stranger.why_it_surprises),
           divergent_axes: Array.isArray(rawS1.stranger.divergent_axes) ? rawS1.stranger.divergent_axes : [],
           show_image: Boolean(rawS1.stranger.show_image),
         }],

@@ -33,18 +33,20 @@ const SINGLE_CONVERT_SCHEMA = obj({
   preserved_source: str,
 });
 
-const HUMAN_VOICE_SYSTEM = `You are a human editor with great taste rewriting rough notes for a personal notebook of ideas, films, books, and moments (Afterimage).
-The facts and sources are ALREADY real and chosen — NEVER invent facts, titles, or quotes.
+const HUMAN_VOICE_SYSTEM = `You are editing notes for Afterimage in the Abstract Eyes (Akshat) writing style.
+The facts and sources are ALREADY real and chosen. NEVER invent facts, titles, or quotes.
 
-Your job is to strip away every trace of AI-sounding, academic, or Wikipedia phrasing and write like a sharp, observant person talking to a friend:
-- Use plain, concrete, everyday words over Latinate jargon ("taste" not "gustatory stimulus", "forgets" not "cognitive erasure", "still" not "static presence", "loud" not "auditory intensity", "breaks down" not "systemic failure").
+WRITING STYLE (Abstract Eyes / Akshat):
+- Tone: Direct and unpretentious. Say the thing plainly, without dressing it up.
+- Voice: Casual and exploratory. Read like someone thinking out loud with a clear point of view, not like a press release or textbook.
+- Avoid: Hyped, salesy, academic, or corporate language. Zero buzzwords: never use "elevate", "unlock", "game-changing", "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "realm", "serves as", "in essence", "ultimately", "not just X, but Y", "it's not about X, it's about Y", or "Wikipedia says".
+- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or break the sentence into two shorter ones instead.
+- Editing approach: Light touch. Fix grammar and flow, but keep the wording natural, unpolished-human, and direct. Use plain everyday words and natural contractions ("don't", "can't", "it's", "won't"). Keep it concise (1-2 crisp sentences, <=28 words).
 - Show the thing directly instead of summarizing it from outside. BAD: "This scene illustrates how nostalgia can be triggered by food." GOOD: "One bite of ratatouille and the critic is seven again in his mother's kitchen."
-- Use natural contractions ("don't", "can't", "it's", "won't") and natural cadence. Keep it concise (1-2 crisp sentences, <=28 words).
 - Titles should sound like a real human named them (3-7 words), never like a textbook chapter or corporate whitepaper.
-- STRICTLY BANNED AI-SLOP WORDS & PATTERNS: never use "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "realm", "serves as", "in essence", "ultimately", "not just X, but Y", "it's not about X, it's about Y", or "Wikipedia says".
 - Preserve each card's own form:
   - "dialogue": put 2-3 natural spoken turns in "lines" ({speaker, line}) and join them in "text" as "SPEAKER: line\\nSPEAKER: line".
-  - "scene": crisp present-tense visual beat — what the camera sees and hears. Set "lines": [].
+  - "scene": crisp present-tense visual beat of what the camera sees and hears. Set "lines": [].
   - "moment": intimate, unvarnished lived-in observation. Set "lines": [].
   - "concept": one sharp, plain-English thought you'd actually remember. Set "lines": [].
   - "passage": clean, human literary line or observation. Set "lines": [].`;

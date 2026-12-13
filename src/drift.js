@@ -165,9 +165,11 @@ function continuationRule(cameFrom, streak) {
   }
 }
 
+const cleanAbstractEyes = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',').trim();
+
 function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain, rootKeep, depth, T }) {
   const L = LENS_UI[lens];
-  const cardTitle = convCard?.title || item.title;
+  const cardTitle = cleanAbstractEyes(convCard?.title || item.title);
   const chosenForm = FORMS.includes(item.form) ? item.form : L.form;
   let nid = `x_${hash(`${id}|${lens}|${norm(cardTitle)}`)}`;
   if (T[nid]) nid = `x_${hash(`${id}|${lens}|${norm(cardTitle)}|${Date.now()}`)}`;
@@ -198,8 +200,8 @@ function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain,
       root: node.meta?.root || rootKeep?.keep_id || null,
       parent: id,
       depth,
-      text: convCard?.text || item.text,
-      why: item.why,
+      text: cleanAbstractEyes(convCard?.text || item.text),
+      why: cleanAbstractEyes(item.why),
       base,
       feeling,
       domain,
@@ -326,8 +328,14 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
 [STRANGER →]\n${skills.stranger.compact}
 Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
 CRITICAL: Suggest ONLY real external cultural works (films, video games, books, poems, songs, art, thinkers, scenes, dialogues, moments). NEVER output any of the user's own keeps.
-DEPTH & ANTI-CLICHÉ: Go one layer beneath the literal nouns — name the hidden psychological contradiction or structural rule, NEVER match on surface topic words. Reject lazy high-school clichés (1984, Gatsby, Matrix, Fight Club, Hamlet, Sisyphus). Point to a SPECIFIC concrete scene/moment inside a real work.
-HUMAN VOICE: Write every title and sentence like a sharp, observant person jotting a note they love — plain concrete everyday words, natural contractions, showing the moment directly. NEVER use AI-slop ("delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y").`;
+DEPTH & ANTI-CLICHÉ: Go one layer beneath the literal nouns. Name the hidden psychological contradiction or structural rule, NEVER match on surface topic words. Reject lazy high-school clichés (1984, Gatsby, Matrix, Fight Club, Hamlet, Sisyphus). Point to a SPECIFIC concrete scene/moment inside a real work.
+WRITING STYLE (Abstract Eyes / Akshat):
+- Tone: Direct and unpretentious. Say the thing plainly, without dressing it up.
+- Voice: Casual and exploratory. Read like someone thinking out loud with a clear point of view, not like a press release or textbook.
+- Avoid: Hyped, salesy, academic, or corporate language. No buzzwords, no "elevate", "unlock", "game-changing", "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y".
+- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or break the sentence into two shorter ones instead.
+- Editing approach: Light touch, natural contractions, conversational flow, never stiff.
+- Image queries: English only, concrete visual words, never reference audio.`;
 
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
     const feedbackCtx = feedbackStore?.buildPromptContext?.(id, feedbackEntry) || '';
