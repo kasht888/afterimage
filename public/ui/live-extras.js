@@ -391,7 +391,8 @@
 				at: [.84, .548],
 				own: .45,
 				alpha: 1,
-				bounce: true
+				bounce: true,
+				speed: .42
 			},
 			{
 				name: "tiger",
@@ -1231,11 +1232,31 @@
       st.id = 'ai-hide-add-trace';
       st.textContent = `
         #sAdd, #sAdd2, #sRename, #sView, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep { display: none !important; }
+        .shead {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 6px !important;
+          padding-bottom: 8px !important;
+        }
         .sbtns {
           display: flex !important;
           align-items: center !important;
           width: 100% !important;
           gap: 18px !important;
+          margin-top: 2px !important;
+        }
+        .stripwrap {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          overflow-x: auto !important;
+          overflow-y: auto !important;
+          align-items: flex-start !important;
+        }
+        .strip {
+          display: flex !important;
+          align-items: stretch !important;
+          padding: 16px 28px 32px 4px !important;
+          min-height: auto !important;
         }
         .ssearch-bar {
           display: flex;
@@ -1513,73 +1534,85 @@
     obs.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['data-view'] });
   }
 
-  /* ── Unicode Braille Dot-Matrix DNA Loader (exact 8x4 white pixel-dot helix across Drift & all 4 Synthesis rows) ── */
+  /* ── Crisp Pixel Dot-Matrix DNA Loader (Filled Dots ONLY — Zero Empty Braille Outlines) ── */
   function initAsciiSynthesisLoader() {
-    // Braille 2x4 dot bitmasks: [col 0..1][row 0..3]
-    const DOT_BITS = [
-      [0x01, 0x02, 0x04, 0x40],
-      [0x08, 0x10, 0x20, 0x80],
-    ];
-    const CHARS = 5; // 5 Braille chars = 10x4 crisp dot matrix
-    const COLS = CHARS * 2;
+    const COLS = 8;
+    const ROWS = 4;
+    const DOT = 3;
+    const GAP = 3;
+    const CW = COLS * DOT + (COLS - 1) * GAP; // 45px
+    const CH = ROWS * DOT + (ROWS - 1) * GAP; // 21px
 
-    function buildDnaBraille(phase) {
-      let out = '';
-      for (let ch = 0; ch < CHARS; ch++) {
-        let mask = 0;
-        for (let dx = 0; dx < 2; dx++) {
-          const x = ch * 2 + dx;
-          const s = Math.sin(x * 0.72 - phase);
-          const rA = Math.max(0, Math.min(3, Math.round(1.5 + 1.45 * s)));
-          const rB = Math.max(0, Math.min(3, Math.round(1.5 - 1.45 * s)));
-          mask |= DOT_BITS[dx][rA] | DOT_BITS[dx][rB];
-        }
-        out += String.fromCharCode(0x2800 | mask);
-      }
-      return out;
+    function makeDnaCanvas(offset = 0) {
+      const cv = document.createElement('canvas');
+      cv.className = 'ai-dna-canvas';
+      cv.width = CW * 2;
+      cv.height = CH * 2;
+      cv.style.width = `${CW}px`;
+      cv.style.height = `${CH}px`;
+      cv.dataset.offset = String(offset);
+      cv.setAttribute('aria-label', 'Synthesising');
+      return cv;
     }
 
-    let tickCount = 0;
+    function drawDnaCanvas(cv, phase) {
+      const ctx = cv.getContext('2d');
+      if (!ctx) return;
+      const off = parseFloat(cv.dataset.offset) || 0;
+      const p = phase + off;
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.clearRect(0, 0, CW, CH);
+
+      for (let x = 0; x < COLS; x++) {
+        const ang = x * 0.72 - p;
+        const s = Math.sin(ang);
+        const c = Math.cos(ang);
+        const rA = Math.max(0, Math.min(ROWS - 1, Math.round(1.5 + 1.45 * s)));
+        const rB = Math.max(0, Math.min(ROWS - 1, Math.round(1.5 - 1.45 * s)));
+        const px = x * (DOT + GAP);
+
+        // Draw ONLY lit dots — never empty circles/outlines
+        const opA = 0.55 + 0.45 * (0.5 + 0.5 * c);
+        const opB = 0.55 + 0.45 * (0.5 - 0.5 * c);
+
+        ctx.fillStyle = `rgba(245, 242, 236, ${opA.toFixed(2)})`;
+        ctx.fillRect(px, rA * (DOT + GAP), DOT, DOT);
+
+        if (rB !== rA) {
+          ctx.fillStyle = `rgba(245, 242, 236, ${opB.toFixed(2)})`;
+          ctx.fillRect(px, rB * (DOT + GAP), DOT, DOT);
+        }
+      }
+    }
+
+    let phase = 0;
 
     function paintDna() {
-      const basePhase = tickCount * 0.42;
-
       const loadingTitles = document.querySelectorAll('.neighbour.loading .title');
       let nbIdx = 0;
       for (const el of loadingTitles) {
-        let w = el.querySelector('.ai-dna-braille');
-        if (!w) {
+        let cv = el.querySelector('canvas.ai-dna-canvas');
+        if (!cv) {
           el.textContent = '';
-          w = document.createElement('span');
-          w.className = 'ai-dna-braille';
-          w.setAttribute('aria-label', 'Synthesising');
-          el.appendChild(w);
+          cv = makeDnaCanvas(nbIdx * 0.9);
+          el.appendChild(cv);
         }
-        const frame = buildDnaBraille(basePhase + nbIdx * 0.9);
-        if (w.textContent !== frame) w.textContent = frame;
+        drawDnaCanvas(cv, phase);
         nbIdx++;
       }
 
       const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
       let rowIdx = 0;
       for (const sp of stepSpans) {
+        let cv = sp.querySelector('canvas.ai-dna-canvas');
         const txt = sp.textContent.trim();
-        const isPending = txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…';
-        if (isPending || sp.dataset.aiDna === '1') {
-          if (txt && !isPending && sp.dataset.aiLast !== txt) {
-            delete sp.dataset.aiDna;
-            delete sp.dataset.aiLast;
-            sp.classList.remove('ai-dna-braille');
-            continue;
-          }
-          sp.dataset.aiDna = '1';
-          const frame = buildDnaBraille(basePhase + rowIdx * 0.65);
-          if (sp.dataset.aiLast !== frame) {
-            sp.dataset.aiLast = frame;
-            sp.classList.add('ai-dna-braille');
-            sp.textContent = frame;
-          }
+        const isPending = !cv && (txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…');
+        if (isPending) {
+          sp.textContent = '';
+          cv = makeDnaCanvas(rowIdx * 0.65);
+          sp.appendChild(cv);
         }
+        if (cv) drawDnaCanvas(cv, phase);
         rowIdx++;
       }
     }
@@ -1605,11 +1638,11 @@
 
     setInterval(() => {
       if (document.hidden) return;
-      if (document.querySelector('.neighbour.loading, #found li span, #seed-steps li span')) {
-        tickCount++;
+      if (document.querySelector('.neighbour.loading, #found li span, #seed-steps li span, canvas.ai-dna-canvas')) {
+        phase += 0.36;
         paintDna();
       }
-    }, 75);
+    }, 65);
   }
 
   /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */
@@ -2791,7 +2824,60 @@
     bindResynthesizeLabel(document.getElementById('keep-button'), document.getElementById('result'), 'Keep');
     bindResynthesizeLabel(document.querySelector('#seed-form button[type="submit"]'), document.getElementById('develop'), 'Keep it');
 
-    // 2. Prevent accidental new-window popups when pressing Enter on stray focused links
+    // 2. Quiet floating toast for trail / shortcut feedback
+    let toastEl = document.getElementById('ai-toast');
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.id = 'ai-toast';
+      toastEl.setAttribute('role', 'status');
+      toastEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastEl);
+    }
+    let toastTimer = 0;
+    const showToast = (msg) => {
+      if (!msg) return;
+      clearTimeout(toastTimer);
+      toastEl.textContent = msg;
+      toastEl.dataset.open = 'true';
+      toastTimer = setTimeout(() => { toastEl.dataset.open = 'false'; }, 2000);
+    };
+
+    // 3. Smart Save Trail / Save as New Trail state + hover tooltips with shortcuts
+    let hasSavedTrail = false;
+    const keepTrailBtn = document.getElementById('keep-trail');
+    const syncTrailLabels = () => {
+      const seqBtn = document.getElementById('sequence');
+      const readBtn = document.getElementById('read-more');
+      const refBtn = document.getElementById('refresh-all');
+      const shareBtn = document.getElementById('ai-share-btn');
+      if (seqBtn) seqBtn.dataset.tip = 'Add to trail  [T]';
+      if (readBtn) readBtn.dataset.tip = 'Read more  [Q]';
+      if (refBtn) refBtn.dataset.tip = 'Refresh all  [R]';
+      if (shareBtn) shareBtn.dataset.tip = 'Share  [Z]';
+      if (keepTrailBtn) {
+        const cur = keepTrailBtn.textContent.trim();
+        if (hasSavedTrail) {
+          keepTrailBtn.dataset.tip = 'Save as new trail  [⇧T]';
+          if (cur === 'Keep trail' || cur === 'Save trail') keepTrailBtn.textContent = 'Save as new trail';
+        } else {
+          keepTrailBtn.dataset.tip = 'Save trail  [T]';
+          if (cur === 'Keep trail') keepTrailBtn.textContent = 'Save trail';
+        }
+      }
+    };
+    if (keepTrailBtn) {
+      keepTrailBtn.addEventListener('click', () => {
+        const wasSaved = hasSavedTrail;
+        hasSavedTrail = true;
+        showToast(wasSaved ? 'Saved as new trail' : 'Trail saved');
+        setTimeout(syncTrailLabels, 40);
+      });
+      new MutationObserver(syncTrailLabels).observe(keepTrailBtn, { childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    }
+    syncTrailLabels();
+    window.addEventListener('ai:node', () => setTimeout(syncTrailLabels, 30));
+
+    // 4. Prevent accidental new-window popups when pressing Enter on stray focused links
     document.addEventListener('click', (ev) => {
       const a = ev.target?.closest?.('a[target="_blank"]');
       if (a) setTimeout(() => a.blur(), 0);
@@ -2801,7 +2887,6 @@
       if (!el) return false;
       const tag = (el.tagName || '').toUpperCase();
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true;
-      // Also check activeElement inside any shadowRoot
       const srActive = el.shadowRoot?.activeElement;
       if (srActive && srActive !== el) return isEditable(srActive);
       return false;
@@ -2814,6 +2899,13 @@
     const clickDir = (dir) => {
       const btn = document.querySelector(`#drift .neighbour[data-dir="${dir}"] .go:not(:disabled)`);
       if (btn) btn.click();
+    };
+    const refreshDir = (dir) => {
+      const btn = document.querySelector(`#drift .neighbour[data-dir="${dir}"] .again:not(:disabled)`);
+      if (btn) {
+        btn.click();
+        showToast(`Refreshing ${dir}`);
+      }
     };
 
     window.addEventListener('keydown', (ev) => {
@@ -2836,10 +2928,10 @@
         const dots = document.querySelectorAll('#trail ol li button, #trail ol li a');
         if (dots.length >= 2) {
           ev.preventDefault();
+          ev.stopImmediatePropagation();
           dots[dots.length - 2].click();
           return;
         }
-        // Fallback: dispatch Backspace which Drift binds to step back in trail
         if (view === 'drift') {
           ev.preventDefault();
           window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
@@ -2849,64 +2941,120 @@
 
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
 
-      // View & repetitive task shortcuts (outside text boxes)
-      if (key === 'k') {
-        ev.preventDefault();
-        document.querySelector('.dock .keep')?.click();
-        setTimeout(() => document.getElementById('thought')?.focus(), 80);
-        return;
+      // 1 / 2 / 3 / 4 -> Switch main tabs (Drift, Cosmos, Trails, Keep)
+      if (!ev.shiftKey) {
+        if (ev.key === '1') { ev.preventDefault(); ev.stopImmediatePropagation(); document.querySelector('.dock [data-view="drift"]')?.click(); return; }
+        if (ev.key === '2') { ev.preventDefault(); ev.stopImmediatePropagation(); document.querySelector('.dock [data-view="cosmos"]')?.click(); return; }
+        if (ev.key === '3') { ev.preventDefault(); ev.stopImmediatePropagation(); document.querySelector('.dock [data-view="trails"]')?.click(); return; }
+        if (ev.key === '4') {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          document.querySelector('.dock .keep')?.click();
+          setTimeout(() => document.getElementById('thought')?.focus(), 80);
+          return;
+        }
       }
-      if (key === 'd') {
+
+      // Z -> Share (opens ASCII dossier Share card)
+      if (key === 'z' && !ev.shiftKey) {
         ev.preventDefault();
-        document.querySelector('.dock [data-view="drift"]')?.click();
-        return;
-      }
-      if (key === 'c') {
-        ev.preventDefault();
-        document.querySelector('.dock [data-view="cosmos"]')?.click();
-        return;
-      }
-      if (key === 't') {
-        ev.preventDefault();
-        document.querySelector('.dock [data-view="trails"]')?.click();
-        return;
-      }
-      if (key === 's') {
-        ev.preventDefault();
+        ev.stopImmediatePropagation();
         document.getElementById('ai-top-share')?.click();
         return;
       }
+
+      // / -> Focus Search bar (Trails or Cosmos)
       if (ev.key === '/') {
         const trailSearch = document.getElementById('trails')?.shadowRoot?.querySelector('#sQuickSearch');
         if (view === 'trails' && trailSearch) {
           ev.preventDefault();
+          ev.stopImmediatePropagation();
           trailSearch.focus();
           return;
         }
         const cosmosSearch = document.getElementById('cosmos-head')?.shadowRoot?.querySelector('input[type="search"], input[type="text"]');
         if (view === 'cosmos' && cosmosSearch) {
           ev.preventDefault();
+          ev.stopImmediatePropagation();
           cosmosSearch.focus();
           return;
         }
       }
 
-      // Drift-specific shortcuts: R to refresh, 1/2/3/4 & Arrow keys for 4 directions
+      // Drift shortcuts:
+      //  - WASD & Arrow keys: move in 4 directions
+      //  - Shift + WASD / Shift + Arrow: refresh that individual direction
+      //  - R: refresh all 4 directions
+      //  - Q: Read more
+      //  - T: first time saves trail; after that adds current keep to active trail
+      //  - Shift + T: Save as NEW trail
       if (view === 'drift') {
-        if (key === 'r') {
+        const dirMap = {
+          w: 'deeper', arrowup: 'deeper',
+          a: 'kin', arrowleft: 'kin',
+          d: 'stranger', arrowright: 'stranger',
+          s: 'closer', arrowdown: 'closer',
+        };
+        const dir = dirMap[key];
+        if (dir) {
           ev.preventDefault();
+          ev.stopImmediatePropagation();
+          if (ev.shiftKey) refreshDir(dir);
+          else clickDir(dir);
+          return;
+        }
+
+        if (key === 'r' && !ev.shiftKey) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
           const refAll = document.getElementById('refresh-all');
           if (refAll && !refAll.hidden) {
             refAll.click();
           } else {
             document.querySelectorAll('#drift .neighbour .again:not(:disabled)').forEach((b) => b.click());
           }
+          showToast('Refreshing directions');
           return;
         }
-        if (ev.key === '1' || ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopPropagation(); clickDir('deeper'); return; }
-        if (ev.key === '2' || ev.key === 'ArrowLeft') { ev.preventDefault(); ev.stopPropagation(); clickDir('kin'); return; }
-        if (ev.key === '3' || ev.key === 'ArrowRight') { ev.preventDefault(); ev.stopPropagation(); clickDir('stranger'); return; }
-        if (ev.key === '4' || ev.key === 'ArrowDown') { ev.preventDefault(); ev.stopPropagation(); clickDir('closer'); return; }
+
+        if (key === 'q' && !ev.shiftKey) {
+          const rm = document.getElementById('read-more');
+          if (rm && !rm.hidden && rm.href) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            window.open(rm.href, '_blank', 'noopener');
+          }
+          return;
+        }
+
+        if (key === 't') {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          if (ev.shiftKey) {
+            // Shift + T -> Save as NEW trail
+            if (keepTrailBtn && !keepTrailBtn.hidden) {
+              hasSavedTrail = true;
+              keepTrailBtn.click();
+            } else {
+              const seq = document.getElementById('sequence');
+              if (seq) { seq.click(); hasSavedTrail = true; showToast('Saved as new trail'); syncTrailLabels(); }
+            }
+          } else {
+            // T -> First time saves trail; after that adds current keep to active trail
+            if (!hasSavedTrail && keepTrailBtn && !keepTrailBtn.hidden) {
+              keepTrailBtn.click();
+            } else {
+              const seq = document.getElementById('sequence');
+              if (seq) {
+                seq.click();
+                hasSavedTrail = true;
+                showToast(seq.textContent.trim() === 'In trail' ? 'Added to trail' : 'Removed from trail');
+                syncTrailLabels();
+              }
+            }
+          }
+          return;
+        }
       }
     }, true);
   }
