@@ -2772,6 +2772,24 @@
       new MutationObserver(clean).observe(el, { childList: true, characterData: true, subtree: true });
     }
 
+    // 1b. After synthesising finishes, change "Keep" / "Keep it" button label to "Resynthesize"
+    const bindResynthesizeLabel = (btn, resultBox, defaultLabel) => {
+      if (!btn || !resultBox) return;
+      const sync = () => {
+        if (btn.disabled) return;
+        const shown = !resultBox.hidden;
+        const want = shown ? 'Resynthesize' : defaultLabel;
+        if (btn.textContent.trim() !== want && /^(keep|keep it|resynthesize)$/i.test(btn.textContent.trim())) {
+          btn.textContent = want;
+        }
+      };
+      new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true });
+      new MutationObserver(sync).observe(resultBox, { attributes: true, attributeFilter: ['hidden'] });
+      sync();
+    };
+    bindResynthesizeLabel(document.getElementById('keep-button'), document.getElementById('result'), 'Keep');
+    bindResynthesizeLabel(document.querySelector('#seed-form button[type="submit"]'), document.getElementById('develop'), 'Keep it');
+
     // 2. Prevent accidental new-window popups when pressing Enter on stray focused links
     document.addEventListener('click', (ev) => {
       const a = ev.target?.closest?.('a[target="_blank"]');
