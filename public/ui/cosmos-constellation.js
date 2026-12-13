@@ -43,16 +43,16 @@
     grad.addColorStop(0.55, rgb(WHITE, alpha));
     grad.addColorStop(1, rgb(WHITE, alpha * (0.35 + 0.55 * progress)));
 
-    // Soft luminous outer bloom (scales strongly with proximity brightness)
+    // Subtle luminous outer bloom (thinner & lower opacity)
     ctx.strokeStyle = grad;
-    ctx.lineWidth = width * 3.1;
-    ctx.globalAlpha = Math.min(0.62, 0.22 + alpha * 0.44);
+    ctx.lineWidth = width * 2.0;
+    ctx.globalAlpha = Math.min(0.22, 0.06 + alpha * 0.28);
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(ex, ey);
     ctx.stroke();
 
-    // Crisp white hairline core
+    // Crisp fine white hairline core
     ctx.lineWidth = width;
     ctx.globalAlpha = 1;
     ctx.beginPath();
@@ -257,9 +257,9 @@
         n.st.prog += (targetProg - n.st.prog) * (isPicked ? inEase : outEase);
 
         if (n.st.prog > 0.015 && n.st.hover > 0.005) {
-          // Far = subtle (~0.08), Close to star = crisp radiant intensity (up to 1.0)
-          const alpha = Math.min(1.0, (0.08 + n.st.hover * 0.96) * n.st.prog);
-          const lineW = 0.9 + n.st.hover * 0.95;
+          // Thinner, lower-opacity variable proximity lines (0.04 far -> 0.44 close)
+          const alpha = Math.min(0.44, (0.04 + n.st.hover * 0.40) * n.st.prog);
+          const lineW = 0.5 + n.st.hover * 0.45;
           drawAnimatedLink(ctx, curX, curY, n.x, n.y, alpha, lineW, n.st.prog, 2, 8);
         }
       }

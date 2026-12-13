@@ -731,8 +731,8 @@ body[data-view="cosmos"] .thought {
 .hfb-persp {
   position: absolute;
   left: 0;
-  width: 260px;
-  height: 364px;
+  width: 300px;
+  height: 430px;
   perspective: 1000px;
   transform-origin: 50% 0;
 }
@@ -1524,3 +1524,20 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   filter: none !important;
   opacity: 0.92 !important;
 }
+
+/* ── Designer One-Sided ASCII Dossier Share Card (from 1812bd5) ── */
+.hfb-string, .hfb-clip, .hfb-wire-svg { display: none !important; }
+.hfb-backdrop { background: rgb(6 7 11 / .25); backdrop-filter: none; -webkit-backdrop-filter: none; transition: opacity .35s ease; }
+body:has(#ai-holo-share[data-open="true"]) > :not(#space, #ai-ambient-bg, .glow, #ai-holo-share, script) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s ease !important; }
+body > header { transition: opacity .4s ease; }
+.hfb-backdrop[data-open="true"] .hfb-stage { animation: hfb-rise .65s cubic-bezier(.16, 1, .3, 1) .3s both; }
+@keyframes hfb-rise { from { opacity: 0; translate: 0 14px; } }
+@media (prefers-reduced-motion: reduce) { .hfb-backdrop[data-open="true"] .hfb-stage { animation: none; } }
+.hfb-dossier { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 4px; box-shadow: 0 0 0 1px rgb(255 255 255 / .2); }
+.hfb-act#hfb-copy, .hfb-act#hfb-png { font-size: 0; border-bottom: 0; padding: 0; width: 44px; height: 44px; display: grid; place-items: center; color: rgba(245, 242, 236, 0.75); }
+.hfb-act#hfb-copy:hover, .hfb-act#hfb-png:hover { color: #fff; }
+#hfb-copy::before, #hfb-png::before { content: ""; width: 19.5px; height: 19.5px; background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
+.hfb-actions { gap: 12px; }
+#hfb-copy::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M7%200h6v1h-6zM6%201h7v1h-7zM5%202h4v1h-4zM11%202h2v1h-2zM5%203h3v1h-3zM11%203h2v1h-2zM4%204h3v1h-3zM10%204h3v1h-3zM2%205h6v1h-6zM9%205h4v1h-4zM1%206h11v1h-11zM0%207h4v1h-4zM5%207h6v1h-6zM0%208h3v1h-3zM6%208h3v1h-3zM0%209h2v1h-2zM5%209h3v1h-3zM0%2010h2v1h-2zM4%2010h4v1h-4zM0%2011h7v1h-7zM0%2012h6v1h-6z%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M7%200h6v1h-6zM6%201h7v1h-7zM5%202h4v1h-4zM11%202h2v1h-2zM5%203h3v1h-3zM11%203h2v1h-2zM4%204h3v1h-3zM10%204h3v1h-3zM2%205h6v1h-6zM9%205h4v1h-4zM1%206h11v1h-11zM0%207h4v1h-4zM5%207h6v1h-6zM0%208h3v1h-3zM6%208h3v1h-3zM0%209h2v1h-2zM5%209h3v1h-3zM0%2010h2v1h-2zM4%2010h4v1h-4zM0%2011h7v1h-7zM0%2012h6v1h-6z%27%2F%3E%3C%2Fsvg%3E"); }
+#hfb-png::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M5%200h3v1h-3zM5%201h3v1h-3zM5%202h3v1h-3zM5%203h3v1h-3zM5%204h3v1h-3zM3%205h7v1h-7zM0%206h2v1h-2zM3%206h7v1h-7zM11%206h2v1h-2zM0%207h2v1h-2zM4%207h5v1h-5zM11%207h2v1h-2zM0%208h2v1h-2zM5%208h3v1h-3zM11%208h2v1h-2zM0%209h2v1h-2zM6%209h1v1h-1zM11%209h2v1h-2zM0%2010h2v1h-2zM11%2010h2v1h-2zM0%2011h13v1h-13zM0%2012h13v1h-13z%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M5%200h3v1h-3zM5%201h3v1h-3zM5%202h3v1h-3zM5%203h3v1h-3zM5%204h3v1h-3zM3%205h7v1h-7zM0%206h2v1h-2zM3%206h7v1h-7zM11%206h2v1h-2zM0%207h2v1h-2zM4%207h5v1h-5zM11%207h2v1h-2zM0%208h2v1h-2zM5%208h3v1h-3zM11%208h2v1h-2zM0%209h2v1h-2zM6%209h1v1h-1zM11%209h2v1h-2zM0%2010h2v1h-2zM11%2010h2v1h-2zM0%2011h13v1h-13zM0%2012h13v1h-13z%27%2F%3E%3C%2Fsvg%3E"); }
+#hfb-copy.done::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M10%202h2v1h-2zM9%203h4v1h-4zM9%204h3v1h-3zM8%205h3v1h-3zM1%206h1v1h-1zM7%206h4v1h-4zM0%207h3v1h-3zM6%207h4v1h-4zM1%208h3v1h-3zM5%208h4v1h-4zM2%209h6v1h-6zM3%2010h4v1h-4zM4%2011h2v1h-2z%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M10%202h2v1h-2zM9%203h4v1h-4zM9%204h3v1h-3zM8%205h3v1h-3zM1%206h1v1h-1zM7%206h4v1h-4zM0%207h3v1h-3zM6%207h4v1h-4zM1%208h3v1h-3zM5%208h4v1h-4zM2%209h6v1h-6zM3%2010h4v1h-4zM4%2011h2v1h-2z%27%2F%3E%3C%2Fsvg%3E"); }
