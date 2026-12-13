@@ -1591,6 +1591,76 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   transform: translate(-50%, 0);
 }
 
+/* ── Aditya's Drift Card Typography & Streamlined Actions Upgrade (from d116d22 / 21230db) ── */
+*, ::before, ::after {
+  font-style: normal !important;
+}
+#drift .trace {
+  gap: 0 !important;
+}
+#drift .trace > .form {
+  color: var(--faint);
+  opacity: 0.8;
+  margin-bottom: 14px;
+}
+#drift .trace > blockquote,
+#drift .trace > .lines {
+  color: var(--retina);
+}
+#drift .trace > .source {
+  color: var(--faint);
+  gap: 0 12px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+#drift .trace > .source span:first-child {
+  color: var(--murmur);
+}
+#drift .trace > .context {
+  border-left: 1px solid color-mix(in srgb, var(--faint) 35%, transparent);
+  color: color-mix(in srgb, var(--retina) 82%, transparent);
+  opacity: 1;
+  margin-top: 26px;
+  padding-left: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+#drift .trace > .context + .context {
+  margin-top: 0;
+  padding-top: 10px;
+}
+#drift .trace > .residue {
+  border-left: 1px solid color-mix(in srgb, var(--faint) 35%, transparent);
+  color: var(--faint);
+  opacity: 0.85;
+  margin-top: 0;
+  padding: 12px 0 0 16px;
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+#drift .trace > .source + .residue {
+  margin-top: 26px;
+  padding-top: 0;
+}
+#drift .fovea > .hint {
+  color: var(--faint);
+  opacity: 0.85;
+  margin-top: 10px;
+  font-size: 13px;
+}
+#drift .fovea > .hint.lit {
+  opacity: 1;
+}
+/* Streamline Drift actions to: Add to trail, Refresh all, Read more, Share */
+#drift .fovea .actions #open,
+#drift .fovea .actions #kept,
+#drift .fovea .actions #ai-fb-trigger {
+  display: none !important;
+}
+#drift .fovea .actions #refresh-all[hidden] {
+  display: inline-flex !important;
+}
+
 /* ── Designer One-Sided ASCII Dossier Share Card (from 1812bd5) ── */
 .hfb-string, .hfb-clip, .hfb-wire-svg { display: none !important; }
 .hfb-backdrop { background: rgb(6 7 11 / .25); backdrop-filter: none; -webkit-backdrop-filter: none; transition: opacity .35s ease; }
