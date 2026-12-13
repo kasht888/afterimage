@@ -1560,11 +1560,11 @@
 
   /* ── Crisp Pixel Dot-Matrix DNA Loader (Filled Dots ONLY — Zero Empty Braille Outlines) ── */
   function initAsciiSynthesisLoader() {
-    const COLS = 8;
+    const COLS = 20;
     const ROWS = 4;
     const DOT = 2;
     const GAP = 2;
-    const CW = COLS * DOT + (COLS - 1) * GAP; // 30px
+    const CW = COLS * DOT + (COLS - 1) * GAP; // 78px
     const CH = ROWS * DOT + (ROWS - 1) * GAP; // 14px
 
     function makeDnaCanvas(offset = 0) {
