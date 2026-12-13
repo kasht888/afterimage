@@ -1562,10 +1562,10 @@
   function initAsciiSynthesisLoader() {
     const COLS = 8;
     const ROWS = 4;
-    const DOT = 3;
-    const GAP = 3;
-    const CW = COLS * DOT + (COLS - 1) * GAP; // 45px
-    const CH = ROWS * DOT + (ROWS - 1) * GAP; // 21px
+    const DOT = 2;
+    const GAP = 2;
+    const CW = COLS * DOT + (COLS - 1) * GAP; // 30px
+    const CH = ROWS * DOT + (ROWS - 1) * GAP; // 14px
 
     function makeDnaCanvas(offset = 0) {
       const cv = document.createElement('canvas');
