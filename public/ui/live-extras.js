@@ -1231,7 +1231,7 @@
       const st = document.createElement('style');
       st.id = 'ai-hide-add-trace';
       st.textContent = `
-        #sAdd, #sAdd2, #sRename, #sView, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep, .aglow, .trace .aglow, .sitem .aglow { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+        #sAdd, #sAdd2, #sRename, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep, .aglow, .trace .aglow, .sitem .aglow { display: none !important; opacity: 0 !important; visibility: hidden !important; }
         *, :host {
           scrollbar-width: none !important;
           -ms-overflow-style: none !important;

@@ -1641,21 +1641,28 @@ body[data-view="keep"] #keeping {
   display: none !important;
 }
 
-/* ── Quiet Floating Feedback Toast (Trail Save / Add / Refresh) ── */
+/* ── Quiet Floating Feedback Toast (Afterimage Brand Amber #F2A65A & Sky #5AA6F2) ── */
 #ai-toast {
   position: fixed;
   left: 50%;
   bottom: 92px;
   transform: translate(-50%, 8px);
-  padding: 7px 14px;
+  padding: 7px 16px;
   border-radius: 999px;
-  background: rgba(12, 13, 22, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  color: rgba(245, 242, 236, 0.92);
-  font: 400 12.5px/1.2 var(--ui, system-ui, sans-serif);
-  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, rgba(242, 166, 90, 0.16) 0%, rgba(12, 13, 22, 0.92) 48%, rgba(90, 166, 242, 0.16) 100%);
+  border: 1px solid rgba(242, 166, 90, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 158, 0.28),
+    inset 2px 0 8px -2px rgba(90, 166, 242, 0.45),
+    inset -2px 0 8px -2px rgba(242, 166, 90, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(242, 166, 90, 0.16),
+    0 0 16px rgba(90, 166, 242, 0.12);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  color: #fff4e2;
+  font: 500 12.5px/1.2 var(--ui, system-ui, sans-serif);
+  letter-spacing: 0.025em;
   pointer-events: none;
   opacity: 0;
   z-index: 90;
