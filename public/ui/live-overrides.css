@@ -1369,11 +1369,14 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   position: absolute;
   top: 0;
   left: 0;
+  margin: 0;
+  border: 0;
   visibility: hidden;
   pointer-events: none;
   white-space: pre-wrap;
   word-wrap: break-word;
   overflow-wrap: break-word;
+  word-break: normal;
   box-sizing: border-box;
   z-index: -1;
 }
@@ -1428,7 +1431,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     0 14px 38px rgba(0, 0, 0, 0.42) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  transition: height 0.16s ease, border-color 0.24s ease, box-shadow 0.24s ease !important;
+  transition: border-color 0.24s ease, box-shadow 0.24s ease !important;
 }
 #keeping textarea#thought:focus,
 #arrive textarea#seed:focus {
@@ -1441,20 +1444,21 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     0 0 24px rgba(242, 166, 90, 0.1) !important;
 }
 
-/* Inline ghost-tag ("Specify?") gliding smoothly right beside typed text */
+/* Inline ghost-tag ("Specify?") tracking right beside typed text with zero lag or overlap */
 .keep-type-dd {
   position: absolute;
   left: 24px;
   top: 17px;
   z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
   opacity: 0;
-  transform: translateY(3px) scale(0.97);
+  transform: translateY(2px) scale(0.98);
   pointer-events: none;
   transition:
-    left 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.22s ease,
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.16s ease,
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .keep-type-dd[data-visible="true"] {
   opacity: 1;
@@ -1520,7 +1524,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 .keep-type-menu {
   position: absolute;
   left: 0;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   min-width: 232px;
   padding: 6px;
   border-radius: 14px;
@@ -1538,6 +1542,14 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   pointer-events: none;
   visibility: hidden;
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.2s;
+}
+.keep-type-menu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 12px;
 }
 .keep-type-dd[data-align="right"] .keep-type-menu {
   left: auto;

@@ -288,6 +288,7 @@
             if (trig) trig.innerHTML = '<span class="keep-dot"></span><span class="keep-lbl">Specify?</span><svg class="keep-chev" viewBox="0 0 10 6" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l4 4 4-4"/></svg>';
             dd.querySelectorAll('.keep-type-opt').forEach((o) => o.setAttribute('aria-selected', o.dataset.form === '' ? 'true' : 'false'));
           });
+          window.dispatchEvent(new Event('ai:specify-sync'));
           prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id], 120);
         }
         if (j?.id && j?.node && !parsedBody?.prefetch) {
@@ -3099,35 +3100,85 @@
         setOpen(dd.dataset.open !== 'true');
       });
 
-      const positionBesideText = () => {
-        const val = ta.value;
-        if (!val.trim()) return;
-        const cs = getComputedStyle(ta);
-        mirror.style.font = cs.font;
-        mirror.style.letterSpacing = cs.letterSpacing;
-        mirror.style.lineHeight = cs.lineHeight;
-        mirror.style.padding = cs.padding;
+      const measureEnd = (cs, val) => {
         mirror.style.width = `${ta.clientWidth}px`;
-        mirror.textContent = val;
+        mirror.style.paddingTop = cs.paddingTop;
+        mirror.style.paddingRight = cs.paddingRight;
+        mirror.style.paddingBottom = cs.paddingBottom;
+        mirror.style.paddingLeft = cs.paddingLeft;
+        mirror.style.fontFamily = cs.fontFamily;
+        mirror.style.fontSize = cs.fontSize;
+        mirror.style.fontWeight = cs.fontWeight;
+        mirror.style.fontStyle = cs.fontStyle;
+        mirror.style.fontVariant = cs.fontVariant;
+        mirror.style.fontKerning = cs.fontKerning;
+        mirror.style.lineHeight = cs.lineHeight;
+        mirror.style.letterSpacing = cs.letterSpacing;
+        mirror.style.wordSpacing = cs.wordSpacing;
+        mirror.style.textIndent = cs.textIndent;
+        mirror.style.tabSize = cs.tabSize;
+
+        mirror.textContent = '';
+        mirror.appendChild(document.createTextNode(val));
         const marker = document.createElement('span');
         marker.textContent = '\u200b';
         mirror.appendChild(marker);
 
-        const trigW = dd.offsetWidth || 88;
-        const trigH = dd.offsetHeight || 24;
-        const padR = 16;
-        const maxLeft = Math.max(22, ta.clientWidth - trigW - padR);
-        let left = marker.offsetLeft + 12;
-        let top = marker.offsetTop - ta.scrollTop + Math.max(0, (marker.offsetHeight - trigH) / 2);
+        const mRect = mirror.getBoundingClientRect();
+        const kRect = marker.getBoundingClientRect();
+        const borderL = parseFloat(cs.borderLeftWidth) || 0;
+        const borderT = parseFloat(cs.borderTopWidth) || 0;
+        const padL = parseFloat(cs.paddingLeft) || 20;
+        const padR = parseFloat(cs.paddingRight) || 20;
+        const padB = parseFloat(cs.paddingBottom) || 14;
+        const lineH = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.48) || 26;
 
-        if (left > maxLeft) {
-          left = Math.min(maxLeft, ta.clientWidth - trigW - padR);
+        return {
+          endX: (kRect.left - mRect.left) + borderL,
+          endY: (kRect.top - mRect.top) + borderT,
+          markerH: kRect.height > 4 ? kRect.height : lineH,
+          borderL,
+          borderT,
+          padL,
+          padR,
+          padB,
+        };
+      };
+
+      const positionBesideText = (targetH) => {
+        const val = ta.value;
+        if (!val.trim() || ta.clientWidth < 40) return 0;
+        const cs = getComputedStyle(ta);
+        const m = measureEnd(cs, val);
+        const trigW = trigger.offsetWidth || dd.offsetWidth || 88;
+        const trigH = trigger.offsetHeight || dd.offsetHeight || 24;
+        const gap = 12;
+        const rightLimit = ta.clientWidth + m.borderL - m.padR;
+        const fitsOnLine = (m.endX + gap + trigW) <= rightLimit;
+
+        let left;
+        let top;
+        let extraHeightNeeded = 0;
+
+        if (fitsOnLine) {
+          left = m.endX + gap;
+          top = m.endY - ta.scrollTop + (m.markerH - trigH) / 2;
+        } else {
+          // Never overlap typed text: drop cleanly onto a dedicated row below the last line
+          left = m.borderL + m.padL;
+          const rowTop = m.endY + m.markerH + 6;
+          top = rowTop - ta.scrollTop;
+          extraHeightNeeded = Math.ceil(rowTop + trigH + m.padB);
         }
-        top = Math.max(10, Math.min(ta.clientHeight - trigH - 10, top));
+
+        const boxH = Math.max(targetH || ta.clientHeight || 50, Math.min(320, extraHeightNeeded));
+        left = Math.max(m.borderL + m.padL, Math.min(rightLimit - trigW, left));
+        top = Math.max(m.borderT + 8, Math.min(boxH - trigH - 8, top));
 
         dd.style.left = `${Math.round(left)}px`;
         dd.style.top = `${Math.round(top)}px`;
         dd.dataset.align = left + 236 > ta.clientWidth ? 'right' : 'left';
+        return extraHeightNeeded;
       };
 
       opts.forEach((opt) => {
@@ -3147,29 +3198,41 @@
             });
           });
           setOpen(false);
-          requestAnimationFrame(positionBesideText);
+          requestAnimationFrame(syncHeightAndPrompt);
           ta.focus();
         });
       });
 
       const syncHeightAndPrompt = () => {
+        if (ta.clientWidth < 40) return;
+        const cs = getComputedStyle(ta);
+        const minH = Math.max(46, Math.round(parseFloat(cs.minHeight) || 58));
         ta.style.height = 'auto';
-        const nextH = Math.max(58, Math.min(320, ta.scrollHeight));
+        const naturalH = Math.max(minH, ta.scrollHeight);
+        let nextH = Math.min(320, naturalH);
         ta.style.height = `${nextH}px`;
-        ta.style.overflowY = ta.scrollHeight > 320 ? 'auto' : 'hidden';
+        ta.style.overflowY = naturalH > 320 ? 'auto' : 'hidden';
+
         const hasText = ta.value.trim().length > 0;
-        dd.dataset.visible = hasText ? 'true' : 'false';
         wrap.dataset.hasText = hasText ? 'true' : 'false';
         if (hasText) {
-          positionBesideText();
+          const extraH = positionBesideText(nextH);
+          if (extraH > nextH) {
+            nextH = Math.min(320, extraH);
+            ta.style.height = `${nextH}px`;
+            ta.style.overflowY = extraH > 320 ? 'auto' : 'hidden';
+            positionBesideText(nextH);
+          }
+          dd.dataset.visible = 'true';
         } else {
+          dd.dataset.visible = 'false';
           setOpen(false);
           dd.style.left = '';
           dd.style.top = '';
         }
       };
 
-      // Sync whenever value changes programmatically (e.g. Dr.open() clearing #thought)
+      // Sync whenever value or layout changes (programmatic clear, synthesis open/close, font load, resize)
       ta.addEventListener('focus', syncHeightAndPrompt);
       ta.addEventListener('blur', syncHeightAndPrompt);
       ta.addEventListener('change', syncHeightAndPrompt);
@@ -3185,12 +3248,29 @@
             ta.focus();
             return;
           }
-          setTimeout(syncHeightAndPrompt, 80);
+          setTimeout(syncHeightAndPrompt, 60);
         }, true);
       }
       new MutationObserver(() => {
-        if (document.body.dataset.view === 'keep') setTimeout(syncHeightAndPrompt, 30);
+        if (document.body.dataset.view === 'keep') requestAnimationFrame(syncHeightAndPrompt);
       }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+
+      const resultEl = document.getElementById('result');
+      if (resultEl) {
+        new MutationObserver(() => {
+          requestAnimationFrame(syncHeightAndPrompt);
+          setTimeout(syncHeightAndPrompt, 60);
+        }).observe(resultEl, { attributes: true, attributeFilter: ['hidden'] });
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => {
+          if (ta.value.trim()) syncHeightAndPrompt();
+        }).observe(wrap);
+      }
+      window.addEventListener('ai:specify-sync', () => requestAnimationFrame(syncHeightAndPrompt));
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => requestAnimationFrame(syncHeightAndPrompt));
+      }
 
       // Pressing Enter (without Shift) submits the Keep directly; Shift+Enter adds a newline
       ta.addEventListener('keydown', (ev) => {
@@ -3206,9 +3286,8 @@
       });
 
       ta.addEventListener('input', syncHeightAndPrompt);
-      ta.addEventListener('change', syncHeightAndPrompt);
-      ta.addEventListener('scroll', positionBesideText, { passive: true });
-      window.addEventListener('resize', positionBesideText, { passive: true });
+      ta.addEventListener('scroll', () => positionBesideText(), { passive: true });
+      window.addEventListener('resize', syncHeightAndPrompt, { passive: true });
       requestAnimationFrame(syncHeightAndPrompt);
     }
 
