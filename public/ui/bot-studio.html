@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterimage · Bot studio</title>
+<script>{let m=null;const q=new URLSearchParams(location.search);try{m=localStorage.getItem('ai-mode')}catch(e){}const r=document.documentElement,t=r.getAttribute('data-theme');if(q.get('embedded')==='1'){r.classList.remove('day');r.classList.add('embedded')}else{r.classList.toggle('day',m?m==='day':t?t==='light':matchMedia('(prefers-color-scheme: light)').matches)}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500&family=Imbue:opsz,wght@10..100,200..400&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.22,1,.36,1);
+  --ui:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;
+  --title:"Imbue","Didot","Bodoni 72",Georgia,serif;
+  --ground:#000;--deep:#101017;--ink:#ece7df;--murmur:#a8a5b4;--faint:#85829a;--haze:#24232f;
+  --ember:#f2a65a;--ghost:#5aa6f2;
+  --chip:rgba(255,255,255,.08);--chip-hi:rgba(255,255,255,.13);--chip-edge:rgba(255,255,255,.14);
+  --panel:rgba(16,16,23,.72);--menu:rgba(22,22,30,.97);
+  --silver:radial-gradient(120% 170% at 30% 18%,#fff 0%,#dcdce0 40%,#bdbdc3 68%,#9e9ea6 100%);
+  --glass:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.015) 60%);
+  --edge:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.14),inset 2px 0 4px -2px rgba(90,166,242,.5),inset -2px 0 4px -2px rgba(242,166,90,.45);
+  --bot:#f2a65a;
+}
+html.day{
+  color-scheme:light;
+  --ground:#ecebf0;--deep:#f8f7fb;--ink:#16161d;--murmur:#4e4b5c;--faint:#64617a;--haze:#d6d4de;
+  --ghost:#2d6cb5;
+  --chip:rgba(22,22,29,.06);--chip-hi:rgba(22,22,29,.1);--chip-edge:rgba(22,22,29,.1);
+  --panel:rgba(250,249,252,.78);--menu:rgba(252,251,254,.98);
+  --silver:radial-gradient(120% 170% at 30% 18%,#16161d 0%,#4a4a54 46%,#85858f 100%);
+  --glass:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.42) 60%);
+  --edge:inset 0 0 0 1px rgba(22,22,29,.09),inset 0 1px 0 rgba(255,255,255,.9),inset 2px 0 4px -2px rgba(90,166,242,.45),inset -2px 0 4px -2px rgba(242,166,90,.4);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
+html{background:var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ghost);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.glass{background:var(--glass);box-shadow:var(--edge);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+
+/* top bar */
+.nav{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;gap:12px;padding:12px max(4vw,16px)}
+.nav::before{content:"";position:absolute;inset:0 0 -24px;z-index:-1;background:linear-gradient(var(--ground) 40%,transparent);opacity:.92;pointer-events:none}
+.brand{display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;color:inherit}
+.brand svg{width:28px;height:27px;flex:none}
+.brand b{font:200 28px/.9 var(--title);letter-spacing:-.4px;padding:0 2px 6px 0;margin-bottom:-6px;background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+.crumb{font:500 15px/1 var(--ui);color:var(--murmur);padding-left:12px;margin-left:2px;border-left:1px solid var(--haze)}
+.end{display:flex;align-items:center;gap:8px;margin-left:auto}
+.close-embed{display:none;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border:0;border-radius:999px;font:500 14px/1 var(--ui);color:var(--ink);cursor:pointer}
+html.embedded .close-embed{display:inline-flex}
+.mode{position:relative;display:flex;height:44px;padding:4px;border:0;border-radius:999px;cursor:pointer}
+.mode svg{position:relative;z-index:1;display:block;width:36px;height:36px;padding:10px;opacity:.42;transition:opacity .3s}
+.mode .moon{fill:#cfe3ff}.mode .sun{fill:var(--ember)}
+html.day .mode .moon{fill:var(--murmur)}
+.mode .thumb{position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);transition:translate .45s var(--ease),background-color .45s}
+html.day .mode .thumb{translate:36px 0;background:#fff;box-shadow:inset 0 0 0 1px rgba(22,22,29,.08),0 2px 8px rgba(22,22,29,.14)}
+html:not(.day) .mode .moon,html.day .mode .sun{opacity:1}
+
+/* layout */
+.studio{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,408px);gap:clamp(24px,5vw,88px);align-items:center;max-width:1240px;min-height:100svh;margin:0 auto;padding:84px max(4vw,16px) 32px}
+
+/* the stage: the bot, live */
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:20px}
+.dock{display:flex;flex-direction:column;align-items:center;gap:20px}
+.view{position:relative;width:var(--s);height:var(--s);--s:clamp(260px,min(36vw,56svh),440px);cursor:pointer;touch-action:manipulation}
+.view::before{content:"";position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(closest-side,var(--bot),transparent);opacity:.16;transition:background .5s var(--ease);pointer-events:none}
+html.day .view::before{opacity:.22}
+.view canvas{position:relative;display:block;width:100%;height:100%;image-rendering:pixelated;border-radius:0;transition:border-radius .2s}
+.view[data-tile] canvas{border-radius:26px}
+.view .fallback{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.state{position:absolute;left:50%;bottom:-2px;translate:-50% 0;font:500 13px/1 var(--ui);color:var(--faint);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.view:hover .state{opacity:1}
+
+/* segmented controls with a sliding pill */
+.seg{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px}
+.seg .pill{position:absolute;top:4px;left:0;height:calc(100% - 8px);border-radius:999px;background:var(--chip-hi);box-shadow:inset 0 0 0 1px var(--chip-edge);transition:translate .24s var(--ease),width .24s var(--ease);pointer-events:none}
+.seg button{position:relative;min-height:36px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--murmur);font:500 14px/1 var(--ui);cursor:pointer;transition:color .15s}
+.seg button:hover,.seg button[aria-checked="true"],.seg button[aria-selected="true"]{color:var(--ink)}
+
+/* buttons */
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 18px;border:0;border-radius:999px;font:500 15px/1 var(--ui);color:var(--ink);cursor:pointer;transition:translate .15s var(--ease),scale .09s var(--ease),filter .15s}
+.btn:hover{translate:0 -1px}
+.btn:active{translate:0 1px;scale:.985;transition-duration:.09s}
+.btn svg{width:10px;height:6px;fill:currentColor;opacity:.7}
+.btn.keep{background:var(--ember);color:#1a1209;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.12)}
+.btn.keep:hover{filter:brightness(1.06)}
+.btn.keep svg{width:14px;height:10px;opacity:1}
+.btn.keep[data-saved="true"]{background:var(--chip);color:var(--ink);box-shadow:inset 0 0 0 1px var(--chip-edge)}
+.ib{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--murmur);cursor:pointer;transition:color .15s,background-color .15s,scale .09s}
+.ib:hover:not(:disabled){color:var(--ink);background:var(--chip)}
+.ib:active:not(:disabled){scale:.9}
+.ib:disabled{opacity:.3;cursor:default}
+.ib svg{width:18px;height:18px;fill:currentColor}
+.menu{position:relative}
+.list{position:absolute;left:50%;top:calc(100% + 8px);z-index:20;min-width:200px;padding:6px;border-radius:16px;background:var(--menu);box-shadow:var(--edge),0 18px 40px -12px rgba(0,0,0,.5);translate:-50% -4px;opacity:0;visibility:hidden;transition:opacity .15s,translate .2s var(--ease),visibility 0s .15s}
+.list.open{opacity:1;translate:-50% 0;visibility:visible;transition:opacity .15s,translate .2s var(--ease)}
+.list button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:none;font:500 14px/1 var(--ui);color:var(--ink);text-align:left;cursor:pointer}
+.list button:hover,.list button:focus-visible{background:var(--chip);outline:0}
+.list small{font:400 13px/1 var(--ui);color:var(--faint)}
+.load{display:flex;gap:6px;padding:6px 4px 2px}
+.load input{flex:1;min-height:36px;padding:0 10px;border:0;border-radius:10px;background:var(--chip);font:500 13px/1 var(--ui);letter-spacing:.02em}
+.load input[aria-invalid="true"]{box-shadow:inset 0 0 0 1px #e88}
+
+/* the panel */
+.panel{position:sticky;top:84px;display:flex;flex-direction:column;height:min(600px,calc(100svh - 108px));border-radius:22px;background:var(--panel);box-shadow:var(--edge);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);overflow:hidden}
+.top{display:flex;align-items:center;gap:2px;padding:10px 10px 4px}
+.top .seg{padding:0;margin-right:auto}
+.top .seg .pill{top:0;height:100%}
+.body{flex:1;overflow:auto;overscroll-behavior:contain;padding:8px 16px 18px;scrollbar-width:thin;scrollbar-color:var(--haze) transparent}
+.body.swap{animation:swap .18s var(--ease)}
+@keyframes swap{from{opacity:0;translate:0 6px}}
+.sec + .sec{margin-top:18px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:28px;margin-bottom:8px}
+.head h2{margin:0;font:500 13px/1 var(--ui);letter-spacing:.02em;color:var(--faint)}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.th{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;transition:background-color .15s,translate .15s var(--ease),scale .09s var(--ease)}
+.th canvas{width:64px;height:64px;max-width:100%;image-rendering:pixelated;display:block;transition:scale .18s var(--spring)}
+.th:hover{background:var(--chip)}
+.th:hover canvas{scale:1.08}
+.th:active{scale:.93}
+.th[aria-checked="true"]{background:var(--chip-hi);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.th[aria-checked="true"] canvas{scale:1.04}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.look{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px 10px;border:0;border-radius:16px;background:none;color:var(--murmur);font:500 13px/1 var(--ui);cursor:pointer;transition:background-color .15s,color .15s,scale .09s}
+.look canvas{width:100%;max-width:80px;aspect-ratio:1;border-radius:12px;display:block}
+.look:hover{background:var(--chip);color:var(--ink)}
+.look:active{scale:.95}
+.look[aria-checked="true"]{background:var(--chip-hi);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.range{display:flex;align-items:center;gap:12px}
+.range input{flex:1;accent-color:var(--ember);height:28px}
+.range output{min-width:4.5em;text-align:right;font:500 13px/1 var(--ui);color:var(--murmur);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--chip);color:var(--murmur);font:500 13px/1 var(--ui);cursor:pointer;transition:background-color .15s,color .15s,scale .09s}
+.chip:hover{color:var(--ink);background:var(--chip-hi)}
+.chip:active{scale:.95}
+.chip[aria-checked="true"],.chip[aria-pressed="true"]{color:var(--ink);background:var(--chip-hi);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 14px 14px;border-top:1px solid var(--haze)}
+.sw{position:relative;width:24px;height:24px;padding:0;border:0;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:scale .15s var(--spring)}
+html.day .sw{box-shadow:inset 0 0 0 1px rgba(22,22,29,.14)}
+.sw:hover{scale:1.16}
+.sw:active{scale:.92}
+.sw[aria-checked="true"]{outline:2px solid var(--ink);outline-offset:2px}
+.sw.any{background:conic-gradient(from 200deg,#ff5a5a,#f2a65a,#ffd23f,#6fd08c,#3bb0cb,#5aa6f2,#8c6cf0,#ff8fb1,#ff5a5a)}
+.sw.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.foot .ib{width:30px;height:30px;margin-left:auto}
+.foot .ib svg{width:14px;height:14px}
+
+/* tooltip and toast */
+.tip{position:fixed;z-index:60;left:0;top:0;padding:6px 9px;border-radius:8px;background:var(--ink);color:var(--ground);font:500 13px/1 var(--ui);white-space:nowrap;pointer-events:none;opacity:0;translate:-50% calc(-100% - 8px);transition:opacity .12s}
+.tip.on{opacity:1}
+.toast{position:fixed;z-index:60;left:50%;bottom:24px;padding:12px 18px;border-radius:999px;background:var(--menu);box-shadow:var(--edge);font:500 14px/1 var(--ui);translate:-50% 12px;opacity:0;pointer-events:none;transition:opacity .2s,translate .3s var(--spring)}
+.toast.on{opacity:1;translate:-50% 0}
+
+@media (max-width:900px){
+  .studio{grid-template-columns:1fr;align-items:start;gap:14px;padding-top:68px}
+  .nav::before{opacity:1;background:var(--ground);inset:0}
+  .stage{display:contents}
+  .dock{position:sticky;top:60px;z-index:5;gap:10px;margin:0 calc(-1 * max(4vw,16px));padding:4px 0 16px;background:linear-gradient(var(--ground) calc(100% - 14px),transparent)}
+  .view{--s:min(56vw,260px)}
+  .panel{position:static;height:auto}
+  .body{overflow:visible}
+  .state{display:none}
+}
+@media (max-width:420px){.crumb{display:none}.seg button{padding:0 12px}.btn{padding:0 14px}}
+@media (prefers-reduced-motion:reduce){
+  .btn,.th,.th canvas,.seg .pill,.sw,.list,.toast{transition:none}
+  .body.swap{animation:none}
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#" id="brandLink" aria-label="afterimage home">
+    <svg viewBox="0 0 19 18" width="28" height="27" shape-rendering="crispEdges" aria-hidden="true"><path fill="#C97834" d="M3 0h6v1h-6zM2 1h10v1h-10zM2 2h10v1h-10zM2 3h10v1h-10zM0 4h13v1h-13zM0 5h13v1h-13zM0 6h11v1h-11zM0 7h11v1h-11zM0 8h8v1h-8zM2 9h6v1h-6zM2 10h5v1h-5zM2 11h5v1h-5zM4 12h3v1h-3z"/><path fill="#F2A65A" d="M3 1h8v1h-8zM2 2h9v1h-9zM2 3h9v1h-9zM1 4h11v2h-11zM1 6h9v2h-9zM1 8h7v1h-7zM2 9h5v1h-5zM3 10h4v1h-4zM4 11h3v1h-3z"/><path fill="#FFD49E" d="M4 1h5v1h-5zM3 2h6v1h-6zM2 3h7v2h-7zM3 5h5v2h-5zM4 7h3v1h-3z"/><path fill="#FFF4E2" d="M4 2h3v1h-3zM3 3h4v2h-4zM4 5h2v1h-2z"/><path fill="#4E9AE8" d="M11 6h4v1h-4zM11 7h4v1h-4zM8 8h9v1h-9zM8 9h1v1h-1zM15 9h2v1h-2zM7 10h2v1h-2zM16 10h2v1h-2zM7 11h2v1h-2zM16 11h3v1h-3zM7 12h2v1h-2zM16 12h3v1h-3zM7 13h2v1h-2zM16 13h3v1h-3zM8 14h2v1h-2zM15 14h4v1h-4zM8 15h3v1h-3zM15 15h4v1h-4zM8 16h9v1h-9zM11 17h6v1h-6z"/><path fill="#9FD1FF" d="M11 6h3v1h-3zM11 7h2v1h-2zM8 8h4v1h-4zM8 9h1v1h-1zM7 10h1v2h-1z"/><path fill="#2D6CB5" d="M18 11h1v3h-1zM17 14h2v1h-2zM16 15h3v1h-3zM12 16h5v1h-5zM11 17h6v1h-6z"/></svg>
+    <b data-name>afterimage</b>
+  </a>
+  <span class="crumb">Bot studio</span>
+  <div class="end">
+    <button class="mode glass" id="mode" type="button" aria-pressed="false" aria-label="Day mode">
+      <i class="thumb" aria-hidden="true"></i>
+      <svg class="moon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d=""/></svg>
+      <svg class="sun" viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path d=""/></svg>
+    </button>
+    <button class="close-embed glass" id="closeEmbed" type="button" aria-label="Close studio">Close</button>
+  </div>
+</header>
+
+<main class="studio">
+  <h1 class="sr">Make your bot</h1>
+  <section class="stage" aria-label="Your bot">
+    <div class="dock">
+      <div class="view" id="view">
+        <canvas id="bot" role="img" aria-label="Your bot"></canvas>
+        <span class="state" id="stateLine" aria-hidden="true">Idle</span>
+      </div>
+      <div class="seg glass" id="moods" role="radiogroup" aria-label="Mood"><i class="pill" aria-hidden="true"></i></div>
+    </div>
+    <div class="acts">
+      <div class="menu">
+        <button class="btn glass" type="button" id="exportBtn" aria-haspopup="true" aria-expanded="false" aria-controls="exportList">Export <svg viewBox="0 0 5 3" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1z"/></svg></button>
+        <div class="list" id="exportList" role="menu" aria-label="Export">
+          <button role="menuitem" type="button" data-do="png" data-size="512">PNG <small>512 px</small></button>
+          <button role="menuitem" type="button" data-do="png" data-size="1024">PNG <small>1024 px</small></button>
+          <button role="menuitem" type="button" data-do="svg">SVG <small>pixels as vectors</small></button>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="btn glass" type="button" id="copyBtn" aria-haspopup="true" aria-expanded="false" aria-controls="copyList">Copy <svg viewBox="0 0 5 3" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1z"/></svg></button>
+        <div class="list" id="copyList" role="menu" aria-label="Copy">
+          <button role="menuitem" type="button" data-do="copy-png">Image <small>PNG</small></button>
+          <button role="menuitem" type="button" data-do="copy-code">Bot code</button>
+          <div class="load"><input id="codeIn" placeholder="Paste a bot code" spellcheck="false" autocomplete="off" aria-label="Paste a bot code to load it"></div>
+        </div>
+      </div>
+      <button class="btn keep" type="button" id="save"><span>Save to profile</span></button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Customise">
+    <div class="top">
+      <div class="seg" id="tabs" role="tablist" aria-label="Parts"><i class="pill" aria-hidden="true"></i></div>
+      <button class="ib" id="undo" type="button" aria-label="Undo" data-tip="Undo (⌘Z)"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d=""/></svg></button>
+      <button class="ib" id="shuffle" type="button" aria-label="Shuffle" data-tip="Shuffle (R)"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d=""/></svg></button>
+    </div>
+    <div class="body" id="body" role="tabpanel"></div>
+    <div class="foot" id="foot" role="radiogroup" aria-label="Colour"></div>
+  </section>
+</main>
+
+<div class="tip" id="tip" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/bot-avatar.js"></script>
+<script>
+{
+'use strict';
+const B = window.Bots, PX = window.Pixel;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const params = new URLSearchParams(location.search);
+const isEmbedded = params.get('embedded') === '1' && window.parent && window.parent !== window;
+
+const SWATCHES = [['#F4F1EA', 'Bone'], ['#B9774B', 'Cocoa'], ['#E5484D', 'Red'], ['#FF6B4A', 'Coral'], ['#F2A65A', 'Ember'], ['#FFD23F', 'Sun'],
+  ['#6FD08C', 'Leaf'], ['#2DB5A8', 'Teal'], ['#5AA6F2', 'Ghost'], ['#3D6BFF', 'Cobalt'], ['#8C6CF0', 'Iris'], ['#FF8FB1', 'Pink'], ['#8E8E99', 'Ash'], ['#24232E', 'Night']];
+const CELLS = [24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 80, 88, 96];
+const MOODS = [['idle', 'Idle'], ['think', 'Thinking'], ['happy', 'Happy']];
+const encode = window.AfterimageAvatar.encode;
+const decode = window.AfterimageAvatar.decode;
+const DEFAULT = window.AfterimageAvatar.DEFAULT;
+
+let st = decode(params.get('code')) || decode(store.get('pb-bot')) || decode(store.get('pb-draft')) || Object.assign({}, DEFAULT);
+if (!params.get('code')) st.cells = 64;
+let saved = params.get('code') || store.get('pb-bot');
+let preview = null;
+const past = [], future = [];
+const view = () => preview || st;
+function commit(patch, opt = {}) {
+  const next = Object.assign({}, st, patch);
+  if (encode(next) === encode(st)) return;
+  if (opt.record !== false) { past.push(encode(st)); if (past.length > 120) past.shift(); future.length = 0; }
+  const prev = st; st = next; preview = null;
+  reactTo(prev, st);
+  store.set('pb-draft', encode(st));
+  renderUI();
+}
+function jump(from, to) { const c = from.pop(); if (!c) return; to.push(encode(st)); const prev = st; st = decode(c); preview = null; reactTo(prev, st); renderUI(); }
+const undo = () => jump(past, future), redo = () => jump(future, past);
+
+const S = (x, k, d) => ({ x, v: 0, t: x, k, d });
+const sp = {
+  rx: S(0, 120, 14), ry: S(0, 120, 13), rz: S(0, 140, 12),
+  sx: S(1, 520, 16), sy: S(1, 520, 15), jump: S(0, 260, 20),
+  lx: S(0, 160, 18), ly: S(0, 160, 18), happy: S(0, 300, 26), open: S(1, 1100, 40), think: S(0, 200, 24),
+  cells: S(st.cells, 240, 26), ax: S(0, 90, 6), ay: S(0, 120, 8)
+};
+function stepSprings(dt) {
+  for (const k in sp) {
+    const s = sp[k];
+    for (let i = 0; i < 2; i++) { const h = dt / 2, a = -s.k * (s.x - s.t) - s.d * s.v; s.v += a * h; s.x += s.v * h; }
+  }
+}
+const settled = () => { for (const k in sp) { const s = sp[k]; if (Math.abs(s.x - s.t) > 0.002 || Math.abs(s.v) > 0.01) return false; } return true; };
+
+function kick(strength) {
+  if (reduce) return;
+  sp.sy.x = 1 - 0.26 * strength; sp.sx.x = 1 + 0.2 * strength;
+  sp.ry.v += (Math.random() < 0.5 ? -1 : 1) * 9 * strength; sp.rz.v += (Math.random() - 0.5) * 3 * strength;
+  sp.ax.v += (Math.random() - 0.5) * 14 * strength; sp.ay.v -= 6 * strength;
+  sp.cells.x = Math.max(12, view().cells * (1 - 0.42 * strength));
+  wake();
+}
+function reactTo(a, b) {
+  if (a.shape !== b.shape) kick(1);
+  else if (a.eyes !== b.eyes || a.top !== b.top || a.faceX !== b.faceX || a.mouth !== b.mouth) kick(0.45);
+  else if (a.colour !== b.colour || a.look !== b.look) kick(0.25);
+  sp.cells.t = b.cells;
+  if (a.mood !== b.mood) moodStart = time;
+  wake();
+}
+
+const canvas = $('#bot'), viewEl = $('#view');
+let R = null, fallback = null;
+try { R = new PX.Renderer(canvas); } catch (e) {
+  fallback = document.createElement('canvas'); fallback.className = 'fallback'; canvas.replaceWith(fallback);
+}
+function sizeCanvas() {
+  const el = R ? canvas : fallback, r = viewEl.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.5);
+  const px = Math.round(r.width * dpr);
+  if (el.width !== px && px > 0) { el.width = el.height = px; }
+}
+new ResizeObserver(() => { sizeCanvas(); wake(); }).observe(viewEl);
+
+const ptr = { x: 0, y: 0, last: 0, inView: false };
+addEventListener('pointermove', e => {
+  const r = viewEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, reach = Math.max(r.width, 420);
+  ptr.x = Math.max(-1, Math.min(1, (e.clientX - cx) / reach)); ptr.y = Math.max(-1, Math.min(1, (e.clientY - cy) / reach));
+  ptr.last = time; wake();
+}, { passive: true });
+viewEl.addEventListener('pointerdown', () => boop());
+viewEl.addEventListener('pointerenter', () => { ptr.over = true; wake(); });
+viewEl.addEventListener('pointerleave', () => { ptr.over = false; wake(); });
+
+let bits = [];
+function boop() {
+  if (reduce) return;
+  sp.sy.x = 0.72; sp.sx.x = 1.24; sp.jump.v += 2.2; sp.ay.v -= 10;
+  booped = time;
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; bits.push({ x: 0, y: 0.15, vx: Math.cos(a) * (0.9 + Math.random() * 0.5), vy: -Math.sin(a) * (1.1 + Math.random() * 0.6), life: 0.75, k: 1, r: 1.6 }); }
+  wake();
+}
+let booped = -9;
+
+let time = 0, raf = 0, lastRender = performance.now(), moodStart = 0, nextBlink = 2.5, blinkEnd = 0, glance = { until: 0, x: 0, y: 0 }, sceneKey = '';
+let visible = true, busy = true, glowColour = '';
+function wake() { busy = true; if (!raf && visible) raf = requestAnimationFrame(frame); }
+document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) wake(); });
+new IntersectionObserver(es => { visible = es[0].isIntersecting && !document.hidden; if (visible) wake(); }).observe(viewEl);
+
+function frame(now) {
+  raf = 0;
+  if (!visible) return;
+  if (!busy && now - lastRender < 32) { raf = requestAnimationFrame(frame); return; }
+  const dt = Math.min(0.05, (now - lastRender) / 1000); lastRender = now; time += dt;
+  const s = view(), bot = B.byId(B.BOTS, s.shape), mood = s.mood;
+  const idleFor = time - ptr.last;
+
+  let lookX = ptr.x * 1.15, lookY = ptr.y * 1.2;
+  if (idleFor > 3 && mood === 'idle') {
+    if (time > glance.until + 1.6) glance = { until: time + 1.1, x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.6) * 0.9 };
+    if (time < glance.until) { lookX = glance.x; lookY = glance.y; } else { lookX = 0; lookY = 0; }
+  }
+  const tm = time - moodStart;
+  sp.think.t = mood === 'think' ? 1 : 0;
+  sp.happy.t = mood === 'happy' || time - booped < 0.7 ? 1 : 0;
+  let squint = 0;
+  if (mood === 'think') { const side = Math.floor(tm / 0.95) % 2 ? -0.75 : 0.85; lookX = side; lookY = -0.95; squint = 0.38; }
+  sp.lx.t = reduce ? 0 : lookX; sp.ly.t = reduce ? 0 : lookY;
+  sp.ry.t = reduce ? 0 : ptr.x * 0.46 + Math.sin(time * 0.8) * 0.05;
+  sp.rx.t = reduce ? 0 : ptr.y * 0.3 + Math.sin(time * 0.53) * 0.03;
+  sp.rz.t = reduce ? 0 : Math.sin(time * 0.6) * 0.025 + (mood === 'think' ? Math.sin(time * 1.9) * 0.04 : 0);
+
+  if (!reduce && time > nextBlink && sp.happy.x < 0.3) { blinkEnd = time + 0.11; nextBlink = time + 2.2 + Math.random() * 3.6; }
+  sp.open.t = time < blinkEnd ? 0 : ptr.over && mood === 'idle' ? 1.14 : 1;
+
+  let hopSx = 1, hopSy = 1;
+  sp.jump.t = 0;
+  if (mood === 'happy' && !reduce) {
+    const ph = (tm % 1.25) / 1.25;
+    if (ph < 0.14) { hopSy = 0.86; hopSx = 1.1; }
+    else if (ph < 0.42) { sp.jump.t = 0.13; hopSy = 1.08; hopSx = 0.94; }
+    if (Math.random() < dt * 2.4) { const a = Math.random() * 6.28; bits.push({ x: Math.cos(a) * 0.62, y: 0.1 + Math.sin(a) * 0.55, vx: 0, vy: 0, life: 0.5, k: 1, r: 1.2, still: 1 }); }
+  }
+  const breath = reduce ? 0 : Math.sin(time * 2.1) * 0.012;
+  sp.sx.t = hopSx * (1 - breath * 0.6); sp.sy.t = hopSy * (1 + breath);
+
+  stepSprings(dt);
+  if (!reduce) { sp.ax.t = -sp.ry.v * 0.02; sp.ay.t = 0; }
+
+  const parts = [];
+  bits = bits.filter(p => (p.life -= dt) > 0);
+  for (const p of bits) {
+    if (!p.still) { p.vy -= 2.6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+    parts.push([p.x, p.y, p.r * Math.min(1, p.life * 4), p.k]);
+  }
+  if (sp.think.x > 0.3 && !reduce) {
+    const hy = 0.66 + sp.jump.x;
+    for (let i = 0; i < 3; i++) {
+      const a = time * 3.2 + i * 2.094;
+      parts.push([Math.cos(a) * 0.2, hy + Math.sin(a) * 0.05, (1.1 + 0.5 * Math.sin(a)) * sp.think.x, 2]);
+    }
+  }
+
+  const anim = { t: time, open: sp.open.x, happy: sp.happy.x, think: sp.think.x, lookX: sp.lx.x, lookY: sp.ly.x, squint: squint * sp.think.x,
+    squintEye: Math.floor(tm / 0.95) % 2, antX: sp.ax.x, antY: sp.ay.x };
+  const moving = bot.sway || bot.spin || bot.tentacles || s.top === 'halo' || s.top === 'flower';
+  const key = encode(s) + [anim.open, anim.happy, anim.think, anim.lookX, anim.lookY, anim.squint, anim.antX, anim.antY].map(v => v.toFixed(2)).join() + (moving ? (time * 30 | 0) : '');
+  const look = s.look, day = root.classList.contains('day');
+  if (s.colour !== glowColour) { glowColour = s.colour; root.style.setProperty('--bot', s.colour); }
+  const tile = s.look === 'paper' || s.ground === 'night' || s.ground === 'tint';
+  if (tile !== (viewEl.dataset.tile != null)) tile ? viewEl.dataset.tile = '' : delete viewEl.dataset.tile;
+  if (R) {
+    if (key !== sceneKey) { R.drawScene(s, anim); sceneKey = key; }
+    const g = s.look === 'paper' ? 4 : ['matrix', 'none', 'night', 'tint'].indexOf(s.ground);
+    const body = PX.rgb(s.colour);
+    R.render({
+      cells: Math.round(sp.cells.x), rot: [sp.rx.x, sp.ry.x, sp.rz.x], pos: [0, sp.jump.x - 0.04, 0], scale: [sp.sx.x, sp.sy.x], card: 0.84,
+      look, pal: PX.palette(s, look, { day }), outline: s.outline && look !== 'led', parts,
+      shadow: [0, -0.585, 0.36 * (1 - sp.jump.x * 2.2), 0.06], light: PX.lightOf(s), reveal: 1,
+      groundCode: g, bg: g === 4 ? PX.rgb(PX.PAPER.ground) : g === 3 ? PX.mix(body, [0, 0, 0], 0.82) : g === 2 ? (day ? [0.93, 0.92, 0.95] : [0.05, 0.05, 0.075]) : [0, 0, 0],
+      dim: g === 4 ? PX.rgb(PX.PAPER.ink) : day && g < 2 ? [0.08, 0.08, 0.12] : [1, 1, 1], dimA: g === 4 ? 0 : day && g < 2 ? 0.14 : 0.075
+    }, canvas.width, canvas.height);
+  } else drawFallback(s, anim);
+
+  busy = !settled() || bits.length > 0 || mood !== 'idle' || time - ptr.last < 1.2 || time < blinkEnd + 0.2;
+  if (busy || !reduce) raf = requestAnimationFrame(frame);
+}
+function drawFallback(s, anim) {
+  const sz = fallback.width, sprt = PX.sprite(s, { cells: s.cells, look: s.look === 'led' ? 'pixel' : s.look, card: 0.84, anim });
+  const c = fallback.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = tmp.height = sprt.cells;
+  tmp.getContext('2d').putImageData(new ImageData(sprt.rgba, sprt.cells, sprt.cells), 0, 0);
+  c.clearRect(0, 0, sz, sz); c.imageSmoothingEnabled = false;
+  c.save(); c.translate(sz / 2, sz * 0.8); c.scale(sp.sx.x, sp.sy.x); c.translate(-sz / 2, -sz * 0.8 - sp.jump.x * sz * 0.5);
+  c.drawImage(tmp, 0, 0, sz, sz); c.restore();
+}
+
+const TABS = [
+  { id: 'bot', name: 'Bot', secs: [{ field: 'shape', label: 'Shape', opts: () => B.BOTS.map(b => [b.id, b.name]) }] },
+  { id: 'face', name: 'Face', secs: [{ field: 'eyes', label: 'Eyes', opts: () => B.EYES.map(e => [e.id, e.name]) }, { field: 'mouth', label: 'Mouth', opts: () => B.MOUTHS }] },
+  { id: 'extras', name: 'Extras', secs: [{ field: 'top', label: 'On top', opts: () => B.TOPS }, { field: 'faceX', label: 'On the face', opts: () => B.FACES }] },
+  { id: 'look', name: 'Look', secs: [] }
+];
+let tab = TABS[0];
+const tabsEl = $('#tabs'), body = $('#body');
+tabsEl.insertAdjacentHTML('beforeend', TABS.map((t, i) => `<button role="tab" type="button" id="tab-${t.id}" aria-controls="body" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${t.id}">${t.name}</button>`).join(''));
+tabsEl.addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) openTab(b.dataset.tab); });
+tabsEl.addEventListener('keydown', e => {
+  const i = TABS.indexOf(tab), n = TABS.length, j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i + n - 1) % n : -1;
+  if (j < 0) return; e.preventDefault(); openTab(TABS[j].id); $('#tab-' + TABS[j].id).focus();
+});
+function slide(seg) {
+  const on = seg.querySelector('[aria-selected="true"],[aria-checked="true"]'), pill = seg.querySelector('.pill');
+  if (!on || !pill) return;
+  pill.style.width = on.offsetWidth + 'px'; pill.style.translate = on.offsetLeft + 'px 0';
+}
+function openTab(id) {
+  tab = TABS.find(t => t.id === id) || TABS[0];
+  for (const b of $$('[role=tab]', tabsEl)) { const on = b.dataset.tab === tab.id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+  slide(tabsEl);
+  body.setAttribute('aria-labelledby', 'tab-' + tab.id);
+  if (tab.id === 'look') body.innerHTML = lookHTML();
+  else body.innerHTML = tab.secs.map(s => `<section class="sec"><div class="head"><h2 id="h-${s.field}">${s.label}</h2></div><div class="grid" role="radiogroup" aria-labelledby="h-${s.field}" data-field="${s.field}">${s.opts().map(([id, name]) => `<button class="th" type="button" role="radio" data-id="${id}" aria-label="${esc(name)}" data-tip="${esc(name)}"><canvas width="32" height="32"></canvas></button>`).join('')}</div></section>`).join('');
+  body.classList.remove('swap'); void body.offsetWidth; if (!reduce) body.classList.add('swap');
+  body.scrollTop = 0;
+  thumbKey = ''; renderUI();
+}
+
+let thumbKey = '';
+function renderThumbs() {
+  if (tab.id === 'look') return renderLook();
+  const s = st, key = tab.id + encode(Object.assign({}, s, { mood: 'idle' }));
+  for (const grid of $$('.grid', body)) {
+    const field = grid.dataset.field;
+    for (const b of grid.children) { const on = b.dataset.id === s[field]; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  }
+  if (key === thumbKey) return;
+  thumbKey = key;
+  const look = s.look === 'led' ? 'pixel' : s.look;
+  for (const grid of $$('.grid', body)) {
+    const field = grid.dataset.field;
+    for (const b of grid.children) {
+      const v = b.dataset.id, t = Object.assign({}, s, { [field]: v, mood: 'idle' });
+      if (field === 'shape') Object.assign(t, { colour: B.byId(B.BOTS, v).colour, top: 'none', faceX: 'none', mouth: 'none' });
+      const out = PX.sprite(t, Object.assign({ cells: 32, look, outline: s.outline }, framing(field, t)));
+      b.firstChild.getContext('2d').putImageData(new ImageData(out.rgba, 32, 32), 0, 0);
+    }
+  }
+}
+function framing(field, t) {
+  const bot = B.byId(B.BOTS, t.shape), u = v => (v + B.PAD) / B.CARD, F = bot.face, T = bot.top;
+  if (field === 'eyes') return { card: 2.3 / Math.max(0.8, F[2]), center: [u(F[0]), u(F[1] + 2)] };
+  if (field === 'mouth') return { card: 2.3 / Math.max(0.8, F[2]), center: [u(F[0]), u(F[1] + 6)] };
+  if (field === 'faceX') return { card: 1.75 / Math.max(0.8, F[2]), center: [u(F[0]), u(F[1] + 3)] };
+  if (field === 'top') return { card: 1.35, center: [u(50), u(Math.max(30, T[1] + 8))] };
+  return { card: 1.16 };
+}
+body.addEventListener('pointerover', e => {
+  if (!fine) return;
+  const b = e.target.closest('.th'); if (!b) return;
+  const field = b.parentNode.dataset.field, patch = { [field]: b.dataset.id };
+  if (field === 'shape') patch.colour = B.byId(B.BOTS, b.dataset.id).colour;
+  const next = Object.assign({}, st, patch);
+  if (preview && encode(preview) === encode(next)) return;
+  const prev = view(); preview = encode(next) === encode(st) ? null : next; reactTo(prev, view());
+  clearTimeout(leaveT);
+});
+let leaveT = 0;
+body.addEventListener('pointerleave', () => { leaveT = setTimeout(() => { if (preview) { const prev = preview; preview = null; reactTo(prev, st); } }, 90); });
+body.addEventListener('click', e => {
+  const b = e.target.closest('.th');
+  if (b) {
+    const field = b.parentNode.dataset.field, patch = { [field]: b.dataset.id };
+    if (field === 'shape') patch.colour = B.byId(B.BOTS, b.dataset.id).colour;
+    const wasPreview = preview && encode(Object.assign({}, st, patch)) === encode(preview);
+    if (wasPreview) { past.push(encode(st)); future.length = 0; st = Object.assign({}, st, patch); preview = null; store.set('pb-draft', encode(st)); renderUI(); }
+    else commit(patch);
+    return;
+  }
+  const l = e.target.closest('.look'); if (l) return commit({ look: l.dataset.id });
+  const c = e.target.closest('.chip[data-ground]'); if (c) return commit({ ground: c.dataset.ground });
+  const o = e.target.closest('#outline'); if (o) return commit({ outline: !st.outline });
+});
+body.addEventListener('input', e => { if (e.target.id === 'cells') { commit({ cells: CELLS[+e.target.value] }, { record: false }); $('#cellsOut').value = st.cells + ' px'; } });
+body.addEventListener('change', e => { if (e.target.id === 'cells') { past.push(encode(st)); future.length = 0; } });
+
+function lookHTML() {
+  return `<section class="sec"><div class="head"><h2 id="h-look">Shader</h2></div><div class="looks" role="radiogroup" aria-labelledby="h-look">${PX.LOOKS.map(([id, name]) => `<button class="look" type="button" role="radio" data-id="${id}"><canvas width="96" height="96" aria-hidden="true"></canvas>${name}</button>`).join('')}</div></section>
+  <section class="sec"><div class="head"><h2 id="h-cells">Pixels</h2></div><div class="range"><input type="range" id="cells" min="0" max="${CELLS.length - 1}" step="1" aria-labelledby="h-cells"><output id="cellsOut" for="cells"></output></div></section>
+  <section class="sec"><div class="head"><h2 id="h-ground">Ground</h2></div><div class="chips" role="radiogroup" aria-labelledby="h-ground">${PX.GROUNDS.map(([id, name]) => `<button class="chip" type="button" role="radio" data-ground="${id}">${name}</button>`).join('')}</div></section>
+  <section class="sec"><div class="head"><h2>Edges</h2></div><div class="chips"><button class="chip" type="button" id="outline" aria-pressed="true">Outline</button></div></section>`;
+}
+let lookKey = '';
+function renderLook() {
+  for (const b of $$('.look', body)) { const on = b.dataset.id === st.look; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  const r = $('#cells'); if (r && document.activeElement !== r) r.value = CELLS.indexOf(st.cells);
+  const out = $('#cellsOut'); if (out) out.value = st.cells + ' px';
+  for (const c of $$('.chip[data-ground]', body)) { const on = c.dataset.ground === st.ground; c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; c.disabled = st.look === 'paper'; }
+  const o = $('#outline'); if (o) { o.setAttribute('aria-pressed', st.outline); o.disabled = st.look === 'led'; }
+  const key = encode(Object.assign({}, st, { look: 'pixel', mood: 'idle' }));
+  if (key === lookKey) return; lookKey = key;
+  for (const b of $$('.look', body)) {
+    const c = b.querySelector('canvas'), look = b.dataset.id, s = Object.assign({}, st, { look, mood: 'idle' });
+    if (R) {
+      R.drawScene(s, {}); sceneKey = '';
+      const fr = stillFrame(s, 28, look === 'paper' ? 4 : 2); fr.card = 1.12; fr.pos = [0, 0.02, 0];
+      const img = R.snapshot(fr, 96);
+      c.getContext('2d').putImageData(img, 0, 0);
+    } else { const out = PX.sprite(s, { cells: 28, look: look === 'led' ? 'pixel' : look, card: 1 }); const t = document.createElement('canvas'); t.width = t.height = 28; t.getContext('2d').putImageData(new ImageData(out.rgba, 28, 28), 0, 0); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 96, 96); g.drawImage(t, 0, 0, 96, 96); }
+  }
+}
+function stillFrame(s, cells, ground) {
+  const body = PX.rgb(s.colour), g = ground != null ? ground : s.look === 'paper' ? 4 : ['matrix', 'none', 'night', 'tint'].indexOf(s.ground);
+  return { cells, rot: [0, 0, 0], pos: [0, -0.04, 0], scale: [1, 1], card: 0.84, look: s.look, pal: PX.palette(s, s.look), outline: s.outline && s.look !== 'led', parts: [],
+    shadow: [0, 0, 0, 0], light: PX.lightOf(s), reveal: 1, groundCode: g, bg: g === 4 ? PX.rgb(PX.PAPER.ground) : g === 3 ? PX.mix(body, [0, 0, 0], 0.82) : [0.05, 0.05, 0.075],
+    dim: g === 4 ? PX.rgb(PX.PAPER.ink) : [1, 1, 1], dimA: g === 4 ? 0 : 0.075 };
+}
+
+const foot = $('#foot');
+foot.innerHTML = SWATCHES.map(([c, n]) => `<button class="sw" type="button" role="radio" data-c="${c}" aria-label="${n}" data-tip="${n}" style="background:${c}"></button>`).join('') +
+  `<label class="sw any" data-tip="Any colour"><input type="color" id="anyColour" aria-label="Pick any colour"></label>` +
+  `<button class="ib" id="ownColour" type="button" aria-label="Back to this bot's own colour" data-tip="Its own colour"><svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path d=""/></svg></button>`;
+foot.addEventListener('click', e => { const b = e.target.closest('.sw[data-c]'); if (b) commit({ colour: b.dataset.c }); });
+foot.addEventListener('pointerover', e => {
+  if (!fine) return; const b = e.target.closest('.sw[data-c]'); if (!b) return;
+  const next = Object.assign({}, st, { colour: b.dataset.c }); const prev = view(); preview = encode(next) === encode(st) ? null : next; reactTo(prev, view()); clearTimeout(leaveT);
+});
+foot.addEventListener('pointerleave', () => { leaveT = setTimeout(() => { if (preview) { const prev = preview; preview = null; reactTo(prev, st); } }, 90); });
+const anyIn = $('#anyColour');
+anyIn.addEventListener('input', () => commit({ colour: anyIn.value.toUpperCase() }, { record: false }));
+anyIn.addEventListener('change', () => { past.push(encode(st)); future.length = 0; });
+$('#ownColour').addEventListener('click', () => commit({ colour: B.byId(B.BOTS, st.shape).colour }));
+
+const moodsEl = $('#moods');
+moodsEl.insertAdjacentHTML('beforeend', MOODS.map(([id, n]) => `<button type="button" role="radio" data-id="${id}">${n}</button>`).join(''));
+moodsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) commit({ mood: b.dataset.id }); });
+const STATE_LINE = { idle: 'Idle · calm, a little curious', think: 'Thinking · looking things up', happy: 'Happy · found it' };
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isEmbedded) { window.parent.postMessage({ type: 'afterimage:avatar-close' }, '*'); return; }
+  const b = e.target.closest && e.target.closest('[role="radio"]'); if (!b) return;
+  const group = b.parentNode, items = [...group.children].filter(x => x.matches('[role="radio"]'));
+  const cols = group.classList.contains('grid') ? 5 : group.classList.contains('looks') ? 4 : items.length;
+  const i = items.indexOf(b), step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+  if (step === undefined) return;
+  e.preventDefault(); const j = i + step; if (j < 0 || j >= items.length) return;
+  items[j].click(); items[j].focus();
+});
+
+function renderUI() {
+  for (const b of $$('button', moodsEl)) { const on = b.dataset.id === st.mood; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  slide(moodsEl);
+  for (const b of $$('.sw[data-c]', foot)) { const on = b.dataset.c.toUpperCase() === st.colour.toUpperCase(); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  anyIn.value = st.colour.toLowerCase();
+  $('#ownColour').hidden = st.colour.toUpperCase() === B.byId(B.BOTS, st.shape).colour.toUpperCase();
+  $('#undo').disabled = !past.length;
+  $('#stateLine').textContent = STATE_LINE[st.mood];
+  const bot = B.byId(B.BOTS, st.shape), sw = SWATCHES.find(x => x[0].toUpperCase() === st.colour.toUpperCase());
+  canvas.setAttribute('aria-label', `${sw ? sw[1] : 'Custom colour'} ${bot.name.toLowerCase()} bot, ${byName(B.EYES.map(e => [e.id, e.name]), st.eyes).toLowerCase()} eyes${st.top !== 'none' ? ', ' + byName(B.TOPS, st.top).toLowerCase() : ''}, ${STATE_LINE[st.mood].split(' ·')[0].toLowerCase()}`);
+  renderThumbs();
+  renderSave();
+}
+const byName = (list, id) => (list.find(x => x[0] === id) || list[0])[1];
+
+const saveBtn = $('#save');
+const checkSVG = '<svg viewBox="0 0 7 5" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1z"/></svg>';
+saveBtn.addEventListener('click', () => {
+  const code = encode(st); store.set('pb-bot', code); saved = code;
+  const svg = svgText(96);
+  const ev = new CustomEvent('avatar:save', { detail: { code, svg }, cancelable: true });
+  dispatchEvent(ev);
+  if (isEmbedded) {
+    window.parent.postMessage({ type: 'afterimage:avatar-save', code, svg }, '*');
+  }
+  renderSave(); toast('Saved to your profile');
+  if (!reduce) { sp.jump.v += 1.6; booped = time; wake(); }
+});
+function renderSave() {
+  const on = saved === encode(Object.assign({}, st));
+  saveBtn.dataset.saved = on;
+  saveBtn.innerHTML = on ? `${checkSVG}<span>Saved</span>` : '<span>Save to profile</span>';
+}
+$('#closeEmbed').addEventListener('click', () => {
+  if (isEmbedded) window.parent.postMessage({ type: 'afterimage:avatar-close' }, '*');
+  else history.back();
+});
+$('#brandLink').addEventListener('click', (e) => {
+  if (isEmbedded) { e.preventDefault(); window.parent.postMessage({ type: 'afterimage:avatar-close' }, '*'); }
+});
+
+function menu(btnSel, listSel) {
+  const btn = $(btnSel), list = $(listSel);
+  const close = () => { list.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', e => {
+    e.stopPropagation(); const open = !list.classList.contains('open');
+    $$('.list.open').forEach(l => l.classList.remove('open'));
+    list.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open));
+    if (open) list.querySelector('button').focus();
+  });
+  list.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; close(); btn.focus(); act(b.dataset.do, +b.dataset.size || 0); });
+  list.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); btn.focus(); } });
+  document.addEventListener('click', e => { if (!list.contains(e.target)) close(); });
+}
+menu('#exportBtn', '#exportList'); menu('#copyBtn', '#copyList');
+const codeIn = $('#codeIn');
+codeIn.addEventListener('input', () => { const s = decode(codeIn.value); codeIn.setAttribute('aria-invalid', s ? 'false' : 'true'); if (s) { commit(s); toast('Bot loaded'); codeIn.value = ''; } });
+
+function pngCanvas(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const s = Object.assign({}, st, { mood: 'idle' });
+  if (R) { R.drawScene(s, {}); sceneKey = ''; c.getContext('2d').putImageData(R.snapshot(stillFrame(s, s.cells), size), 0, 0); }
+  else { const out = PX.sprite(s, { cells: s.cells, look: s.look === 'led' ? 'pixel' : s.look, card: 0.84 }); const t = document.createElement('canvas'); t.width = t.height = s.cells; t.getContext('2d').putImageData(new ImageData(out.rgba, s.cells, s.cells), 0, 0); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, size, size); }
+  wake();
+  return c;
+}
+const pngBytes = size => { const b = atob(pngCanvas(size).toDataURL('image/png').split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+function svgText(size) {
+  return window.AfterimageAvatar.renderSVG(encode(st), size || 512);
+}
+function download(data, name, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function act(what, size) {
+  if (what === 'png') download(pngBytes(size), `bot-${size}.png`, 'image/png');
+  else if (what === 'svg') download(svgText(512), 'bot.svg', 'image/svg+xml');
+  else if (what === 'copy-code') { try { await navigator.clipboard.writeText(encode(st)); toast('Code copied'); } catch (e) { codeIn.value = encode(st); codeIn.select(); toast('Press ⌘C to copy'); } }
+  else if (what === 'copy-png') {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise(r => pngCanvas(512).toBlob(r, 'image/png')) })]); toast('Image copied'); }
+    catch (e) { toast('Use Export to save PNG'); }
+  }
+}
+
+const pick = a => a[Math.random() * a.length | 0];
+function shuffle() {
+  const b = pick(B.BOTS);
+  commit({ shape: b.id, colour: Math.random() < 0.55 ? b.colour : pick(SWATCHES)[0], eyes: pick(B.EYES).id,
+    mouth: Math.random() < 0.6 ? 'none' : pick(B.MOUTHS)[0], top: Math.random() < 0.45 ? 'none' : pick(B.TOPS)[0], faceX: Math.random() < 0.6 ? 'none' : pick(B.FACES)[0] });
+}
+$('#shuffle').addEventListener('click', shuffle);
+$('#undo').addEventListener('click', undo);
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (!mod && !e.altKey && e.key.toLowerCase() === 'r') shuffle();
+});
+
+const pixPath = rows => { let d = ''; rows.forEach((r, y) => { for (let x = 0; x < r.length;) { if (r[x] === '#') { const s = x; while (r[x] === '#') x++; d += `M${s} ${y}h${x - s}v1h-${x - s}z`; } else x++; } }); return d; };
+$('#undo path').setAttribute('d', pixPath(['..#......', '.##......', '#######..', '.##....#.', '..#.....#', '........#', '.......#.', '...####..', '.........']));
+$('#shuffle path').setAttribute('d', pixPath(['.#######.', '#.......#', '#.#.....#', '#.......#', '#...#...#', '#.......#', '#.....#.#', '#.......#', '.#######.']));
+$('#ownColour path').setAttribute('d', pixPath(['..####.', '.#....#', '#......', '#....#.', '#...###', '.#.....', '..####.']));
+const tip = $('#tip'); let tipFor = null;
+document.addEventListener('pointerover', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t || e.pointerType === 'touch') { if (!t) { tip.classList.remove('on'); tipFor = null; } return; }
+  if (t === tipFor) return; tipFor = t;
+  const r = t.getBoundingClientRect(); tip.textContent = t.dataset.tip;
+  tip.style.left = Math.round(r.left + r.width / 2) + 'px'; tip.style.top = Math.round(r.top) + 'px'; tip.classList.add('on');
+});
+document.addEventListener('scroll', () => { tip.classList.remove('on'); tipFor = null; }, true);
+const toastEl = $('#toast'); let toastT = 0;
+function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2200); }
+
+let day = root.classList.contains('day'), chosen = store.get('ai-mode');
+const modeBtn = $('#mode');
+const paintMode = () => { root.classList.toggle('day', day); modeBtn.setAttribute('aria-pressed', String(day)); wake(); };
+modeBtn.addEventListener('click', () => {
+  const b = modeBtn.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  day = !day; chosen = day ? 'day' : 'night'; store.set('ai-mode', chosen);
+  if (document.startViewTransition && !reduce) {
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), vt = document.startViewTransition(paintMode);
+    vt.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  } else paintMode();
+});
+paintMode();
+const pix = (n, on) => { let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n;) { if (on(x + .5, y + .5)) { const s = x; while (x < n && on(x + .5, y + .5)) x++; d += `M${s} ${y}h${x - s}v1h-${x - s}z`; } else x++; } return d; };
+$('#mode .moon path').setAttribute('d', pix(12, (x, y) => Math.hypot(x - 6, y - 6) < 5.3 && Math.hypot(x - 8.4, y - 4.1) > 4.3));
+$('#mode .sun path').setAttribute('d', pix(13, (x, y) => { const r = Math.hypot(x - 6.5, y - 6.5); if (r < 3.2) return true; const a = Math.atan2(y - 6.5, x - 6.5), q = Math.PI / 4; return r > 4.6 && r < 6.5 && Math.abs(a - Math.round(a / q) * q) * r < .7; }));
+
+sizeCanvas();
+openTab('bot');
+sp.cells.x = 8; sp.sy.x = 0.6; sp.sx.x = 1.3;
+moodStart = 0;
+wake();
+addEventListener('resize', () => { slide(tabsEl); slide(moodsEl); });
+document.fonts && document.fonts.ready.then(() => { slide(tabsEl); slide(moodsEl); });
+window.studio = { get state() { return st; }, encode, decode, commit, sp };
+}
+</script>
+</body>
+</html>

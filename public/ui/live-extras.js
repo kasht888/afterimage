@@ -495,6 +495,16 @@
             <button type="button" class="auth-tab" data-mode="signup" role="tab" aria-selected="false">Sign up</button>
           </div>
         </div>
+        <div class="auth-avatar-stage" id="ai-auth-avatar-stage">
+          <button type="button" class="auth-avatar-preview" id="ai-auth-avatar-btn" aria-label="Customize your character avatar" title="Customize character"></button>
+          <div class="auth-avatar-meta">
+            <span class="auth-avatar-label">Your character</span>
+            <div class="auth-avatar-actions">
+              <button type="button" class="auth-avatar-chip" id="ai-auth-avatar-edit">Customize</button>
+              <button type="button" class="auth-avatar-chip" id="ai-auth-avatar-rand" aria-label="Shuffle character" title="Shuffle character">Shuffle</button>
+            </div>
+          </div>
+        </div>
         <p class="auth-sub" id="ai-auth-sub">Sign in to load your saved keeps, drifts, and cosmos.</p>
         <form id="ai-auth-form" novalidate>
           <div class="auth-field">
@@ -1331,35 +1341,161 @@
 		addEventListener("keydown", (e) => {
 			if (e.key === "Escape" && backdrop.dataset.open === "true") closeModal();
 		});
-		const renderBar = (user) => {
-			bar.innerHTML = "";
-			if (user && user.username) {
-				const nameEl = document.createElement("span");
-				nameEl.className = "auth-user";
-				nameEl.textContent = "@" + user.username;
-				const sep = document.createElement("span");
-				sep.className = "auth-sep";
-				sep.textContent = "·";
-				const outBtn = document.createElement("button");
-				outBtn.type = "button";
-				outBtn.className = "auth-btn";
-				outBtn.textContent = "Log out";
-				outBtn.addEventListener("click", async () => {
-					outBtn.disabled = true;
-					outBtn.textContent = "…";
-					try {
-						await origFetch("/api/auth/logout", { method: "POST" });
-					} catch {}
-					window.location.reload();
+		let currentUser = null;
+		const AV = () => window.AfterimageAvatar;
+		let activeAvatarCode = AV() ? AV().getStoredCode() : '';
+
+		const paintAvatarSlot = (el, code, size = 40) => {
+			if (!el || !AV()) return;
+			el.innerHTML = AV().renderSVG(code, size);
+			const st = AV().decode(code);
+			if (st?.colour) el.style.setProperty('--bot-col', st.colour);
+		};
+
+		const persistAvatarServer = async (code) => {
+			if (!currentUser?.username) return;
+			try {
+				await origFetch('/api/auth/avatar', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ avatar: code }),
 				});
-				bar.append(nameEl, sep, outBtn);
+			} catch {}
+		};
+
+		const applyAvatarCode = (code, saveRemote = true) => {
+			if (!AV() || !AV().isValidCode(code)) return;
+			activeAvatarCode = code;
+			AV().setStoredCode(code);
+			if (currentUser) currentUser.avatar = code;
+			paintAvatarSlot(backdrop.querySelector('#ai-auth-avatar-btn'), code, 64);
+			bar.querySelectorAll('.auth-avatar-slot').forEach((slot) => {
+				const sz = Number(slot.dataset.size || 36);
+				paintAvatarSlot(slot, code, sz);
+			});
+			if (saveRemote) persistAvatarServer(code);
+		};
+
+		const openAvatarStudio = () => {
+			if (!AV()) return;
+			AV().openStudio({
+				code: activeAvatarCode,
+				onSave: (code) => applyAvatarCode(code, true),
+			});
+		};
+
+		const authAvBtn = backdrop.querySelector('#ai-auth-avatar-btn');
+		const authAvEdit = backdrop.querySelector('#ai-auth-avatar-edit');
+		const authAvRand = backdrop.querySelector('#ai-auth-avatar-rand');
+		if (authAvBtn) authAvBtn.addEventListener('click', openAvatarStudio);
+		if (authAvEdit) authAvEdit.addEventListener('click', openAvatarStudio);
+		if (authAvRand) {
+			authAvRand.addEventListener('click', () => {
+				if (!AV()) return;
+				applyAvatarCode(AV().randomCode(), Boolean(currentUser?.username));
+				authAvBtn?.classList.remove('pop');
+				void authAvBtn?.offsetWidth;
+				authAvBtn?.classList.add('pop');
+			});
+		}
+		paintAvatarSlot(authAvBtn, activeAvatarCode, 64);
+
+		window.addEventListener('ai:avatar-updated', (ev) => {
+			if (ev?.detail?.code && ev.detail.code !== activeAvatarCode) {
+				applyAvatarCode(ev.detail.code, false);
+			}
+		});
+
+		const renderBar = (user) => {
+			currentUser = user && user.username ? user : null;
+			if (currentUser?.avatar && AV()?.isValidCode(currentUser.avatar)) {
+				activeAvatarCode = currentUser.avatar;
+				AV().setStoredCode(activeAvatarCode);
+			}
+			paintAvatarSlot(authAvBtn, activeAvatarCode, 64);
+			bar.innerHTML = "";
+			if (currentUser) {
+				const wrap = document.createElement("div");
+				wrap.className = "auth-profile-wrap";
+				wrap.dataset.open = "false";
+
+				const trigger = document.createElement("button");
+				trigger.type = "button";
+				trigger.className = "auth-profile-trigger";
+				trigger.setAttribute("aria-haspopup", "menu");
+				trigger.setAttribute("aria-expanded", "false");
+				trigger.title = `@${currentUser.username} · Customize avatar`;
+				trigger.innerHTML = `<span class="auth-avatar-slot auth-avatar-circle" data-size="34"></span><span class="auth-user"></span>`;
+				trigger.querySelector(".auth-user").textContent = "@" + currentUser.username;
+				paintAvatarSlot(trigger.querySelector(".auth-avatar-slot"), activeAvatarCode, 34);
+
+				const menu = document.createElement("div");
+				menu.className = "auth-profile-menu";
+				menu.setAttribute("role", "menu");
+				menu.innerHTML = `
+					<div class="auth-pm-head">
+						<span class="auth-avatar-slot auth-pm-avatar" data-size="52"></span>
+						<div class="auth-pm-info">
+							<strong class="auth-pm-name"></strong>
+							<span class="auth-pm-sub">Afterimage profile</span>
+						</div>
+					</div>
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="studio">Customize avatar</button>
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="shuffle">Shuffle character</button>
+					<div class="auth-pm-sep"></div>
+					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="logout">Log out</button>
+				`;
+				menu.querySelector(".auth-pm-name").textContent = "@" + currentUser.username;
+				paintAvatarSlot(menu.querySelector(".auth-avatar-slot"), activeAvatarCode, 52);
+
+				const setMenuOpen = (open) => {
+					wrap.dataset.open = open ? "true" : "false";
+					trigger.setAttribute("aria-expanded", open ? "true" : "false");
+				};
+				trigger.addEventListener("click", (ev) => {
+					ev.stopPropagation();
+					setMenuOpen(wrap.dataset.open !== "true");
+				});
+				menu.addEventListener("click", async (ev) => {
+					const btn = ev.target.closest("[data-act]");
+					if (!btn) return;
+					const act = btn.dataset.act;
+					setMenuOpen(false);
+					if (act === "studio") {
+						openAvatarStudio();
+					} else if (act === "shuffle" && AV()) {
+						applyAvatarCode(AV().randomCode(), true);
+					} else if (act === "logout") {
+						btn.disabled = true;
+						try { await origFetch("/api/auth/logout", { method: "POST" }); } catch {}
+						window.location.reload();
+					}
+				});
+				document.addEventListener("click", (ev) => {
+					if (wrap.dataset.open === "true" && !wrap.contains(ev.target)) setMenuOpen(false);
+				});
+				document.addEventListener("keydown", (ev) => {
+					if (ev.key === "Escape" && wrap.dataset.open === "true") setMenuOpen(false);
+				});
+
+				wrap.append(trigger, menu);
+				bar.append(wrap);
 			} else {
+				const avBtn = document.createElement("button");
+				avBtn.type = "button";
+				avBtn.className = "auth-avatar-slot auth-avatar-circle guest";
+				avBtn.dataset.size = "34";
+				avBtn.setAttribute("aria-label", "Customize character avatar");
+				avBtn.title = "Customize character";
+				paintAvatarSlot(avBtn, activeAvatarCode, 34);
+				avBtn.addEventListener("click", openAvatarStudio);
+
 				const inBtn = document.createElement("button");
 				inBtn.type = "button";
 				inBtn.className = "auth-btn";
 				inBtn.textContent = "Log in";
 				inBtn.addEventListener("click", () => openModal("login"));
-				bar.append(inBtn);
+				bar.append(avBtn, inBtn);
 			}
 		};
 		form.addEventListener("submit", async (e) => {
@@ -1392,7 +1528,8 @@
 					body: JSON.stringify(mode === "signup" ? {
 						username,
 						email,
-						password
+						password,
+						avatar: activeAvatarCode || null
 					} : {
 						username,
 						password
@@ -1404,6 +1541,9 @@
 					submitBtn.disabled = false;
 					submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
 					return;
+				}
+				if (data?.user?.avatar && AV()?.isValidCode(data.user.avatar)) {
+					AV().setStoredCode(data.user.avatar);
 				}
 				window.location.reload();
 			} catch {

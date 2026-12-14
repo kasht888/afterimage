@@ -187,26 +187,32 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, eventLog.renderAdminHtml(), 'text/html; charset=utf-8', 'no-store');
     }
 
-    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/scenes/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/licenses.txt' || path === '/trees.mp4' || path === '/live-extras.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/live-overrides.css' || path === '/mobile-overrides.css' || path === '/mobile-ux.js')) {
+    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/scenes/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/licenses.txt' || path === '/trees.mp4' || path === '/bot-studio.html' || path === '/bot-avatar.js' || path === '/live-extras.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/live-overrides.css' || path === '/mobile-overrides.css' || path === '/mobile-ux.js')) {
       if (serveStatic(req, res, path)) return;
       return send(req, res, 404, { error: 'Asset not found.' });
     }
 
     if (req.method === 'GET' && path === '/api/auth/me') {
       const user = auth.getUser(req);
-      return send(req, res, 200, { user: user ? { username: user.username } : null });
+      return send(req, res, 200, { user: user ? { username: user.username, avatar: user.avatar || null } : null });
     }
 
     if (req.method === 'POST' && path === '/api/auth/signup') {
       const body = await readJSON(req);
-      const out = auth.signup(req, body.username, body.password);
-      return send(req, res, 200, { ok: true, user: { username: out.user.username } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+      const out = auth.signup(req, body.username, body.password, body.avatar || null);
+      return send(req, res, 200, { ok: true, user: { username: out.user.username, avatar: out.user.avatar || null } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
     }
 
     if (req.method === 'POST' && path === '/api/auth/login') {
       const body = await readJSON(req);
       const out = auth.login(req, body.username, body.password);
-      return send(req, res, 200, { ok: true, user: { username: out.user.username } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+      return send(req, res, 200, { ok: true, user: { username: out.user.username, avatar: out.user.avatar || null } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/avatar') {
+      const body = await readJSON(req);
+      const out = auth.setAvatar(req, body.avatar);
+      return send(req, res, 200, out);
     }
 
     if (req.method === 'POST' && path === '/api/auth/logout') {
@@ -256,12 +262,12 @@ const server = http.createServer(async (req, res) => {
       const uiState = synthesisToUiState(ctx.store.read(), ctx.driftStore.read());
       uiState.models = llm.listModels();
       const curUser = auth.getUser(req);
-      uiState.user = curUser ? { username: curUser.username } : null;
+      uiState.user = curUser ? { username: curUser.username, avatar: curUser.avatar || null } : null;
       const stateJson = inlineJSON(uiState);
       const html = uiIndexTemplate.includes('/*STATE*/null')
         ? uiIndexTemplate.replace('/*STATE*/null', stateJson)
         : uiIndexTemplate
-            .replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script src="/holo-share.js"></script>\n  <script src="/cosmos-constellation.js"></script>\n  <script src="/live-extras.js"></script>\n  <script src="/mobile-ux.js"></script>\n  <script type="module"`)
+            .replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script src="/bot-avatar.js"></script>\n  <script src="/holo-share.js"></script>\n  <script src="/cosmos-constellation.js"></script>\n  <script src="/live-extras.js"></script>\n  <script src="/mobile-ux.js"></script>\n  <script type="module"`)
             .replace(/<\/head>/i, `  <link rel="stylesheet" href="/live-overrides.css" />\n  <link rel="stylesheet" href="/mobile-overrides.css" />\n</head>`);
       return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
     }

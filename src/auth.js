@@ -3,6 +3,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 
 const USER_RE = /^[a-zA-Z0-9._@-]{2,40}$/;
+const AVATAR_RE = /^pb1\.[0-9a-z]{6,20}\.[0-9a-f]{6}$/i;
+function cleanAvatar(code) {
+  const s = String(code || '').trim();
+  return AVATAR_RE.test(s) ? s : null;
+}
 
 function parseCookies(header) {
   const out = {};
@@ -105,12 +110,12 @@ export function createAuthManager(rootDir) {
     if (!uid) return null;
     const db = loadUsers();
     for (const [key, rec] of Object.entries(db)) {
-      if (rec.uid === uid) return { username: rec.username || key, uid: rec.uid, sid: `u_${rec.uid}` };
+      if (rec.uid === uid) return { username: rec.username || key, uid: rec.uid, sid: `u_${rec.uid}`, avatar: rec.avatar || null };
     }
     return null;
   }
 
-  function signup(req, username, password) {
+  function signup(req, username, password, avatar = null) {
     const clean = String(username || '').trim();
     const pass = String(password || '');
     if (!USER_RE.test(clean)) {
@@ -125,17 +130,19 @@ export function createAuthManager(rootDir) {
       throw Object.assign(new Error('An account with that username already exists.'), { status: 409 });
     }
     const uid = randomBytes(8).toString('hex');
+    const safeAvatar = cleanAvatar(avatar);
     db[key] = {
       uid,
       username: clean,
       password_hash: hashPassword(pass),
+      ...(safeAvatar ? { avatar: safeAvatar } : {}),
       created_at: new Date().toISOString(),
     };
     saveUsers(db);
     const { adm } = readSessionParts(req);
     const sid = `u_${uid}`;
     return {
-      user: { username: clean, uid, sid },
+      user: { username: clean, uid, sid, avatar: safeAvatar },
       setCookie: buildSessionCookie(req, { sid, adm, uid }),
     };
   }
@@ -151,9 +158,25 @@ export function createAuthManager(rootDir) {
     const { adm } = readSessionParts(req);
     const sid = `u_${rec.uid}`;
     return {
-      user: { username: rec.username, uid: rec.uid, sid },
+      user: { username: rec.username, uid: rec.uid, sid, avatar: rec.avatar || null },
       setCookie: buildSessionCookie(req, { sid, adm, uid: rec.uid }),
     };
+  }
+
+  function setAvatar(req, avatarCode) {
+    const { uid } = readSessionParts(req);
+    if (!uid) throw Object.assign(new Error('Sign in to save your avatar.'), { status: 401 });
+    const safeAvatar = cleanAvatar(avatarCode);
+    if (!safeAvatar) throw Object.assign(new Error('Invalid avatar code.'), { status: 400 });
+    const db = loadUsers();
+    for (const rec of Object.values(db)) {
+      if (rec.uid === uid) {
+        rec.avatar = safeAvatar;
+        saveUsers(db);
+        return { ok: true, avatar: safeAvatar };
+      }
+    }
+    throw Object.assign(new Error('Account not found.'), { status: 404 });
   }
 
   function logout(req) {
@@ -164,5 +187,5 @@ export function createAuthManager(rootDir) {
     };
   }
 
-  return { getUser, signup, login, logout };
+  return { getUser, signup, login, logout, setAvatar };
 }
