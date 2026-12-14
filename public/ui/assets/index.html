@@ -9,12 +9,13 @@
   <meta property="og:title" content="afterimage" />
   <meta property="og:description" content="Keep the passages, moments and ideas that stay with you, and drift between them by what connects them." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="./assets/mark-CvL2C01d.svg" type="image/svg+xml" />
+  <link rel="icon" href="./assets/mark-D9Q9jAy8.svg" type="image/svg+xml" />
   <link rel="preload" href="./assets/literata-B0pUSL-e.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./assets/familjen-grotesk-BTM57Ev2.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/literata-italic-CPMUsEzY.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./assets/imbue-JLHfdPsV.woff2" as="font" type="font/woff2" crossorigin />
-  <script type="module" crossorigin src="./assets/index-Dv98NfhE.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DTWMN2CV.css">
+  <script type="module" crossorigin src="./assets/index-aiTrails1.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CHF9jnIm.css">
 </head>
 <body data-view="drift">
   <canvas id="space" aria-hidden="true"></canvas>
@@ -53,11 +54,11 @@
       <figure class="trace-img" id="trace-img" hidden></figure> <article class="trace" id="trace" aria-live="polite"></article>
       <div class="arrival" id="arrival" hidden></div> <p class="hint"><span id="hint" role="status"></span></p>
       <div class="actions">
-        <button class="action primary" id="sequence" type="button" title="Add to trail">Add to trail</button>
-        <button class="action" id="open" aria-expanded="false" hidden>Open</button>
+        <button class="action primary" id="open" aria-expanded="false">Open</button>
+        <button class="action" id="kept"></button>
+        <button class="action" id="sequence"></button>
         <button class="action" id="edit" hidden>Edit</button>
-        <button class="action" id="refresh-all" type="button" title="Make all four directions again">Refresh all</button>
-        <a class="action" id="read-more" target="_blank" rel="noopener" hidden>Read more</a>
+        <button class="action" id="refresh-all" type="button" title="Make all four directions again" hidden>Refresh all</button> <a class="action" id="read-more" target="_blank" rel="noopener" hidden>Read more ↗</a>
       </div>
     </section>
 
@@ -134,7 +135,6 @@
       <ol class="four"></ol>
     </div>
   </section>
-
 
   <section id="trails" aria-label="Trails"></section>
   <div id="old-overlays"></div>
