@@ -148,6 +148,8 @@ const server = http.createServer(async (req, res) => {
         cerebras: Boolean(llm.config.cerebrasApiKey),
         groq_backup: Boolean(llm.config.groqBackupKey),
         web_search: webSearchProvider(),
+        auth_db: auth.dbEngine,
+        mail_provider: auth.mailProvider,
         uptime_s: Math.round(process.uptime()),
       });
     }
@@ -194,19 +196,59 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && path === '/api/auth/me') {
       const user = auth.getUser(req);
-      return send(req, res, 200, { user: user ? { username: user.username, avatar: user.avatar || null } : null });
+      return send(req, res, 200, { user: user ? { username: user.username, email: user.email || null, email_verified: Boolean(user.email_verified), avatar: user.avatar || null } : null });
     }
 
     if (req.method === 'POST' && path === '/api/auth/signup') {
       const body = await readJSON(req);
-      const out = auth.signup(req, body.username, body.password, body.avatar || null);
-      return send(req, res, 200, { ok: true, user: { username: out.user.username, avatar: out.user.avatar || null } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+      const out = await auth.signup(req, body.username, body.password, body.email, body.avatar || null);
+      return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store');
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/verify') {
+      const body = await readJSON(req);
+      const out = auth.verifyCode(req, body.email, body.code);
+      return send(req, res, 200, { ok: true, user: { username: out.user.username, email: out.user.email, email_verified: true, avatar: out.user.avatar || null } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/resend-verification') {
+      const body = await readJSON(req);
+      const out = await auth.resendVerification(req, body.email);
+      return send(req, res, 200, out, 'application/json; charset=utf-8', 'no-store');
+    }
+
+    if (req.method === 'GET' && path === '/verify-email') {
+      const token = url.searchParams.get('token') || '';
+      try {
+        const out = auth.verifyLinkToken(req, token);
+        res.writeHead(302, {
+          Location: '/?verified=1',
+          'Set-Cookie': out.setCookie,
+          'Cache-Control': 'no-store',
+        });
+        return res.end();
+      } catch (err) {
+        const html = `<!doctype html><html><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#09090e;color:#ece7df;font-family:system-ui,sans-serif;padding:24px;"><div style="max-width:420px;text-align:center;"><h1 style="font-weight:400;margin:0 0 10px;">Verification link invalid</h1><p style="color:#a8a5b4;margin:0 0 20px;">${String(err.message || 'Expired or invalid link.').replace(/[<>&]/g, '')}</p><a href="/" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#f2a65a;color:#141008;text-decoration:none;font-weight:500;">Back to Afterimage</a></div></body></html>`;
+        return send(req, res, 400, html, 'text/html; charset=utf-8', 'no-store');
+      }
     }
 
     if (req.method === 'POST' && path === '/api/auth/login') {
       const body = await readJSON(req);
-      const out = auth.login(req, body.username, body.password);
-      return send(req, res, 200, { ok: true, user: { username: out.user.username, avatar: out.user.avatar || null } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+      try {
+        const out = auth.login(req, body.username, body.password);
+        return send(req, res, 200, { ok: true, user: { username: out.user.username, email: out.user.email || null, email_verified: Boolean(out.user.email_verified), avatar: out.user.avatar || null } }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+      } catch (err) {
+        if (err.requires_verification) {
+          return send(req, res, 403, {
+            error: err.message,
+            requires_verification: true,
+            email: err.email,
+            masked_email: err.masked_email,
+          }, 'application/json; charset=utf-8', 'no-store');
+        }
+        throw err;
+      }
     }
 
     if (req.method === 'POST' && path === '/api/auth/avatar') {

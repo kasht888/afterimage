@@ -1,12 +1,28 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join } from 'node:path';
+import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createAuthDB } from './db.js';
+import { createMailer } from './mailer.js';
 
-const USER_RE = /^[a-zA-Z0-9._@-]{2,40}$/;
+const USER_RE = /^[a-zA-Z0-9._-]{2,40}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const AVATAR_RE = /^pb1\.[0-9a-z]{6,20}\.[0-9a-f]{6}$/i;
+const VERIF_TTL_MS = 15 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 45 * 1000;
+const MAX_VERIF_ATTEMPTS = 5;
+
 function cleanAvatar(code) {
   const s = String(code || '').trim();
   return AVATAR_RE.test(s) ? s : null;
+}
+
+function sha256(s) {
+  return createHash('sha256').update(String(s)).digest('hex');
+}
+
+function maskEmail(email) {
+  const [local, domain] = String(email || '').split('@');
+  if (!local || !domain) return '';
+  const show = local.length <= 2 ? local[0] : local.slice(0, 2);
+  return `${show}***@${domain}`;
 }
 
 function parseCookies(header) {
@@ -36,48 +52,22 @@ function verifyPasswordHash(password, stored) {
   return timingSafeEqual(actual, expBuf);
 }
 
+function baseOrigin(req) {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, '');
+  const proto = String(req.headers?.['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(req.headers?.['x-forwarded-host'] || req.headers?.host || 'localhost:3000').split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
 /**
- * Zero-dependency user credential store (<DATA_DIR>/users.json, gcsfuse-safe).
- * Each user owns a permanent session id (`u_<16hex>`) persisted in the Firebase-safe `__session` cookie.
+ * Auth manager backed by structured DB (`src/db.js`: SQLite or GCS-FUSE-safe JSON)
+ * + transactional email verification (`src/mailer.js`: Resend, SMTP, or dev preview).
  */
 export function createAuthManager(rootDir) {
-  const rawDataDir = (process.env.DATA_DIR || '').trim();
-  const dataDir = rawDataDir
-    ? (isAbsolute(rawDataDir) ? rawDataDir : join(rootDir, rawDataDir))
-    : join(rootDir, 'data');
-  const usersPath = join(dataDir, 'users.json');
+  const db = createAuthDB(rootDir);
+  const mailer = createMailer();
   const signingSecret = (process.env.AUTH_SECRET || process.env.ADMIN_LOG_KEY || 'afterimage-auth-secret-v1').trim();
-
-  let cache = null;
-
-  function loadUsers() {
-    if (cache) return cache;
-    if (existsSync(usersPath)) {
-      try {
-        const parsed = JSON.parse(readFileSync(usersPath, 'utf8'));
-        if (parsed && typeof parsed === 'object') {
-          cache = parsed;
-          return cache;
-        }
-      } catch {}
-    }
-    cache = {};
-    return cache;
-  }
-
-  function saveUsers(db) {
-    cache = db;
-    const payload = JSON.stringify(db, null, 2);
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        mkdirSync(dirname(usersPath), { recursive: true });
-        writeFileSync(usersPath, payload, 'utf8');
-        return;
-      } catch (e) {
-        if (attempt === 1) console.error('[auth] write warning:', e.message);
-      }
-    }
-  }
+  const resendAt = new Map(); // email_lower -> timestamp
 
   function signUid(uid) {
     return createHmac('sha256', signingSecret).update(`u:${uid}`).digest('hex').slice(0, 16);
@@ -105,60 +95,213 @@ export function createAuthManager(rootDir) {
     return `__session=${parts.join('.')}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${isHttps ? '; Secure' : ''}`;
   }
 
+  function publicUser(u) {
+    if (!u) return null;
+    return {
+      username: u.username,
+      email: u.email || null,
+      email_verified: Boolean(u.email_verified),
+      uid: u.uid,
+      sid: `u_${u.uid}`,
+      avatar: u.avatar || null,
+    };
+  }
+
   function getUser(req) {
     const { uid } = readSessionParts(req);
     if (!uid) return null;
-    const db = loadUsers();
-    for (const [key, rec] of Object.entries(db)) {
-      if (rec.uid === uid) return { username: rec.username || key, uid: rec.uid, sid: `u_${rec.uid}`, avatar: rec.avatar || null };
-    }
-    return null;
+    const rec = db.findUserByUid(uid);
+    if (!rec) return null;
+    // If an account has an unverified email, do not treat cookie as logged in
+    if (rec.email && !rec.email_verified) return null;
+    return publicUser(rec);
   }
 
-  function signup(req, username, password, avatar = null) {
-    const clean = String(username || '').trim();
+  async function issueAndSendVerification(req, user) {
+    const code = String(randomInt(100000, 1000000));
+    const linkToken = randomBytes(24).toString('hex');
+    const now = Date.now();
+    db.createVerification({
+      id: randomBytes(10).toString('hex'),
+      uid: user.uid,
+      email: user.email,
+      code_hash: sha256(`${user.uid}:${code}`),
+      link_hash: sha256(linkToken),
+      expires_at: now + VERIF_TTL_MS,
+      created_at: now,
+    });
+    resendAt.set(user.email.toLowerCase(), now);
+    const verifyUrl = `${baseOrigin(req)}/verify-email?token=${encodeURIComponent(linkToken)}`;
+    const sent = await mailer.sendVerificationEmail({
+      to: user.email,
+      username: user.username,
+      code,
+      verifyUrl,
+    });
+    return {
+      requires_verification: true,
+      email: user.email,
+      masked_email: maskEmail(user.email),
+      delivery: sent.delivery,
+      ...(sent.dev_code ? { dev_code: sent.dev_code } : {}),
+    };
+  }
+
+  async function signup(req, username, password, email = '', avatar = null) {
+    const cleanUser = String(username || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
     const pass = String(password || '');
-    if (!USER_RE.test(clean)) {
-      throw Object.assign(new Error('Username must be 2–40 characters (letters, numbers, ., _, @, -).'), { status: 400 });
+
+    if (!USER_RE.test(cleanUser)) {
+      throw Object.assign(new Error('Username must be 2–40 characters (letters, numbers, ., _, -).'), { status: 400 });
     }
-    if (pass.length < 4 || pass.length > 128) {
-      throw Object.assign(new Error('Password must be at least 4 characters.'), { status: 400 });
+    if (!EMAIL_RE.test(cleanEmail)) {
+      throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
     }
-    const db = loadUsers();
-    const key = clean.toLowerCase();
-    if (db[key]) {
-      throw Object.assign(new Error('An account with that username already exists.'), { status: 409 });
+    if (pass.length < 6 || pass.length > 128) {
+      throw Object.assign(new Error('Password must be at least 6 characters.'), { status: 400 });
     }
+    if (db.findUserByUsername(cleanUser)) {
+      throw Object.assign(new Error('That username is already taken.'), { status: 409 });
+    }
+    if (db.findUserByEmail(cleanEmail)) {
+      throw Object.assign(new Error('An account with that email already exists.'), { status: 409 });
+    }
+
     const uid = randomBytes(8).toString('hex');
     const safeAvatar = cleanAvatar(avatar);
-    db[key] = {
+    const created = db.createUser({
       uid,
-      username: clean,
+      username: cleanUser,
+      email: cleanEmail,
       password_hash: hashPassword(pass),
-      ...(safeAvatar ? { avatar: safeAvatar } : {}),
+      avatar: safeAvatar,
+      email_verified: false,
       created_at: new Date().toISOString(),
-    };
-    saveUsers(db);
-    const { adm } = readSessionParts(req);
-    const sid = `u_${uid}`;
+    });
+
+    const verif = await issueAndSendVerification(req, created);
     return {
-      user: { username: clean, uid, sid, avatar: safeAvatar },
-      setCookie: buildSessionCookie(req, { sid, adm, uid }),
+      ok: true,
+      ...verif,
     };
   }
 
-  function login(req, username, password) {
-    const clean = String(username || '').trim();
-    const pass = String(password || '');
-    const db = loadUsers();
-    const rec = db[clean.toLowerCase()];
-    if (!rec || !verifyPasswordHash(pass, rec.password_hash)) {
-      throw Object.assign(new Error('Invalid username or password.'), { status: 401 });
+  function verifyCode(req, email, code) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanCode = String(code || '').replace(/\s+/g, '');
+    if (!EMAIL_RE.test(cleanEmail) || !/^\d{6}$/.test(cleanCode)) {
+      throw Object.assign(new Error('Enter the 6-digit verification code.'), { status: 400 });
     }
+    const user = db.findUserByEmail(cleanEmail);
+    if (!user) throw Object.assign(new Error('Account not found.'), { status: 404 });
+
+    if (user.email_verified) {
+      const { adm } = readSessionParts(req);
+      const sid = `u_${user.uid}`;
+      return {
+        ok: true,
+        user: publicUser(user),
+        setCookie: buildSessionCookie(req, { sid, adm, uid: user.uid }),
+      };
+    }
+
+    const verif = db.getLatestVerificationByEmail(cleanEmail);
+    if (!verif) {
+      throw Object.assign(new Error('No active verification code. Click Resend code.'), { status: 400 });
+    }
+    if (Date.now() > verif.expires_at) {
+      db.consumeVerification(verif.id);
+      throw Object.assign(new Error('That code expired. Click Resend code for a fresh one.'), { status: 400 });
+    }
+    if (verif.attempts >= MAX_VERIF_ATTEMPTS) {
+      db.consumeVerification(verif.id);
+      throw Object.assign(new Error('Too many wrong tries. Click Resend code for a new one.'), { status: 429 });
+    }
+
+    const expected = Buffer.from(verif.code_hash, 'hex');
+    const actual = Buffer.from(sha256(`${user.uid}:${cleanCode}`), 'hex');
+    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+      db.incrementVerificationAttempts(verif.id);
+      const left = Math.max(0, MAX_VERIF_ATTEMPTS - (verif.attempts + 1));
+      throw Object.assign(new Error(left > 0 ? `Incorrect code (${left} tries left).` : 'Incorrect code. Request a new code.'), { status: 400 });
+    }
+
+    db.consumeVerification(verif.id);
+    const verified = db.markEmailVerified(user.uid);
+    db.touchLastLogin(user.uid);
+    const { adm } = readSessionParts(req);
+    const sid = `u_${user.uid}`;
+    return {
+      ok: true,
+      user: publicUser(verified),
+      setCookie: buildSessionCookie(req, { sid, adm, uid: user.uid }),
+    };
+  }
+
+  function verifyLinkToken(req, token) {
+    const clean = String(token || '').trim();
+    if (!/^[a-f0-9]{32,96}$/i.test(clean)) {
+      throw Object.assign(new Error('Invalid verification link.'), { status: 400 });
+    }
+    const verif = db.getVerificationByLinkHash(sha256(clean));
+    if (!verif || Date.now() > verif.expires_at) {
+      throw Object.assign(new Error('This verification link has expired. Request a fresh code from the login screen.'), { status: 400 });
+    }
+    const user = db.findUserByUid(verif.uid);
+    if (!user) throw Object.assign(new Error('Account not found.'), { status: 404 });
+
+    db.consumeVerification(verif.id);
+    const verified = db.markEmailVerified(user.uid);
+    db.touchLastLogin(user.uid);
+    const { adm } = readSessionParts(req);
+    const sid = `u_${user.uid}`;
+    return {
+      ok: true,
+      user: publicUser(verified),
+      setCookie: buildSessionCookie(req, { sid, adm, uid: user.uid }),
+    };
+  }
+
+  async function resendVerification(req, email) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(cleanEmail)) {
+      throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
+    }
+    const user = db.findUserByEmail(cleanEmail);
+    if (!user) throw Object.assign(new Error('No account found for that email.'), { status: 404 });
+    if (user.email_verified) {
+      return { ok: true, already_verified: true };
+    }
+    const last = resendAt.get(cleanEmail) || 0;
+    const waitMs = RESEND_COOLDOWN_MS - (Date.now() - last);
+    if (waitMs > 0) {
+      throw Object.assign(new Error(`Wait ${Math.ceil(waitMs / 1000)}s before resending.`), { status: 429 });
+    }
+    const verif = await issueAndSendVerification(req, user);
+    return { ok: true, ...verif };
+  }
+
+  function login(req, identifier, password) {
+    const clean = String(identifier || '').trim();
+    const pass = String(password || '');
+    const rec = clean.includes('@') ? db.findUserByEmail(clean) : db.findUserByUsername(clean);
+    if (!rec || !verifyPasswordHash(pass, rec.password_hash)) {
+      throw Object.assign(new Error('Invalid username/email or password.'), { status: 401 });
+    }
+    if (rec.email && !rec.email_verified) {
+      throw Object.assign(new Error('Please verify your email before logging in.'), {
+        status: 403,
+        requires_verification: true,
+        email: rec.email,
+        masked_email: maskEmail(rec.email),
+      });
+    }
+    db.touchLastLogin(rec.uid);
     const { adm } = readSessionParts(req);
     const sid = `u_${rec.uid}`;
     return {
-      user: { username: rec.username, uid: rec.uid, sid, avatar: rec.avatar || null },
+      user: publicUser(rec),
       setCookie: buildSessionCookie(req, { sid, adm, uid: rec.uid }),
     };
   }
@@ -168,15 +311,9 @@ export function createAuthManager(rootDir) {
     if (!uid) throw Object.assign(new Error('Sign in to save your avatar.'), { status: 401 });
     const safeAvatar = cleanAvatar(avatarCode);
     if (!safeAvatar) throw Object.assign(new Error('Invalid avatar code.'), { status: 400 });
-    const db = loadUsers();
-    for (const rec of Object.values(db)) {
-      if (rec.uid === uid) {
-        rec.avatar = safeAvatar;
-        saveUsers(db);
-        return { ok: true, avatar: safeAvatar };
-      }
-    }
-    throw Object.assign(new Error('Account not found.'), { status: 404 });
+    const updated = db.updateAvatar(uid, safeAvatar);
+    if (!updated) throw Object.assign(new Error('Account not found.'), { status: 404 });
+    return { ok: true, avatar: safeAvatar };
   }
 
   function logout(req) {
@@ -187,5 +324,16 @@ export function createAuthManager(rootDir) {
     };
   }
 
-  return { getUser, signup, login, logout, setAvatar };
+  return {
+    dbEngine: db.engine,
+    mailProvider: mailer.provider,
+    getUser,
+    signup,
+    login,
+    verifyCode,
+    verifyLinkToken,
+    resendVerification,
+    logout,
+    setAvatar,
+  };
 }

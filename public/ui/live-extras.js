@@ -508,8 +508,8 @@
         <p class="auth-sub" id="ai-auth-sub">Sign in to load your saved keeps, drifts, and cosmos.</p>
         <form id="ai-auth-form" novalidate>
           <div class="auth-field">
-            <label for="ai-auth-user">Username</label>
-            <input id="ai-auth-user" class="auth-input" name="username" type="text" autocomplete="username" placeholder="yourname" maxlength="52" required />
+            <label for="ai-auth-user" id="ai-auth-user-lbl">Username or email</label>
+            <input id="ai-auth-user" class="auth-input" name="username" type="text" autocomplete="username" placeholder="yourname or you@example.com" maxlength="52" required />
           </div>
           <div class="auth-field signup-only">
             <label for="ai-auth-email">Email</label>
@@ -525,6 +525,20 @@
           </div>
           <div class="auth-err" id="ai-auth-err" role="alert"></div>
           <div class="auth-row"><button type="submit" class="auth-submit" id="ai-auth-submit">Log in</button><button type="button" class="auth-close">Back</button></div>
+        </form>
+        <form id="ai-verify-form" class="auth-verify-form" hidden novalidate>
+          <p class="auth-verify-copy" id="ai-verify-copy">Enter the 6-digit code sent to your email.</p>
+          <div class="auth-verify-dev" id="ai-verify-dev" hidden></div>
+          <div class="auth-field">
+            <label for="ai-verify-code">Verification code</label>
+            <input id="ai-verify-code" class="auth-input auth-code-input" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required />
+          </div>
+          <div class="auth-err" id="ai-verify-err" role="alert"></div>
+          <div class="auth-row">
+            <button type="submit" class="auth-submit" id="ai-verify-submit">Verify & enter</button>
+            <button type="button" class="auth-resend" id="ai-verify-resend">Resend code</button>
+            <button type="button" class="auth-close" id="ai-verify-back">Back</button>
+          </div>
         </form>
       </div>
     `;
@@ -1498,6 +1512,127 @@
 				bar.append(avBtn, inBtn);
 			}
 		};
+		const verifyForm = backdrop.querySelector("#ai-verify-form");
+		const verifyCopy = backdrop.querySelector("#ai-verify-copy");
+		const verifyDev = backdrop.querySelector("#ai-verify-dev");
+		const verifyCodeIn = backdrop.querySelector("#ai-verify-code");
+		const verifyErr = backdrop.querySelector("#ai-verify-err");
+		const verifySubmit = backdrop.querySelector("#ai-verify-submit");
+		const verifyResend = backdrop.querySelector("#ai-verify-resend");
+		const verifyBack = backdrop.querySelector("#ai-verify-back");
+		let pendingVerifyEmail = "";
+		let resendCooldownTimer = 0;
+
+		const startResendCooldown = (secs = 45) => {
+			clearInterval(resendCooldownTimer);
+			let left = secs;
+			verifyResend.disabled = true;
+			verifyResend.textContent = `Resend (${left}s)`;
+			resendCooldownTimer = setInterval(() => {
+				left -= 1;
+				if (left <= 0) {
+					clearInterval(resendCooldownTimer);
+					verifyResend.disabled = false;
+					verifyResend.textContent = "Resend code";
+				} else {
+					verifyResend.textContent = `Resend (${left}s)`;
+				}
+			}, 1000);
+		};
+
+		const hideVerifyStep = () => {
+			pendingVerifyEmail = "";
+			verifyForm.hidden = true;
+			form.hidden = false;
+			verifyErr.textContent = "";
+			verifyDev.hidden = true;
+			verifyCodeIn.value = "";
+		};
+
+		const showVerifyStep = ({ email, masked_email, dev_code, delivery }) => {
+			pendingVerifyEmail = email || "";
+			form.hidden = true;
+			verifyForm.hidden = false;
+			verifyErr.textContent = "";
+			verifyCodeIn.value = "";
+			verifyCopy.textContent = `Enter the 6-digit code sent to ${masked_email || email}.`;
+			if (dev_code) {
+				verifyDev.hidden = false;
+				verifyDev.textContent = `Email sender not configured yet · dev code: ${dev_code}`;
+			} else {
+				verifyDev.hidden = true;
+			}
+			if (delivery) startResendCooldown(45);
+			setTimeout(() => verifyCodeIn.focus(), 40);
+		};
+
+		tabs.forEach((t) => t.addEventListener("click", hideVerifyStep));
+		verifyBack.addEventListener("click", hideVerifyStep);
+
+		verifyResend.addEventListener("click", async () => {
+			if (!pendingVerifyEmail) return;
+			verifyErr.textContent = "";
+			verifyResend.disabled = true;
+			verifyResend.textContent = "Sending…";
+			try {
+				const res = await origFetch("/api/auth/resend-verification", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ email: pendingVerifyEmail }),
+				});
+				const data = await res.json().catch(() => ({}));
+				if (!res.ok) {
+					verifyErr.textContent = data.error || "Could not resend code.";
+					verifyResend.disabled = false;
+					verifyResend.textContent = "Resend code";
+					return;
+				}
+				if (data.dev_code) {
+					verifyDev.hidden = false;
+					verifyDev.textContent = `Email sender not configured yet · dev code: ${data.dev_code}`;
+				}
+				startResendCooldown(45);
+			} catch {
+				verifyErr.textContent = "Network error. Try again.";
+				verifyResend.disabled = false;
+				verifyResend.textContent = "Resend code";
+			}
+		});
+
+		verifyForm.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			verifyErr.textContent = "";
+			const code = verifyCodeIn.value.replace(/\D+/g, "");
+			if (code.length !== 6) {
+				verifyErr.textContent = "Enter the 6-digit verification code.";
+				return;
+			}
+			verifySubmit.disabled = true;
+			verifySubmit.textContent = "Verifying…";
+			try {
+				const res = await origFetch("/api/auth/verify", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ email: pendingVerifyEmail, code }),
+				});
+				const data = await res.json().catch(() => ({}));
+				if (!res.ok) {
+					verifyErr.textContent = data.error || "Verification failed.";
+					verifySubmit.disabled = false;
+					verifySubmit.textContent = "Verify & enter";
+					return;
+				}
+				if (data?.user?.avatar && AV()?.isValidCode(data.user.avatar)) {
+					AV().setStoredCode(data.user.avatar);
+				}
+				window.location.reload();
+			} catch {
+				verifyErr.textContent = "Network error. Try again.";
+				verifySubmit.disabled = false;
+				verifySubmit.textContent = "Verify & enter";
+			}
+		});
+
 		form.addEventListener("submit", async (e) => {
 			e.preventDefault();
 			errEl.textContent = "";
@@ -1512,6 +1647,10 @@
 			if (mode === "signup") {
 				if (!email || !emailInput.validity.valid) {
 					errEl.textContent = "Enter a valid email.";
+					return;
+				}
+				if (password.length < 6) {
+					errEl.textContent = "Password must be at least 6 characters.";
 					return;
 				}
 				if (password !== backdrop.querySelector("#ai-auth-confirm").value) {
@@ -1536,6 +1675,12 @@
 					})
 				});
 				const data = await res.json().catch(() => ({}));
+				if (data?.requires_verification && data?.email) {
+					submitBtn.disabled = false;
+					submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
+					showVerifyStep(data);
+					return;
+				}
 				if (!res.ok) {
 					errEl.textContent = data.error || "Could not sign in.";
 					submitBtn.disabled = false;

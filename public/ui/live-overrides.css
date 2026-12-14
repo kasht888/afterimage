@@ -2383,3 +2383,49 @@ body > header { transition: opacity .4s ease; }
   display: block;
   background: #000;
 }
+
+/* Email Verification Step inside Login/Sign-up Card */
+.auth-verify-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-verify-copy {
+  margin: 0;
+  font: 400 13.5px/1.5 var(--ui, system-ui, sans-serif);
+  color: rgba(214, 210, 224, 0.8);
+}
+.auth-verify-dev {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(242, 166, 90, 0.12);
+  border: 1px solid rgba(242, 166, 90, 0.34);
+  color: #ffd8a8;
+  font: 500 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.auth-code-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 22px !important;
+  letter-spacing: 0.32em !important;
+  text-align: center !important;
+  color: #f4f1ea !important;
+}
+.auth-resend {
+  appearance: none;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 8px 14px;
+  color: rgba(226, 224, 235, 0.84);
+  font: 500 12.5px/1 var(--ui, system-ui, sans-serif);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+}
+.auth-resend:hover:not(:disabled) {
+  border-color: rgba(242, 166, 90, 0.5);
+  color: #fff4e2;
+}
+.auth-resend:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
