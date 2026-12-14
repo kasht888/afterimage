@@ -163,16 +163,30 @@ header .extras button {
   border: 0 !important;
 }
 
-/* ── Cosmos: Text Appears ONLY on Hover / Focus / Named Across All Zoom Levels ── */
-body[data-view="cosmos"] .thought:not(:hover):not(:focus-visible):not(.named) > span,
+/* ── Cosmos: Clear Region/Group Headings + Non-Colliding Keep Trace Names ── */
 body[data-view="cosmos"] .thought[data-clash="1"]:not(:hover):not(:focus-visible):not(.named) > span {
   opacity: 0 !important;
   pointer-events: none;
 }
+body[data-view="cosmos"]:not([data-distance]) .thought:not([data-clash="1"]):not(:hover):not(:focus-visible):not(.named) > span {
+  opacity: 0.46 !important;
+}
+body[data-view="cosmos"]:not([data-distance]) .thought .title {
+  color: rgba(236, 231, 223, 0.88) !important;
+  font: 400 12.5px/1.28 var(--ui, system-ui, sans-serif) !important;
+  -webkit-line-clamp: 1;
+}
+body[data-view="cosmos"]:not([data-distance]) .thought .meta {
+  display: none !important;
+}
+body[data-view="cosmos"][data-distance="titles"] .thought:not([data-clash="1"]):not(:hover):not(:focus-visible):not(.named) > span,
+body[data-view="cosmos"][data-distance="words"] .thought:not([data-clash="1"]):not(:hover):not(:focus-visible):not(.named) > span {
+  opacity: 0.78 !important;
+}
 body[data-view="cosmos"] .thought > span {
   transition: opacity .22s cubic-bezier(0.22, 1, 0.36, 1) !important;
   pointer-events: none;
-  max-width: min(240px, 52vw);
+  max-width: min(220px, 48vw);
   will-change: opacity;
 }
 body[data-view="cosmos"][data-distance="titles"] .thought .title {
@@ -227,19 +241,22 @@ body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named)::after {
   opacity: 1;
   transform: scale(1.12);
 }
-/* Fade region/trail cluster labels (.corner / .region) out smoothly as you zoom in */
+/* Legible region/cluster group headings at Regions zoom, fading out as you zoom in */
 body[data-view="cosmos"] .region,
 body[data-view="cosmos"] .corner {
+  opacity: 0.74 !important;
+  color: rgba(236, 231, 223, 0.82) !important;
+  text-shadow: 0 0 8px var(--ground, #09090e), 0 0 18px var(--ground, #09090e) !important;
   transition: opacity .32s ease;
   pointer-events: none;
   text-align: center;
-  max-width: 210px;
+  max-width: 240px;
   line-height: 1.25;
   translate: -50% -110%;
 }
 body[data-view="cosmos"][data-distance="titles"] .region,
 body[data-view="cosmos"][data-distance="titles"] .corner {
-  opacity: 0.16 !important;
+  opacity: 0.28 !important;
 }
 body[data-view="cosmos"][data-distance="words"] .region,
 body[data-view="cosmos"][data-distance="words"] .corner {
@@ -1364,7 +1381,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 #arrive textarea#seed {
   min-height: 58px !important;
   height: 58px;
-  padding: 16px 22px !important;
+  padding: 16px 124px 16px 22px !important;
   resize: none !important;
   overflow-y: hidden;
   line-height: 1.48 !important;
@@ -1374,18 +1391,17 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   transition: height 0.16s ease, border-color 0.22s ease !important;
 }
 
-/* Inline ghost-tag ("Specify?") gliding smoothly right beside typed text */
+/* Inline ghost-tag ("Specify?") cleanly anchored to the right inside the box */
 .keep-type-dd {
   position: absolute;
-  left: 24px;
-  top: 17px;
+  left: auto !important;
+  right: 14px !important;
+  top: 15px !important;
   z-index: 12;
   opacity: 0;
   transform: translateY(3px) scale(0.97);
   pointer-events: none;
   transition:
-    left 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.14s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.22s ease,
     transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1452,14 +1468,15 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 /* Thoughtful editorial hover dropdown anchored cleanly beneath inline trigger */
 .keep-type-menu {
   position: absolute;
-  left: 0;
+  left: auto !important;
+  right: 0 !important;
   top: calc(100% + 8px);
   min-width: 232px;
   padding: 6px;
   border-radius: 14px;
-  background: rgba(11, 12, 20, 0.94);
+  background: rgba(11, 12, 20, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
   display: flex;
@@ -1467,7 +1484,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   gap: 2px;
   opacity: 0;
   transform: translateY(-5px) scale(0.98);
-  transform-origin: top left;
+  transform-origin: top right;
   pointer-events: none;
   visibility: hidden;
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.2s;
@@ -1566,7 +1583,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 /* ── Zero-Scroll Keep Synthesis Studio Redesign (Desktop >= 860px) ── */
 @media (min-width: 860px) {
   #keeping:has(#result:not([hidden])) {
-    padding: 82px 28px 104px !important;
+    padding: 72px 28px 98px !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
   }
@@ -1574,8 +1591,8 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     max-width: 1080px !important;
   }
   #keeping:has(#result:not([hidden])) h2 {
-    font-size: clamp(26px, 3vw, 36px) !important;
-    margin-block: 0 10px !important;
+    font-size: clamp(24px, 2.7vw, 32px) !important;
+    margin-block: 0 8px !important;
   }
   #keeping:has(#result:not([hidden])) .intro,
   #keeping:has(#result:not([hidden])) label[for="thought"] {
@@ -1590,82 +1607,85 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     flex: 1 1 auto !important;
   }
   #keeping:has(#result:not([hidden])) #keep-form textarea#thought {
-    min-height: 50px !important;
-    padding: 13px 18px !important;
-    font-size: 16.5px !important;
+    min-height: 48px !important;
+    padding: 12px 124px 12px 18px !important;
+    font-size: 16px !important;
+  }
+  #keeping:has(#result:not([hidden])) #keep-form .keep-type-dd {
+    top: 11px !important;
   }
   #keeping:has(#result:not([hidden])) #keep-form .say {
     margin-top: 0 !important;
-    min-height: 50px;
+    min-height: 48px;
     flex: none;
     gap: 10px;
   }
   #keeping #result {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr) !important;
-    gap: 24px !important;
-    margin-top: 18px !important;
+    gap: 22px !important;
+    margin-top: 14px !important;
     align-items: start !important;
   }
   #keeping #preview {
-    padding: 18px 22px !important;
+    padding: 16px 20px !important;
     border-radius: 16px;
     background: rgba(12, 13, 22, 0.72);
     border: 1px solid rgba(255, 255, 255, 0.09);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
-    max-height: calc(100vh - 270px);
+    max-height: calc(100vh - 245px);
     overflow-y: auto;
   }
   #keeping #preview blockquote {
-    font-size: clamp(19px, 2vw, 24px) !important;
-    line-height: 1.42 !important;
+    font-size: clamp(18px, 1.9vw, 23px) !important;
+    line-height: 1.4 !important;
   }
   #keeping #found {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 9px 11px !important;
-    margin: 0 0 14px !important;
+    gap: 8px 10px !important;
+    margin: 0 0 12px !important;
   }
   #keeping #found li {
-    padding: 10px 12px 10px 32px !important;
-    border-radius: 12px;
-    background: rgba(12, 13, 22, 0.72);
+    padding: 8px 11px 8px 30px !important;
+    border-radius: 11px;
+    background: rgba(12, 13, 22, 0.74);
     border: 1px solid rgba(255, 255, 255, 0.08);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
-    min-height: 54px;
+    min-height: 48px;
     box-sizing: border-box;
     overflow: hidden;
   }
   #keeping #found li::before {
-    top: -11px !important;
-    left: -13px !important;
-    scale: 1.2 !important;
+    top: -13px !important;
+    left: -14px !important;
+    scale: 1.15 !important;
   }
   #keeping #found strong {
-    font-size: 12.5px !important;
-    line-height: 1.25 !important;
-    margin-bottom: 3px;
+    font-size: 12px !important;
+    line-height: 1.22 !important;
+    margin-bottom: 2px;
   }
   #keeping #found span {
-    font-size: 12px !important;
-    line-height: 1.35 !important;
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
     -webkit-line-clamp: 2 !important;
   }
   #keeping #result .about label {
-    font-size: 12px !important;
-    margin-bottom: 5px !important;
+    font-size: 11.5px !important;
+    margin-bottom: 4px !important;
   }
   #keeping #result .about input {
-    padding: 9px 13px !important;
-    margin-bottom: 10px !important;
-    font-size: 14.5px !important;
+    padding: 8px 12px !important;
+    margin-bottom: 8px !important;
+    font-size: 14px !important;
     background: rgba(12, 13, 22, 0.78) !important;
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
   #keeping #result .about .say {
-    margin-top: 8px !important;
+    margin-top: 6px !important;
   }
 }
 
@@ -1694,14 +1714,25 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 .fovea .actions [data-tip]::after {
   display: none !important;
 }
+/* Hide duplicate "Add to trail" beside "Save as new trail" in top #trail bar (already in .fovea .actions) */
+#trail #add-trail {
+  display: none !important;
+}
 [data-tip] {
   position: relative;
 }
 [data-tip]::after {
   content: attr(data-tip);
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + 10px);
+  inset: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: calc(100% + 10px) !important;
+  width: max-content !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
   transform: translate(-50%, 4px);
   padding: 5px 8px 4px;
   border-radius: 0;
@@ -1724,16 +1755,18 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   opacity: 1;
   transform: translate(-50%, 0);
 }
-#keep-trail[data-tip]::after,
-#add-trail[data-tip]::after {
-  bottom: auto;
-  top: calc(100% + 10px);
+#keep-trail[data-tip]::after {
+  inset: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  top: calc(100% + 10px) !important;
+  width: max-content !important;
+  height: auto !important;
   transform: translate(-50%, -4px);
 }
 #keep-trail[data-tip]:hover::after,
-#keep-trail[data-tip]:focus-visible::after,
-#add-trail[data-tip]:hover::after,
-#add-trail[data-tip]:focus-visible::after {
+#keep-trail[data-tip]:focus-visible::after {
   transform: translate(-50%, 0);
 }
 body[data-view="keep"] #keeping {

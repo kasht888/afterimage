@@ -2771,35 +2771,10 @@
       });
 
       const positionBesideText = () => {
-        const val = ta.value;
-        if (!val.trim()) return;
-        const cs = getComputedStyle(ta);
-        mirror.style.font = cs.font;
-        mirror.style.letterSpacing = cs.letterSpacing;
-        mirror.style.lineHeight = cs.lineHeight;
-        mirror.style.padding = cs.padding;
-        mirror.style.width = `${ta.clientWidth}px`;
-        mirror.textContent = val;
-        const marker = document.createElement('span');
-        marker.textContent = '\u200b';
-        mirror.appendChild(marker);
-
-        const trigW = dd.offsetWidth || 88;
-        const trigH = dd.offsetHeight || 24;
-        const padR = 16;
-        const maxLeft = Math.max(22, ta.clientWidth - trigW - padR);
-        let left = marker.offsetLeft + 12;
-        let top = marker.offsetTop - ta.scrollTop + Math.max(0, (marker.offsetHeight - trigH) / 2);
-
-        if (left > maxLeft) {
-          left = Math.min(maxLeft, ta.clientWidth - trigW - padR);
-        }
-        top = Math.max(10, Math.min(ta.clientHeight - trigH - 10, top));
-
-        dd.style.left = `${Math.round(left)}px`;
-        dd.style.top = `${Math.round(top)}px`;
-        // Flip dropdown menu right-aligned if trigger is near the right half of the box
-        dd.dataset.align = left + 236 > ta.clientWidth ? 'right' : 'left';
+        // Anchored cleanly to the right side of the box via CSS (right: 14px)
+        dd.style.left = '';
+        dd.style.top = '';
+        dd.dataset.align = 'right';
       };
 
       opts.forEach((opt) => {
@@ -2886,6 +2861,33 @@
 
     enhanceTextarea(document.getElementById('thought'));
     enhanceTextarea(document.getElementById('seed'));
+
+    // When synthesis is done on Keep, scrolling down past the bottom glides straight into Drift
+    const keepingSec = document.getElementById('keeping');
+    if (keepingSec) {
+      let driftWheelAccum = 0;
+      let driftWheelTimer = 0;
+      keepingSec.addEventListener('wheel', (ev) => {
+        if (document.body.dataset.view !== 'keep') return;
+        const res = document.getElementById('result');
+        const kbtn = document.getElementById('keep-button');
+        const doneBtn = document.getElementById('done');
+        if (!res || res.hidden || !doneBtn || (kbtn && kbtn.disabled)) return;
+        if (ev.target?.closest?.('#preview, textarea, .keep-type-menu')) return;
+        const atBottom = keepingSec.scrollTop + keepingSec.clientHeight >= keepingSec.scrollHeight - 4;
+        if (ev.deltaY > 0 && atBottom) {
+          driftWheelAccum += ev.deltaY;
+          clearTimeout(driftWheelTimer);
+          driftWheelTimer = setTimeout(() => { driftWheelAccum = 0; }, 320);
+          if (driftWheelAccum >= 90) {
+            driftWheelAccum = 0;
+            doneBtn.click();
+          }
+        } else {
+          driftWheelAccum = 0;
+        }
+      }, { passive: true });
+    }
   }
 
   /* ── Full App Keyboard Shortcuts + Enter New-Window Bug Guard + Duplicate Status Cleaner ── */
@@ -2960,10 +2962,18 @@
       const readBtn = document.getElementById('read-more');
       const refBtn = document.getElementById('refresh-all');
       const shareBtn = document.getElementById('ai-share-btn');
-      if (seqBtn) seqBtn.dataset.tip = 'Add to trail  [T]';
-      if (readBtn) readBtn.dataset.tip = 'Read more  [Q]';
-      if (refBtn) refBtn.dataset.tip = 'Refresh all  [R]';
-      if (shareBtn) shareBtn.dataset.tip = 'Share  [Z]';
+      if (seqBtn) { seqBtn.title = 'Add to trail  [T]'; seqBtn.dataset.tip = 'Add to trail  [T]'; }
+      if (readBtn) { readBtn.title = 'Read more  [Q]'; readBtn.dataset.tip = 'Read more  [Q]'; }
+      if (refBtn) { refBtn.title = 'Refresh all  [R]'; refBtn.dataset.tip = 'Refresh all  [R]'; }
+      if (shareBtn) { shareBtn.title = 'Share  [Z]'; shareBtn.dataset.tip = 'Share  [Z]'; }
+      // Style shadow DOM .toast inside #old-overlays in Afterimage amber/sky brand palette too
+      const oldOv = document.getElementById('old-overlays')?.shadowRoot;
+      if (oldOv && !oldOv.getElementById('ai-brand-toast')) {
+        const tst = document.createElement('style');
+        tst.id = 'ai-brand-toast';
+        tst.textContent = `.toast{background:linear-gradient(135deg,rgba(242,166,90,.18),rgba(12,13,22,.94) 50%,rgba(90,166,242,.18))!important;color:#fff4e2!important;border:1px solid rgba(242,166,90,.42)!important;box-shadow:inset 0 1px 0 rgba(255,212,158,.28),0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(242,166,90,.16)!important;backdrop-filter:blur(18px)!important;}`;
+        oldOv.appendChild(tst);
+      }
       if (keepTrailBtn) {
         const cur = keepTrailBtn.textContent.trim();
         if (hasSavedTrail) {
