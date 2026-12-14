@@ -3141,7 +3141,30 @@
     }, true);
   }
 
+  function initSkipIntroToKeep() {
+    const redirectIfArrive = () => {
+      if (document.body.dataset.view === 'arrive' || location.hash === '#arrive') {
+        const keepNavBtn = document.querySelector('.dock [data-view="keep"]');
+        if (keepNavBtn) {
+          keepNavBtn.click();
+        } else {
+          document.body.dataset.view = 'keep';
+          try { history.replaceState(null, '', '#keep'); } catch {}
+        }
+      }
+    };
+    new MutationObserver(redirectIfArrive).observe(document.body, {
+      attributes: true,
+      attributeFilter: ['data-view'],
+    });
+    window.addEventListener('hashchange', redirectIfArrive);
+    redirectIfArrive();
+    setTimeout(redirectIfArrive, 50);
+    setTimeout(redirectIfArrive, 250);
+  }
+
   function boot() {
+    initSkipIntroToKeep();
     initCosmosZoom();
     initAuthUI();
     hideAddATrace();

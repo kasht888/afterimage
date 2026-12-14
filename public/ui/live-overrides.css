@@ -1627,6 +1627,12 @@ body[data-view="keep"] #keeping {
   inset: 0 !important;
   z-index: 2 !important;
 }
+/* Skip first-run intro guide (#arrive) — go straight to Keep something */
+#arrive,
+#first-run,
+#guide-button {
+  display: none !important;
+}
 
 /* ── Quiet Floating Feedback Toast (Trail Save / Add / Refresh) ── */
 #ai-toast {
