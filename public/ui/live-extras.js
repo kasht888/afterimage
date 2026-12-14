@@ -2832,9 +2832,37 @@
         const hasText = ta.value.trim().length > 0;
         dd.dataset.visible = hasText ? 'true' : 'false';
         wrap.dataset.hasText = hasText ? 'true' : 'false';
-        if (hasText) positionBesideText();
-        else setOpen(false);
+        if (hasText) {
+          positionBesideText();
+        } else {
+          setOpen(false);
+          dd.style.left = '';
+          dd.style.top = '';
+        }
       };
+
+      // Sync whenever value changes programmatically (e.g. Dr.open() clearing #thought)
+      ta.addEventListener('focus', syncHeightAndPrompt);
+      ta.addEventListener('blur', syncHeightAndPrompt);
+      ta.addEventListener('change', syncHeightAndPrompt);
+      const keepForm = ta.closest('form');
+      if (keepForm) {
+        keepForm.setAttribute('novalidate', '');
+        keepForm.addEventListener('reset', () => setTimeout(syncHeightAndPrompt, 0));
+        keepForm.addEventListener('submit', (ev) => {
+          if (!ta.value.trim()) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            syncHeightAndPrompt();
+            ta.focus();
+            return;
+          }
+          setTimeout(syncHeightAndPrompt, 80);
+        }, true);
+      }
+      new MutationObserver(() => {
+        if (document.body.dataset.view === 'keep') setTimeout(syncHeightAndPrompt, 30);
+      }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
 
       // Pressing Enter (without Shift) submits the Keep directly; Shift+Enter adds a newline
       ta.addEventListener('keydown', (ev) => {

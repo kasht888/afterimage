@@ -1338,7 +1338,9 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 /* ── Keep & Arrive Single-Line Reactive Composer + In-Box Hover Dropdown + Real Keep Button ── */
 #keeping #change,
 #keeping #forms,
-#keeping .samples {
+#keeping .samples,
+#keeping .field-glow,
+#arrive .field-glow {
   display: none !important;
 }
 .keep-box-wrap {
