@@ -2054,7 +2054,7 @@
     keepBtn.addEventListener('pointerleave', () => { hovered = false; });
 
     function draw() {
-      t += hovered ? 0.085 : 0.045;
+      t += hovered ? 0.128 : 0.068;
       data.fill(0);
 
       // Exact original geometry scaled 1/5 from 120x120 -> 24x24:
@@ -2149,15 +2149,12 @@
     }
 
     draw();
-    let last = 0;
-    function loop(now) {
-      requestAnimationFrame(loop);
+    setInterval(() => {
       if (document.hidden) return;
-      if (now - last < 55) return; // crisp ~18fps authentic pixel animation
-      last = now;
+      const modal = document.getElementById('ai-auth-modal');
+      if (modal && modal.dataset.open === 'true') return;
       draw();
-    }
-    requestAnimationFrame(loop);
+    }, 83); // ~12fps crisp pixel animation, zero 60Hz rAF wakeups
   }
 
   /* ── Share Buttons (Top-Right Header + Drift Keep + Trails) -> Holo Flip Badge ── */
