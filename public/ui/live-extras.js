@@ -3191,8 +3191,82 @@
     setTimeout(redirectIfArrive, 250);
   }
 
+  function initCosmosSearchIcon() {
+    const inject = () => {
+      const head = document.getElementById('cosmos-head');
+      const root = head?.shadowRoot;
+      if (!root) return false;
+      const btn = root.getElementById('headSearch');
+      if (btn) {
+        btn.setAttribute('aria-label', 'Search');
+        btn.title = 'Search  [/]';
+      }
+      if (!root.getElementById('ai-cosmos-search-circle')) {
+        const st = document.createElement('style');
+        st.id = 'ai-cosmos-search-circle';
+        st.textContent = `
+          #headSearch {
+            width: 38px !important;
+            height: 38px !important;
+            min-width: 38px !important;
+            min-height: 38px !important;
+            padding: 0 !important;
+            margin-top: 6px !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 0 !important;
+            color: var(--retina, #ece7df) !important;
+            text-decoration: none !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            background: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(40, 40, 54, 0.28) 55%, rgba(16, 16, 26, 0.48) 100%) !important;
+            -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
+            backdrop-filter: blur(14px) saturate(135%) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 22px rgba(0, 0, 0, 0.42) !important;
+            transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease !important;
+          }
+          #headSearch::before {
+            content: "";
+            width: 16px;
+            height: 16px;
+            display: block;
+            background: currentColor;
+            opacity: 0.85;
+            -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='m20%2020-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='m20%2020-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+          }
+          #headSearch:hover,
+          #headSearch:focus-visible {
+            border-color: rgba(242, 166, 90, 0.48) !important;
+            background: linear-gradient(165deg, rgba(242, 166, 90, 0.18) 0%, rgba(40, 40, 54, 0.34) 55%, rgba(16, 16, 26, 0.56) 100%) !important;
+            color: #fff4e2 !important;
+            transform: scale(1.05);
+          }
+          #headSearch:hover::before,
+          #headSearch:focus-visible::before {
+            opacity: 1;
+          }
+          #headSearch:active {
+            transform: scale(0.95);
+          }
+        `;
+        root.appendChild(st);
+      }
+      return true;
+    };
+    if (!inject()) {
+      const retry = setInterval(() => {
+        if (inject()) clearInterval(retry);
+      }, 150);
+    }
+    new MutationObserver(inject).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  }
+
   function boot() {
     initSkipIntroToKeep();
+    initCosmosSearchIcon();
     initCosmosZoom();
     initAuthUI();
     hideAddATrace();
