@@ -3642,6 +3642,9 @@
       if (btn) {
         btn.setAttribute('aria-label', 'Search');
         btn.title = 'Search  [/]';
+        if (!btn.querySelector('svg.ai-search-svg')) {
+          btn.innerHTML = '<svg class="ai-search-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
+        }
       }
       if (!root.getElementById('ai-cosmos-search-circle')) {
         const st = document.createElement('style');
@@ -3654,10 +3657,12 @@
             min-height: 38px !important;
             padding: 0 !important;
             margin-top: 6px !important;
+            gap: 0 !important;
+            line-height: 0 !important;
+            box-sizing: border-box !important;
             border-radius: 50% !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
+            display: grid !important;
+            place-items: center !important;
             font-size: 0 !important;
             color: var(--retina, #ece7df) !important;
             text-decoration: none !important;
@@ -3668,15 +3673,19 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 22px rgba(0, 0, 0, 0.42) !important;
             transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease !important;
           }
-          #headSearch::before {
-            content: "";
-            width: 16px;
-            height: 16px;
-            display: block;
-            background: currentColor;
-            opacity: 0.85;
-            -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='m20%2020-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='m20%2020-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          #headSearch::before,
+          #headSearch::after {
+            display: none !important;
+            content: none !important;
+          }
+          #headSearch svg.ai-search-svg {
+            display: block !important;
+            width: 16px !important;
+            height: 16px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            opacity: 0.86;
+            pointer-events: none;
             transition: opacity 0.18s ease, transform 0.18s ease;
           }
           #headSearch:hover,
@@ -3686,8 +3695,8 @@
             color: #fff4e2 !important;
             transform: scale(1.05);
           }
-          #headSearch:hover::before,
-          #headSearch:focus-visible::before {
+          #headSearch:hover svg.ai-search-svg,
+          #headSearch:focus-visible svg.ai-search-svg {
             opacity: 1;
           }
           #headSearch:active {

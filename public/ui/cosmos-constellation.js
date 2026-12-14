@@ -169,11 +169,74 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
+      const thoughtsEl = document.getElementById('thoughts');
+      const els = thoughtsEl ? thoughtsEl.querySelectorAll('.thought') : [];
+      const distMode = document.body.dataset.distance;
+
+      // Center-zone + anti-clash update for Words zoom (~6Hz, runs even when cursor isn't hovering, zero reflows)
+      if (now - lastDeclutter >= 160) {
+        lastDeclutter = now;
+        if (distMode === 'words') {
+          const cx = W * 0.5;
+          const cy = H * 0.5;
+          const radX = Math.max(180, W * 0.34);
+          const radY = Math.max(150, H * 0.36);
+          const candidates = [];
+          for (let i = 0; i < els.length; i++) {
+            const el = els[i];
+            if (el.hidden) continue;
+            const xy = parseTransformXY(el.style.transform);
+            if (!xy) continue;
+            const [x, y] = xy;
+            const nx = (x - cx) / radX;
+            const ny = (y - cy) / radY;
+            const normD2 = nx * nx + ny * ny;
+            if (normD2 <= 1.0) {
+              candidates.push({ el, x, y, normD2, isDim: el.classList.contains('dim') });
+            } else {
+              if (el.dataset.center) delete el.dataset.center;
+              if (el.dataset.clash !== '1') el.dataset.clash = '1';
+            }
+          }
+          candidates.sort((a, b) => {
+            if (a.isDim !== b.isDim) return a.isDim ? 1 : -1;
+            return a.normD2 - b.normD2;
+          });
+          const placed = [];
+          const boxW = 195;
+          const boxH = 54;
+          for (let i = 0; i < candidates.length; i++) {
+            const n = candidates[i];
+            const lx = n.x;
+            const ly = n.y + 30;
+            let clash = false;
+            for (let j = 0; j < placed.length; j++) {
+              if (Math.abs(lx - placed[j].x) < boxW && Math.abs(ly - placed[j].y) < boxH) {
+                clash = true;
+                break;
+              }
+            }
+            if (clash) {
+              if (n.el.dataset.center) delete n.el.dataset.center;
+              if (n.el.dataset.clash !== '1') n.el.dataset.clash = '1';
+            } else {
+              if (n.el.dataset.center !== '1') n.el.dataset.center = '1';
+              if (n.el.dataset.clash) delete n.el.dataset.clash;
+              placed.push({ x: lx, y: ly });
+            }
+          }
+        } else {
+          for (let i = 0; i < els.length; i++) {
+            const el = els[i];
+            if (el.dataset.center) delete el.dataset.center;
+            if (el.dataset.clash) delete el.dataset.clash;
+          }
+        }
+      }
+
       const activeGrip = grip * zoomGate;
       if (activeGrip < 0.01) return;
 
-      const thoughtsEl = document.getElementById('thoughts');
-      const els = thoughtsEl ? thoughtsEl.querySelectorAll('.thought') : [];
       const nodes = [];
       let visibleKeepCount = 0;
       let activeStarCount = 0;
@@ -201,55 +264,6 @@
         nodes.push({ el, x, y, isKeep, isDim, st, d2: dx * dx + dy * dy });
       }
       if (nodes.length === 0) return;
-
-      // Throttled anti-clutter label declutter (~6Hz, zero getBoundingClientRect forced reflows!)
-      if (now - lastDeclutter >= 160) {
-        lastDeclutter = now;
-        const distMode = document.body.dataset.distance;
-        const boxW = distMode === 'words' ? 225 : distMode === 'titles' ? 158 : 210;
-        const boxH = distMode === 'words' ? 66 : distMode === 'titles' ? 36 : 58;
-        const ordered = nodes.slice().sort((a, b) => {
-          const pa = (a.el.classList.contains('named') ? 2 : 0) + (a.el.classList.contains('fresh') ? 1 : 0);
-          const pb = (b.el.classList.contains('named') ? 2 : 0) + (b.el.classList.contains('fresh') ? 1 : 0);
-          if (pa !== pb) return pb - pa;
-          if (a.isDim !== b.isDim) return a.isDim ? 1 : -1;
-          const ca = Math.hypot(a.x - W * 0.5, a.y - H * 0.5);
-          const cb = Math.hypot(b.x - W * 0.5, b.y - H * 0.5);
-          return ca - cb;
-        });
-        const placed = [];
-        if (!distMode) {
-          const corners = thoughtsEl ? thoughtsEl.querySelectorAll('.corner, .region') : [];
-          for (let c = 0; c < corners.length; c++) {
-            const cxy = parseTransformXY(corners[c].style.transform);
-            if (cxy) placed.push({ x: cxy[0], y: cxy[1] });
-          }
-        }
-        const maxAtRegions = 7;
-        let shownCount = 0;
-        for (let i = 0; i < ordered.length; i++) {
-          const n = ordered[i];
-          const lx = n.x;
-          const ly = n.y + 34;
-          let clash = !distMode && shownCount >= maxAtRegions;
-          if (!clash) {
-            for (let j = 0; j < placed.length; j++) {
-              const p = placed[j];
-              if (Math.abs(lx - p.x) < boxW && Math.abs(ly - p.y) < boxH) {
-                clash = true;
-                break;
-              }
-            }
-          }
-          if (clash) {
-            if (n.el.dataset.clash !== '1') n.el.dataset.clash = '1';
-          } else {
-            if (n.el.dataset.clash) delete n.el.dataset.clash;
-            placed.push({ x: lx, y: ly });
-            shownCount++;
-          }
-        }
-      }
 
       // Adaptive relative range: measures actual nearest-neighbor star spacing on screen so that
       // when zoomed in deep (stars spread farther apart in pixels), cursor reach expands naturally

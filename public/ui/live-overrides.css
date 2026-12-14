@@ -163,49 +163,65 @@ header .extras button {
   border: 0 !important;
 }
 
-/* ── Cosmos: Clear Region/Group Headings + Non-Colliding Keep Trace Names ── */
-body[data-view="cosmos"] .thought[data-clash="1"]:not(:hover):not(:focus-visible):not(.named) > span {
-  opacity: 0 !important;
-  pointer-events: none;
-}
-body[data-view="cosmos"]:not([data-distance]) .thought:not([data-clash="1"]):not(:hover):not(:focus-visible):not(.named) > span {
-  opacity: 0.46 !important;
-}
-body[data-view="cosmos"]:not([data-distance]) .thought .title {
-  color: rgba(236, 231, 223, 0.88) !important;
-  font: 400 12.5px/1.28 var(--ui, system-ui, sans-serif) !important;
-  -webkit-line-clamp: 1;
-}
-body[data-view="cosmos"]:not([data-distance]) .thought .meta {
-  display: none !important;
-}
-body[data-view="cosmos"][data-distance="titles"] .thought:not([data-clash="1"]):not(:hover):not(:focus-visible):not(.named) > span,
-body[data-view="cosmos"][data-distance="words"] .thought:not([data-clash="1"]):not(:hover):not(:focus-visible):not(.named) > span {
-  opacity: 0.78 !important;
-}
+/* ── Cosmos: Affinity-Mapped Regions at Zoom Out, Hover-Only Titles, Center-Only 4-Word Previews at Words ── */
 body[data-view="cosmos"] .thought > span {
+  opacity: 0 !important;
   transition: opacity .22s cubic-bezier(0.22, 1, 0.36, 1) !important;
   pointer-events: none;
   max-width: min(220px, 48vw);
   will-change: opacity;
+}
+body[data-view="cosmos"] .thought .meta,
+body[data-view="cosmos"] .thought .card {
+  display: none !important;
+}
+
+/* Stage 0 (Regions / Zoomed out): ONLY affinity-mapped cluster headings, zero star text */
+body[data-view="cosmos"]:not([data-distance]) .thought > span,
+body[data-view="cosmos"]:not([data-distance]) .thought:is(:hover, :focus-visible, .named) > span {
+  opacity: 0 !important;
+}
+
+/* Stage 1 (Titles / Middle zoom): Titles ONLY on hover/focus/search */
+body[data-view="cosmos"][data-distance="titles"] .thought .words {
+  display: none !important;
 }
 body[data-view="cosmos"][data-distance="titles"] .thought .title {
   color: rgba(246, 243, 238, 0.96) !important;
   font: 400 13.5px/1.32 var(--ui, system-ui, sans-serif) !important;
   -webkit-line-clamp: 2;
 }
-body[data-view="cosmos"][data-distance="words"] .thought .words {
-  color: rgba(246, 243, 238, 0.96) !important;
-  font: 400 14px/1.42 var(--reading, Georgia, serif) !important;
-  width: 225px !important;
-  -webkit-line-clamp: 4 !important;
-}
-body[data-view="cosmos"] .thought .card {
-  display: none !important;
-}
-body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) > span {
+body[data-view="cosmos"][data-distance="titles"] .thought:is(:hover, :focus-visible, .named) > span {
   opacity: 1 !important;
   z-index: 12;
+}
+
+/* Stage 2 (Words / Zoomed in): Center-only 3-4 word synopsis; titles ONLY on hover */
+body[data-view="cosmos"][data-distance="words"] .thought[data-center="1"]:not([data-clash="1"]) > span {
+  opacity: 0.84 !important;
+}
+body[data-view="cosmos"][data-distance="words"] .thought:not(:hover):not(:focus-visible):not(.named) .title {
+  display: none !important;
+}
+body[data-view="cosmos"][data-distance="words"] .thought:is(:hover, :focus-visible, .named) > span {
+  opacity: 1 !important;
+  z-index: 12;
+}
+body[data-view="cosmos"][data-distance="words"] .thought:is(:hover, :focus-visible, .named) .title {
+  display: block !important;
+  color: rgba(246, 243, 238, 0.98) !important;
+  font: 500 13px/1.28 var(--ui, system-ui, sans-serif) !important;
+  margin-bottom: 3px;
+}
+body[data-view="cosmos"][data-distance="words"] .thought .words {
+  display: block !important;
+  color: rgba(240, 236, 230, 0.92) !important;
+  font: 400 13.5px/1.4 var(--reading, Georgia, serif) !important;
+  width: auto !important;
+  max-width: 210px !important;
+  white-space: normal !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
 }
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .title,
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .words {
