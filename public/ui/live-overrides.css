@@ -164,7 +164,8 @@ header .extras button {
 }
 
 /* ── Cosmos: Text Appears ONLY on Hover / Focus / Named Across All Zoom Levels ── */
-body[data-view="cosmos"] .thought:not(:hover):not(:focus-visible):not(.named) > span {
+body[data-view="cosmos"] .thought:not(:hover):not(:focus-visible):not(.named) > span,
+body[data-view="cosmos"] .thought[data-clash="1"]:not(:hover):not(:focus-visible):not(.named) > span {
   opacity: 0 !important;
   pointer-events: none;
 }

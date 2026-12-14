@@ -201,6 +201,47 @@
       }
       if (nodes.length === 0) return;
 
+      // Anti-clutter screen-space label declutter for Keeps (Titles / Words zoom)
+      const distMode = document.body.dataset.distance;
+      if (distMode === 'titles' || distMode === 'words') {
+        const boxW = distMode === 'words' ? 225 : 158;
+        const boxH = distMode === 'words' ? 66 : 36;
+        // Prioritize hovered/focused/fresh Keeps first, then closer to screen center
+        const ordered = nodes.slice().sort((a, b) => {
+          const pa = (a.el.matches(':hover, :focus-visible, .named') ? 2 : 0) + (a.el.classList.contains('fresh') ? 1 : 0);
+          const pb = (b.el.matches(':hover, :focus-visible, .named') ? 2 : 0) + (b.el.classList.contains('fresh') ? 1 : 0);
+          if (pa !== pb) return pb - pa;
+          if (a.isDim !== b.isDim) return a.isDim ? 1 : -1;
+          const ca = Math.hypot(a.x - W * 0.5, a.y - H * 0.5);
+          const cb = Math.hypot(b.x - W * 0.5, b.y - H * 0.5);
+          return ca - cb;
+        });
+        const placed = [];
+        for (let i = 0; i < ordered.length; i++) {
+          const n = ordered[i];
+          const lx = n.x;
+          const ly = n.y + 34;
+          let clash = false;
+          for (let j = 0; j < placed.length; j++) {
+            const p = placed[j];
+            if (Math.abs(lx - p.x) < boxW && Math.abs(ly - p.y) < boxH) {
+              clash = true;
+              break;
+            }
+          }
+          if (clash) {
+            if (n.el.dataset.clash !== '1') n.el.dataset.clash = '1';
+          } else {
+            if (n.el.dataset.clash) delete n.el.dataset.clash;
+            placed.push({ x: lx, y: ly });
+          }
+        }
+      } else {
+        for (let i = 0; i < nodes.length; i++) {
+          if (nodes[i].el.dataset.clash) delete nodes[i].el.dataset.clash;
+        }
+      }
+
       // Adaptive relative range: measures actual nearest-neighbor star spacing on screen so that
       // when zoomed in deep (stars spread farther apart in pixels), cursor reach expands naturally
       // to match the real star spacing without ever becoming an arbitrary absolute pixel radius.
