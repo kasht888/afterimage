@@ -3392,9 +3392,50 @@
     new MutationObserver(inject).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
+  /* ── Interactive Keep Meadow Grass: Forward Pointer Hover & Tap Ripples Through #keeping to GlyphMeadow ── */
+  function initInteractiveMeadowGrass() {
+    const getMeadowEl = () => document.querySelector('.meadow > div');
+    const isInteractiveUI = (el) => Boolean(el?.closest?.('input, textarea, button, a, select, .dock, header, .keep-type-dd, .auth-backdrop, #ai-holo-share'));
+
+    const forward = (type, ev) => {
+      if (document.body.dataset.view !== 'keep') return;
+      const target = getMeadowEl();
+      if (!target) return;
+      try {
+        target.dispatchEvent(new PointerEvent(type, {
+          clientX: ev.clientX || 0,
+          clientY: ev.clientY || 0,
+          pointerId: ev.pointerId ?? 1,
+          pointerType: ev.pointerType || 'mouse',
+          bubbles: false,
+          cancelable: false,
+        }));
+      } catch {}
+    };
+
+    window.addEventListener('pointermove', (ev) => {
+      forward('pointermove', ev);
+    }, { passive: true });
+
+    window.addEventListener('pointerdown', (ev) => {
+      if (isInteractiveUI(ev.target)) return;
+      forward('pointerdown', ev);
+    }, { passive: true });
+
+    window.addEventListener('pointerup', (ev) => {
+      if (isInteractiveUI(ev.target)) return;
+      forward('pointerup', ev);
+    }, { passive: true });
+
+    const relax = (ev) => forward('pointerleave', ev || {});
+    window.addEventListener('pointerleave', relax, { passive: true });
+    window.addEventListener('blur', relax, { passive: true });
+  }
+
   function boot() {
     initSkipIntroToKeep();
     initCosmosSearchIcon();
+    initInteractiveMeadowGrass();
     initCosmosZoom();
     initAuthUI();
     hideAddATrace();

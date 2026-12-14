@@ -1377,6 +1377,39 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   box-sizing: border-box;
   z-index: -1;
 }
+/* ── Keep Something Screen — Unified Afterimage Editorial Darkroom Design Language ── */
+#keeping {
+  padding: clamp(92px, 13vh, 146px) 28px 132px !important;
+  -webkit-mask-image: linear-gradient(#0000 58px, #000 96px, #000 calc(100% - 116px), #0000 calc(100% - 76px)) !important;
+  mask-image: linear-gradient(#0000 58px, #000 96px, #000 calc(100% - 116px), #0000 calc(100% - 76px)) !important;
+}
+#keeping > * {
+  max-width: 720px;
+}
+#keeping h2 {
+  font: 200 clamp(42px, 5.2vw, 62px)/0.98 var(--title, "Imbue", Georgia, serif) !important;
+  letter-spacing: -0.015em !important;
+  color: var(--retina, #ece7df) !important;
+  margin-block: 0 12px !important;
+  text-shadow: 0 6px 32px rgba(0, 0, 0, 0.55);
+}
+#keeping .intro {
+  color: rgba(226, 224, 235, 0.58) !important;
+  font: 400 15px/1.55 var(--reading, "Literata", Georgia, serif) !important;
+  max-width: 52ch;
+  padding-right: 0 !important;
+  margin: 0 !important;
+}
+#keeping .intro::after {
+  height: 26px !important;
+}
+#keeping label[for="thought"] {
+  font: 500 11px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: rgba(168, 165, 180, 0.66) !important;
+  margin-bottom: 10px !important;
+}
 #keeping textarea#thought,
 #arrive textarea#seed {
   min-height: 58px !important;
@@ -1384,11 +1417,26 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   padding: 16px 22px !important;
   resize: none !important;
   overflow-y: hidden;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
   line-height: 1.48 !important;
-  background: rgba(14, 14, 22, 0.78) !important;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  transition: height 0.16s ease, border-color 0.22s ease !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.055) 0%, rgba(10, 11, 18, 0.66) 55%, rgba(9, 10, 16, 0.78) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 38px rgba(0, 0, 0, 0.42) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
+  transition: height 0.16s ease, border-color 0.24s ease, box-shadow 0.24s ease !important;
+}
+#keeping textarea#thought:focus,
+#arrive textarea#seed:focus {
+  border-color: rgba(242, 166, 90, 0.44) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 158, 0.22),
+    inset 2px 0 8px -2px rgba(90, 166, 242, 0.45),
+    inset -2px 0 8px -2px rgba(242, 166, 90, 0.45),
+    0 16px 42px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(242, 166, 90, 0.1) !important;
 }
 
 /* Inline ghost-tag ("Specify?") gliding smoothly right beside typed text */
@@ -1534,7 +1582,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   color: rgba(247, 165, 82, 0.98);
 }
 
-/* Tactile real button for "Keep" / "Resynthesize" / "Done" / "Keep it" */
+/* Tactile Afterimage chromatic-edge glass pill for "Keep" / "Resynthesize" / "Done" / "Keep it" */
 #keeping #keep-button,
 #keeping #done,
 #arrive #seed-form button[type="submit"],
@@ -1543,28 +1591,37 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 22px !important;
+  padding: 10px 24px !important;
   border-radius: 999px !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(12, 12, 20, 0.5) 100%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  color: var(--retina, #f5f2ec) !important;
-  font: 400 14px/1 var(--ui, system-ui, sans-serif) !important;
-  letter-spacing: 0.02em;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: linear-gradient(135deg, rgba(242, 166, 90, 0.12) 0%, rgba(16, 17, 26, 0.72) 52%, rgba(90, 166, 242, 0.12) 100%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  color: #fff4e2 !important;
+  font: 400 13.5px/1 var(--ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+  letter-spacing: 0.03em;
   text-decoration: none !important;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.35);
-  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 2px 0 6px -2px rgba(90, 166, 242, 0.42),
+    inset -2px 0 6px -2px rgba(242, 166, 90, 0.42),
+    0 10px 26px rgba(0, 0, 0, 0.42);
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease !important;
 }
 #keeping #keep-button:hover,
 #keeping #done:hover,
 #arrive #seed-form button[type="submit"]:hover,
 #arrive #seed-next:hover {
-  border-color: rgba(247, 165, 82, 0.55) !important;
-  background: linear-gradient(160deg, rgba(247, 165, 82, 0.22) 0%, rgba(255, 255, 255, 0.08) 60%, rgba(12, 12, 20, 0.52) 100%) !important;
+  border-color: rgba(242, 166, 90, 0.52) !important;
+  background: linear-gradient(135deg, rgba(242, 166, 90, 0.22) 0%, rgba(18, 19, 30, 0.78) 50%, rgba(90, 166, 242, 0.18) 100%) !important;
   transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 158, 0.3),
+    inset 2px 0 8px -2px rgba(90, 166, 242, 0.58),
+    inset -2px 0 8px -2px rgba(242, 166, 90, 0.58),
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    0 0 20px rgba(242, 166, 90, 0.16);
 }
 #keeping #keep-button:active,
 #keeping #done:active,
@@ -1706,28 +1763,44 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     margin-top: 2px;
   }
 
-  /* Quiet essence editor + Done pill sitting cleanly beneath the ledger */
+  /* Quiet bottom-bordered darkroom inputs matching Drift's editorial language */
   #keeping #result .about {
     overflow: visible !important;
   }
   #keeping #result .about label {
-    font-size: 12px !important;
-    letter-spacing: 0.02em;
-    color: var(--faint, rgba(168, 165, 180, 0.68)) !important;
-    margin-bottom: 6px !important;
+    font: 500 10.5px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    color: rgba(168, 165, 180, 0.62) !important;
+    margin-bottom: 5px !important;
   }
   #keeping #result .about input {
-    padding: 10px 14px !important;
-    margin-bottom: 12px !important;
-    font-size: 15px !important;
-    background: rgba(14, 14, 22, 0.68) !important;
-    border-color: rgba(255, 255, 255, 0.1) !important;
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    padding: 8px 2px 9px !important;
+    margin-bottom: 14px !important;
+    font: 400 15.5px/1.4 var(--reading, "Literata", Georgia, serif) !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transition: border-color 0.2s ease !important;
+  }
+  #keeping #result .about input:focus {
+    border-bottom-color: rgba(242, 166, 90, 0.65) !important;
   }
   #keeping #result .about .say {
-    margin-top: 4px !important;
-    gap: 16px;
+    margin-top: 6px !important;
+    gap: 18px;
+  }
+  #keeping #remove {
+    color: rgba(168, 165, 180, 0.62) !important;
+    font-size: 13.5px !important;
+    transition: color 0.18s ease !important;
+  }
+  #keeping #remove:hover {
+    color: rgba(255, 118, 108, 0.92) !important;
   }
 }
 
