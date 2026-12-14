@@ -2,23 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>afterimage</title>
   <meta name="description" content="Keep the passages, moments and ideas that stay with you, and drift between them by what connects them." />
-  <meta name="theme-color" content="#09090e" />
+  <meta name="theme-color" content="#000" />
   <meta property="og:title" content="afterimage" />
   <meta property="og:description" content="Keep the passages, moments and ideas that stay with you, and drift between them by what connects them." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="./assets/mark-D9Q9jAy8.svg" type="image/svg+xml" />
+  <link rel="icon" href="./assets/mark-CvL2C01d.svg" type="image/svg+xml" />
   <link rel="preload" href="./assets/literata-B0pUSL-e.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./assets/familjen-grotesk-BTM57Ev2.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./assets/literata-italic-CPMUsEzY.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./assets/imbue-JLHfdPsV.woff2" as="font" type="font/woff2" crossorigin />
-  <script type="module" crossorigin src="./assets/index-DZT629Wo.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CHF9jnIm.css">
+  <script type="module" crossorigin src="./assets/index-Dv98NfhE.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DTWMN2CV.css">
 </head>
 <body data-view="drift">
   <canvas id="space" aria-hidden="true"></canvas>
@@ -46,6 +42,7 @@
   <section class="trail" id="trail" aria-label="Your trail">
     <div class="sky"><ol></ol></div>
     <button class="action" id="keep-trail" hidden></button>
+    <button class="action" id="add-trail" hidden>Add to trail</button>
   </section>
 
   <main id="drift">
@@ -56,11 +53,11 @@
       <figure class="trace-img" id="trace-img" hidden></figure> <article class="trace" id="trace" aria-live="polite"></article>
       <div class="arrival" id="arrival" hidden></div> <p class="hint"><span id="hint" role="status"></span></p>
       <div class="actions">
-        <button class="action primary" id="open" aria-expanded="false">Open</button>
-        <button class="action" id="kept"></button>
-        <button class="action" id="sequence"></button>
+        <button class="action primary" id="sequence" type="button" title="Add to trail">Add to trail</button>
+        <button class="action" id="open" aria-expanded="false" hidden>Open</button>
         <button class="action" id="edit" hidden>Edit</button>
-        <button class="action" id="refresh-all" type="button" title="Make all four directions again" hidden>Refresh all</button> <a class="action" id="read-more" target="_blank" rel="noopener" hidden>Read more ↗</a>
+        <button class="action" id="refresh-all" type="button" title="Make all four directions again">Refresh all</button>
+        <a class="action" id="read-more" target="_blank" rel="noopener" hidden>Read more</a>
       </div>
     </section>
 
@@ -137,6 +134,7 @@
       <ol class="four"></ol>
     </div>
   </section>
+
 
   <section id="trails" aria-label="Trails"></section>
   <div id="old-overlays"></div>

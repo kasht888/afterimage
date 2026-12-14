@@ -1568,10 +1568,14 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
 /* ── Quick Hover Tooltips with Keyboard Shortcuts on Drift Actions & Trail Save ── */
 #drift .fovea .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
-  gap: 10px 18px;
+  justify-content: flex-start;
+  gap: 0 4px;
+}
+/* .fovea .actions .action uses index-Dv98NfhE.js's native .px-tip tooltip (avoid duplicate ::after) */
+.fovea .actions [data-tip]::after {
+  display: none !important;
 }
 [data-tip] {
   position: relative;
@@ -1580,34 +1584,44 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   content: attr(data-tip);
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 9px);
+  bottom: calc(100% + 10px);
   transform: translate(-50%, 4px);
-  padding: 5px 9px;
-  border-radius: 7px;
-  background: rgba(12, 13, 22, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(245, 242, 236, 0.92);
-  font: 400 11px/1.15 var(--ui, system-ui, sans-serif);
-  letter-spacing: 0.02em;
+  padding: 5px 8px 4px;
+  border-radius: 0;
+  background: #0b0b10;
+  border: 0;
+  box-shadow: 0 -2px 0 0 var(--faint, #7c7a8e), 0 2px 0 0 var(--faint, #7c7a8e), -2px 0 0 0 var(--faint, #7c7a8e), 2px 0 0 0 var(--faint, #7c7a8e);
+  image-rendering: pixelated;
+  color: var(--retina, #f5f2ec);
+  font: 500 10px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 40;
+  transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 60;
 }
 [data-tip]:hover::after,
 [data-tip]:focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
 }
-#keep-trail[data-tip]::after {
+#keep-trail[data-tip]::after,
+#add-trail[data-tip]::after {
   bottom: auto;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   transform: translate(-50%, -4px);
 }
 #keep-trail[data-tip]:hover::after,
-#keep-trail[data-tip]:focus-visible::after {
+#keep-trail[data-tip]:focus-visible::after,
+#add-trail[data-tip]:hover::after,
+#add-trail[data-tip]:focus-visible::after {
   transform: translate(-50%, 0);
+}
+body[data-view="keep"] #keeping {
+  position: relative;
+  z-index: 2;
 }
 
 /* ── Quiet Floating Feedback Toast (Trail Save / Add / Refresh) ── */
