@@ -255,6 +255,13 @@ body.quick[data-from="cosmos"] #drift {
 body[data-view="cosmos"] .thought {
   will-change: transform;
   contain: layout style;
+  transition: opacity 0.35s ease;
+}
+body[data-view="cosmos"] .thought[data-trail-dim="true"] {
+  opacity: 0.24 !important;
+}
+body[data-view="cosmos"] .thought[data-trail-lit="true"] {
+  opacity: 1 !important;
 }
 
 /* ── Minimal Top-Right Account Control (No Pill, Pure Opacity) ── */
