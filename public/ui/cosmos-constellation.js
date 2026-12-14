@@ -109,6 +109,7 @@
     let curCursorReach = 200;
     let zoomGate = 0;
     let lastT = performance.now();
+    let lastDeclutter = 0;
     let rafId = 0;
     let running = false;
 
@@ -201,54 +202,52 @@
       }
       if (nodes.length === 0) return;
 
-      // Anti-clutter screen-space label declutter across ALL zoom levels
-      // (shows spaced Keep trace names at Regions alongside group headings, and sharper labels at Titles/Words)
-      const distMode = document.body.dataset.distance;
-      const boxW = distMode === 'words' ? 225 : distMode === 'titles' ? 158 : 210;
-      const boxH = distMode === 'words' ? 66 : distMode === 'titles' ? 36 : 58;
-      // Prioritize hovered/focused/fresh Keeps first, then closer to screen center
-      const ordered = nodes.slice().sort((a, b) => {
-        const pa = (a.el.matches(':hover, :focus-visible, .named') ? 2 : 0) + (a.el.classList.contains('fresh') ? 1 : 0);
-        const pb = (b.el.matches(':hover, :focus-visible, .named') ? 2 : 0) + (b.el.classList.contains('fresh') ? 1 : 0);
-        if (pa !== pb) return pb - pa;
-        if (a.isDim !== b.isDim) return a.isDim ? 1 : -1;
-        const ca = Math.hypot(a.x - W * 0.5, a.y - H * 0.5);
-        const cb = Math.hypot(b.x - W * 0.5, b.y - H * 0.5);
-        return ca - cb;
-      });
-      // Also avoid colliding with visible .corner/.region group headings at Regions zoom
-      const placed = [];
-      if (!distMode) {
-        const corners = thoughtsEl ? thoughtsEl.querySelectorAll('.corner, .region') : [];
-        for (let c = 0; c < corners.length; c++) {
-          const r = corners[c].getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) {
-            placed.push({ x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 });
+      // Throttled anti-clutter label declutter (~6Hz, zero getBoundingClientRect forced reflows!)
+      if (now - lastDeclutter >= 160) {
+        lastDeclutter = now;
+        const distMode = document.body.dataset.distance;
+        const boxW = distMode === 'words' ? 225 : distMode === 'titles' ? 158 : 210;
+        const boxH = distMode === 'words' ? 66 : distMode === 'titles' ? 36 : 58;
+        const ordered = nodes.slice().sort((a, b) => {
+          const pa = (a.el.classList.contains('named') ? 2 : 0) + (a.el.classList.contains('fresh') ? 1 : 0);
+          const pb = (b.el.classList.contains('named') ? 2 : 0) + (b.el.classList.contains('fresh') ? 1 : 0);
+          if (pa !== pb) return pb - pa;
+          if (a.isDim !== b.isDim) return a.isDim ? 1 : -1;
+          const ca = Math.hypot(a.x - W * 0.5, a.y - H * 0.5);
+          const cb = Math.hypot(b.x - W * 0.5, b.y - H * 0.5);
+          return ca - cb;
+        });
+        const placed = [];
+        if (!distMode) {
+          const corners = thoughtsEl ? thoughtsEl.querySelectorAll('.corner, .region') : [];
+          for (let c = 0; c < corners.length; c++) {
+            const cxy = parseTransformXY(corners[c].style.transform);
+            if (cxy) placed.push({ x: cxy[0], y: cxy[1] });
           }
         }
-      }
-      const maxAtRegions = 7;
-      let shownCount = 0;
-      for (let i = 0; i < ordered.length; i++) {
-        const n = ordered[i];
-        const lx = n.x;
-        const ly = n.y + 34;
-        let clash = !distMode && shownCount >= maxAtRegions;
-        if (!clash) {
-          for (let j = 0; j < placed.length; j++) {
-            const p = placed[j];
-            if (Math.abs(lx - p.x) < boxW && Math.abs(ly - p.y) < boxH) {
-              clash = true;
-              break;
+        const maxAtRegions = 7;
+        let shownCount = 0;
+        for (let i = 0; i < ordered.length; i++) {
+          const n = ordered[i];
+          const lx = n.x;
+          const ly = n.y + 34;
+          let clash = !distMode && shownCount >= maxAtRegions;
+          if (!clash) {
+            for (let j = 0; j < placed.length; j++) {
+              const p = placed[j];
+              if (Math.abs(lx - p.x) < boxW && Math.abs(ly - p.y) < boxH) {
+                clash = true;
+                break;
+              }
             }
           }
-        }
-        if (clash) {
-          if (n.el.dataset.clash !== '1') n.el.dataset.clash = '1';
-        } else {
-          if (n.el.dataset.clash) delete n.el.dataset.clash;
-          placed.push({ x: lx, y: ly });
-          shownCount++;
+          if (clash) {
+            if (n.el.dataset.clash !== '1') n.el.dataset.clash = '1';
+          } else {
+            if (n.el.dataset.clash) delete n.el.dataset.clash;
+            placed.push({ x: lx, y: ly });
+            shownCount++;
+          }
         }
       }
 

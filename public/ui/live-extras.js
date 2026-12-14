@@ -1759,9 +1759,21 @@
       obs.observe(nb, { attributes: true, attributeFilter: ['class'] });
     });
 
-    // Exact 80ms/frame cadence matching pin.mp4 (12 frames = 0.96s per cycle)
+    // Exact 80ms/frame cadence matching pin.mp4 — idle fast-path when nothing is loading (0% CPU at rest)
+    const fastCheck = () => {
+      if (document.querySelector('canvas.ai-dna-canvas, .neighbour.loading')) return true;
+      const kb = document.getElementById('keep-button');
+      if (kb?.disabled) return true;
+      const res = document.getElementById('result');
+      if (res && !res.hidden) return true;
+      const toast = document.getElementById('ai-toast');
+      if (toast?.dataset?.open === 'true') return true;
+      const au = document.getElementById('ai-auth-submit');
+      if (au?.disabled) return true;
+      return false;
+    };
     setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || !fastCheck()) return;
       tick = (tick + 1) % DNA_FRAMES.length;
       syncAllDnaInstances();
     }, 80);
@@ -2407,8 +2419,8 @@
       };
     }
 
-    // Jittered grid flakes (subtle density tuned for crisp text readability)
-    const DENSITY = 5800;
+    // Jittered grid flakes (tuned density for crisp readability + low GPU overhead)
+    const DENSITY = 3600;
     const R = rng(31337);
     const cols = Math.max(1, Math.round(Math.sqrt(DENSITY * 1.5)));
     const rows = Math.max(1, Math.ceil(DENSITY / cols));
@@ -2519,10 +2531,24 @@
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     let last = performance.now();
     let clock = 0;
+    let ambientRaf = 0;
+    let ambientRunning = false;
+
+    const shouldRunAmbient = () => {
+      if (document.hidden) return false;
+      if (document.querySelector('.auth-backdrop[data-open="true"]')) return false;
+      const v = document.body.dataset.view;
+      return v === 'drift' || v === 'cosmos';
+    };
 
     function render(now) {
-      requestAnimationFrame(render);
-      if (document.hidden) return;
+      if (!ambientRunning) { ambientRaf = 0; return; }
+      if (!shouldRunAmbient()) {
+        ambientRunning = false;
+        ambientRaf = 0;
+        return;
+      }
+      ambientRaf = requestAnimationFrame(render);
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       if (!reduced?.matches) clock = (clock + dt * PRESET.speed) % 3600;
@@ -2552,7 +2578,7 @@
       colState.accent = mix3(colState.accent, targetAccent, cEase);
       colState.high = mix3(colState.high, targetHigh, cEase);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       const bw = Math.max(1, Math.round((window.innerWidth || 1200) * dpr));
       const bh = Math.max(1, Math.round((window.innerHeight || 800) * dpr));
       if (canvas.width !== bw || canvas.height !== bh) {
@@ -2597,7 +2623,21 @@
 
       gl.drawArrays(gl.POINTS, 0, count);
     }
-    requestAnimationFrame(render);
+
+    const syncAmbient = () => {
+      if (shouldRunAmbient() && !ambientRunning) {
+        ambientRunning = true;
+        last = performance.now();
+        ambientRaf = requestAnimationFrame(render);
+      } else if (!shouldRunAmbient() && ambientRunning) {
+        ambientRunning = false;
+        cancelAnimationFrame(ambientRaf);
+        ambientRaf = 0;
+      }
+    };
+    new MutationObserver(syncAmbient).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    document.addEventListener('visibilitychange', syncAmbient);
+    syncAmbient();
   }
 
   /* ── Foil Drift Specular Mica Flakes inside Trail Cards (replaces ASCII .aglow) ── */
