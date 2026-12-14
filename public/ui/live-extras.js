@@ -1542,6 +1542,7 @@
 
 		const hideVerifyStep = () => {
 			pendingVerifyEmail = "";
+			backdrop.dataset.step = "auth";
 			verifyForm.hidden = true;
 			form.hidden = false;
 			verifyErr.textContent = "";
@@ -1551,6 +1552,7 @@
 
 		const showVerifyStep = ({ email, masked_email, dev_code, delivery }) => {
 			pendingVerifyEmail = email || "";
+			backdrop.dataset.step = "verify";
 			form.hidden = true;
 			verifyForm.hidden = false;
 			verifyErr.textContent = "";
