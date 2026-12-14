@@ -2865,10 +2865,34 @@
       });
 
       const positionBesideText = () => {
-        // Anchored cleanly to the right side of the box via CSS (right: 14px)
-        dd.style.left = '';
-        dd.style.top = '';
-        dd.dataset.align = 'right';
+        const val = ta.value;
+        if (!val.trim()) return;
+        const cs = getComputedStyle(ta);
+        mirror.style.font = cs.font;
+        mirror.style.letterSpacing = cs.letterSpacing;
+        mirror.style.lineHeight = cs.lineHeight;
+        mirror.style.padding = cs.padding;
+        mirror.style.width = `${ta.clientWidth}px`;
+        mirror.textContent = val;
+        const marker = document.createElement('span');
+        marker.textContent = '\u200b';
+        mirror.appendChild(marker);
+
+        const trigW = dd.offsetWidth || 88;
+        const trigH = dd.offsetHeight || 24;
+        const padR = 16;
+        const maxLeft = Math.max(22, ta.clientWidth - trigW - padR);
+        let left = marker.offsetLeft + 12;
+        let top = marker.offsetTop - ta.scrollTop + Math.max(0, (marker.offsetHeight - trigH) / 2);
+
+        if (left > maxLeft) {
+          left = Math.min(maxLeft, ta.clientWidth - trigW - padR);
+        }
+        top = Math.max(10, Math.min(ta.clientHeight - trigH - 10, top));
+
+        dd.style.left = `${Math.round(left)}px`;
+        dd.style.top = `${Math.round(top)}px`;
+        dd.dataset.align = left + 236 > ta.clientWidth ? 'right' : 'left';
       };
 
       opts.forEach((opt) => {

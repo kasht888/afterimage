@@ -1381,7 +1381,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 #arrive textarea#seed {
   min-height: 58px !important;
   height: 58px;
-  padding: 16px 124px 16px 22px !important;
+  padding: 16px 22px !important;
   resize: none !important;
   overflow-y: hidden;
   line-height: 1.48 !important;
@@ -1391,17 +1391,18 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   transition: height 0.16s ease, border-color 0.22s ease !important;
 }
 
-/* Inline ghost-tag ("Specify?") cleanly anchored to the right inside the box */
+/* Inline ghost-tag ("Specify?") gliding smoothly right beside typed text */
 .keep-type-dd {
   position: absolute;
-  left: auto !important;
-  right: 14px !important;
-  top: 15px !important;
+  left: 24px;
+  top: 17px;
   z-index: 12;
   opacity: 0;
   transform: translateY(3px) scale(0.97);
   pointer-events: none;
   transition:
+    left 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.14s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.22s ease,
     transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1468,8 +1469,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 /* Thoughtful editorial hover dropdown anchored cleanly beneath inline trigger */
 .keep-type-menu {
   position: absolute;
-  left: auto !important;
-  right: 0 !important;
+  left: 0;
   top: calc(100% + 8px);
   min-width: 232px;
   padding: 6px;
@@ -1484,7 +1484,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   gap: 2px;
   opacity: 0;
   transform: translateY(-5px) scale(0.98);
-  transform-origin: top right;
+  transform-origin: top left;
   pointer-events: none;
   visibility: hidden;
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.2s;
@@ -1619,12 +1619,9 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   }
   #keeping:has(#result:not([hidden])) #keep-form textarea#thought {
     min-height: 50px !important;
-    padding: 13px 124px 13px 20px !important;
+    padding: 13px 20px !important;
     font-size: 16.5px !important;
     border-radius: 12px !important;
-  }
-  #keeping:has(#result:not([hidden])) #keep-form .keep-type-dd {
-    top: 12px !important;
   }
   #keeping:has(#result:not([hidden])) #keep-form .say {
     margin-top: 0 !important;
