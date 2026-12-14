@@ -3129,6 +3129,122 @@
     }, true);
   }
 
+  /* ─────────────────────────────────────────────────────────────────────────────
+   * Aditya's Live GitHub UI Upgrade (origin/akshts-baby @ 6d870bc):
+   * - Keep Sky (glyph-meadow-Dto3jxca.js): darker sky, fewer stars, faint new
+   *   stars after each keep, slower flowers, moon up top
+   * - Refresh All pixel-art bounce-spin animation (.spin)
+   * - #trace & #about scroll-fade mask variables (--above / --below)
+   * ───────────────────────────────────────────────────────────────────────────── */
+  function initAditya6d870bcUpgrades() {
+    // 1. Keep Sky (Glyph Meadow)
+    const keepingEl = document.getElementById('keeping');
+    if (keepingEl && !document.querySelector('.meadow')) {
+      const meadowHost = document.createElement('div');
+      meadowHost.className = 'meadow';
+      meadowHost.setAttribute('aria-hidden', 'true');
+      keepingEl.before(meadowHost);
+
+      let meadowDispose = null;
+      let meadowLoading = false;
+      const isPhoneMQ = window.matchMedia('(max-width: 640px)');
+
+      const syncMeadow = () => {
+        const isKeep = document.body.dataset.view === 'keep';
+        if (isKeep && !meadowDispose && !meadowLoading) {
+          meadowLoading = true;
+          import('/assets/glyph-meadow-Dto3jxca.js')
+            .then((mod) => {
+              meadowLoading = false;
+              const createMeadow = mod && mod.default;
+              if (typeof createMeadow !== 'function') return;
+              if (document.body.dataset.view === 'keep' && !meadowDispose) {
+                meadowDispose = createMeadow(meadowHost, {
+                  background: 'transparent',
+                  placement: { y: 41 },
+                  colors: { sky: '#6c7280' },
+                  look: { stars: 1.2 },
+                  wind: 2.5,
+                  moon: isPhoneMQ.matches ? { x: 0.42, up: 71 } : {},
+                });
+              }
+            })
+            .catch(() => {
+              meadowLoading = false;
+            });
+        } else if (!isKeep && meadowDispose) {
+          const dispose = meadowDispose;
+          meadowDispose = null;
+          setTimeout(() => {
+            if (!meadowDispose && document.body.dataset.view !== 'keep') {
+              try { dispose(); } catch {}
+            }
+          }, 700);
+        }
+      };
+
+      const boostKeepStars = () => {
+        const look = meadowDispose && meadowDispose.settings && meadowDispose.settings.look;
+        if (!look) return;
+        const from = look.stars;
+        const to = Math.min(3.5, from + 0.6);
+        const t0 = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / 2500);
+          look.stars = from + (to - from) * p * p * (3 - 2 * p);
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+
+      window.addEventListener('ai-kept', boostKeepStars);
+      const resultBox = document.getElementById('result');
+      if (resultBox) {
+        let wasHidden = resultBox.hidden;
+        new MutationObserver(() => {
+          if (wasHidden && !resultBox.hidden) boostKeepStars();
+          wasHidden = resultBox.hidden;
+        }).observe(resultBox, { attributes: true, attributeFilter: ['hidden'] });
+      }
+
+      new MutationObserver(syncMeadow).observe(document.body, {
+        attributes: true,
+        attributeFilter: ['data-view'],
+      });
+      syncMeadow();
+    }
+
+    // 2. Refresh All pixel-art bounce-spin animation
+    const refreshBtn = document.getElementById('refresh-all');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        refreshBtn.classList.remove('spin');
+        void refreshBtn.offsetWidth;
+        refreshBtn.classList.add('spin');
+      });
+      refreshBtn.addEventListener('animationend', () => {
+        refreshBtn.classList.remove('spin');
+      });
+    }
+
+    // 3. Scroll-edge fade variables (--above / --below) on #trace and #about
+    const updateScrollFade = (el) => {
+      if (!el) return;
+      const rem = el.scrollHeight - el.clientHeight - el.scrollTop;
+      el.style.setProperty('--above', `${Math.min(40, Math.max(0, el.scrollTop))}px`);
+      el.style.setProperty('--below', `${Math.min(40, rem < 2 ? 0 : rem)}px`);
+    };
+    for (const id of ['trace', 'about']) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.addEventListener('scroll', () => updateScrollFade(el), { passive: true });
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => updateScrollFade(el)).observe(el);
+      }
+      updateScrollFade(el);
+    }
+  }
+
   function boot() {
     initCosmosZoom();
     initAuthUI();
@@ -3140,6 +3256,7 @@
     initDynamicAmbientBg();
     initKeepComposerUX();
     initKeyboardAndPolish();
+    initAditya6d870bcUpgrades();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
