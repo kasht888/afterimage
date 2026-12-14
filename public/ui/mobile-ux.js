@@ -1,14 +1,14 @@
 /* ==========================================================================
-   Afterimage — Mobile Web App UX & Spring-Physics 4-Way Swipe Engine
-   Inspired by Linear Mobile, Readwise Reader, Are.na, Arc Search & Apple Wallet:
-   - Real damped harmonic oscillator (Hooke's law) rAF spring physics
-   - Full 4-way Drift swipe (↑ Deeper, ↓ Closer, ← Kin, → Stranger) with
-     rotational torque, internal text parallax, peeking incoming-card layer,
-     velocity projection, flight-out exit, and incoming spring arrival
-   - Unified choreography: tapping a Compass Pill plays the same flight + arrival
-   - Draggable Bottom Sheet for Keep "Specify?"
-   - Trails Shadow DOM scroll-snap deck with center-focus scale/opacity curve
-   - VisualViewport keyboard visibility & Share Card swipe-down-to-close
+   Afterimage — Mobile "Ascii Motion" Kinetic Engine & 4-Way Spring Swipe
+   - 60fps reactive ASCII Vector Field canvas (#m-ascii-field) that ripples
+     and intensifies toward your live swipe vector (↑ ↓ ← →)
+   - Real damped harmonic oscillator (Hooke's law) 4-way swipe physics with
+     rotational torque, text parallax, peeking ASCII reveal card, velocity
+     projection, and kinetic ASCII character-decode settle on arrival
+   - Live telemetry strip inside viewfinder ([DRIFT · AXIS] + live DX/DY)
+   - Border-collapsed 2x2 Compass Matrix with high-contrast inversion &
+     unified tap-to-fly choreography
+   - Draggable Bottom Sheet for Keep "Specify?" & Shadow DOM Trails/Cosmos
    ========================================================================== */
 
 (() => {
@@ -18,7 +18,130 @@
     try { navigator.vibrate?.(ms); } catch {}
   };
 
-  /* ── 1. Virtual Keyboard Detection (VisualViewport API) ── */
+  /* ── Shared Swipe Vector State (Feeds the Reactive ASCII Field in Real Time) ── */
+  const swipeField = {
+    vx: 0,      // normalized -1..1
+    vy: 0,      // normalized -1..1
+    energy: 0,  // 0..1 drag intensity
+    shock: 0,   // 0..1 commit shockwave impulse
+    color: [244, 242, 236],
+  };
+
+  /* ── 1. Reactive 60fps ASCII Motion Vector Field (#m-ascii-field) ── */
+  function initAsciiMotionField() {
+    const cv = document.createElement('canvas');
+    cv.id = 'm-ascii-field';
+    cv.setAttribute('aria-hidden', 'true');
+    document.body.prepend(cv);
+    const ctx = cv.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const RAMP = ' .·:-=+*#%@';
+    let cols = 0, rows = 0, cw = 0, ch = 0, dpr = 1;
+    let raf = 0;
+    let t = 0;
+    let last = performance.now();
+
+    const resize = () => {
+      if (!isMobileViewport()) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cw = 13;
+      ch = 18;
+      cols = Math.ceil(w / cw);
+      rows = Math.ceil(h / ch);
+    };
+
+    const draw = (now) => {
+      raf = requestAnimationFrame(draw);
+      if (document.hidden || !isMobileViewport() || document.body.dataset.view !== 'drift') return;
+
+      const dt = Math.min(0.05, Math.max(0.004, (now - last) / 1000));
+      last = now;
+      t += dt * (reducedMotion() ? 0 : (0.55 + swipeField.energy * 1.4));
+      swipeField.shock = Math.max(0, swipeField.shock - dt * 2.4);
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = '400 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textBaseline = 'top';
+
+      const e = swipeField.energy;
+      const sh = swipeField.shock;
+      const [cr, cg, cb] = swipeField.color;
+
+      for (let r = 0; r < rows; r++) {
+        const ny = r / Math.max(1, rows - 1); // 0..1
+        const cy = (ny - 0.5) * 2;            // -1..1
+        for (let c = 0; c < cols; c++) {
+          const nx = c / Math.max(1, cols - 1);
+          const cx = (nx - 0.5) * 2;
+
+          // Calm diagonal drift wave + directional alignment during swipe
+          const wave =
+            Math.sin(cx * 3.1 + t * 0.9 - swipeField.vx * 2.2) *
+            Math.cos(cy * 2.8 - t * 0.7 - swipeField.vy * 2.2);
+
+          // Edge proximity in the active swipe direction intensifies ASCII density
+          const dirPull = Math.max(0, cx * swipeField.vx + cy * swipeField.vy);
+          const shockWave = sh > 0.01 ? Math.sin(Math.hypot(cx, cy) * 8 - (1 - sh) * 10) * sh * 0.6 : 0;
+
+          const val = 0.22 + wave * 0.16 + dirPull * e * 0.68 + Math.max(0, shockWave);
+          if (val < 0.14) continue;
+
+          const idx = Math.min(RAMP.length - 1, Math.max(0, Math.floor(val * (RAMP.length - 1))));
+          const chGlyph = RAMP[idx];
+          if (chGlyph === ' ') continue;
+
+          const tintMix = Math.min(1, dirPull * e * 1.25 + sh * 0.65);
+          const rr = Math.round(230 + (cr - 230) * tintMix);
+          const gg = Math.round(228 + (cg - 228) * tintMix);
+          const bb = Math.round(236 + (cb - 236) * tintMix);
+          const alpha = Math.min(0.55, 0.06 + val * (0.14 + e * 0.28 + sh * 0.2));
+
+          ctx.fillStyle = `rgba(${rr},${gg},${bb},${alpha.toFixed(3)})`;
+          ctx.fillText(chGlyph, c * cw, r * ch);
+        }
+      }
+    };
+
+    window.addEventListener('resize', resize, { passive: true });
+    resize();
+    raf = requestAnimationFrame(draw);
+  }
+
+  /* ── Kinetic ASCII Character-Decode Effect (theosm™ style) ── */
+  const SCRAMBLE_CHARS = '.:-=+*#%@/';
+  function scrambleDecode(el, finalText, durationMs = 240) {
+    if (!el || !finalText || reducedMotion()) return;
+    const target = String(finalText);
+    const len = target.length;
+    const t0 = performance.now();
+
+    const tick = (now) => {
+      const u = Math.min(1, (now - t0) / durationMs);
+      const locked = Math.floor(u * len);
+      let out = '';
+      for (let i = 0; i < len; i++) {
+        if (i < locked || target[i] === ' ') {
+          out += target[i];
+        } else {
+          out += SCRAMBLE_CHARS[(Math.floor(now * 0.04) + i * 7) % SCRAMBLE_CHARS.length];
+        }
+      }
+      el.textContent = out;
+      if (u < 1) requestAnimationFrame(tick);
+      else el.textContent = target;
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ── 2. Virtual Keyboard Detection (VisualViewport API) ── */
   function initKeyboardVisibility() {
     let baseH = window.innerHeight;
     const isEditable = (el) => {
@@ -51,12 +174,21 @@
     document.addEventListener('focusout', () => setTimeout(sync, 80), true);
   }
 
-  /* ── 2. Spring-Physics 4-Way Drift Swipe Engine ── */
+  /* ── 3. Spring-Physics 4-Way Drift Swipe Engine + ASCII Telemetry ── */
   function initDriftSwipeEngine() {
     const drift = document.getElementById('drift');
     const fovea = drift?.querySelector('.fovea');
     const trace = document.getElementById('trace');
     if (!drift || !fovea) return;
+
+    // Add top Viewfinder Telemetry Bar inside .fovea
+    const vfBar = document.createElement('div');
+    vfBar.className = 'm-vf-bar';
+    vfBar.setAttribute('aria-hidden', 'true');
+    vfBar.innerHTML = `<span class="m-vf-status">VIEWFINDER · 4-AXIS</span><span class="m-vf-coords">000 / 000</span>`;
+    fovea.prepend(vfBar);
+    const vfStatus = vfBar.querySelector('.m-vf-status');
+    const vfCoords = vfBar.querySelector('.m-vf-coords');
 
     // Create peeking incoming-direction back card right behind .fovea
     const peek = document.createElement('div');
@@ -65,19 +197,21 @@
     peek.innerHTML = `
       <span class="m-peek-dir"></span>
       <p class="m-peek-title"></p>
-      <span class="m-peek-cue">Keep swiping</span>
+      <span class="m-peek-bar">░░░░░░░░░░</span>
+      <span class="m-peek-cue">SWIPE TO COMMIT</span>
     `;
     drift.insertBefore(peek, fovea);
 
     const peekDirEl = peek.querySelector('.m-peek-dir');
     const peekTitleEl = peek.querySelector('.m-peek-title');
+    const peekBarEl = peek.querySelector('.m-peek-bar');
     const peekCueEl = peek.querySelector('.m-peek-cue');
 
     const DIR_META = {
-      deeper:   { arrow: '↑', label: 'Deeper',   col: '#7cc4ff', flyX: 0,    flyY: -1.05, enterY: 36,  enterX: 0   },
-      closer:   { arrow: '↓', label: 'Closer',   col: '#f7a552', flyX: 0,    flyY: 1.05,  enterY: -36, enterX: 0   },
-      kin:      { arrow: '←', label: 'Kin',      col: '#8ee6b8', flyX: 1.15, flyY: 0,     enterY: 0,   enterX: -36 },
-      stranger: { arrow: '→', label: 'Stranger', col: '#e2a3ff', flyX: -1.15,flyY: 0,     enterY: 0,   enterX: 36  },
+      deeper:   { arrow: '↑', label: 'DEEPER',   col: '#89c8ff', rgb: [137, 200, 255], fx: 0,     fy: -1.05, ex: 0,   ey: 36,  fieldX: 0,  fieldY: -1 },
+      closer:   { arrow: '↓', label: 'CLOSER',   col: '#f7a552', rgb: [247, 165, 82],  fx: 0,     fy: 1.05,  ex: 0,   ey: -36, fieldX: 0,  fieldY: 1  },
+      kin:      { arrow: '←', label: 'KIN',      col: '#7ef0b8', rgb: [126, 240, 184], fx: 1.15,  fy: 0,     ex: -36, ey: 0,   fieldX: 1,  fieldY: 0  },
+      stranger: { arrow: '→', label: 'STRANGER', col: '#d89eff', rgb: [216, 158, 255], fx: -1.15, fy: 0,     ex: 36,  ey: 0,   fieldX: -1, fieldY: 0  },
     };
 
     const getDirInfo = (dir) => {
@@ -88,7 +222,20 @@
     };
 
     const clearHotPills = () => {
-      drift.querySelectorAll('.neighbour.m-dir-hot').forEach((el) => el.classList.remove('m-dir-hot'));
+      drift.querySelectorAll('.neighbour.m-dir-hot').forEach((el) => {
+        el.classList.remove('m-dir-hot');
+        el.style.removeProperty('--hot-col');
+      });
+    };
+
+    const formatBar = (p) => {
+      const filled = Math.round(Math.max(0, Math.min(1, p)) * 10);
+      return '▓'.repeat(filled) + '░'.repeat(10 - filled);
+    };
+
+    const fmtCoord = (n) => {
+      const s = n >= 0 ? '+' : '-';
+      return s + String(Math.min(999, Math.abs(Math.round(n)))).padStart(3, '0');
     };
 
     // Real 2D Damped Harmonic Oscillator (Hooke's law: F = -kx - cv)
@@ -96,22 +243,20 @@
       x: 0, y: 0, vx: 0, vy: 0,
       tx: 0, ty: 0,
       scale: 1, tScale: 1, vScale: 0,
-      rot: 0,
       torqueSign: 1,
       raf: 0,
       lastT: 0,
-      mode: 'idle', // 'idle' | 'drag' | 'snap' | 'fly' | 'enter'
+      mode: 'idle',
       activeDir: null,
       onDone: null,
     };
 
     const applyCardFrame = (x, y, scale = 1, opacity = 1, activeDir = null, progress = 0) => {
       const vw = Math.max(320, window.innerWidth);
-      const rot = Math.max(-13, Math.min(13, (x / vw) * 18 * spring.torqueSign));
+      const rot = Math.max(-12, Math.min(12, (x / vw) * 16 * spring.torqueSign));
       fovea.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       fovea.style.opacity = String(opacity);
 
-      // Subtle internal text parallax for tactile physical depth
       if (trace) {
         const px = Math.max(-14, Math.min(14, x * 0.065));
         const py = Math.max(-12, Math.min(12, y * 0.055));
@@ -120,16 +265,31 @@
           : '';
       }
 
-      // Peeking back card scales & illuminates in sync with drag progress
+      // Update live viewfinder coordinates & ASCII field vector
+      if (Math.abs(x) > 1 || Math.abs(y) > 1) {
+        vfCoords.textContent = `${fmtCoord(x)} / ${fmtCoord(y)}`;
+        vfCoords.dataset.active = 'true';
+      } else {
+        vfCoords.textContent = '000 / 000';
+        vfCoords.dataset.active = 'false';
+      }
+
       if (activeDir && progress > 0.02) {
+        const meta = DIR_META[activeDir];
         const p = Math.min(1, progress);
-        const pScale = 0.90 + p * 0.095;
-        const pOp = Math.min(1, p * 1.15);
-        peek.style.opacity = pOp.toFixed(3);
-        peek.style.transform = `scale(${pScale.toFixed(4)})`;
+        peek.style.opacity = Math.min(1, p * 1.18).toFixed(3);
+        peek.style.transform = `scale(${(0.93 + p * 0.07).toFixed(4)})`;
+        peekBarEl.textContent = formatBar(p);
+        swipeField.energy = p;
+        swipeField.vx = meta.fieldX;
+        swipeField.vy = meta.fieldY;
+        swipeField.color = meta.rgb;
       } else if (spring.mode !== 'fly') {
         peek.style.opacity = '0';
-        peek.style.transform = 'scale(0.90)';
+        peek.style.transform = 'scale(0.93)';
+        swipeField.energy = 0;
+        swipeField.vx = 0;
+        swipeField.vy = 0;
       }
     };
 
@@ -140,7 +300,7 @@
       }
     };
 
-    const startSpringTo = ({ tx = 0, ty = 0, tScale = 1, stiffness = 340, damping = 26, mode = 'snap', onDone = null }) => {
+    const startSpringTo = ({ tx = 0, ty = 0, tScale = 1, stiffness = 360, damping = 27, mode = 'snap', onDone = null }) => {
       stopSpring();
       spring.tx = tx;
       spring.ty = ty;
@@ -165,12 +325,8 @@
         spring.y += spring.vy * dt;
         spring.scale += spring.vScale * dt;
 
-        const progress = spring.activeDir
-          ? Math.min(1, Math.hypot(spring.x, spring.y) / 92)
-          : 0;
-        const op = mode === 'fly'
-          ? Math.max(0, 1 - Math.hypot(spring.x, spring.y) / (Math.max(window.innerWidth, window.innerHeight) * 0.72))
-          : (mode === 'enter' ? Math.min(1, 0.35 + (spring.scale - 0.91) * 8) : 1);
+        const progress = spring.activeDir ? Math.min(1, Math.hypot(spring.x, spring.y) / 88) : 0;
+        const op = mode === 'enter' ? Math.min(1, 0.35 + (spring.scale - 0.92) * 9) : 1;
 
         applyCardFrame(spring.x, spring.y, spring.scale, op, spring.activeDir, progress);
 
@@ -195,8 +351,14 @@
             fovea.style.transform = '';
             fovea.style.opacity = '';
             if (trace) trace.style.transform = '';
+            vfStatus.textContent = 'VIEWFINDER · 4-AXIS';
+            vfCoords.textContent = '000 / 000';
+            vfCoords.dataset.active = 'false';
             peek.style.opacity = '0';
             peek.dataset.ready = 'false';
+            swipeField.energy = 0;
+            swipeField.vx = 0;
+            swipeField.vy = 0;
             clearHotPills();
           }
           cb?.();
@@ -213,15 +375,18 @@
       const info = getDirInfo(dir);
       if (!meta) return;
       peek.style.setProperty('--peek-col', meta.col);
-      peekDirEl.textContent = `${meta.arrow} ${meta.label}`;
-      peekTitleEl.textContent = info.title || 'Drift';
-      peekCueEl.textContent = ready ? 'Release to drift' : 'Keep swiping';
+      peekDirEl.textContent = `[${meta.arrow}] ${meta.label}`;
+      peekTitleEl.textContent = info.title || 'DRIFT';
+      peekCueEl.textContent = ready ? 'RELEASE TO DRIFT' : 'KEEP SWIPING';
       peek.dataset.ready = ready ? 'true' : 'false';
+      vfStatus.textContent = `${meta.arrow} ${meta.label}`;
       clearHotPills();
-      if (info.box) info.box.classList.add('m-dir-hot');
+      if (info.box) {
+        info.box.style.setProperty('--hot-col', meta.col);
+        info.box.classList.add('m-dir-hot');
+      }
     };
 
-    // Unified directional commit choreography (used by BOTH swipes AND compass pill taps)
     let isProgrammaticClick = false;
     const commitDirection = (dir, fromSwipe = false) => {
       const meta = DIR_META[dir];
@@ -233,6 +398,8 @@
 
       vibrate(12);
       setPeekDirection(dir, true);
+      swipeField.shock = 1;
+      swipeField.color = meta.rgb;
 
       if (reducedMotion()) {
         clearHotPills();
@@ -245,30 +412,28 @@
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const flyX = meta.flyX * vw * 0.95;
-      const flyY = meta.flyY * vh * 0.65;
+      const flyX = meta.fx * vw * 0.95;
+      const flyY = meta.fy * vh * 0.65;
 
-      // Give a crisp launch velocity if triggered via tap
       if (!fromSwipe) {
         spring.torqueSign = 1;
-        spring.vx = meta.flyX * 900;
-        spring.vy = meta.flyY * 900;
+        spring.vx = meta.fx * 900;
+        spring.vy = meta.fy * 900;
       }
 
       spring.activeDir = dir;
       peek.style.opacity = '1';
       peek.style.transform = 'scale(1)';
+      peekBarEl.textContent = '▓▓▓▓▓▓▓▓▓▓';
 
-      // 1. Fly current card off-screen
       stopSpring();
       spring.mode = 'fly';
       const startX = spring.x, startY = spring.y;
       const t0 = performance.now();
-      const dur = 195;
+      const dur = 190;
 
       const flyStep = (now) => {
         const u = Math.min(1, (now - t0) / dur);
-        // Ease-out cubic for snappy exit
         const e = 1 - Math.pow(1 - u, 3);
         const cx = startX + (flyX - startX) * e;
         const cy = startY + (flyY - startY) * e;
@@ -280,16 +445,24 @@
           return;
         }
 
-        // 2. Advance real Afterimage Drift state
+        // Advance real Afterimage Drift state
         isProgrammaticClick = true;
         btn.click();
         isProgrammaticClick = false;
         if (trace) trace.scrollTop = 0;
 
-        // 3. Spring new incoming thought card smoothly into center
-        spring.x = meta.enterX;
-        spring.y = meta.enterY;
-        spring.scale = 0.92;
+        // Kinetic ASCII character-decode on the incoming form badge
+        setTimeout(() => {
+          const formEl = trace?.querySelector('.form');
+          if (formEl && formEl.textContent.trim()) {
+            scrambleDecode(formEl, formEl.textContent.trim(), 220);
+          }
+        }, 25);
+
+        // Spring incoming thought card cleanly into viewfinder
+        spring.x = meta.ex;
+        spring.y = meta.ey;
+        spring.scale = 0.93;
         spring.vx = 0;
         spring.vy = 0;
         spring.vScale = 0;
@@ -298,16 +471,16 @@
         peek.dataset.ready = 'false';
         clearHotPills();
 
-        startSpringTo({ tx: 0, ty: 0, tScale: 1, stiffness: 320, damping: 27, mode: 'enter' });
+        startSpringTo({ tx: 0, ty: 0, tScale: 1, stiffness: 330, damping: 27, mode: 'enter' });
       };
 
       spring.raf = requestAnimationFrame(flyStep);
     };
 
-    // Intercept Compass Pill taps on mobile so tapping plays the same spatial flight animation!
+    // Intercept 2x2 Compass Matrix taps so taps play the same directional flight + ASCII shockwave
     drift.addEventListener('click', (e) => {
       if (isProgrammaticClick || !isMobileViewport()) return;
-      if (e.target.closest('.again')) return; // let single-direction refresh work normally
+      if (e.target.closest('.again')) return;
       const box = e.target.closest('.neighbour[data-dir]');
       const goBtn = e.target.closest('.go');
       if (!box || !goBtn || goBtn.disabled) return;
@@ -321,9 +494,9 @@
     // 4-Way Touch Gesture Tracking with rolling velocity buffer
     let startX = 0, startY = 0;
     let tracking = false;
-    let lockedAxis = null; // 'x' | 'y'
+    let lockedAxis = null;
     let hapticReady = false;
-    let samples = []; // { x, y, t }
+    let samples = [];
 
     const pushSample = (x, y) => {
       const t = performance.now();
@@ -335,7 +508,7 @@
       if (samples.length < 2) return { vx: 0, vy: 0 };
       const first = samples[0];
       const last = samples[samples.length - 1];
-      const dt = Math.max(8, last.t - first.t) / 1000; // seconds
+      const dt = Math.max(8, last.t - first.t) / 1000;
       return {
         vx: (last.x - first.x) / dt,
         vy: (last.y - first.y) / dt,
@@ -346,14 +519,11 @@
       if (!isMobileViewport() || document.body.dataset.view !== 'drift') return;
       if (e.touches.length !== 1) return;
       if (e.target.closest('button, a, input, textarea')) return;
-
-      // Interruptible: grab card mid-spring if user touches it again
       if (spring.mode === 'fly') return;
       stopSpring();
 
       const t = e.touches[0];
       const rect = fovea.getBoundingClientRect();
-      // Torque feels natural: dragging near top rotates slightly more than bottom
       const relY = (t.clientY - rect.top) / Math.max(1, rect.height);
       spring.torqueSign = relY < 0.55 ? 1 : -0.65;
 
@@ -379,7 +549,6 @@
         if (Math.abs(dx) >= Math.abs(dy) * 1.05) {
           lockedAxis = 'x';
         } else {
-          // Cooperate with internal passage scroll if passage overflows
           const canScroll = trace && (trace.scrollHeight > trace.clientHeight + 6);
           const atTop = !trace || trace.scrollTop <= 2;
           const atBottom = !trace || (trace.scrollTop + trace.clientHeight >= trace.scrollHeight - 4);
@@ -395,23 +564,22 @@
 
       e.preventDefault();
 
-      // Gentle rubber-band resistance on the non-locked axis
       if (lockedAxis === 'x') {
         spring.x = dx;
-        spring.y = dy * 0.16;
+        spring.y = dy * 0.14;
         spring.activeDir = dx > 0 ? 'kin' : 'stranger';
       } else {
-        spring.x = dx * 0.16;
+        spring.x = dx * 0.14;
         spring.y = dy;
         spring.activeDir = dy < 0 ? 'deeper' : 'closer';
       }
 
       const dist = lockedAxis === 'x' ? Math.abs(spring.x) : Math.abs(spring.y);
-      const progress = Math.min(1, dist / 88);
-      spring.scale = 1 - progress * 0.032;
+      const progress = Math.min(1, dist / 84);
+      spring.scale = 1 - progress * 0.03;
 
       const info = getDirInfo(spring.activeDir);
-      const ready = dist >= 84 && Boolean(info.btn);
+      const ready = dist >= 82 && Boolean(info.btn);
       setPeekDirection(spring.activeDir, ready);
 
       if (ready && !hapticReady) {
@@ -434,14 +602,12 @@
       const dir = spring.activeDir;
       const dist = lockedAxis === 'x' ? Math.abs(spring.x) : (lockedAxis === 'y' ? Math.abs(spring.y) : 0);
       const axisVel = lockedAxis === 'x' ? Math.abs(vx) : (lockedAxis === 'y' ? Math.abs(vy) : 0);
-      // Velocity projection (Apple Wallet / Reanimated style)
       const projected = dist + axisVel * 0.14;
-      const shouldCommit = dir && (dist >= 84 || (dist >= 34 && projected >= 115));
+      const shouldCommit = dir && (dist >= 82 || (dist >= 34 && projected >= 112));
 
       if (shouldCommit) {
         commitDirection(dir, true);
       } else {
-        // Spring snap-back with current finger velocity preserved!
         startSpringTo({ tx: 0, ty: 0, tScale: 1, stiffness: 360, damping: 27, mode: 'snap' });
       }
     };
@@ -454,7 +620,7 @@
     }, { passive: true });
   }
 
-  /* ── 3. Physics-Driven Mobile Bottom Sheet for Keep "Specify?" ── */
+  /* ── 4. Draggable Architectural Bottom Sheet for Keep "Specify?" ── */
   function initKeepFormBottomSheet() {
     const backdrop = document.createElement('div');
     backdrop.className = 'm-sheet-backdrop';
@@ -470,8 +636,8 @@
       <div class="m-sheet-grab" aria-hidden="true"></div>
       <div class="m-sheet-head">
         <div>
-          <h3 class="m-sheet-title">Specify what this is</h3>
-          <p class="m-sheet-sub">Optional — Afterimage auto-detects if left blank</p>
+          <h3 class="m-sheet-title">SPECIFY FORM</h3>
+          <p class="m-sheet-sub">Optional · auto-detected if left blank</p>
         </div>
         <button type="button" class="m-sheet-close" aria-label="Close">×</button>
       </div>
@@ -567,7 +733,7 @@
     }, true);
   }
 
-  /* ── 4. Shadow DOM Mobile Upgrades (Trails Depth-Curve Deck & Cosmos Header) ── */
+  /* ── 5. Shadow DOM Mobile Upgrades (Architectural Trails Deck & Cosmos Header) ── */
   function initShadowDomMobileStyles() {
     const bindTrailsDeckDepth = (root) => {
       const wrap = root.querySelector('.stripwrap');
@@ -591,8 +757,8 @@
           const r = el.getBoundingClientRect();
           const ex = r.left + r.width * 0.5;
           const norm = Math.min(1, Math.abs(ex - cx) / maxDist);
-          const sc = 1 - norm * 0.065;
-          const op = 1 - norm * 0.34;
+          const sc = 1 - norm * 0.055;
+          const op = 1 - norm * 0.36;
           el.style.transform = `scale(${sc.toFixed(3)})`;
           el.style.opacity = op.toFixed(3);
         });
@@ -631,45 +797,59 @@
             .stabs::-webkit-scrollbar { display: none; }
             .stabs button {
               flex: none !important;
-              min-height: 36px !important;
-              padding: 6px 12px !important;
+              min-height: 34px !important;
+              padding: 6px 10px !important;
+              border-radius: 2px !important;
+              font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+              font-size: 11px !important;
+              letter-spacing: 0.08em !important;
+              text-transform: uppercase !important;
               white-space: nowrap;
             }
             .stitle {
-              font-size: clamp(26px, 7.5vw, 36px) !important;
+              font-size: clamp(24px, 7.2vw, 34px) !important;
               margin: 4px 0 2px !important;
             }
             .sbtns { gap: 8px !important; width: 100%; }
-            .sbtns button { min-height: 38px !important; padding: 6px 12px !important; }
+            .sbtns button {
+              min-height: 36px !important;
+              padding: 6px 10px !important;
+              border-radius: 2px !important;
+              font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+              font-size: 10.5px !important;
+              letter-spacing: 0.1em !important;
+              text-transform: uppercase !important;
+            }
             #sQuickSearch {
               font-size: 16px !important;
-              min-height: 44px !important;
+              min-height: 42px !important;
+              border-radius: 2px !important;
               width: 100% !important;
               box-sizing: border-box !important;
             }
             .stripwrap {
               scroll-snap-type: x mandatory !important;
-              scroll-padding-inline: 16px !important;
+              scroll-padding-inline: 12px !important;
               -webkit-overflow-scrolling: touch !important;
               overscroll-behavior-x: contain;
             }
             .strip {
-              padding: 14px 36px 18px 8px !important;
-              gap: 2px;
+              padding: 12px 32px 16px 6px !important;
+              gap: 6px;
             }
             .sitem {
-              width: min(80vw, 316px) !important;
+              width: min(82vw, 320px) !important;
               scroll-snap-align: center !important;
-              padding: 15px 15px 12px !important;
-              border-radius: 20px !important;
-              background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(10, 10, 18, 0.58));
-              border: 1px solid rgba(255, 255, 255, 0.10);
+              padding: 16px 15px 12px !important;
+              border-radius: 2px !important;
+              background: rgba(8, 8, 12, 0.92) !important;
+              border: 1px solid rgba(255, 255, 255, 0.22) !important;
               box-sizing: border-box;
               will-change: transform, opacity;
             }
             .sitem .ctrl { opacity: 0.9 !important; gap: 6px !important; }
-            .mini-btn { min-height: 40px !important; min-width: 40px !important; padding: 8px 10px !important; }
-            .cut { width: 108px !important; padding: 0 10px !important; }
+            .mini-btn { min-height: 38px !important; min-width: 38px !important; padding: 8px 10px !important; border-radius: 2px !important; }
+            .cut { width: 96px !important; padding: 0 8px !important; }
           }
         `;
         root.appendChild(st);
@@ -692,22 +872,27 @@
           .fctl input[type="search"],
           .fctl input[type="text"] {
             font-size: 16px !important;
-            min-height: 40px !important;
+            min-height: 38px !important;
+            border-radius: 2px !important;
           }
           .fctl button,
           .seg button {
-            min-height: 38px !important;
-            padding: 6px 10px !important;
-            font-size: 13px !important;
+            min-height: 36px !important;
+            padding: 6px 9px !important;
+            border-radius: 2px !important;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+            font-size: 11px !important;
+            letter-spacing: 0.08em !important;
+            text-transform: uppercase !important;
           }
           .fctl .ddmenu {
             padding: 8px 10px !important;
             max-width: calc(100vw - 24px) !important;
-            border-radius: 14px !important;
-            background: rgba(11, 12, 20, 0.94) !important;
-            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            border-radius: 2px !important;
+            background: rgba(8, 8, 12, 0.96) !important;
+            border: 1px solid rgba(255, 255, 255, 0.24) !important;
           }
-          .fctl .ddmenu button { min-height: 40px !important; padding: 8px 12px !important; }
+          .fctl .ddmenu button { min-height: 38px !important; padding: 8px 10px !important; }
         }
       `;
       root.appendChild(st);
@@ -725,7 +910,7 @@
     setTimeout(scan, 1800);
   }
 
-  /* ── 5. Mobile Share Card Swipe-Down-to-Close ── */
+  /* ── 6. Mobile Share Card Swipe-Down-to-Close ── */
   function initMobileShareCard() {
     let startY = 0, tracking = false;
     document.addEventListener('touchstart', (e) => {
@@ -751,6 +936,7 @@
   }
 
   function boot() {
+    initAsciiMotionField();
     initKeyboardVisibility();
     initDriftSwipeEngine();
     initKeepFormBottomSheet();

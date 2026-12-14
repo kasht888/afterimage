@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Afterimage — Redesigned Mobile Web App UI (v2: Triage + Spring Swipe Stage)
-   Case-study informed mobile conversion (Linear Mobile, Readwise Reader,
-   Are.na, Arc Search, Apple Wallet card physics):
-   - Razor-clean header (cuts fiddly 5-dot dial & duplicate actions)
-   - Full-stage swipeable Fovea card with peeking incoming direction layer
-   - Compact 2x2 Compass Rail (thumb-reachable + live magnetic highlight)
-   - Physics-driven Bottom Sheet for Keep "Specify?"
-   - Scroll-snap depth-curve deck for Trails
+   Afterimage — Mobile "Ascii Motion" Redesign (theosm™ × Afterimage)
+   Design Philosophy:
+   - Obsidian darkroom ground (#050507) + razor-sharp 1px architectural hairlines
+   - Tight 2px technical radii + corner registration crosshairs (+)
+   - Monospace kinetic telemetry paired with serene Literata editorial reading
+   - Live reactive ASCII vector field canvas behind Drift viewfinder
+   - Border-collapsed 2x2 Architectural Compass Matrix coupled 1:1 with
+     4-way spring-physics card swiping & ASCII character-decode transitions
    ========================================================================== */
 
 :root {
@@ -14,8 +14,16 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
-  --m-header-h: 52px;
-  --m-dock-h: 64px;
+  --m-header-h: 48px;
+  --m-dock-h: 58px;
+  --m-bg: #050507;
+  --m-surface: rgba(8, 8, 12, 0.88);
+  --m-hairline: rgba(255, 255, 255, 0.14);
+  --m-hairline-strong: rgba(255, 255, 255, 0.32);
+  --m-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --m-ink: #f4f2ec;
+  --m-muted: rgba(232, 230, 238, 0.54);
+  --m-faint: rgba(232, 230, 238, 0.30);
 }
 
 /* ── Global Touch & Native Feel ── */
@@ -30,29 +38,31 @@
     touch-action: manipulation;
   }
 
-  /* Kill desktop hover tooltips on touch devices */
   [data-tip]::after {
     display: none !important;
     opacity: 0 !important;
   }
 }
 
-/* ── Peeking Incoming-Direction Back Card (Behind Fovea during 4-way swipe) ── */
-.m-peek-card {
+/* Desktop hidden mobile-only elements */
+.m-peek-card,
+#m-ascii-field,
+.m-vf-bar,
+.m-dir-meter {
   display: none;
 }
 
-/* ── Native-Feeling Mobile Bottom Sheet (Keep "Specify?") ── */
+/* ── Sharp Architectural Mobile Bottom Sheet (Keep "Specify?") ── */
 .m-sheet-backdrop {
   position: fixed;
   inset: 0;
   z-index: 140;
-  background: rgba(4, 4, 10, 0.64);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(3, 3, 6, 0.76);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.22s ease;
 }
 .m-sheet-backdrop[data-open="true"] {
   opacity: 1;
@@ -60,21 +70,19 @@
 }
 .m-sheet {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + var(--sab));
   z-index: 141;
   max-height: 78dvh;
-  padding: 10px 16px calc(18px + var(--sab));
-  border-radius: 24px 24px 0 0;
-  background: linear-gradient(175deg, rgba(28, 28, 40, 0.96) 0%, rgba(11, 11, 18, 0.98) 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 -18px 50px rgba(0, 0, 0, 0.72);
-  -webkit-backdrop-filter: blur(28px) saturate(175%);
-  backdrop-filter: blur(28px) saturate(175%);
-  color: var(--retina, #f5f2ec);
-  transform: translateY(100%);
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 12px 14px 14px;
+  border-radius: 3px;
+  background: #08080c;
+  border: 1px solid var(--m-hairline-strong);
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.85);
+  color: var(--m-ink);
+  transform: translateY(115%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
   touch-action: none;
 }
@@ -82,105 +90,133 @@
   transform: translateY(0);
 }
 .m-sheet-grab {
-  width: 38px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
-  margin: 2px auto 14px;
+  width: 32px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.32);
+  margin: 0 auto 12px;
 }
 .m-sheet-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  margin-bottom: 8px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--m-hairline);
+  margin-bottom: 10px;
 }
 .m-sheet-title {
   margin: 0;
-  font: 500 15px/1.2 var(--ui, system-ui, -apple-system, sans-serif);
-  letter-spacing: 0.01em;
-  color: var(--retina, #f5f2ec);
+  font: 500 11.5px/1.2 var(--m-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--m-ink);
 }
 .m-sheet-sub {
-  margin: 2px 0 0;
-  font: 400 12.5px/1.3 var(--reading, Georgia, serif);
-  color: rgba(226, 224, 235, 0.52);
+  margin: 3px 0 0;
+  font: 400 11.5px/1.3 var(--m-mono);
+  color: var(--m-muted);
 }
 .m-sheet-close {
   appearance: none;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
-  width: 34px;
-  height: 34px;
+  background: transparent;
+  border: 1px solid var(--m-hairline);
+  border-radius: 2px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
-  color: rgba(245, 242, 236, 0.78);
-  font-size: 18px;
-  line-height: 1;
+  color: var(--m-ink);
+  font: 400 16px/1 var(--m-mono);
   cursor: pointer;
 }
 .m-sheet-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  border: 1px solid var(--m-hairline);
+  border-radius: 2px;
+  overflow: hidden;
   max-height: 52dvh;
-  padding-top: 4px;
+  overflow-y: auto;
 }
 .m-sheet-opt {
   appearance: none;
   width: 100%;
-  min-height: 52px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.03);
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--m-hairline);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   text-align: left;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.m-sheet-opt:last-child {
+  border-bottom: 0;
 }
 .m-sheet-opt:active {
-  transform: scale(0.985);
+  background: rgba(255, 255, 255, 0.08);
 }
 .m-sheet-opt[aria-selected="true"] {
-  background: rgba(247, 165, 82, 0.14);
-  border-color: rgba(247, 165, 82, 0.42);
+  background: var(--m-ink);
 }
 .m-sheet-opt-name {
-  font: 500 15px/1.2 var(--ui, system-ui, -apple-system, sans-serif);
-  color: var(--retina, #f5f2ec);
+  font: 500 12.5px/1.2 var(--m-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--m-ink);
 }
 .m-sheet-opt[aria-selected="true"] .m-sheet-opt-name {
-  color: #f7a552;
+  color: #050507;
 }
 .m-sheet-opt-hint {
-  font: 400 12.5px/1.25 var(--reading, Georgia, serif);
-  color: rgba(210, 208, 224, 0.54);
+  font: 400 11.5px/1.25 var(--m-mono);
+  color: var(--m-muted);
+}
+.m-sheet-opt[aria-selected="true"] .m-sheet-opt-hint {
+  color: rgba(5, 5, 7, 0.68);
 }
 
 /* ==========================================================================
-   MOBILE VIEWPORT REDESIGN (<= 768px)
+   MOBILE VIEWPORT — ASCII MOTION INSTRUMENT (<= 768px)
    ========================================================================== */
 @media (max-width: 768px) {
   html, body {
     min-height: 100dvh;
     height: 100dvh;
+    background: var(--m-bg) !important;
     overflow-x: hidden;
   }
 
-  /* Lock Drift viewport on mobile so 4-way card swiping never fights page scroll */
   body[data-view="drift"] {
     height: 100dvh !important;
     overflow: hidden !important;
   }
 
-  /* ── 1. Razor-Clean Single-Row Header (CUT: 5-dot "How far" dial) ── */
+  /* Dial down Foil Drift slightly on mobile so crisp ASCII motion field shines */
+  body[data-view="drift"] #ai-ambient-bg {
+    opacity: 0.24 !important;
+  }
+
+  /* Live Reactive ASCII Motion Vector Field Canvas */
+  #m-ascii-field {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  body[data-view="drift"] #m-ascii-field {
+    opacity: 1;
+  }
+
+  /* ── 1. Razor-Sharp Monospace Header (CUT: 5-dot dial) ── */
   header {
     position: fixed !important;
     top: 0 !important;
@@ -192,53 +228,54 @@
     align-items: center !important;
     justify-content: space-between !important;
     gap: 8px !important;
-    padding: calc(10px + var(--sat)) calc(16px + var(--sar)) 8px calc(16px + var(--sal)) !important;
-    background: linear-gradient(180deg, rgba(9, 9, 14, 0.88) 0%, rgba(9, 9, 14, 0.44) 72%, rgba(9, 9, 14, 0) 100%) !important;
-    pointer-events: none;
-  }
-  header > * {
+    height: calc(var(--m-header-h) + var(--sat)) !important;
+    padding: var(--sat) calc(14px + var(--sar)) 0 calc(14px + var(--sal)) !important;
+    background: rgba(5, 5, 7, 0.86) !important;
+    border-bottom: 1px solid var(--m-hairline) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-sizing: border-box !important;
     pointer-events: auto;
   }
   header .brand {
     margin: 0 !important;
-    font-size: 16px !important;
-    letter-spacing: -0.015em;
+    font: 500 12.5px/1 var(--m-mono) !important;
+    letter-spacing: 0.16em !important;
+    text-transform: uppercase !important;
+    color: var(--m-ink) !important;
     white-space: nowrap;
-    flex: 0 0 auto;
   }
   header .controls {
     flex: 0 1 auto !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 10px !important;
-    min-width: 0;
+    gap: 12px !important;
   }
-  /* CUT: fiddly 5-dot desktop dial from mobile top chrome */
   header .dial {
     display: none !important;
   }
-  .ai-top-share {
-    margin-left: 0 !important;
-    padding: 8px 6px !important;
-    min-height: 36px;
-    display: inline-flex;
-    align-items: center;
-    font-size: 13.5px !important;
-  }
-  .auth-bar {
-    margin-left: 0 !important;
-    gap: 6px !important;
-    font-size: 13.5px !important;
-  }
+  .ai-top-share,
+  .auth-bar,
   .auth-bar .auth-btn {
-    padding: 8px 4px !important;
+    margin-left: 0 !important;
+    font: 400 11px/1 var(--m-mono) !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    color: var(--m-muted) !important;
     min-height: 36px;
     display: inline-flex;
     align-items: center;
+  }
+  .ai-top-share:active,
+  .auth-bar .auth-btn:active {
+    color: var(--m-ink) !important;
+  }
+  .auth-bar .auth-user {
+    color: #f7a552 !important;
   }
 
-  /* ── 2. Slim Trail Breadcrumb Ribbon ── */
+  /* ── 2. Slim Trail Telemetry Ribbon ── */
   #trail.trail {
     position: fixed !important;
     top: calc(var(--m-header-h) + var(--sat)) !important;
@@ -250,13 +287,11 @@
     align-items: center !important;
     justify-content: space-between !important;
     gap: 8px !important;
-    padding: 2px 16px 4px !important;
-    height: 34px !important;
+    padding: 0 14px !important;
+    height: 32px !important;
+    background: rgba(5, 5, 7, 0.56);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     box-sizing: border-box !important;
-    pointer-events: none;
-  }
-  #trail > * {
-    pointer-events: auto;
   }
   #trail .sky {
     flex: 1 1 auto !important;
@@ -267,21 +302,22 @@
   }
   #keep-trail {
     flex: none !important;
-    min-height: 30px !important;
-    padding: 5px 11px !important;
-    border-radius: 999px !important;
-    font-size: 11.5px !important;
-    white-space: nowrap;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    background: rgba(14, 14, 22, 0.72) !important;
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    min-height: 24px !important;
+    padding: 4px 8px !important;
+    border-radius: 2px !important;
+    font: 500 10px/1 var(--m-mono) !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    border: 1px solid var(--m-hairline-strong) !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: var(--m-ink) !important;
   }
 
-  /* ── 3. Redesigned Drift Stage (Full-Viewport Card + Peeking Layer + Compact 2x2 Compass Rail) ── */
+  /* ── 3. Drift Viewfinder Stage + 2x2 Architectural Compass Matrix ── */
   #drift {
     position: fixed !important;
-    inset: calc(var(--m-header-h) + var(--sat) + 34px) 0 calc(var(--m-dock-h) + var(--sab) + 18px) 0 !important;
+    inset: calc(var(--m-header-h) + var(--sat) + 32px) 0 calc(var(--m-dock-h) + var(--sab) + 16px) 0 !important;
+    z-index: 10;
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
     grid-template-rows: minmax(0, 1fr) auto auto !important;
@@ -289,17 +325,17 @@
       "fovea fovea"
       "deeper closer"
       "kin stranger" !important;
-    gap: 8px !important;
-    padding: 6px 14px 4px !important;
+    gap: 0 !important;
+    padding: 10px 12px 6px !important;
     box-sizing: border-box !important;
     overflow: visible !important;
     touch-action: none !important;
   }
   .trail + #drift {
-    padding-top: 6px !important;
+    padding-top: 10px !important;
   }
 
-  /* Peeking incoming-direction card positioned right behind .fovea */
+  /* Peeking Incoming-Direction Layer (ASCII Framed Reveal Behind Viewfinder) */
   .m-peek-card {
     grid-area: fovea;
     position: relative;
@@ -309,123 +345,158 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    gap: 10px;
-    padding: 28px 24px;
-    border-radius: 24px;
-    background: radial-gradient(
-      ellipse 90% 80% at 50% 45%,
-      color-mix(in srgb, var(--peek-col, #f7a552) 18%, rgba(16, 16, 26, 0.88)) 0%,
-      rgba(10, 10, 18, 0.92) 100%
-    );
-    border: 1px solid color-mix(in srgb, var(--peek-col, #f7a552) 34%, rgba(255, 255, 255, 0.14));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 16px 40px rgba(0, 0, 0, 0.42);
+    gap: 12px;
+    padding: 24px 20px;
+    margin-bottom: 8px;
+    border-radius: 2px;
+    background: rgba(5, 5, 8, 0.94);
+    border: 1px dashed color-mix(in srgb, var(--peek-col, #f7a552) 55%, rgba(255, 255, 255, 0.2));
     pointer-events: none;
     opacity: 0;
-    transform: scale(0.91);
+    transform: scale(0.93);
     will-change: transform, opacity;
   }
   .m-peek-dir {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--peek-col, #f7a552) 16%, rgba(255, 255, 255, 0.06));
-    border: 1px solid color-mix(in srgb, var(--peek-col, #f7a552) 42%, transparent);
-    font: 500 11px/1 var(--ui, system-ui, -apple-system, sans-serif);
-    letter-spacing: 0.1em;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--peek-col, #f7a552) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--peek-col, #f7a552) 60%, transparent);
+    font: 600 10.5px/1 var(--m-mono);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--peek-col, #f7a552);
   }
   .m-peek-title {
     margin: 0;
-    max-width: 26ch;
+    max-width: 24ch;
     font: 300 clamp(21px, 6vw, 27px)/1.25 var(--title, Georgia, serif);
-    letter-spacing: -0.015em;
-    color: var(--retina, #f5f2ec);
+    letter-spacing: -0.01em;
+    color: var(--m-ink);
+  }
+  .m-peek-bar {
+    font: 400 11px/1 var(--m-mono);
+    letter-spacing: 0.12em;
+    color: var(--peek-col, #f7a552);
+    opacity: 0.85;
   }
   .m-peek-cue {
-    font: 400 12px/1.2 var(--ui, system-ui, -apple-system, sans-serif);
-    color: rgba(226, 224, 235, 0.52);
-    letter-spacing: 0.02em;
-    transition: color 0.15s ease, transform 0.15s ease;
+    font: 400 10px/1 var(--m-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--m-muted);
   }
   .m-peek-card[data-ready="true"] .m-peek-cue {
     color: var(--peek-col, #f7a552);
-    transform: scale(1.04);
   }
 
-  /* Swipeable Hero Fovea Card */
+  /* Hero Viewfinder Card (#drift .fovea) with + Corner Registration Marks */
   #drift .fovea {
     grid-area: fovea !important;
     order: unset !important;
     position: relative !important;
     z-index: 3 !important;
     width: 100% !important;
-    height: 100% !important;
-    max-height: 100% !important;
+    height: calc(100% - 8px) !important;
+    max-height: calc(100% - 8px) !important;
+    margin-bottom: 8px !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
-    padding: 20px 18px 14px !important;
-    border-radius: 24px !important;
-    background: linear-gradient(
-      165deg,
-      rgba(255, 255, 255, 0.075) 0%,
-      rgba(13, 13, 22, 0.74) 48%,
-      rgba(8, 8, 15, 0.86) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      0 20px 48px rgba(0, 0, 0, 0.52);
-    -webkit-backdrop-filter: blur(22px) saturate(155%);
-    backdrop-filter: blur(22px) saturate(155%);
+    padding: 0 !important;
+    border-radius: 2px !important;
+    background: rgba(6, 6, 10, 0.84) !important;
+    border: 1px solid var(--m-hairline-strong) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65) !important;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
     box-sizing: border-box !important;
-    gap: 10px !important;
+    gap: 0 !important;
     overflow: hidden !important;
     will-change: transform, opacity;
     transform-origin: 50% 52%;
     touch-action: pan-y;
   }
 
-  /* Scrollable reading body inside the card (if a passage is long) */
+  /* Precision Corner Crosshairs (+) on Viewfinder */
+  #drift .fovea::before,
+  #drift .fovea::after {
+    content: "+";
+    position: absolute;
+    top: 4px;
+    font: 400 10px/1 var(--m-mono);
+    color: rgba(255, 255, 255, 0.36);
+    pointer-events: none;
+    z-index: 5;
+  }
+  #drift .fovea::before { left: 6px; }
+  #drift .fovea::after  { right: 6px; }
+
+  /* Viewfinder Top Telemetry Strip (live swipe coords + axis) */
+  .m-vf-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 18px 7px;
+    border-bottom: 1px solid var(--m-hairline);
+    font: 400 10px/1 var(--m-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--m-muted);
+    flex: none;
+  }
+  .m-vf-coords {
+    font-variant-numeric: tabular-nums;
+    color: var(--m-faint);
+  }
+  .m-vf-coords[data-active="true"] {
+    color: var(--m-ink);
+  }
+
+  /* Scrollable Editorial Passage Body */
   #drift #trace {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
-    padding-block: 4px !important;
-    -webkit-mask-image: linear-gradient(#000 0%, #000 calc(100% - 18px), transparent 100%);
-    mask-image: linear-gradient(#000 0%, #000 calc(100% - 18px), transparent 100%);
+    padding: 18px 18px 14px !important;
+    -webkit-mask-image: linear-gradient(#000 0%, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(#000 0%, #000 calc(100% - 16px), transparent 100%);
     will-change: transform;
   }
   #drift .trace > .form {
-    font-size: 10.5px !important;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    margin-bottom: 10px !important;
-    opacity: 0.72;
+    font: 500 10px/1 var(--m-mono) !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+    color: #f7a552 !important;
+    opacity: 0.9 !important;
+    margin-bottom: 12px !important;
   }
   #drift .trace blockquote,
   #drift .trace .lines {
-    font-size: clamp(20px, 5.6vw, 25px) !important;
+    font-size: clamp(20px, 5.5vw, 25px) !important;
     line-height: 1.38 !important;
+    color: var(--m-ink) !important;
   }
   #drift .trace > .source {
     margin-top: 12px !important;
-    font-size: 12.5px !important;
+    font: 400 11.5px/1.3 var(--m-mono) !important;
+    color: var(--m-muted) !important;
   }
   #drift .trace > .context {
     margin-top: 16px !important;
     padding-left: 12px !important;
+    border-left: 1px solid var(--m-hairline-strong) !important;
     font-size: 14px !important;
     line-height: 1.54 !important;
   }
   #drift .trace > .residue {
     padding: 10px 0 0 12px !important;
-    font-size: 14px !important;
-    line-height: 1.48 !important;
+    border-left: 1px solid var(--m-hairline) !important;
+    font-size: 13.5px !important;
+    line-height: 1.5 !important;
   }
   #drift .trace > .source + .residue {
     margin-top: 16px !important;
@@ -434,49 +505,54 @@
     display: none !important;
   }
 
-  /* Trimmed Card Footer Actions (CUT duplicate Share inside card on mobile) */
+  /* Hairline Viewfinder Footer Actions (Monospace Technical Strip) */
   #drift .fovea .actions {
     flex: none;
-    margin-top: 2px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    gap: 8px !important;
-    justify-content: flex-start !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-top: 1px solid var(--m-hairline) !important;
+    gap: 0 !important;
+    display: flex !important;
     flex-wrap: nowrap !important;
-    overflow-x: auto;
+    justify-content: stretch !important;
   }
   #drift .fovea .actions #ai-share-btn {
     display: none !important;
   }
   #drift .fovea .actions .action {
-    flex: none;
-    min-height: 36px !important;
-    padding: 6px 12px !important;
-    border-radius: 999px !important;
-    border: 1px solid rgba(255, 255, 255, 0.13) !important;
-    background: rgba(255, 255, 255, 0.045) !important;
-    font-size: 12.5px !important;
-    line-height: 1 !important;
+    flex: 1 1 0;
+    min-height: 38px !important;
+    padding: 0 8px !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-right: 1px solid var(--m-hairline) !important;
+    background: transparent !important;
+    font: 400 10.5px/1 var(--m-mono) !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    color: var(--m-muted) !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     white-space: nowrap;
-    transition: transform 0.14s ease, background 0.16s ease;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  #drift .fovea .actions .action:last-child {
+    border-right: 0 !important;
   }
   #drift .fovea .actions .action:active {
-    transform: scale(0.95);
-    background: rgba(255, 255, 255, 0.11) !important;
+    background: var(--m-ink) !important;
+    color: #050507 !important;
   }
 
-  /* Hide desktop #about inside Drift grid on mobile unless explicitly opened */
   #about {
     display: none !important;
   }
 
-  /* Compact 2x2 Compass Rail (Thumb-reachable + Magnetic Live Highlight during Swipe) */
-  #drift .neighbour[data-dir="deeper"]   { grid-area: deeper !important; order: unset !important; }
-  #drift .neighbour[data-dir="closer"]   { grid-area: closer !important; order: unset !important; }
-  #drift .neighbour[data-dir="kin"]      { grid-area: kin !important; order: unset !important; }
+  /* ── 2x2 Border-Collapsed Architectural Compass Matrix ── */
+  #drift .neighbour[data-dir="deeper"]   { grid-area: deeper !important; order: unset !important; border-right: 1px solid var(--m-hairline) !important; border-bottom: 1px solid var(--m-hairline) !important; }
+  #drift .neighbour[data-dir="closer"]   { grid-area: closer !important; order: unset !important; border-bottom: 1px solid var(--m-hairline) !important; }
+  #drift .neighbour[data-dir="kin"]      { grid-area: kin !important; order: unset !important; border-right: 1px solid var(--m-hairline) !important; }
   #drift .neighbour[data-dir="stranger"] { grid-area: stranger !important; order: unset !important; }
 
   #drift .neighbour[data-dir] {
@@ -488,37 +564,48 @@
     bottom: auto !important;
     transform: none !important;
     width: 100% !important;
-    min-height: 60px !important;
-    padding: 9px 11px 10px !important;
-    border-radius: 15px !important;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(10, 10, 18, 0.64)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.10) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.30);
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
-    backdrop-filter: blur(16px) saturate(145%);
+    min-height: 58px !important;
+    padding: 8px 10px 9px !important;
+    border-radius: 0 !important;
+    border: 0;
+    background: rgba(6, 6, 10, 0.88) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
     justify-content: center !important;
     text-align: left !important;
     box-sizing: border-box !important;
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    transition: background 0.14s ease, color 0.14s ease;
   }
+  /* Outer hairline border around the 2x2 matrix */
+  #drift .neighbour[data-dir="deeper"]   { border-top: 1px solid var(--m-hairline-strong) !important; border-left: 1px solid var(--m-hairline-strong) !important; border-top-left-radius: 2px !important; }
+  #drift .neighbour[data-dir="closer"]   { border-top: 1px solid var(--m-hairline-strong) !important; border-right: 1px solid var(--m-hairline-strong) !important; border-top-right-radius: 2px !important; }
+  #drift .neighbour[data-dir="kin"]      { border-bottom: 1px solid var(--m-hairline-strong) !important; border-left: 1px solid var(--m-hairline-strong) !important; border-bottom-left-radius: 2px !important; }
+  #drift .neighbour[data-dir="stranger"] { border-bottom: 1px solid var(--m-hairline-strong) !important; border-right: 1px solid var(--m-hairline-strong) !important; border-bottom-right-radius: 2px !important; }
+
   #drift .neighbour[data-dir]:active {
-    transform: scale(0.96) !important;
+    background: rgba(255, 255, 255, 0.1) !important;
   }
-  /* Active magnetic highlight while swiping toward this direction */
+
+  /* High-contrast Kinetic Inversion when Swiping Toward a Direction */
   #drift .neighbour[data-dir].m-dir-hot {
-    transform: scale(1.03) !important;
-    border-color: rgba(247, 165, 82, 0.62) !important;
-    background: linear-gradient(160deg, rgba(247, 165, 82, 0.18), rgba(16, 14, 24, 0.78)) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px rgba(247, 165, 82, 0.18);
+    background: var(--hot-col, #f4f2ec) !important;
   }
+  #drift .neighbour[data-dir].m-dir-hot .label,
+  #drift .neighbour[data-dir].m-dir-hot .title,
+  #drift .neighbour[data-dir].m-dir-hot .again {
+    color: #050507 !important;
+    opacity: 1 !important;
+  }
+
   #drift .neighbour[data-dir] .go {
     align-items: flex-start !important;
     text-align: left !important;
     width: 100% !important;
-    gap: 3px !important;
+    gap: 4px !important;
   }
   #drift .neighbour[data-dir] .label {
     display: flex !important;
@@ -526,15 +613,16 @@
     justify-content: space-between !important;
     width: 100% !important;
     margin: 0 !important;
-    font-size: 9.5px !important;
-    letter-spacing: 0.09em !important;
+    font: 600 9.5px/1 var(--m-mono) !important;
+    letter-spacing: 0.12em !important;
     text-transform: uppercase !important;
-    opacity: 0.68;
+    color: var(--m-muted);
   }
-  #drift .neighbour[data-dir="deeper"] .label::before   { content: "↑ "; opacity: 0.85; }
-  #drift .neighbour[data-dir="closer"] .label::before   { content: "↓ "; opacity: 0.85; }
-  #drift .neighbour[data-dir="kin"] .label::before      { content: "← "; opacity: 0.85; }
-  #drift .neighbour[data-dir="stranger"] .label::before { content: "→ "; opacity: 0.85; }
+  #drift .neighbour[data-dir="deeper"] .label::before   { content: "[↑] "; color: #89c8ff; }
+  #drift .neighbour[data-dir="closer"] .label::before   { content: "[↓] "; color: #f7a552; }
+  #drift .neighbour[data-dir="kin"] .label::before      { content: "[←] "; color: #7ef0b8; }
+  #drift .neighbour[data-dir="stranger"] .label::before { content: "[→] "; color: #d89eff; }
+  #drift .neighbour[data-dir].m-dir-hot .label::before  { color: #050507 !important; }
 
   #drift .neighbour[data-dir="closer"] .label .again,
   #drift .neighbour[data-dir="deeper"] .label .again,
@@ -546,13 +634,13 @@
     min-height: 24px;
     display: inline-grid;
     place-items: center;
-    opacity: 0.65;
+    opacity: 0.6;
   }
   #drift .neighbour[data-dir] .title {
     text-align: left !important;
     margin-inline: 0 !important;
-    font-size: 13px !important;
-    line-height: 1.24 !important;
+    font: 400 12.5px/1.25 var(--reading, Georgia, serif) !important;
+    color: var(--m-ink);
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
@@ -560,24 +648,24 @@
     width: 100%;
   }
 
-  /* ── 4. Redesigned Keep & Arrive Screens ── */
+  /* ── 4. Keep & Arrive — Obsidian Instrument Composer ── */
   #keeping,
   #arrive {
-    padding: calc(var(--m-header-h) + var(--sat) + 20px) 18px calc(var(--m-dock-h) + var(--sab) + 40px) !important;
+    padding: calc(var(--m-header-h) + var(--sat) + 22px) 14px calc(var(--m-dock-h) + var(--sab) + 36px) !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
     box-sizing: border-box !important;
   }
   #keeping h2,
   #arrive h2 {
-    font-size: clamp(32px, 8.8vw, 44px) !important;
-    line-height: 1.04 !important;
+    font-size: clamp(30px, 8.5vw, 42px) !important;
+    line-height: 1.05 !important;
     margin-bottom: 10px !important;
   }
   #keeping .intro,
   #arrive .dark {
-    font-size: 15px !important;
-    line-height: 1.5 !important;
+    font: 400 13px/1.55 var(--m-mono) !important;
+    color: var(--m-muted) !important;
   }
 
   /* 16px minimum font-size prevents iOS Safari auto-zoom */
@@ -594,133 +682,191 @@
 
   #keeping textarea#thought,
   #arrive textarea#seed {
-    min-height: 64px !important;
-    padding: 16px 16px 46px !important;
-    border-radius: 18px !important;
+    min-height: 76px !important;
+    padding: 14px 14px 46px !important;
+    border-radius: 2px !important;
+    background: rgba(8, 8, 13, 0.92) !important;
+    border: 1px solid var(--m-hairline-strong) !important;
+    box-shadow: none !important;
+  }
+  #keeping input,
+  #arrive input {
+    border-radius: 2px !important;
+    background: rgba(8, 8, 13, 0.92) !important;
+    border: 1px solid var(--m-hairline) !important;
   }
 
-  /* Dock "Specify?" neatly in composer footer (opens Bottom Sheet) */
   .keep-type-dd {
-    left: 12px !important;
+    left: 10px !important;
     top: auto !important;
-    bottom: 10px !important;
+    bottom: 9px !important;
     opacity: 1 !important;
     transform: none !important;
     pointer-events: auto !important;
   }
   .keep-type-trigger {
-    min-height: 32px;
-    padding: 6px 12px 6px 10px !important;
-    font-size: 12.5px !important;
-    background: rgba(255, 255, 255, 0.07) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
+    min-height: 28px;
+    padding: 4px 10px 4px 8px !important;
+    border-radius: 2px !important;
+    font: 500 10.5px/1 var(--m-mono) !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid var(--m-hairline-strong) !important;
   }
   .keep-type-menu {
     display: none !important;
   }
 
-  /* Thumb-zone full-width primary CTA */
   #keeping .say,
   #arrive .say {
     flex-wrap: wrap !important;
     gap: 10px !important;
-    margin-top: 16px !important;
+    margin-top: 14px !important;
   }
+  /* Stark high-contrast inverted CTA button */
   #keeping #keep-button,
   #keeping #done,
   #arrive #seed-form button[type="submit"],
   #arrive #seed-next {
     width: 100% !important;
-    min-height: 48px !important;
-    font-size: 15px !important;
-    font-weight: 500 !important;
+    min-height: 46px !important;
+    border-radius: 2px !important;
+    background: var(--m-ink) !important;
+    color: #050507 !important;
+    border: 1px solid var(--m-ink) !important;
+    box-shadow: none !important;
+    font: 600 12px/1 var(--m-mono) !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+  }
+  #keeping #keep-button:active,
+  #keeping #done:active,
+  #arrive #seed-form button[type="submit"]:active,
+  #arrive #seed-next:active {
+    background: rgba(244, 242, 236, 0.82) !important;
   }
   #keeping #remove,
   #arrive #seed-example,
   #arrive #seed-skip {
-    min-height: 44px !important;
+    min-height: 42px !important;
     padding: 8px 14px !important;
-    font-size: 13.5px !important;
+    border-radius: 2px !important;
+    border: 1px solid var(--m-hairline) !important;
+    font: 400 11px/1 var(--m-mono) !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
   }
   #result,
   #develop {
     grid-template-columns: 1fr !important;
     gap: 20px !important;
-    margin-top: 24px !important;
+    margin-top: 22px !important;
   }
 
   /* ── 5. Trails & Cosmos Clean Insets ── */
   #trails {
-    inset: calc(var(--m-header-h) + var(--sat) + 4px) 0 calc(var(--m-dock-h) + var(--sab) + 18px) !important;
-    padding-inline: 16px !important;
+    inset: calc(var(--m-header-h) + var(--sat) + 4px) 0 calc(var(--m-dock-h) + var(--sab) + 16px) !important;
+    padding-inline: 12px !important;
     box-sizing: border-box !important;
   }
   #cosmos-head {
-    top: calc(var(--m-header-h) + var(--sat) + 4px) !important;
+    top: calc(var(--m-header-h) + var(--sat) + 6px) !important;
     inset-inline: 12px !important;
   }
   .cosmos-hint {
-    bottom: calc(var(--m-dock-h) + var(--sab) + 22px) !important;
-    font-size: 12px !important;
-    padding-inline: 20px !important;
+    bottom: calc(var(--m-dock-h) + var(--sab) + 20px) !important;
+    font: 400 10.5px/1.3 var(--m-mono) !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase;
+    padding-inline: 16px !important;
     text-align: center;
   }
 
-  /* ── 6. Floating Liquid-Glass Mobile Bottom Dock ── */
+  /* ── 6. Technical Obsidian Bottom Dock Rail ── */
   nav.dock {
     position: fixed !important;
-    left: 50% !important;
-    bottom: calc(10px + var(--sab)) !important;
-    transform: translateX(-50%) !important;
-    gap: 10px !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(8px + var(--sab)) !important;
+    transform: none !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
     z-index: 75 !important;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease !important;
   }
   body.m-kb-open nav.dock {
-    transform: translate(-50%, 120%) !important;
+    transform: translateY(130%) !important;
     opacity: 0 !important;
     pointer-events: none !important;
   }
   .dock .ways {
-    padding: 4px 8px !important;
-    border-radius: 999px !important;
-    gap: 4px !important;
+    flex: 1 1 auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 2px !important;
+    background: rgba(6, 6, 10, 0.92) !important;
+    border: 1px solid var(--m-hairline-strong) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72) !important;
+    overflow: hidden;
   }
   .dock .ways button {
-    min-width: 70px !important;
-    width: auto !important;
-    min-height: 46px !important;
-    padding: 6px 12px !important;
-    margin-left: 0 !important;
-    font-size: 11px !important;
-    transition: opacity 0.2s ease, transform 0.14s ease !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    padding: 6px 4px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-right: 1px solid var(--m-hairline) !important;
+    font: 500 10px/1 var(--m-mono) !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    opacity: 0.56 !important;
+    transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease !important;
   }
-  .dock .ways button:active {
-    transform: scale(0.93);
+  .dock .ways button:last-child {
+    border-right: 0 !important;
+  }
+  .dock .ways button[aria-current="page"] {
+    opacity: 1 !important;
+    background: var(--m-ink) !important;
+    color: #050507 !important;
+  }
+  .dock .ways button[aria-current="page"] svg path {
+    fill: #050507 !important;
   }
   .dock .keep {
-    width: 54px !important;
-    height: 54px !important;
-    transition: transform 0.14s ease !important;
+    flex: none !important;
+    width: 50px !important;
+    height: 50px !important;
+    border-radius: 2px !important;
+    background: rgba(6, 6, 10, 0.92) !important;
+    border: 1px solid var(--m-hairline-strong) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72) !important;
   }
-  .dock .keep:active {
-    transform: scale(0.92);
+  .dock .keep[aria-current] {
+    border-color: #f7a552 !important;
+    background: rgba(247, 165, 82, 0.14) !important;
   }
   .keep-px-canvas {
     width: 28px !important;
     height: 28px !important;
   }
 
-  /* ── 7. Mobile Login Screen ── */
+  /* ── 7. Login Screen ── */
   .auth-backdrop {
-    padding: calc(var(--sat) + 48px) 22px calc(var(--sab) + 48px) !important;
+    padding: calc(var(--sat) + 48px) 20px calc(var(--sab) + 48px) !important;
   }
   .auth-backdrop .auth-tab {
     font-size: clamp(34px, 9.5vw, 46px) !important;
     min-height: 44px;
   }
   .auth-backdrop .auth-sub {
-    font-size: 16px !important;
+    font-size: 15px !important;
     margin-bottom: 28px !important;
   }
   .auth-backdrop .auth-submit,
@@ -730,63 +876,63 @@
     align-items: center;
   }
 
-  /* ── 8. Mobile Share Card (ASCII Dossier) ── */
+  /* ── 8. Share Card (ASCII Dossier) ── */
   .hfb-close {
-    top: calc(14px + var(--sat)) !important;
-    right: 16px !important;
-    width: 44px;
-    height: 44px;
+    top: calc(12px + var(--sat)) !important;
+    right: 12px !important;
+    width: 42px;
+    height: 42px;
     display: grid;
     place-items: center;
+    border: 1px solid var(--m-hairline-strong);
+    border-radius: 2px;
+    background: rgba(6, 6, 10, 0.85);
   }
   .hfb-actions {
-    bottom: calc(36px + var(--sab)) !important;
-    gap: 18px !important;
+    bottom: calc(34px + var(--sab)) !important;
+    gap: 14px !important;
   }
   .hfb-act#hfb-copy,
   .hfb-act#hfb-png {
-    width: 48px !important;
-    height: 48px !important;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 2px;
+    background: rgba(6, 6, 10, 0.88);
+    border: 1px solid var(--m-hairline-strong);
   }
   .hfb-hint {
-    bottom: calc(12px + var(--sab)) !important;
-    font-size: 11px !important;
+    bottom: calc(10px + var(--sab)) !important;
+    font: 400 10px/1 var(--m-mono) !important;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
 
-  /* ── 9. Floating Toast & Feedback Drawer ── */
+  /* ── 9. Floating Toast ── */
   #ai-toast {
-    bottom: calc(var(--m-dock-h) + var(--sab) + 24px) !important;
-    max-width: calc(100vw - 32px);
-    text-align: center;
-  }
-  .ai-fb-backdrop {
-    padding: 16px 12px calc(16px + var(--sab)) !important;
-  }
-  .ai-fb-wrap {
-    max-height: 76dvh !important;
-    border-radius: 22px !important;
-    padding: 20px 18px 18px !important;
+    bottom: calc(var(--m-dock-h) + var(--sab) + 22px) !important;
+    border-radius: 2px !important;
+    background: #08080c !important;
+    border: 1px solid var(--m-hairline-strong) !important;
+    font: 500 11px/1.2 var(--m-mono) !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase;
   }
 }
 
-/* Extra-narrow phone polish (iPhone SE / 360px-380px) */
+/* Extra-narrow phone polish (<= 390px) */
 @media (max-width: 390px) {
   #drift {
-    padding-inline: 10px !important;
-    gap: 6px !important;
+    padding: 8px 8px 4px !important;
   }
-  #drift .fovea {
-    padding: 16px 14px 12px !important;
+  #drift #trace {
+    padding: 14px 14px 12px !important;
   }
   #drift .neighbour[data-dir] {
-    padding: 8px 10px !important;
-    min-height: 54px !important;
+    padding: 7px 8px !important;
+    min-height: 52px !important;
   }
-  .dock .ways button {
-    min-width: 62px !important;
-    padding: 6px 8px !important;
+  nav.dock {
+    left: 8px !important;
+    right: 8px !important;
   }
 }
