@@ -1562,129 +1562,74 @@
     }, 150);
   }
 
-  /* ── Signature Parallel-Studio Pixel-Matrix DNA Animation (Heavily Used Across Synthesis, Drift, Preview, Buttons & Toasts) ── */
+  /* ── Exact 12-Frame 8×3 Pixel-Matrix DNA Animation (Row 1, Col 3 of Pinterest / Parallel Studio video) ── */
   function initAsciiSynthesisLoader() {
-    const DIR_COLORS = {
-      deeper: [247, 165, 82],   // Amber
-      closer: [255, 118, 108],  // Coral/Rose
-      kin: [111, 208, 232],     // Sky
-      stranger: [194, 180, 246],// Lilac
-      brand: [242, 166, 90],    // Afterimage Ember
-      sky: [90, 166, 242],      // Afterimage Sky
-      ivory: [245, 242, 236],   // Retina Ivory
-    };
-    const ROW_COLORS = [
-      DIR_COLORS.brand,
-      DIR_COLORS.sky,
-      DIR_COLORS.deeper,
-      DIR_COLORS.closer,
-      DIR_COLORS.kin,
-      DIR_COLORS.stranger,
+    // Frame-by-frame exact decode from pin.mp4 (Row 1, Col 3 — "dna", 12-frame seamless loop @ 80ms/frame)
+    const DNA_FRAMES = [
+      ['######.#', '#....###', '........'],
+      ['####.#..', '...#####', '........'],
+      ['##.#....', '.######.', '........'],
+      ['.#......', '#####.#.', '........'],
+      ['........', '###.#.##', '........'],
+      ['........', '#.#.####', '.......#'],
+      ['........', '#.####.#', '.....###'],
+      ['........', '####.#..', '...#####'],
+      ['........', '##.#....', '.######.'],
+      ['......##', '.#....#.', '#####...'],
+      ['....####', '....#...', '###.....'],
+      ['..######', '..#....#', '#.......'],
     ];
+    const COLS = 8;
+    const ROWS = 3;
 
-    function calcWidth(cols, dot, gap, cellGap) {
-      let w = 0;
-      for (let x = 0; x < cols; x++) {
-        w += dot;
-        if (x < cols - 1) w += (x % 2 === 1 ? cellGap : gap);
-      }
-      return w;
-    }
-
-    function makeDnaCanvas({ cols = 16, rows = 4, dot = 2, gap = 2, cellGap = 3, offset = 0, rgb = DIR_COLORS.ivory, accent = DIR_COLORS.brand } = {}) {
-      const cw = calcWidth(cols, dot, gap, cellGap);
-      const ch = rows * dot + (rows - 1) * gap;
+    function makeDnaCanvas({ dot = 3, gap = 3, offset = 0 } = {}) {
+      const cw = COLS * dot + (COLS - 1) * gap;
+      const ch = ROWS * dot + (ROWS - 1) * gap;
       const cv = document.createElement('canvas');
       cv.className = 'ai-dna-canvas';
       cv.width = cw * 2;
       cv.height = ch * 2;
       cv.style.width = `${cw}px`;
       cv.style.height = `${ch}px`;
-      cv.dataset.cols = String(cols);
-      cv.dataset.rows = String(rows);
       cv.dataset.dot = String(dot);
       cv.dataset.gap = String(gap);
-      cv.dataset.cellGap = String(cellGap);
       cv.dataset.offset = String(offset);
-      cv.dataset.rgb = rgb.join(',');
-      cv.dataset.accent = accent.join(',');
       cv.setAttribute('aria-hidden', 'true');
       return cv;
     }
 
-    function drawDnaCanvas(cv, phase) {
+    function drawDnaCanvas(cv, tick) {
       const ctx = cv.getContext('2d');
       if (!ctx) return;
-      const cols = parseInt(cv.dataset.cols, 10) || 16;
-      const rows = parseInt(cv.dataset.rows, 10) || 4;
-      const dot = parseInt(cv.dataset.dot, 10) || 2;
-      const gap = parseInt(cv.dataset.gap, 10) || 2;
-      const cellGap = parseInt(cv.dataset.cellGap, 10) || 3;
-      const off = parseFloat(cv.dataset.offset) || 0;
-      const rgb = (cv.dataset.rgb || '245,242,236').split(',').map(Number);
-      const acc = (cv.dataset.accent || '242,166,90').split(',').map(Number);
+      const dot = parseInt(cv.dataset.dot, 10) || 3;
+      const gap = parseInt(cv.dataset.gap, 10) || 3;
+      const off = parseInt(cv.dataset.offset, 10) || 0;
       const cw = cv.width / 2;
       const ch = cv.height / 2;
-      const p = phase + off;
+      const frame = DNA_FRAMES[(tick + off) % DNA_FRAMES.length];
 
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = '#f5f2ec';
 
-      const midRow = (rows - 1) * 0.5;
-      let px = 0;
-      for (let x = 0; x < cols; x++) {
-        // Counter-phase double-helix wave (Parallel Studio `dna` + `helix` rhythm)
-        const ang = x * 0.62 - p;
-        const s = Math.sin(ang);
-        const c = Math.cos(ang);
-        const rA = Math.max(0, Math.min(rows - 1, Math.round(midRow + midRow * 0.96 * s)));
-        const rB = Math.max(0, Math.min(rows - 1, Math.round(midRow - midRow * 0.96 * s)));
-
-        // Subtle base-pair rung dots connecting the two strands at antinodes (gives unmistakable DNA ladder feel)
-        const span = Math.abs(rA - rB);
-        if (span >= 2 && (x % 2 === 0)) {
-          const lo = Math.min(rA, rB) + 1;
-          const hi = Math.max(rA, rB) - 1;
-          const rungAlpha = 0.24 + 0.24 * Math.abs(s);
-          ctx.fillStyle = `rgba(${acc[0]},${acc[1]},${acc[2]},${rungAlpha.toFixed(2)})`;
-          for (let r = lo; r <= hi; r++) {
-            ctx.fillRect(px, r * (dot + gap), dot, dot);
+      const pitch = dot + gap;
+      for (let r = 0; r < ROWS; r++) {
+        const line = frame[r];
+        const py = r * pitch;
+        for (let c = 0; c < COLS; c++) {
+          if (line.charCodeAt(c) === 35) { // '#'
+            ctx.fillRect(c * pitch, py, dot, dot);
           }
         }
-
-        // Front/back depth shading — crisp filled pixel squares ONLY (never hollow circles)
-        const frontA = 0.5 + 0.5 * c;
-        const frontB = 0.5 - 0.5 * c;
-        const opA = 0.42 + 0.58 * frontA;
-        const opB = 0.42 + 0.58 * frontB;
-
-        if (rA === rB) {
-          // Bright crossing node where both helix strands intersect
-          ctx.fillStyle = `rgba(255,255,255,0.98)`;
-          ctx.fillRect(px, rA * (dot + gap), dot, dot);
-        } else {
-          // Strand A (crisp ivory-white front, tinted back)
-          const mixA = frontA > 0.55 ? [255, 255, 255] : rgb;
-          ctx.fillStyle = `rgba(${mixA[0]},${mixA[1]},${mixA[2]},${opA.toFixed(2)})`;
-          ctx.fillRect(px, rA * (dot + gap), dot, dot);
-
-          // Strand B (brand/direction tinted strand)
-          const mixB = frontB > 0.55 ? acc : rgb;
-          ctx.fillStyle = `rgba(${mixB[0]},${mixB[1]},${mixB[2]},${opB.toFixed(2)})`;
-          ctx.fillRect(px, rB * (dot + gap), dot, dot);
-        }
-
-        px += dot + (x % 2 === 1 ? cellGap : gap);
       }
     }
 
-    // Expose reusable helper globally
-    window.__AI_DNA = { make: makeDnaCanvas, draw: drawDnaCanvas, COLORS: DIR_COLORS };
+    window.__AI_DNA = { make: makeDnaCanvas, draw: drawDnaCanvas, FRAMES: DNA_FRAMES };
 
-    let phase = 0;
+    let tick = 0;
 
     function syncAllDnaInstances() {
-      // 1. Drift 4 Directions (.neighbour.loading .title) — color-coded per direction
+      // 1. Drift 4 Directions (.neighbour.loading .title)
       const loadingNbs = document.querySelectorAll('.neighbour.loading');
       let nbIdx = 0;
       for (const nb of loadingNbs) {
@@ -1692,16 +1637,14 @@
         if (!el) continue;
         let cv = el.querySelector('canvas.ai-dna-canvas');
         if (!cv) {
-          const dir = nb.dataset.dir || 'brand';
-          const col = DIR_COLORS[dir] || DIR_COLORS.brand;
           el.textContent = '';
-          cv = makeDnaCanvas({ cols: 16, rows: 4, dot: 2, gap: 2, cellGap: 3, offset: nbIdx * 0.85, rgb: DIR_COLORS.ivory, accent: col });
+          cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (nbIdx * 3) % 12 });
           el.appendChild(cv);
         }
         nbIdx++;
       }
 
-      // 2. Keep Synthesis 6 rows (#found li span, #seed-steps li span) — each row color-coded & phase-rippled
+      // 2. Keep Synthesis 6 rows (#found li span, #seed-steps li span)
       const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
       let rowIdx = 0;
       for (const sp of stepSpans) {
@@ -1709,21 +1652,20 @@
         const txt = sp.textContent.trim();
         const isPending = !cv && (txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…');
         if (isPending) {
-          const acc = ROW_COLORS[rowIdx % ROW_COLORS.length];
           sp.textContent = '';
-          cv = makeDnaCanvas({ cols: 16, rows: 4, dot: 2, gap: 2, cellGap: 3, offset: rowIdx * 0.65, rgb: DIR_COLORS.ivory, accent: acc });
+          cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (rowIdx * 2) % 12 });
           sp.appendChild(cv);
         }
         rowIdx++;
       }
 
-      // 3. Keep Button (#keep-button) inline mini DNA spinner while synthesizing
+      // 3. Keep Button (#keep-button) inline DNA while synthesizing
       const keepBtn = document.getElementById('keep-button');
       if (keepBtn) {
         const isSynth = keepBtn.disabled || /synthesi/i.test(keepBtn.textContent);
         let btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
         if (isSynth && !btnCv) {
-          btnCv = makeDnaCanvas({ cols: 8, rows: 4, dot: 2, gap: 1, cellGap: 2, offset: 0.2, rgb: DIR_COLORS.ivory, accent: DIR_COLORS.brand });
+          btnCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
           btnCv.classList.add('ai-dna-inline');
           keepBtn.prepend(btnCv);
         } else if (!isSynth && btnCv) {
@@ -1731,7 +1673,7 @@
         }
       }
 
-      // 4. Keep Preview darkroom card (#preview) wide DNA strand while developing ("READING…")
+      // 4. Keep Preview darkroom card (#preview) DNA while developing ("READING…")
       const preview = document.getElementById('preview');
       if (preview && !document.getElementById('result')?.hidden) {
         const isReading = Boolean(keepBtn?.disabled) || /reading/i.test(preview.querySelector('.form')?.textContent || '');
@@ -1739,20 +1681,20 @@
         if (isReading && !prevWrap) {
           prevWrap = document.createElement('div');
           prevWrap.className = 'ai-preview-dna';
-          prevWrap.appendChild(makeDnaCanvas({ cols: 24, rows: 4, dot: 2, gap: 2, cellGap: 3, offset: 0, rgb: DIR_COLORS.sky, accent: DIR_COLORS.brand }));
+          prevWrap.appendChild(makeDnaCanvas({ dot: 3, gap: 3, offset: 0 }));
           preview.appendChild(prevWrap);
         } else if (!isReading && prevWrap) {
           prevWrap.remove();
         }
       }
 
-      // 5. Drift #hint inline mini DNA while expanding/loading
+      // 5. Drift #hint inline DNA while expanding/loading
       const hintEl = document.getElementById('hint');
       if (hintEl) {
         const busy = /(expanding|listening|synthesi|finding|loading)/i.test(hintEl.textContent || '');
         let hCv = hintEl.querySelector('canvas.ai-dna-canvas');
         if (busy && !hCv) {
-          hCv = makeDnaCanvas({ cols: 8, rows: 4, dot: 2, gap: 1, cellGap: 2, offset: 1.1, rgb: DIR_COLORS.ivory, accent: DIR_COLORS.sky });
+          hCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 4 });
           hCv.classList.add('ai-dna-inline');
           hintEl.prepend(hCv);
         } else if (!busy && hCv) {
@@ -1760,12 +1702,12 @@
         }
       }
 
-      // 6. Auth submit & Feedback refine status inline mini DNA
+      // 6. Auth submit & Feedback refine status inline DNA
       const authSubmit = document.getElementById('ai-auth-submit');
       if (authSubmit) {
         let aCv = authSubmit.querySelector('canvas.ai-dna-canvas');
         if (authSubmit.disabled && !aCv) {
-          aCv = makeDnaCanvas({ cols: 8, rows: 4, dot: 2, gap: 1, cellGap: 2, offset: 0.4, rgb: DIR_COLORS.ivory, accent: DIR_COLORS.brand });
+          aCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 2 });
           aCv.classList.add('ai-dna-inline');
           authSubmit.prepend(aCv);
         } else if (!authSubmit.disabled && aCv) {
@@ -1777,7 +1719,7 @@
         const fbBusy = /refining|updating|saving/i.test(fbStatus.textContent || '');
         let fCv = fbStatus.querySelector('canvas.ai-dna-canvas');
         if (fbBusy && !fCv) {
-          fCv = makeDnaCanvas({ cols: 8, rows: 4, dot: 2, gap: 1, cellGap: 2, offset: 0.8, rgb: DIR_COLORS.ivory, accent: DIR_COLORS.brand });
+          fCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 6 });
           fCv.classList.add('ai-dna-inline');
           fbStatus.prepend(fCv);
         } else if (!fbBusy && fCv) {
@@ -1785,17 +1727,17 @@
         }
       }
 
-      // 7. Brand Toast (#ai-toast) subtle live DNA pulse icon when open
+      // 7. Brand Toast (#ai-toast) live DNA icon when open
       const toast = document.getElementById('ai-toast');
       if (toast && toast.dataset.open === 'true' && !toast.querySelector('canvas.ai-dna-canvas')) {
-        const tCv = makeDnaCanvas({ cols: 6, rows: 4, dot: 2, gap: 1, cellGap: 2, offset: 0.3, rgb: DIR_COLORS.sky, accent: DIR_COLORS.brand });
+        const tCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
         tCv.classList.add('ai-dna-inline');
         toast.prepend(tCv);
       }
 
-      // Paint every live DNA canvas in the document in synchronized crisp steps
+      // Paint every live DNA canvas with exact frame
       const all = document.querySelectorAll('canvas.ai-dna-canvas');
-      for (const cv of all) drawDnaCanvas(cv, phase);
+      for (const cv of all) drawDnaCanvas(cv, tick);
     }
 
     // Observe class changes on .neighbour (never subtree, zero recursion)
@@ -1817,12 +1759,12 @@
       obs.observe(nb, { attributes: true, attributeFilter: ['class'] });
     });
 
-    // Crisp 75ms stepped cadence matching Parallel Studio's Unicode DNA spinner
+    // Exact 80ms/frame cadence matching pin.mp4 (12 frames = 0.96s per cycle)
     setInterval(() => {
       if (document.hidden) return;
-      phase += 0.42;
+      tick = (tick + 1) % DNA_FRAMES.length;
       syncAllDnaInstances();
-    }, 75);
+    }, 80);
   }
 
   /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */
