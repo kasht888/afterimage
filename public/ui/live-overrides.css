@@ -1360,6 +1360,9 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   resize: none !important;
   overflow-y: hidden;
   line-height: 1.48 !important;
+  background: rgba(14, 14, 22, 0.78) !important;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   transition: height 0.16s ease, border-color 0.22s ease !important;
 }
 
@@ -1620,8 +1623,9 @@ body:has(.auth-backdrop[data-open="true"]) .auth-backdrop {
   transform: translate(-50%, 0);
 }
 body[data-view="keep"] #keeping {
-  position: relative;
-  z-index: 2;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2 !important;
 }
 
 /* ── Quiet Floating Feedback Toast (Trail Save / Add / Refresh) ── */

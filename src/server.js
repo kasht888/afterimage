@@ -260,7 +260,9 @@ const server = http.createServer(async (req, res) => {
       const stateJson = inlineJSON(uiState);
       const html = uiIndexTemplate.includes('/*STATE*/null')
         ? uiIndexTemplate.replace('/*STATE*/null', stateJson)
-        : uiIndexTemplate.replace(/<script\s+type="module"/i, `<link rel="stylesheet" href="/live-overrides.css" />\n  <link rel="stylesheet" href="/mobile-overrides.css" />\n  <script>window.__AI = ${stateJson};</script>\n  <script src="/holo-share.js"></script>\n  <script src="/cosmos-constellation.js"></script>\n  <script src="/live-extras.js"></script>\n  <script src="/mobile-ux.js"></script>\n  <script type="module"`);
+        : uiIndexTemplate
+            .replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script src="/holo-share.js"></script>\n  <script src="/cosmos-constellation.js"></script>\n  <script src="/live-extras.js"></script>\n  <script src="/mobile-ux.js"></script>\n  <script type="module"`)
+            .replace(/<\/head>/i, `  <link rel="stylesheet" href="/live-overrides.css" />\n  <link rel="stylesheet" href="/mobile-overrides.css" />\n</head>`);
       return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
     }
 

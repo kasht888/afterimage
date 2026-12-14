@@ -2894,6 +2894,18 @@
     bindResynthesizeLabel(document.getElementById('keep-button'), document.getElementById('result'), 'Keep');
     bindResynthesizeLabel(document.querySelector('#seed-form button[type="submit"]'), document.getElementById('develop'), 'Keep it');
 
+    // Keep #keep-note clean (suppress "Saved as k_XXX." status text from bundle)
+    const keepNoteEl = document.getElementById('keep-note');
+    if (keepNoteEl) {
+      const stripSavedAs = () => {
+        if (/^Saved as\b/i.test((keepNoteEl.textContent || '').trim())) {
+          keepNoteEl.textContent = '';
+        }
+      };
+      new MutationObserver(stripSavedAs).observe(keepNoteEl, { childList: true, characterData: true, subtree: true });
+      stripSavedAs();
+    }
+
     // 2. Quiet floating toast for trail / shortcut feedback
     let toastEl = document.getElementById('ai-toast');
     if (!toastEl) {
