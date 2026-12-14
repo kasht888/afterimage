@@ -1563,6 +1563,112 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   gap: 18px;
 }
 
+/* ── Zero-Scroll Keep Synthesis Studio Redesign (Desktop >= 860px) ── */
+@media (min-width: 860px) {
+  #keeping:has(#result:not([hidden])) {
+    padding: 82px 28px 104px !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  #keeping:has(#result:not([hidden])) > * {
+    max-width: 1080px !important;
+  }
+  #keeping:has(#result:not([hidden])) h2 {
+    font-size: clamp(26px, 3vw, 36px) !important;
+    margin-block: 0 10px !important;
+  }
+  #keeping:has(#result:not([hidden])) .intro,
+  #keeping:has(#result:not([hidden])) label[for="thought"] {
+    display: none !important;
+  }
+  #keeping:has(#result:not([hidden])) #keep-form {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  #keeping:has(#result:not([hidden])) #keep-form .keep-box-wrap {
+    flex: 1 1 auto !important;
+  }
+  #keeping:has(#result:not([hidden])) #keep-form textarea#thought {
+    min-height: 50px !important;
+    padding: 13px 18px !important;
+    font-size: 16.5px !important;
+  }
+  #keeping:has(#result:not([hidden])) #keep-form .say {
+    margin-top: 0 !important;
+    min-height: 50px;
+    flex: none;
+    gap: 10px;
+  }
+  #keeping #result {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr) !important;
+    gap: 24px !important;
+    margin-top: 18px !important;
+    align-items: start !important;
+  }
+  #keeping #preview {
+    padding: 18px 22px !important;
+    border-radius: 16px;
+    background: rgba(12, 13, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    max-height: calc(100vh - 270px);
+    overflow-y: auto;
+  }
+  #keeping #preview blockquote {
+    font-size: clamp(19px, 2vw, 24px) !important;
+    line-height: 1.42 !important;
+  }
+  #keeping #found {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px 11px !important;
+    margin: 0 0 14px !important;
+  }
+  #keeping #found li {
+    padding: 10px 12px 10px 32px !important;
+    border-radius: 12px;
+    background: rgba(12, 13, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    min-height: 54px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  #keeping #found li::before {
+    top: -11px !important;
+    left: -13px !important;
+    scale: 1.2 !important;
+  }
+  #keeping #found strong {
+    font-size: 12.5px !important;
+    line-height: 1.25 !important;
+    margin-bottom: 3px;
+  }
+  #keeping #found span {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    -webkit-line-clamp: 2 !important;
+  }
+  #keeping #result .about label {
+    font-size: 12px !important;
+    margin-bottom: 5px !important;
+  }
+  #keeping #result .about input {
+    padding: 9px 13px !important;
+    margin-bottom: 10px !important;
+    font-size: 14.5px !important;
+    background: rgba(12, 13, 22, 0.78) !important;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  #keeping #result .about .say {
+    margin-top: 8px !important;
+  }
+}
+
 /* ── Crisp Pixel Dot-Matrix DNA Loading Canvas (No Empty Braille Circles) ── */
 .ai-dna-canvas {
   display: inline-block;
