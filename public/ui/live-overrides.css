@@ -1689,13 +1689,29 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   }
 }
 
-/* ── Crisp Pixel Dot-Matrix DNA Loading Canvas (No Empty Braille Circles) ── */
+/* ── Crisp Pixel Dot-Matrix DNA Loading Canvas (Parallel Studio Style — Filled Pixel Squares ONLY) ── */
 .ai-dna-canvas {
   display: inline-block;
   vertical-align: middle;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   filter: none !important;
+  flex: none;
+}
+.ai-dna-inline {
+  margin-right: 9px;
+}
+.ai-preview-dna {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  opacity: 0.92;
+}
+#ai-toast {
+  display: inline-flex;
+  align-items: center;
 }
 .neighbour.loading .title:has(.ai-dna-canvas) {
   filter: none !important;
