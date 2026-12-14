@@ -4,7 +4,16 @@
 // 3) Mouse-reactive ASCII glow behind Keeps with brighter central core
 (() => {
   const nodeCache = new Map();
-  const prefetched = new Set();
+  const prefetchInflight = new Map(); // node_id -> Promise<json | null>
+  const prefetchDone = new Map();     // node_id -> json
+  const prefetchQueue = [];           // { nid, trail, far, epoch }
+  const PREFETCH_CONCURRENCY = 2;
+  const PREFETCH_CACHE_MAX = 120;
+  let prefetchActive = 0;
+  let prefetchEpoch = 0;
+  let prefetchTimer = 0;
+  let hasScheduledPrefetch = false;
+  let currentTrail = [];
 
   const rememberNodes = (map) => {
     if (!map || typeof map !== 'object') return;
@@ -14,58 +23,194 @@
   };
   if (window.__AI?.T) rememberNodes(window.__AI.T);
 
+  const getNode = (id) => {
+    if (!id) return null;
+    const live = typeof window.__AI_GET_NODE === 'function' ? window.__AI_GET_NODE(id) : null;
+    return live || nodeCache.get(id) || null;
+  };
+
   const snapOf = (id) => {
-    const raw = nodeCache.get(id);
-    if (!raw) return null;
+    const live = typeof window.__AI_GET_NODE === 'function' ? window.__AI_GET_NODE(id) : null;
+    const raw = nodeCache.get(id) || live;
+    if (!raw && !live) return null;
+    const srcArr = Array.isArray(raw?.src)
+      ? raw.src
+      : Array.isArray(live?.source)
+        ? live.source
+        : [raw?.film || raw?.slug || ''].filter(Boolean);
     return {
-      title: raw.title || '',
-      lit: raw.lit || raw.body || raw.say || '',
-      src: Array.isArray(raw.src) ? raw.src : [raw.film || raw.slug || ''].filter(Boolean),
-      form: raw.form || 'passage',
-      meta: raw.meta || {},
+      title: live?.title || raw?.title || '',
+      lit: raw?.lit || raw?.body || raw?.say || live?.text || '',
+      src: srcArr,
+      form: live?.formKey || String(raw?.form || 'passage').toLowerCase(),
+      meta: live?.meta || raw?.meta || {},
     };
   };
 
   const origFetch = window.fetch.bind(window);
 
-  function prefetchNeighbours(parentId, trail = [parentId]) {
-    const parent = nodeCache.get(parentId);
-    if (!parent?.n) return;
-    const far = Number(document.querySelector('[name=far]:checked')?.value || 4);
-    for (const dir of ['deeper', 'closer', 'kin', 'stranger']) {
-      const nid = parent.n[dir];
-      if (!nid || prefetched.has(nid)) continue;
-      const nb = nodeCache.get(nid);
+  const getFar = () => Number(document.querySelector('[name=far]:checked')?.value || 4);
+
+  function rememberPrefetchResult(nid, j) {
+    if (!j || !j.node) return;
+    if (j.nodes) rememberNodes(j.nodes);
+    if (nodeCache.has(nid)) {
+      Object.assign(nodeCache.get(nid), { n: j.node.n, r: j.node.r, x_open: false });
+    }
+    prefetchDone.delete(nid);
+    prefetchDone.set(nid, j);
+    if (prefetchDone.size > PREFETCH_CACHE_MAX) {
+      const oldest = prefetchDone.keys().next().value;
+      if (oldest) prefetchDone.delete(oldest);
+    }
+    // Immediately hydrate the app's live graph `e` so clicking this neighbour is 0ms instant
+    if (typeof window.__AI_MERGE_PREFETCH === 'function') {
+      try { window.__AI_MERGE_PREFETCH(nid, j.node, j.nodes || {}); } catch {}
+    }
+  }
+
+  function resetPrefetchState() {
+    prefetchEpoch++;
+    clearTimeout(prefetchTimer);
+    prefetchQueue.length = 0;
+    prefetchDone.clear();
+    nodeCache.clear();
+  }
+
+  function drainPrefetchQueue() {
+    while (prefetchActive < PREFETCH_CONCURRENCY && prefetchQueue.length > 0) {
+      const item = prefetchQueue.shift();
+      if (!item) continue;
+      if (item.epoch !== prefetchEpoch) continue;
+      const { nid, trail, far } = item;
+      const nb = getNode(nid);
       if (!nb || !nb.x_open) continue;
-      prefetched.add(nid);
-      origFetch('/api/drift/expand', {
+      if (prefetchDone.has(nid)) {
+        rememberPrefetchResult(nid, prefetchDone.get(nid));
+        continue;
+      }
+      if (prefetchInflight.has(nid)) continue;
+
+      prefetchActive++;
+      const p = origFetch('/api/drift/expand', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           node_id: nid,
           node_snapshot: snapOf(nid),
-          trail: [...trail, nid],
+          trail,
           far,
           convert: true,
           force: false,
           prefetch: true,
         }),
-      }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-        if (j?.nodes) rememberNodes(j.nodes);
-        if (j?.node && nodeCache.has(nid)) {
-          Object.assign(nodeCache.get(nid), { n: j.node.n, r: j.node.r, x_open: false });
-        }
-      }).catch(() => {});
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.node) {
+            rememberPrefetchResult(nid, j);
+            return j;
+          }
+          return null;
+        })
+        .catch(() => null)
+        .finally(() => {
+          prefetchInflight.delete(nid);
+          prefetchActive = Math.max(0, prefetchActive - 1);
+          drainPrefetchQueue();
+        });
+      prefetchInflight.set(nid, p);
     }
   }
 
+  function enqueuePrefetchOne(nid, trail, far, priority = false) {
+    if (!nid) return;
+    const nb = getNode(nid);
+    if (!nb || !nb.x_open) return;
+    if (prefetchDone.has(nid)) {
+      rememberPrefetchResult(nid, prefetchDone.get(nid));
+      return;
+    }
+    if (prefetchInflight.has(nid)) return;
+
+    const idx = prefetchQueue.findIndex((x) => x.nid === nid);
+    if (idx >= 0) {
+      if (priority && idx > 0) {
+        const [hit] = prefetchQueue.splice(idx, 1);
+        hit.epoch = prefetchEpoch;
+        prefetchQueue.unshift(hit);
+      } else {
+        prefetchQueue[idx].epoch = prefetchEpoch;
+      }
+    } else {
+      const entry = { nid, trail, far, epoch: prefetchEpoch };
+      if (priority) prefetchQueue.unshift(entry);
+      else prefetchQueue.push(entry);
+    }
+    drainPrefetchQueue();
+  }
+
+  function prefetchNeighbours(parentId, trail = [parentId], delayMs = 120) {
+    if (!parentId) return;
+    hasScheduledPrefetch = true;
+    clearTimeout(prefetchTimer);
+    prefetchEpoch++;
+    const myEpoch = prefetchEpoch;
+    const baseTrail = Array.isArray(trail) && trail.length ? trail : [parentId];
+    const run = () => {
+      if (myEpoch !== prefetchEpoch) return;
+      const parent = getNode(parentId);
+      if (!parent?.n) return;
+      const far = getFar();
+      for (const dir of ['deeper', 'closer', 'kin', 'stranger']) {
+        const nid = parent.n[dir];
+        if (!nid) continue;
+        enqueuePrefetchOne(nid, [...baseTrail, nid], far, false);
+      }
+    };
+    if (delayMs <= 0) run();
+    else prefetchTimer = setTimeout(run, delayMs);
+  }
+
+  // Trigger 1-ahead prefetch on EVERY Drift arrival (boot, Cosmos/Trails jump, keyboard, or instant prefetched step!)
+  window.addEventListener('ai:node', (ev) => {
+    const id = ev?.detail?.id;
+    const trail = Array.isArray(ev?.detail?.trail) && ev.detail.trail.length ? ev.detail.trail : (id ? [id] : []);
+    currentTrail = trail;
+    if (id) prefetchNeighbours(id, trail, 140);
+  });
+
+  // Hover/focus boost: move the hovered direction to the front of the prefetch queue immediately
+  const boostHoveredNeighbour = (ev) => {
+    const nb = ev.target?.closest?.('.neighbour[data-dir]');
+    if (!nb) return;
+    const dir = nb.getAttribute('data-dir');
+    const curId = window.__AI_CUR;
+    if (!curId || !dir) return;
+    const parent = getNode(curId);
+    const nid = parent?.n?.[dir];
+    if (!nid) return;
+    const baseTrail = currentTrail.length ? currentTrail : [curId];
+    enqueuePrefetchOne(nid, [...baseTrail, nid], getFar(), true);
+  };
+  document.addEventListener('pointerenter', boostHoveredNeighbour, true);
+  document.addEventListener('focusin', boostHoveredNeighbour, true);
+
   let selectedKeepForm = '';
+
+  const jsonResponse = (data) => new Response(JSON.stringify(data), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
 
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : (input?.url || '');
     const pathOnly = url.split('?')[0];
-    const isApiPost = init && String(init.method || '').toUpperCase() === 'POST' && typeof init.body === 'string'
+    const method = String(init?.method || 'GET').toUpperCase();
+    const isApiPost = method === 'POST' && typeof init?.body === 'string'
       && /\/api\/(keeps|drift\/expand|drift\/stranger)$/.test(pathOnly);
+    const isStateGet = method === 'GET' && /\/api\/state$/.test(pathOnly);
+    const isAuthPost = method === 'POST' && /\/api\/auth\/(login|signup|logout)$/.test(pathOnly);
 
     let nextInit = init;
     let parsedBody = null;
@@ -83,12 +228,58 @@
       } catch {}
     }
 
+    // Deduplicate real /api/drift/expand clicks against completed or in-flight prefetches!
+    if (/\/api\/drift\/expand$/.test(pathOnly) && parsedBody?.node_id && !parsedBody.prefetch) {
+      const nid = String(parsedBody.node_id);
+      // User just navigated to `nid`: cancel stale queued prefetches from the previous node immediately
+      prefetchEpoch++;
+      if (parsedBody.force) {
+        prefetchDone.delete(nid);
+      } else {
+        if (prefetchDone.has(nid)) {
+          const cached = prefetchDone.get(nid);
+          const trail = Array.isArray(parsedBody.trail) ? parsedBody.trail : [nid];
+          setTimeout(() => prefetchNeighbours(nid, trail, 30), 0);
+          return jsonResponse(cached);
+        }
+        if (prefetchInflight.has(nid)) {
+          const j = await prefetchInflight.get(nid);
+          if (j?.node) {
+            const trail = Array.isArray(parsedBody.trail) ? parsedBody.trail : [nid];
+            setTimeout(() => prefetchNeighbours(nid, trail, 30), 0);
+            return jsonResponse(j);
+          }
+        } else {
+          // Remove from background queue so a worker doesn't duplicate this user-initiated request
+          const qIdx = prefetchQueue.findIndex((x) => x.nid === nid);
+          if (qIdx >= 0) prefetchQueue.splice(qIdx, 1);
+        }
+      }
+    }
+
     const res = await origFetch(input, nextInit);
+
+    if (isAuthPost && res.ok) {
+      resetPrefetchState();
+    }
+
+    if (isStateGet && res.ok) {
+      res.clone().json().then((j) => {
+        if (j?.T) rememberNodes(j.T);
+        if (j?.ui?.T) rememberNodes(j.ui.T);
+        if (window.__AI_CUR) prefetchNeighbours(window.__AI_CUR, currentTrail.length ? currentTrail : [window.__AI_CUR], 220);
+      }).catch(() => {});
+    }
+
     if (isApiPost && res.ok) {
       res.clone().json().then((j) => {
         if (j?.ui?.T) rememberNodes(j.ui.T);
         if (j?.nodes) rememberNodes(j.nodes);
-        if (j?.stranger_id && j?.node) nodeCache.set(j.stranger_id, j.node);
+        if (j?.stranger_id && j?.node) {
+          nodeCache.set(j.stranger_id, j.node);
+          const baseTrail = Array.isArray(parsedBody?.trail) ? parsedBody.trail : (window.__AI_CUR ? [window.__AI_CUR] : []);
+          setTimeout(() => enqueuePrefetchOne(j.stranger_id, [...baseTrail, j.stranger_id], getFar(), true), 80);
+        }
         if (j?.keep?.keep_id) {
           selectedKeepForm = '';
           document.querySelectorAll('.keep-type-dd').forEach((dd) => {
@@ -97,16 +288,23 @@
             if (trig) trig.innerHTML = '<span class="keep-dot"></span><span class="keep-lbl">Specify?</span><svg class="keep-chev" viewBox="0 0 10 6" width="8" height="5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l4 4 4-4"/></svg>';
             dd.querySelectorAll('.keep-type-opt').forEach((o) => o.setAttribute('aria-selected', o.dataset.form === '' ? 'true' : 'false'));
           });
-          setTimeout(() => prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id]), 120);
+          prefetchNeighbours(j.keep.keep_id, [j.keep.keep_id], 120);
         }
         if (j?.id && j?.node && !parsedBody?.prefetch) {
           if (nodeCache.has(j.id)) Object.assign(nodeCache.get(j.id), { n: j.node.n, r: j.node.r, x_open: false });
-          setTimeout(() => prefetchNeighbours(j.id, Array.isArray(parsedBody?.trail) ? parsedBody.trail : [j.id]), 120);
+          prefetchNeighbours(j.id, Array.isArray(parsedBody?.trail) ? parsedBody.trail : [j.id], 80);
         }
       }).catch(() => {});
     }
     return res;
   };
+
+  // If Drift already booted before live-extras.js finished initializing, kick off initial prefetch once
+  setTimeout(() => {
+    if (!hasScheduledPrefetch && window.__AI_CUR) {
+      prefetchNeighbours(window.__AI_CUR, currentTrail.length ? currentTrail : [window.__AI_CUR], 120);
+    }
+  }, 300);
 
   // Track real direction clicks for /admin/logs
   document.addEventListener('click', (ev) => {
@@ -116,7 +314,7 @@
     if (!['deeper', 'closer', 'kin', 'stranger'].includes(dir)) return;
     const fromTitle = document.querySelector('#trace blockquote, #trace .said, #trace')?.textContent?.trim().slice(0, 80) || '';
     const toTitle = nb.querySelector('.title')?.textContent?.trim().slice(0, 100) || '';
-    const far = Number(document.querySelector('[name=far]:checked')?.value || 4);
+    const far = getFar();
     origFetch('/api/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

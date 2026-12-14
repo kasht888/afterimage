@@ -625,8 +625,9 @@ export function createLLMClient(rootDir) {
   }
 
   function resolvePrefetchModels(preferred) {
-    if (cfg.vertex) {
-      return ['vertex:gemini-3.5-flash-lite', ...defaultPool.filter((m) => m !== 'vertex:gemini-3.5-flash-lite')];
+    if (cfg.vertex && cfg.models.length) {
+      const fastVertex = cfg.models.find((m) => /lite/i.test(m)) || cfg.models[0];
+      return [fastVertex, ...defaultPool.filter((m) => m !== fastVertex)];
     }
     return resolveFastDriftModels(preferred);
   }

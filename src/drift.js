@@ -308,7 +308,7 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
       for (const nid of Object.values(node.n || {})) {
         if (nid && T[nid]) existingNodes[nid] = T[nid];
       }
-      return { id, already: true, node: { n: node.n, r: node.r }, nodes: existingNodes };
+      return { id, already: true, node: { n: node.n, r: node.r, res: node.res || '' }, nodes: existingNodes };
     }
 
     const doc = store.read();
