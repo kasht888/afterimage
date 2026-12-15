@@ -103,8 +103,11 @@
     spaceTimer.innerHTML = `<svg viewBox="0 0 46 46">
       <circle class="orbit-bg" cx="23" cy="23" r="${R}"/>
       <circle class="orbit-arc" cx="23" cy="23" r="${R}" stroke-dasharray="${CIRC.toFixed(2)}" stroke-dashoffset="${CIRC.toFixed(2)}"/>
-      <circle class="orbit-dot" cx="23" cy="${23 - R}" r="2.2" opacity="0"/>
-      <path class="orbit-core" d="M23 18.8 L24.1 21.9 L27.2 23 L24.1 24.1 L23 27.2 L21.9 24.1 L18.8 23 L21.9 21.9 Z"/>
+      <rect class="orbit-dot" x="21.5" y="${(23 - R - 1.5).toFixed(1)}" width="3" height="3" shape-rendering="crispEdges" opacity="0"/>
+      <g class="orbit-core" shape-rendering="crispEdges">
+        <path class="px-star" d="M22 18h2v2h-2zM21 20h4v2h-4zM18 22h10v2h-10zM21 24h4v2h-4zM22 26h2v2h-2z"/>
+        <rect class="px-hot" x="22" y="22" width="2" height="2"/>
+      </g>
     </svg>`;
     document.body.append(spaceTimer);
     const orbitArc = spaceTimer.querySelector('.orbit-arc');
@@ -144,8 +147,8 @@
       const prog = Math.min(1, Math.max(0, locked ? 1 : lock));
       orbitArc.style.strokeDashoffset = (CIRC * (1 - prog)).toFixed(2);
       const ang = -Math.PI / 2 + prog * Math.PI * 2;
-      orbitDot.setAttribute('cx', (23 + R * Math.cos(ang)).toFixed(2));
-      orbitDot.setAttribute('cy', (23 + R * Math.sin(ang)).toFixed(2));
+      orbitDot.setAttribute('x', (23 + R * Math.cos(ang) - 1.5).toFixed(1));
+      orbitDot.setAttribute('y', (23 + R * Math.sin(ang) - 1.5).toFixed(1));
       orbitDot.setAttribute('opacity', prog > 0.02 ? '1' : '0');
     };
 
