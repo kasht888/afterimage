@@ -1,9 +1,40 @@
 /* Mobile UI from artifact-build-2026-12-15 (strictly <=640px scoped — zero desktop impact) */
 @media (max-width: 640px) {
-  body header { flex-wrap: nowrap; gap: 12px; padding-top: 14px; }
-  body header .controls { flex: none; gap: 14px; }
+  body header { flex-wrap: nowrap; gap: 10px; padding-top: 14px; }
+  body header .controls { flex: none; gap: 6px; align-items: center; }
+  body header .extras { gap: 6px !important; }
+  body header .auth-bar { margin-left: 4px !important; gap: 6px !important; }
   body .dial legend { display: none; }
-  body .trail { position: fixed; top: 22px; left: 8px; padding: 0; z-index: 2; }
+  body .dial {
+    position: fixed !important;
+    left: calc(100vw - 16px) !important;
+    right: auto !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important;
+    transform-origin: center center !important;
+    margin: 0 !important;
+    padding: 4px !important;
+    z-index: 15 !important;
+    pointer-events: auto !important;
+  }
+  body:not([data-view="drift"]) .dial {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  body .trail {
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    padding: 0;
+    margin: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: calc(100vw - 32px);
+  }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { overscroll-behavior: none; } 
   body[data-view="drift"] { height: 100%; overflow: hidden; }
@@ -12,7 +43,7 @@
   body[data-view="drift"] #space { touch-action: none; } 
   body #drift .neighbour[data-dir] { position: absolute; padding: 6px; gap: 4px; margin: 0; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) { left: 50% !important; right: auto !important; width: min(360px, 100vw - 32px); transform: none !important; translate: -50% 0; }
-  body #drift .neighbour[data-dir="deeper"] { top: 104px; bottom: auto; }
+  body #drift .neighbour[data-dir="deeper"] { top: 108px; bottom: auto; }
   body #drift .neighbour[data-dir="closer"] { top: auto; bottom: 108px; }
   body #drift .neighbour .title { filter: none; color: color-mix(in srgb, var(--retina) 92%, transparent); -webkit-line-clamp: 1; line-clamp: 1; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) .title { font-size: 20px; }
@@ -22,7 +53,7 @@
     align-items: center; text-align: center; gap: 4px;
   }
   body #drift .neighbour[data-dir="kin"] { left: calc(44px - var(--len) / 2); rotate: -90deg; }
-  body #drift .neighbour[data-dir="stranger"] { left: calc(100vw - 44px - var(--len) / 2); rotate: 90deg; }
+  body #drift .neighbour[data-dir="stranger"] { left: calc(100vw - 50px - var(--len) / 2); rotate: 90deg; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) :is(.go, .label) { align-items: center; text-align: center; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .title { font-size: 19px; max-width: min(340px, 100%); margin-inline: auto; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .meta { display: none; }
@@ -30,7 +61,7 @@
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { opacity: .17; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"])::before { top: calc(50% - 170px); left: calc(50% - 240px); right: auto; width: 480px; height: 340px; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { top: calc(50% - 180px - 84px); left: calc(50% - 240px); right: auto; width: 480px; height: 360px; }
-  body #drift .fovea { position: absolute; top: 168px; bottom: 164px; left: 72px; right: 72px; width: auto; max-height: none; translate: none; display: flex; flex-direction: column; gap: 10px; }
+  body #drift .fovea { position: absolute; top: 168px; bottom: 164px; left: 72px; right: 76px; width: auto; max-height: none; translate: none; display: flex; flex-direction: column; gap: 10px; }
   body #drift #trace { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 var(--above, 0px), #000 calc(100% - var(--below, 40px)), transparent); }
   body #drift #trace.trace { padding: 0; }
   body #drift #trace > blockquote { font-size: 17px; line-height: 1.5; }

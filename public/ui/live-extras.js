@@ -1495,21 +1495,12 @@
 				wrap.append(trigger, menu);
 				bar.append(wrap);
 			} else {
-				const avBtn = document.createElement("button");
-				avBtn.type = "button";
-				avBtn.className = "auth-avatar-slot auth-avatar-circle guest";
-				avBtn.dataset.size = "34";
-				avBtn.setAttribute("aria-label", "Customize character avatar");
-				avBtn.title = "Customize character";
-				paintAvatarSlot(avBtn, activeAvatarCode, 34);
-				avBtn.addEventListener("click", openAvatarStudio);
-
 				const inBtn = document.createElement("button");
 				inBtn.type = "button";
 				inBtn.className = "auth-btn";
 				inBtn.textContent = "Log in";
 				inBtn.addEventListener("click", () => openModal("login"));
-				bar.append(avBtn, inBtn);
+				bar.append(inBtn);
 			}
 		};
 		const verifyForm = backdrop.querySelector("#ai-verify-form");
