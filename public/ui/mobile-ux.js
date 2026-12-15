@@ -88,6 +88,67 @@
     card.setAttribute('aria-hidden', 'true');
     document.body.append(card);
 
+    // Directional lock-in fill bar + circular celestial space timer
+    const R = 18;
+    const CIRC = 2 * Math.PI * R;
+    const lockBar = document.createElement('div');
+    lockBar.className = 'ai-lock-bar';
+    lockBar.setAttribute('aria-hidden', 'true');
+    lockBar.innerHTML = '<div class="track"></div><div class="fill"></div>';
+    document.body.append(lockBar);
+
+    const spaceTimer = document.createElement('div');
+    spaceTimer.className = 'ai-space-timer';
+    spaceTimer.setAttribute('aria-hidden', 'true');
+    spaceTimer.innerHTML = `<svg viewBox="0 0 46 46">
+      <circle class="orbit-bg" cx="23" cy="23" r="${R}"/>
+      <circle class="orbit-arc" cx="23" cy="23" r="${R}" stroke-dasharray="${CIRC.toFixed(2)}" stroke-dashoffset="${CIRC.toFixed(2)}"/>
+      <circle class="orbit-dot" cx="23" cy="${23 - R}" r="2.2" opacity="0"/>
+      <path class="orbit-core" d="M23 18.8 L24.1 21.9 L27.2 23 L24.1 24.1 L23 27.2 L21.9 24.1 L18.8 23 L21.9 21.9 Z"/>
+    </svg>`;
+    document.body.append(spaceTimer);
+    const orbitArc = spaceTimer.querySelector('.orbit-arc');
+    const orbitDot = spaceTimer.querySelector('.orbit-dot');
+
+    const updateLockHUD = (dir, pull, lock, locked) => {
+      if (!dir || pull <= 0.08) {
+        lockBar.classList.remove('on', 'locked');
+        spaceTimer.classList.remove('on', 'locked');
+        orbitArc.style.strokeDashoffset = CIRC.toFixed(2);
+        orbitDot.setAttribute('opacity', '0');
+        return;
+      }
+      const tone = TONE[dir] || '#f3f1ec';
+      const fillAmt = Math.min(1, Math.max(0, locked ? 1 : pull * 0.35 + lock * 0.72));
+      lockBar.dataset.dir = dir;
+      lockBar.style.setProperty('--tone', tone);
+      lockBar.style.setProperty('--fill', fillAmt.toFixed(3));
+      lockBar.classList.add('on');
+      lockBar.classList.toggle('locked', !!locked);
+
+      // Position circular space timer cleanly near the active direction
+      const pos = dir === 'deeper'
+        ? { left: '50%', top: '146px' }
+        : dir === 'closer'
+          ? { left: '50%', top: `${innerHeight - 146}px` }
+          : dir === 'kin'
+            ? { left: '56px', top: '50%' }
+            : { left: `${innerWidth - 56}px`, top: '50%' };
+      spaceTimer.style.left = pos.left;
+      spaceTimer.style.top = pos.top;
+      spaceTimer.style.setProperty('--tone', tone);
+      const showTimer = pull >= 0.28 || lock > 0.02;
+      spaceTimer.classList.toggle('on', showTimer);
+      spaceTimer.classList.toggle('locked', !!locked);
+
+      const prog = Math.min(1, Math.max(0, locked ? 1 : lock));
+      orbitArc.style.strokeDashoffset = (CIRC * (1 - prog)).toFixed(2);
+      const ang = -Math.PI / 2 + prog * Math.PI * 2;
+      orbitDot.setAttribute('cx', (23 + R * Math.cos(ang)).toFixed(2));
+      orbitDot.setAttribute('cy', (23 + R * Math.sin(ang)).toFixed(2));
+      orbitDot.setAttribute('opacity', prog > 0.02 ? '1' : '0');
+    };
+
     const neighbour = (dir) => document.querySelector(`#drift .neighbour[data-dir="${dir}"]`);
     const fovea = () => document.querySelector('#drift .fovea');
     const mainOf = (title) => {
@@ -250,9 +311,11 @@
       if (p <= 0) hideTimer = setTimeout(() => { card.hidden = true; shown = null; }, ms);
     };
 
-    const reset = () => { render(null, 0); card.hidden = true; shown = null; };
+    const reset = () => { render(null, 0); card.hidden = true; shown = null; updateLockHUD(null, 0, 0, false); };
 
     const commit = (dir, from = 1.1) => {
+      updateLockHUD(dir, 1, 1, true);
+      setTimeout(() => updateLockHUD(null, 0, 0, false), 220);
       const title = card.textContent;
       const ms = Math.round(280 + Math.max(0, 1.8 - from) * 140);
       render(dir, 2, ms, 0.014);
@@ -313,13 +376,43 @@
       document.body.classList.remove('ai-dragging');
     };
 
-    const smoothLoop = () => {
+    const smoothLoop = (now) => {
       rafId = 0;
       if (!drag) return;
+      const dt = Math.min(50, Math.max(4, now - (drag.rafT || now)));
+      drag.rafT = now;
       if (drag.dir) {
         const target = drag.p > 2 ? 2 + (drag.p - 2) * 0.22 : Math.max(drag.p, -0.14);
         drag.sp += (target - drag.sp) * 0.18;
         render(drag.dir, drag.sp, 0, drag.v);
+
+        // Hold-to-lock-in: charges circular space timer when peeking past threshold
+        const valid = shown === drag.dir;
+        if (valid && drag.sp >= 0.42) {
+          const boost = 1 + Math.max(0, drag.sp - 0.85) * 0.95;
+          drag.lock = Math.min(1, drag.lock + (dt / 620) * boost);
+          if (drag.lock >= 1 && !drag.locked) {
+            drag.locked = true;
+            drag.lockedAt = now;
+            if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+          }
+        } else if (!drag.locked || drag.sp < 0.34) {
+          drag.locked = false;
+          drag.lockedAt = 0;
+          drag.lock = Math.max(0, drag.lock - dt / 240);
+        }
+
+        updateLockHUD(valid ? drag.dir : null, drag.sp, drag.lock, drag.locked);
+
+        // Auto-commit smoothly right after the lock-in pulse completes
+        if (drag.locked && now - drag.lockedAt >= 130) {
+          const d = drag;
+          drag = null;
+          stopLoop();
+          swiped = performance.now();
+          commit(d.dir, d.sp || d.p);
+          return;
+        }
       }
       if (drag) rafId = requestAnimationFrame(smoothLoop);
     };
@@ -345,7 +438,7 @@
       const fr = fovea()?.getBoundingClientRect();
       const scrolled = document.getElementById('trace')?.scrollTop || 0;
       at = el && fr ? { el, top: r.top + scrolled, left: fr.left, width: fr.width } : null;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, dir: null, p: 0, sp: 0, v: 0, lastP: 0, lastT: e.timeStamp };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, dir: null, p: 0, sp: 0, v: 0, lastP: 0, lastT: e.timeStamp, lock: 0, locked: false, lockedAt: 0, rafT: 0 };
       document.body.classList.add('ai-dragging');
     }, true);
 
@@ -358,10 +451,16 @@
       if (drag.moved < 8) return;
       let dir = way(dx, dy);
       let p = Math.max(Math.abs(dx), Math.abs(dy)) / unit();
-      if (drag.dir && dir !== drag.dir && p < 0.25) {
-        const [ax, ay] = AX[drag.dir];
-        dir = drag.dir;
-        p = (dx * ax + dy * ay) / unit();
+      if (drag.dir && dir !== drag.dir) {
+        if (p < 0.25) {
+          const [ax, ay] = AX[drag.dir];
+          dir = drag.dir;
+          p = (dx * ax + dy * ay) / unit();
+        } else {
+          drag.lock = 0;
+          drag.locked = false;
+          drag.lockedAt = 0;
+        }
       }
       const dt = Math.max(1, e.timeStamp - drag.lastT);
       drag.v = dir === drag.dir ? 0.6 * drag.v + 0.4 * ((p - drag.lastP) / dt) : 0;
@@ -378,11 +477,14 @@
       const d = drag;
       drag = null;
       stopLoop();
-      if (d.moved < 8) return;
+      if (d.moved < 8) { updateLockHUD(null, 0, 0, false); return; }
       swiped = e.timeStamp;
-      const flick = d.p >= 0.42 && d.v > 0.0028 && (e.timeStamp - d.lastT) < 150;
-      if (d.p >= 0.92 || flick) commit(d.dir, d.sp || d.p);
-      else render(d.dir, 0, Math.round(360 + Math.min(d.sp || d.p, 1) * 140));
+      if (d.locked || d.lock >= 0.96) {
+        commit(d.dir, d.sp || d.p);
+      } else {
+        updateLockHUD(null, 0, 0, false);
+        render(d.dir, 0, Math.round(360 + Math.min(d.sp || d.p, 1) * 140));
+      }
     }, true);
 
     addEventListener('pointercancel', (e) => {
@@ -391,6 +493,7 @@
       const d = drag;
       drag = null;
       stopLoop();
+      updateLockHUD(null, 0, 0, false);
       render(d.dir, 0, 420);
     }, true);
 
