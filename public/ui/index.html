@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>afterimage</title>
   <meta name="description" content="Keep the passages, moments and ideas that stay with you, and drift between them by what connects them." />
-  <meta name="theme-color" content="#000" />
+  <meta name="theme-color" content="#06070b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Afterimage" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
   <meta property="og:title" content="afterimage" />
   <meta property="og:description" content="Keep the passages, moments and ideas that stay with you, and drift between them by what connects them." />
   <meta property="og:type" content="website" />
@@ -153,5 +159,12 @@
     <button class="glass keep" data-view="keep" aria-label="Keep"><svg class="keep8" viewBox="0 0 19 18" width="28.5" height="27" aria-hidden="true" shape-rendering="crispEdges"><path fill="#C97834" d="M3 0h6v1h-6zM2 1h10v1h-10zM2 2h10v1h-10zM2 3h10v1h-10zM0 4h13v1h-13zM0 5h13v1h-13zM0 6h11v1h-11zM0 7h11v1h-11zM0 8h8v1h-8zM2 9h6v1h-6zM2 10h5v1h-5zM2 11h5v1h-5zM4 12h3v1h-3z"/><path fill="#F2A65A" d="M3 1h8v1h-8zM2 2h9v1h-9zM2 3h9v1h-9zM1 4h11v2h-11zM1 6h9v2h-9zM1 8h7v1h-7zM2 9h5v1h-5zM3 10h4v1h-4zM4 11h3v1h-3z"/><path fill="#FFD49E" d="M4 1h5v1h-5zM3 2h6v1h-6zM2 3h7v2h-7zM3 5h5v2h-5zM4 7h3v1h-3z"/><path fill="#FFF4E2" d="M4 2h3v1h-3zM3 3h4v2h-4zM4 5h2v1h-2z"/><path fill="#4E9AE8" d="M11 6h4v1h-4zM11 7h4v1h-4zM8 8h9v1h-9zM8 9h1v1h-1zM15 9h2v1h-2zM7 10h2v1h-2zM16 10h2v1h-2zM7 11h2v1h-2zM16 11h3v1h-3zM7 12h2v1h-2zM16 12h3v1h-3zM7 13h2v1h-2zM16 13h3v1h-3zM8 14h2v1h-2zM15 14h4v1h-4zM8 15h3v1h-3zM15 15h4v1h-4zM8 16h9v1h-9zM11 17h6v1h-6z"/><path fill="#9FD1FF" d="M11 6h3v1h-3zM11 7h2v1h-2zM8 8h4v1h-4zM8 9h1v1h-1zM7 10h1v2h-1z"/><path fill="#2D6CB5" d="M18 11h1v3h-1zM17 14h2v1h-2zM16 15h3v1h-3zM12 16h5v1h-5zM11 17h6v1h-6z"/></svg></button>
   </nav>
 
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

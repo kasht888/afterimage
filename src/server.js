@@ -37,6 +37,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
@@ -189,7 +190,7 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, eventLog.renderAdminHtml(), 'text/html; charset=utf-8', 'no-store');
     }
 
-    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/scenes/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/licenses.txt' || path === '/trees.mp4' || path === '/bot-studio.html' || path === '/bot-avatar.js' || path === '/live-extras.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/live-overrides.css' || path === '/mobile-overrides.css' || path === '/mobile-ux.js')) {
+    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/scenes/') || path.startsWith('/icons/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/manifest.webmanifest' || path === '/sw.js' || path === '/licenses.txt' || path === '/trees.mp4' || path === '/bot-studio.html' || path === '/bot-avatar.js' || path === '/live-extras.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/live-overrides.css' || path === '/mobile-overrides.css' || path === '/mobile-ux.js')) {
       if (serveStatic(req, res, path)) return;
       return send(req, res, 404, { error: 'Asset not found.' });
     }

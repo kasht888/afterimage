@@ -1,0 +1,33 @@
+{
+  "appId": "app.afterimage.mobile",
+  "appName": "Afterimage",
+  "webDir": "www",
+  "backgroundColor": "#06070b",
+  "server": {
+    "url": "https://afterimage.web.app",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#06070b",
+    "preferredContentMode": "mobile"
+  },
+  "android": {
+    "backgroundColor": "#06070b",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "launchAutoHide": true,
+      "backgroundColor": "#06070b",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "overlaysWebView": true,
+      "backgroundColor": "#06070b"
+    }
+  }
+}
