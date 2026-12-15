@@ -1717,11 +1717,11 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     gap: 10px;
   }
 
-  /* Open 2-column editorial darkroom stage — zero boxes, zero scrollbars, glow breathes freely */
+  /* Open 2-column editorial darkroom stage — balanced proportions, calm hierarchy, zero clutter */
   #keeping #result {
-    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.32fr) !important;
-    gap: 48px !important;
-    margin-top: 28px !important;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr) !important;
+    gap: 54px !important;
+    margin-top: 30px !important;
     align-items: start !important;
   }
   #keeping #preview {
@@ -1731,7 +1731,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-    padding: 6px 0 !important;
+    padding: 4px 0 !important;
     max-height: none !important;
     overflow: visible !important;
   }
@@ -1744,17 +1744,18 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     line-height: 1.42 !important;
   }
 
-  /* Borderless 2x3 luminous star ledger — faithful to the original design, zero clipping */
+  /* Redesigned Editorial Compass Ledger: top metadata pair + balanced 2x2 direction grid */
   #keeping #found {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 16px 32px !important;
-    margin: 0 0 18px !important;
-    padding: 0 0 18px !important;
+    gap: 20px 36px !important;
+    margin: 0 0 20px !important;
+    padding: 0 0 20px !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     overflow: visible !important;
   }
   #keeping #found li {
+    position: relative;
     background: none !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -1762,20 +1763,44 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     padding: 0 0 0 24px !important;
-    min-height: 0 !important;
+    min-height: 54px !important;
     overflow: visible !important;
+    transition: opacity 0.28s ease;
+  }
+  /* Subtle hairline separating the 2 metadata rows (Form & Cosmos) from the 4 Drift directions */
+  #keeping #found li:nth-child(1),
+  #keeping #found li:nth-child(2) {
+    min-height: 44px !important;
+    padding-bottom: 14px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.065) !important;
   }
   #keeping #found li::before {
     top: -19px !important;
     left: -21px !important;
-    scale: 1.45 !important;
+    scale: 1.4 !important;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  #keeping #found li[data-loading="1"]::before {
+    animation: ai-star-breathe 2s ease-in-out infinite;
+  }
+  #keeping #found li:nth-child(2)[data-loading="1"]::before { animation-delay: 0.18s; }
+  #keeping #found li:nth-child(3)[data-loading="1"]::before { animation-delay: 0.36s; }
+  #keeping #found li:nth-child(4)[data-loading="1"]::before { animation-delay: 0.54s; }
+  #keeping #found li:nth-child(5)[data-loading="1"]::before { animation-delay: 0.72s; }
+  #keeping #found li:nth-child(6)[data-loading="1"]::before { animation-delay: 0.90s; }
+
+  #keeping #found li.ai-resolved {
+    animation: ai-row-bloom 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   #keeping #found strong {
     font-size: 13px !important;
     font-weight: 500 !important;
-    line-height: 1.28 !important;
+    line-height: 1.3 !important;
     color: var(--retina, #f5f2ec) !important;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
+  }
+  #keeping #found li[data-loading="1"] strong {
+    color: rgba(236, 231, 223, 0.74) !important;
   }
   #keeping #found span {
     display: block !important;
@@ -1783,14 +1808,27 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     line-clamp: unset !important;
     overflow: visible !important;
     font-size: 12.5px !important;
-    line-height: 1.42 !important;
-    color: var(--murmur, rgba(226, 224, 235, 0.68)) !important;
+    line-height: 1.44 !important;
+    color: var(--murmur, rgba(226, 224, 235, 0.7)) !important;
   }
   #keeping #found small {
     font-size: 11.5px !important;
     line-height: 1.38 !important;
     color: var(--faint, rgba(168, 165, 180, 0.58)) !important;
-    margin-top: 2px;
+    margin-top: 3px;
+  }
+  /* While synthesising, softly recede the empty bottom inputs + disabled Done button */
+  #keeping.ai-synthesising #result .about > label,
+  #keeping.ai-synthesising #result .about > input,
+  #keeping.ai-synthesising #result .about > .say {
+    opacity: 0.28;
+    transition: opacity 0.35s ease;
+  }
+  #keeping:not(.ai-synthesising) #result .about > label,
+  #keeping:not(.ai-synthesising) #result .about > input,
+  #keeping:not(.ai-synthesising) #result .about > .say {
+    opacity: 1;
+    transition: opacity 0.35s ease;
   }
 
   /* Quiet bottom-bordered darkroom inputs matching Drift's editorial language */
@@ -1846,13 +1884,67 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 .ai-dna-inline {
   margin-right: 9px;
 }
-.ai-preview-dna {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+/* Editorial Darkroom Loading: Silky Starlight Shimmer Lines & Developing Light Rail */
+.ai-skel-pair {
   display: flex;
-  align-items: center;
-  opacity: 0.92;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+.ai-skel {
+  display: block;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.16) 42%,
+    rgba(242, 166, 90, 0.34) 52%,
+    rgba(90, 166, 242, 0.24) 62%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  background-size: 240% 100%;
+  animation: ai-skel-sheen 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.ai-skel.w1 { width: 72%; }
+.ai-skel.w2 { width: 44%; opacity: 0.72; }
+#found li:nth-child(2) .ai-skel { animation-delay: 0.14s; }
+#found li:nth-child(3) .ai-skel { animation-delay: 0.28s; }
+#found li:nth-child(4) .ai-skel { animation-delay: 0.42s; }
+#found li:nth-child(5) .ai-skel { animation-delay: 0.56s; }
+#found li:nth-child(6) .ai-skel { animation-delay: 0.70s; }
+
+.ai-synth-rail {
+  position: relative;
+  width: 100%;
+  height: 1px;
+  margin-top: 22px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.ai-synth-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(90, 166, 242, 0.75), rgba(242, 166, 90, 0.9), transparent);
+  animation: ai-rail-sweep 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes ai-skel-sheen {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+@keyframes ai-rail-sweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+@keyframes ai-star-breathe {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes ai-row-bloom {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 #ai-toast {
   display: inline-flex;

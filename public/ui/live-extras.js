@@ -2130,47 +2130,60 @@
         nbIdx++;
       }
 
-      // 2. Keep Synthesis 6 rows (#found li span, #seed-steps li span)
-      const stepSpans = document.querySelectorAll('#found li span, #seed-steps li span');
-      let rowIdx = 0;
-      for (const sp of stepSpans) {
-        let cv = sp.querySelector('canvas.ai-dna-canvas');
+      // 2. Keep Synthesis rows (#found li, #seed-steps li): calm darkroom starlight shimmer (zero dot-matrix spam)
+      const stepItems = document.querySelectorAll('#found li, #seed-steps li');
+      let anyPending = false;
+      for (const li of stepItems) {
+        const sp = li.querySelector('span');
+        if (!sp) continue;
+        const hasSkel = Boolean(sp.querySelector('.ai-skel-pair'));
         const txt = sp.textContent.trim();
-        const isPending = !cv && (txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…');
+        const isPending = hasSkel || txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…';
         if (isPending) {
-          sp.textContent = '';
-          cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (rowIdx * 2) % 12 });
-          sp.appendChild(cv);
+          anyPending = true;
+          if (li.dataset.loading !== '1') li.dataset.loading = '1';
+          if (!hasSkel) {
+            sp.textContent = '';
+            sp.innerHTML = '<span class="ai-skel-pair" aria-hidden="true"><i class="ai-skel w1"></i><i class="ai-skel w2"></i></span>';
+          }
+        } else if (li.dataset.loading === '1') {
+          delete li.dataset.loading;
+          li.classList.remove('ai-resolved');
+          void li.offsetWidth;
+          li.classList.add('ai-resolved');
         }
-        rowIdx++;
       }
 
       // 3. Keep Button (#keep-button) inline DNA while synthesizing
       const keepBtn = document.getElementById('keep-button');
+      const isSynth = Boolean(keepBtn && (keepBtn.disabled || /synthesi/i.test(keepBtn.textContent))) || anyPending;
+      const keepingEl = document.getElementById('keeping');
+      if (keepingEl) keepingEl.classList.toggle('ai-synthesising', isSynth);
+
       if (keepBtn) {
-        const isSynth = keepBtn.disabled || /synthesi/i.test(keepBtn.textContent);
+        const btnBusy = keepBtn.disabled || /synthesi/i.test(keepBtn.textContent);
         let btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
-        if (isSynth && !btnCv) {
+        if (btnBusy && !btnCv) {
           btnCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
           btnCv.classList.add('ai-dna-inline');
           keepBtn.prepend(btnCv);
-        } else if (!isSynth && btnCv) {
+        } else if (!btnBusy && btnCv) {
           btnCv.remove();
         }
       }
 
-      // 4. Keep Preview darkroom card (#preview) DNA while developing ("READING…")
+      // 4. Keep Preview darkroom card (#preview): single whisper-thin developing light rail while reading
       const preview = document.getElementById('preview');
       if (preview && !document.getElementById('result')?.hidden) {
-        const isReading = Boolean(keepBtn?.disabled) || /reading/i.test(preview.querySelector('.form')?.textContent || '');
-        let prevWrap = preview.querySelector('.ai-preview-dna');
-        if (isReading && !prevWrap) {
-          prevWrap = document.createElement('div');
-          prevWrap.className = 'ai-preview-dna';
-          prevWrap.appendChild(makeDnaCanvas({ dot: 3, gap: 3, offset: 0 }));
-          preview.appendChild(prevWrap);
-        } else if (!isReading && prevWrap) {
-          prevWrap.remove();
+        const isReading = isSynth || /reading/i.test(preview.querySelector('.form')?.textContent || '');
+        let rail = preview.querySelector('.ai-synth-rail');
+        if (isReading && !rail) {
+          rail = document.createElement('div');
+          rail.className = 'ai-synth-rail';
+          rail.setAttribute('aria-hidden', 'true');
+          preview.appendChild(rail);
+        } else if (!isReading && rail) {
+          rail.remove();
         }
       }
 
