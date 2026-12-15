@@ -4300,16 +4300,23 @@ void main() {
   varying float vRadius, vAlpha, vGlow, vStretch, vShine, vLess;
 
   void main() {
-    float t = clamp(dot(vPoint, vTail) / max(dot(vTail, vTail), 0.0001), 0.0, 1.0);
+    // Subtle brand pixelation: snap star core & inner bloom to a crisp micro-pixel grid while keeping outer haze atmospheric
+    float px = max(vRadius * 0.56, 2.2);
+    vec2 qp = (floor(vPoint / px) + 0.5) * px;
+    vec2 p = mix(vPoint, qp, mix(0.6, 0.88, vShine));
+    float t = clamp(dot(p, vTail) / max(dot(vTail, vTail), 0.0001), 0.0, 1.0);
     float taper = 1.0 - t * vStretch; // 1 at the head, 0 at the tip of the tail
-    float d = length(vPoint - vTail * t) / (vRadius * max(taper, 0.2));
-    float core = exp(-d * d) * taper * taper;
-    float h = length(vPoint) / vRadius; // only the head glows
+    float d = length(p - vTail * t) / (vRadius * max(taper, 0.2));
+    float rawCore = exp(-d * d) * taper * taper;
+    float core = mix(rawCore, floor(rawCore * 5.0 + 0.5) / 5.0, 0.45);
+    float h = length(p) / vRadius; // pixelated core & tight bloom
+    float hSmooth = length(vPoint) / vRadius; // soft atmospheric outer haze
     float halo = vGlow * 0.3 * exp(-h * 0.55) * (1.0 - smoothstep(5.0, 10.0, h));
     // A thought is a real bright star: its light falls off with the square of the distance, a tight bloom with a long,
     // faint tail.
-    float bloom = 0.82 / (1.0 + 0.95 * h * h); // brighter glow and haze again (main 2026-12-12, Sanchit's wins)
-    float haze = 0.24 * exp(-h * 0.22) * (1.0 - smoothstep(11.0, 22.0, h));
+    float rawBloom = 0.82 / (1.0 + 0.95 * h * h); // brighter glow and haze again (main 2026-12-12, Sanchit's wins)
+    float bloom = mix(rawBloom, floor(rawBloom * 6.0 + 0.5) / 6.0, 0.35);
+    float haze = 0.24 * exp(-hSmooth * 0.22) * (1.0 - smoothstep(11.0, 22.0, hSmooth));
     halo = mix(halo, bloom + haze, vShine);
     halo *= 1.0 - vLess;
     // White-hot in the middle; the colour shows in the light around it.
