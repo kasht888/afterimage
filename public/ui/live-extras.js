@@ -2154,22 +2154,15 @@
         }
       }
 
-      // 3. Keep Button (#keep-button) inline DNA while synthesizing
+      // 3. Keep Button (#keep-button): clean text only, never inject DNA animation into Keep/Resynthesize
       const keepBtn = document.getElementById('keep-button');
-      const isSynth = Boolean(keepBtn && (keepBtn.disabled || /synthesi/i.test(keepBtn.textContent))) || anyPending;
+      const isSynth = Boolean(keepBtn && (keepBtn.disabled || /synthesising/i.test(keepBtn.textContent))) || anyPending;
       const keepingEl = document.getElementById('keeping');
       if (keepingEl) keepingEl.classList.toggle('ai-synthesising', isSynth);
 
       if (keepBtn) {
-        const btnBusy = keepBtn.disabled || /synthesi/i.test(keepBtn.textContent);
-        let btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
-        if (btnBusy && !btnCv) {
-          btnCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
-          btnCv.classList.add('ai-dna-inline');
-          keepBtn.prepend(btnCv);
-        } else if (!btnBusy && btnCv) {
-          btnCv.remove();
-        }
+        const btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
+        if (btnCv) btnCv.remove();
       }
 
       // 4. Keep Preview darkroom card (#preview): single whisper-thin developing light rail while reading
