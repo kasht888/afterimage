@@ -1,6 +1,7 @@
 /* Mobile UI from artifact-build-2026-12-15 (strictly <=640px scoped — zero desktop impact) */
 @media (max-width: 640px) {
-  body header { flex-wrap: nowrap; gap: 10px; padding-top: 14px; }
+  body header { flex-wrap: nowrap; gap: 10px; padding-top: 14px; background: transparent !important; }
+  body #space { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100lvh !important; min-height: 100vh !important; }
   body header .controls { flex: none; gap: 6px; align-items: center; }
   body header .extras { gap: 6px !important; }
   body header .auth-bar { margin-left: 4px !important; gap: 6px !important; }
@@ -24,7 +25,7 @@
   }
   body .trail {
     position: fixed;
-    top: 48px;
+    top: 26px;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
@@ -35,18 +36,28 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    max-width: calc(100vw - 32px);
+    gap: 0;
+    max-width: calc(100vw - 24px);
+    width: max-content;
   }
   body .trail .sky {
-    display: flex;
-    justify-content: center;
+    display: block;
+    max-width: calc(100vw - 24px) !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x !important;
+    pointer-events: auto !important;
+  }
+  body .trail ol {
+    overflow: visible !important;
   }
   body .trail #keep-trail {
-    margin: 0 !important;
+    margin: -14px 0 0 !important;
     font-size: 12px !important;
     line-height: 1.2 !important;
     padding: 2px 6px !important;
+    pointer-events: auto !important;
   }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { overscroll-behavior: none; } 
@@ -59,7 +70,7 @@
   body[data-view="drift"] #space { touch-action: none; } 
   body #drift .neighbour[data-dir] { position: absolute; padding: 6px; gap: 4px; margin: 0; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) { left: 50% !important; right: auto !important; width: min(360px, 100vw - 32px); transform: none !important; translate: -50% 0; }
-  body #drift .neighbour[data-dir="deeper"] { top: 104px; bottom: auto; }
+  body #drift .neighbour[data-dir="deeper"] { top: 112px; bottom: auto; }
   body #drift .neighbour[data-dir="closer"] { top: auto; bottom: 108px; }
   body #drift .neighbour .title { filter: none; color: color-mix(in srgb, var(--retina) 92%, transparent); -webkit-line-clamp: 1; line-clamp: 1; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) .title { font-size: 20px; }
