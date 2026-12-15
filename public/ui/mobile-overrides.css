@@ -50,8 +50,11 @@
   }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { overscroll-behavior: none; } 
-  body[data-view="drift"] { height: 100%; overflow: hidden; }
+  body[data-view="drift"] { height: 100%; overflow: hidden; touch-action: none; }
   body #drift { position: fixed; inset: 0; display: block; padding: 0; touch-action: none; }
+  body #drift .neighbour,
+  body #drift .neighbour .go,
+  body #drift #trace { touch-action: none; }
   body[data-view="drift"] #drift { pointer-events: auto; } 
   body[data-view="drift"] #space { touch-action: none; } 
   body #drift .neighbour[data-dir] { position: absolute; padding: 6px; gap: 4px; margin: 0; }
