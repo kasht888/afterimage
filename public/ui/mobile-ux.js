@@ -42,7 +42,8 @@
       e.stopImmediatePropagation();
       const step = e.clientY - reading.last;
       box.scrollTop -= step;
-      reading.v = step / Math.max(1, e.timeStamp - reading.t);
+      const dt = Math.max(8, e.timeStamp - reading.t);
+      reading.v = 0.7 * reading.v + 0.3 * (step / dt);
       reading.last = e.clientY;
       reading.t = e.timeStamp;
     }, true);
@@ -52,14 +53,15 @@
       if (reading.mode === 'scroll') {
         e.stopImmediatePropagation();
         const { box } = reading;
-        let v = (e.type === 'pointercancel' || REDUCE.matches) ? 0 : reading.v * 16;
+        const rawV = (e.type === 'pointercancel' || REDUCE.matches) ? 0 : reading.v * 13;
+        let v = Math.max(-24, Math.min(24, rawV));
         let then = performance.now();
         const coast = (now) => {
-          const k = (now - then) / 16;
+          const k = Math.min(2, (now - then) / 16);
           then = now;
           box.scrollTop -= v * k;
-          v *= Math.pow(0.94, k);
-          if (Math.abs(v) > 0.3) fling = requestAnimationFrame(coast);
+          v *= Math.pow(0.925, k);
+          if (Math.abs(v) > 0.25) fling = requestAnimationFrame(coast);
         };
         fling = requestAnimationFrame(coast);
       }
@@ -78,7 +80,7 @@
       kin: 'var(--kin, #6fc3d9)',
       stranger: '#f3f1ec',
     };
-    const EASE = 'cubic-bezier(.16, 1, .3, 1)';
+    const EASE = 'cubic-bezier(.22, .84, .32, 1)';
 
     const card = document.createElement('p');
     card.className = 'ai-peek';
@@ -97,7 +99,7 @@
       like.sort((x, y) => said(x).length - said(y).length);
       return like[0] || trace?.querySelector('blockquote, .lines') || trace;
     };
-    const unit = () => Math.min(innerWidth, innerHeight) * 0.2;
+    const unit = () => Math.min(innerWidth, innerHeight) * 0.34;
 
     let shown = null;
     let hideTimer = 0;
@@ -148,8 +150,8 @@
       const a = Math.min(Math.abs(p), 1);
       const b = Math.min(Math.max(0, p - 1), 1.3);
       const [x, y] = dir ? AX[dir] : [0, 0];
-      const reach = x ? (at?.width ?? 250) + 40 : 155;
-      const move = Math.sign(p) * Math.pow(a, 1.08) * reach + b * (x ? 54 : 160);
+      const reach = x ? Math.min(240, (at?.width ?? 240) * 0.74) : 135;
+      const move = Math.sign(p) * Math.pow(a, 1.15) * reach + b * (x ? 48 : 130);
       const dim = x ? Math.max(0, 1 - a * 0.88 - b * 0.9) : Math.max(0, 1 - a * 0.65 - b * 0.35);
 
       // Afterimage chromatic ghost persistence trail proportional to drag progress & velocity
@@ -252,8 +254,8 @@
 
     const commit = (dir, from = 1.1) => {
       const title = card.textContent;
-      const ms = Math.round(160 + Math.max(0, 1.8 - from) * 90);
-      render(dir, 2, ms, 0.012);
+      const ms = Math.round(280 + Math.max(0, 1.8 - from) * 140);
+      render(dir, 2, ms, 0.014);
       setTimeout(() => {
         const f = fovea();
         const fromRect = card.getBoundingClientRect();
@@ -266,26 +268,26 @@
         const main = mainOf(title);
         const toRect = main?.getBoundingClientRect();
         const rest = [...f.children, ...(document.getElementById('trace')?.children || [])].filter((el) => el !== main && !el.contains(main));
-        for (const el of rest) Object.assign(el.style, { transition: 'none', opacity: '0', filter: 'blur(3px)' });
+        for (const el of rest) Object.assign(el.style, { transition: 'none', opacity: '0', filter: 'blur(3.5px)' });
         if (main && toRect) {
           Object.assign(main.style, {
             transition: 'none',
             translate: `${(fromRect.left - toRect.left).toFixed(1)}px ${(fromRect.top - toRect.top).toFixed(1)}px`,
             color: TONE[dir],
-            textShadow: '0 0 18px rgba(242,166,90,0.45), -3px 0 12px rgba(90,166,242,0.4)',
+            textShadow: '0 0 20px rgba(242,166,90,0.45), -3.5px 0 14px rgba(90,166,242,0.42)',
           });
         }
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (main) {
             Object.assign(main.style, {
-              transition: `translate .44s ${EASE}, color .52s ease .08s, text-shadow .58s ease .08s`,
+              transition: `translate .62s ${EASE}, color .72s ease .08s, text-shadow .78s ease .08s`,
               translate: '',
               color: '',
               textShadow: '',
             });
           }
           for (const el of rest) {
-            Object.assign(el.style, { transition: 'opacity .36s ease .08s, filter .38s ease .08s', opacity: '', filter: '' });
+            Object.assign(el.style, { transition: 'opacity .52s ease .1s, filter .56s ease .1s', opacity: '', filter: '' });
           }
           setTimeout(() => {
             for (const el of [main, ...rest]) {
@@ -293,9 +295,9 @@
               el.style.transition = '';
               el.style.filter = '';
             }
-          }, 760);
+          }, 960);
         }));
-      }, ms - 20);
+      }, ms - 24);
     };
 
     const way = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'stranger' : 'kin') : (dy < 0 ? 'closer' : 'deeper'));
@@ -315,8 +317,8 @@
       rafId = 0;
       if (!drag) return;
       if (drag.dir) {
-        const target = drag.p > 2 ? 2 + (drag.p - 2) * 0.28 : Math.max(drag.p, -0.18);
-        drag.sp += (target - drag.sp) * 0.36;
+        const target = drag.p > 2 ? 2 + (drag.p - 2) * 0.22 : Math.max(drag.p, -0.14);
+        drag.sp += (target - drag.sp) * 0.18;
         render(drag.dir, drag.sp, 0, drag.v);
       }
       if (drag) rafId = requestAnimationFrame(smoothLoop);
@@ -378,9 +380,9 @@
       stopLoop();
       if (d.moved < 8) return;
       swiped = e.timeStamp;
-      const flick = d.p >= 0.32 && d.v > 0.002 && (e.timeStamp - d.lastT) < 160;
-      if (d.p >= 0.95 || flick) commit(d.dir, d.sp || d.p);
-      else render(d.dir, 0, Math.round(240 + Math.min(d.sp || d.p, 1) * 110));
+      const flick = d.p >= 0.42 && d.v > 0.0028 && (e.timeStamp - d.lastT) < 150;
+      if (d.p >= 0.92 || flick) commit(d.dir, d.sp || d.p);
+      else render(d.dir, 0, Math.round(360 + Math.min(d.sp || d.p, 1) * 140));
     }, true);
 
     addEventListener('pointercancel', (e) => {
@@ -389,7 +391,7 @@
       const d = drag;
       drag = null;
       stopLoop();
-      render(d.dir, 0, 340);
+      render(d.dir, 0, 420);
     }, true);
 
     new MutationObserver(reset).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
