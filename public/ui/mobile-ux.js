@@ -403,16 +403,6 @@
         }
 
         updateLockHUD(valid ? drag.dir : null, drag.sp, drag.lock, drag.locked);
-
-        // Auto-commit smoothly right after the lock-in pulse completes
-        if (drag.locked && now - drag.lockedAt >= 130) {
-          const d = drag;
-          drag = null;
-          stopLoop();
-          swiped = performance.now();
-          commit(d.dir, d.sp || d.p);
-          return;
-        }
       }
       if (drag) rafId = requestAnimationFrame(smoothLoop);
     };
