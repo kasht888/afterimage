@@ -49,7 +49,7 @@
 
   const origFetch = window.fetch.bind(window);
 
-  const getFar = () => Number(document.querySelector('[name=far]:checked')?.value || 4);
+  const getFar = () => Number(document.querySelector('[name=far]:checked')?.value || 2);
 
   function rememberPrefetchResult(nid, j) {
     if (!j || !j.node) return;
@@ -2414,7 +2414,7 @@
       }, 75);
 
       try {
-        const far = Number(document.querySelector('[name=far]:checked')?.value || 4);
+        const far = Number(document.querySelector('[name=far]:checked')?.value || 2);
         const snap = snapOf(nodeId) || (currentCtx.node ? {
           title: currentCtx.node.title || '',
           lit: currentCtx.node.text || '',

@@ -135,7 +135,7 @@ const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 function strangerDialRule(far) {
-  const n = Math.min(5, Math.max(1, Number(far) || 4));
+  const n = Math.min(5, Math.max(1, Number(far) || 2));
   switch (n) {
     case 1:
       return 'HOW FAR = 1/5 (VERY NEAR): Stay in almost the EXACT same scene, world, and medium as CURRENT/ROOT, changing ONLY ONE thing — remove or invert its key element. Everything else should feel nearly identical.';
@@ -272,7 +272,7 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     ].filter(Boolean))].slice(-28);
   }
 
-  async function expand({ node_id, node_snapshot = null, trail = [], far = 4, convert = false, force = false, model = '', prefetch = false, feedback_entry = null }) {
+  async function expand({ node_id, node_snapshot = null, trail = [], far = 2, convert = false, force = false, model = '', prefetch = false, feedback_entry = null }) {
     const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}:${feedback_entry ? feedback_entry.id : ''}`;
     if (inflight.has(key)) return inflight.get(key);
     const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch), node_snapshot, feedback_entry).finally(() => inflight.delete(key));
@@ -413,7 +413,7 @@ Rules:
   }
 
   /** Re-synthesise ONLY the Stranger direction when the user adjusts the "How far" (1–5) dial. */
-  async function resynthStranger({ node_id, node_snapshot = null, trail = [], far = 4, convert = false, model = '' }) {
+  async function resynthStranger({ node_id, node_snapshot = null, trail = [], far = 2, convert = false, model = '' }) {
     const id = String(node_id || '');
     const key = `stranger:${id}:${far}:${convert ? 1 : 0}:${model}`;
     if (inflight.has(key)) return inflight.get(key);
