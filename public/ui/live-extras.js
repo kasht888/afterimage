@@ -3905,73 +3905,153 @@
   }
 
   function initCosmosSearchIcon() {
+    let zoomFadeTimer = 0;
+    const onZooming = () => {
+      if (document.body.dataset.view !== 'cosmos') return;
+      document.body.classList.add('cosmos-zooming');
+      clearTimeout(zoomFadeTimer);
+      zoomFadeTimer = setTimeout(() => {
+        document.body.classList.remove('cosmos-zooming');
+      }, 520);
+    };
+    window.addEventListener('ai:cosmos-zooming', onZooming);
+
     const inject = () => {
       const head = document.getElementById('cosmos-head');
       const root = head?.shadowRoot;
       if (!root) return false;
       const btn = root.getElementById('headSearch');
-      if (btn) {
-        btn.setAttribute('aria-label', 'Search');
-        btn.title = 'Search  [/]';
-        if (!btn.querySelector('svg.ai-search-svg')) {
-          btn.innerHTML = '<svg class="ai-search-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
-        }
+      const fctl = root.querySelector('.fctl');
+
+      // Replace the modal search button with a clean inline live-dimming search box
+      if (fctl && !root.getElementById('ai-cosmos-search-wrap')) {
+        const wrap = document.createElement('label');
+        wrap.id = 'ai-cosmos-search-wrap';
+        wrap.className = 'ai-csearch';
+        wrap.innerHTML = '<svg class="ai-search-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><input type="search" id="ai-cosmos-search" placeholder="Search cosmos…" autocomplete="off" aria-label="Search traces in cosmos" /><button type="button" id="ai-cosmos-search-clear" aria-label="Clear search" hidden>×</button>';
+        if (btn) btn.replaceWith(wrap);
+        else fctl.appendChild(wrap);
+
+        const inp = wrap.querySelector('#ai-cosmos-search');
+        const clr = wrap.querySelector('#ai-cosmos-search-clear');
+        const apply = (val) => {
+          const q = String(val || '');
+          clr.hidden = !q.trim();
+          wrap.classList.toggle('has-q', Boolean(q.trim()));
+          if (typeof window.__AI_COSMOS_SEARCH === 'function') window.__AI_COSMOS_SEARCH(q);
+        };
+        inp.addEventListener('input', () => apply(inp.value));
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape') {
+            ev.stopPropagation();
+            inp.value = '';
+            apply('');
+            inp.blur();
+          }
+        });
+        clr.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          inp.value = '';
+          apply('');
+          inp.focus();
+        });
       }
+
+      // Rename "Created when" label to "Sort by"
+      const whenWrap = root.getElementById('when');
+      if (whenWrap && whenWrap.firstChild && whenWrap.firstChild.nodeType === 3) {
+        whenWrap.firstChild.textContent = 'Sort by ';
+      }
+
       if (!root.getElementById('ai-cosmos-search-circle')) {
         const st = document.createElement('style');
         st.id = 'ai-cosmos-search-circle';
         st.textContent = `
-          #headSearch {
-            width: 38px !important;
-            height: 38px !important;
-            min-width: 38px !important;
-            min-height: 38px !important;
-            padding: 0 !important;
-            margin-top: 6px !important;
-            gap: 0 !important;
-            line-height: 0 !important;
-            box-sizing: border-box !important;
-            border-radius: 50% !important;
-            display: grid !important;
-            place-items: center !important;
-            font-size: 0 !important;
-            color: var(--retina, #ece7df) !important;
-            text-decoration: none !important;
+          .fhead {
+            align-items: center !important;
+            gap: 12px 18px !important;
+          }
+          .fctl {
+            align-items: center !important;
+            gap: 10px 14px !important;
+          }
+          #when {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+          }
+          #when[hidden] {
+            display: inline-flex !important;
+          }
+          .ai-csearch {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 7px !important;
+            height: 36px !important;
+            padding: 0 12px !important;
+            border-radius: 999px !important;
             border: 1px solid rgba(255, 255, 255, 0.14) !important;
-            background: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(40, 40, 54, 0.28) 55%, rgba(16, 16, 26, 0.48) 100%) !important;
-            -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
-            backdrop-filter: blur(14px) saturate(135%) !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 22px rgba(0, 0, 0, 0.42) !important;
-            transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease !important;
+            background: rgba(14, 15, 22, 0.62) !important;
+            color: var(--retina, #ece7df) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.36) !important;
+            transition: border-color 0.2s ease, background 0.2s ease, width 0.22s ease !important;
+            cursor: text !important;
+            margin-top: 2px !important;
           }
-          #headSearch::before,
-          #headSearch::after {
-            display: none !important;
-            content: none !important;
+          .ai-csearch:focus-within,
+          .ai-csearch.has-q {
+            border-color: rgba(242, 166, 90, 0.52) !important;
+            background: rgba(18, 19, 28, 0.82) !important;
           }
-          #headSearch svg.ai-search-svg {
-            display: block !important;
-            width: 16px !important;
-            height: 16px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            opacity: 0.86;
-            pointer-events: none;
-            transition: opacity 0.18s ease, transform 0.18s ease;
+          .ai-csearch svg.ai-search-svg {
+            flex: none;
+            opacity: 0.72;
+            color: var(--retina, #ece7df);
           }
-          #headSearch:hover,
-          #headSearch:focus-visible {
-            border-color: rgba(242, 166, 90, 0.48) !important;
-            background: linear-gradient(165deg, rgba(242, 166, 90, 0.18) 0%, rgba(40, 40, 54, 0.34) 55%, rgba(16, 16, 26, 0.56) 100%) !important;
-            color: #fff4e2 !important;
-            transform: scale(1.05);
-          }
-          #headSearch:hover svg.ai-search-svg,
-          #headSearch:focus-visible svg.ai-search-svg {
+          .ai-csearch:focus-within svg.ai-search-svg,
+          .ai-csearch.has-q svg.ai-search-svg {
             opacity: 1;
+            color: #f2a65a;
           }
-          #headSearch:active {
-            transform: scale(0.95);
+          .ai-csearch input {
+            background: transparent !important;
+            border: 0 !important;
+            outline: none !important;
+            color: #f6f3ee !important;
+            font: 400 13px/1 var(--ui, system-ui, sans-serif) !important;
+            width: 136px;
+            padding: 0 !important;
+            margin: 0 !important;
+            transition: width 0.22s ease;
+          }
+          .ai-csearch input:focus,
+          .ai-csearch.has-q input {
+            width: 184px;
+          }
+          .ai-csearch input::placeholder {
+            color: rgba(236, 231, 223, 0.48);
+          }
+          .ai-csearch input::-webkit-search-cancel-button {
+            display: none;
+          }
+          #ai-cosmos-search-clear {
+            background: transparent !important;
+            border: 0 !important;
+            color: rgba(236, 231, 223, 0.65) !important;
+            font-size: 16px !important;
+            line-height: 1 !important;
+            padding: 0 2px !important;
+            cursor: pointer !important;
+          }
+          #ai-cosmos-search-clear:hover {
+            color: #fff !important;
+          }
+          @media (max-width: 640px) {
+            .fhead { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
+            .fctl { flex-wrap: wrap !important; gap: 8px 10px !important; }
+            .ai-csearch { height: 34px !important; padding: 0 10px !important; }
+            .ai-csearch input { width: 112px; font-size: 12.5px !important; }
+            .ai-csearch input:focus, .ai-csearch.has-q input { width: 146px; }
           }
         `;
         root.appendChild(st);
@@ -3983,7 +4063,12 @@
         if (inject()) clearInterval(retry);
       }, 150);
     }
-    new MutationObserver(inject).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    new MutationObserver(() => {
+      inject();
+      if (document.body.dataset.view !== 'cosmos') {
+        document.body.classList.remove('cosmos-zooming');
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
   /* ── Interactive Keep Meadow Grass: Forward Pointer Hover & Tap Ripples Through #keeping to GlyphMeadow ── */

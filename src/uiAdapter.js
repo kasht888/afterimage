@@ -42,12 +42,14 @@ function makeKeepTrace(k, idx) {
   const x = Math.round(Math.min(92, Math.max(8, bx + Math.cos(angle) * 9)));
   const y = Math.round(Math.min(90, Math.max(10, by + Math.sin(angle) * 8)));
 
+  const createdMs = k.timestamp ? Date.parse(k.timestamp) : NaN;
   const base = {
     form,
     glow,
     glow2: 'bone',
     p: 0.88,
     mine: true,
+    created: Number.isFinite(createdMs) ? createdMs : Date.now() - Math.max(0, (20 - idx)) * 86400000,
     reg,
     x,
     y,
@@ -158,18 +160,22 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
   const REG = {
     outside: {
       name: doc.deeper?.[0]?.title || 'Unbuyable & Core Threads',
+      summary: clip(doc.deeper?.[0]?.what_about || 'The deeper threads underneath what you kept.', 88),
       x: 24, y: 26, g: 'ember',
     },
     slant: {
       name: doc.stranger?.[0]?.base ? clip(doc.stranger[0].base, 30) : 'Base Collisions',
+      summary: clip(doc.stranger?.[0]?.external_executions?.[0] || 'Unexpected leaps and contrasting executions.', 88),
       x: 74, y: 24, g: 'lilac',
     },
     faces: {
       name: doc.closer?.[0]?.title ? clip(doc.closer[0].title, 30) : 'Real Groundings',
+      summary: clip(doc.closer?.[0]?.external_examples?.[0] || 'Concrete groundings and real-world specimens.', 88),
       x: 72, y: 74, g: 'bone',
     },
     senses: {
       name: doc.kin?.[0]?.name ? clip(doc.kin[0].name, 30) : 'Feeling Constellations',
+      summary: clip(doc.kin?.[0]?.feeling_tension || 'Shared feelings arriving from different angles.', 88),
       x: 26, y: 72, g: 'moss',
     },
   };
@@ -227,9 +233,10 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     };
 
     // External silver nodes for this keep (every external node can expand onward via /api/drift/expand)
+    const extCreated = kt.created;
     const extDeeperId = `ext_${kid}_deeper`;
     T[extDeeperId] = shapeExt({
-      form: 'concept', glow: 'lilac', p: 0.72, mine: false, reg: 'outside', x: 20, y: 22, res: '',
+      form: 'concept', glow: 'lilac', p: 0.72, mine: false, created: extCreated, reg: 'outside', x: 20, y: 22, res: '',
       title: clip(deeperThread?.title || k.base_proposition, 48),
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.deeper),
       meta: {
@@ -254,7 +261,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     const [clSpec, clProof] = splitPair(pickForKeep(closerBank?.external_examples, [...(closerBank?.user_keeps || []), ...(closerBank?.needs_grounding || [])], 1)[0] || k.essence);
     const extCloserId = `ext_${kid}_closer`;
     T[extCloserId] = shapeExt({
-      form: 'passage', glow: 'moss', p: 0.72, mine: false, reg: 'faces', x: 74, y: 74, res: '',
+      form: 'passage', glow: 'moss', p: 0.72, mine: false, created: extCreated, reg: 'faces', x: 74, y: 74, res: '',
       title: clip(clSpec || 'Real-world specimen', 48),
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.closer),
       meta: {
@@ -268,7 +275,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     const [kinWork, kinWhy] = splitPair(pickForKeep(kinConst?.external_touchstones, kinConst?.user_keeps, 1)[0] || k.feeling_tension);
     const extKinId = `ext_${kid}_kin`;
     T[extKinId] = shapeExt({
-      form: 'passage', glow: 'ember', p: 0.72, mine: false, reg: 'senses', x: 26, y: 74, res: '',
+      form: 'passage', glow: 'ember', p: 0.72, mine: false, created: extCreated, reg: 'senses', x: 26, y: 74, res: '',
       title: clip(kinWork || 'Cultural touchstone', 48),
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.kin),
       meta: {
@@ -287,7 +294,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     const cleanSurprise = rawSurpriseLine.replace(/^\*{0,2}Why It Surprises:\*{0,2}\s*/i, '').trim();
     const extStrangerId = `ext_${kid}_stranger`;
     T[extStrangerId] = shapeExt({
-      form: 'passage', glow: 'tide', p: 0.72, mine: false, reg: 'slant', x: 76, y: 24, res: '',
+      form: 'passage', glow: 'tide', p: 0.72, mine: false, created: extCreated, reg: 'slant', x: 76, y: 24, res: '',
       title: clip(execText || rawExecLine || 'Contrasting execution', 48),
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.stranger),
       meta: {
@@ -344,7 +351,14 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
 
   // 3. Overlay persisted drift nodes + expanded links from data/drift.json
   for (const [nid, xnode] of Object.entries(driftData?.nodes || {})) {
-    T[nid] = { ...xnode, n: { ...(xnode.n || {}) }, r: { ...(xnode.r || {}) } };
+    const parentCreated = xnode?.meta?.root && T[xnode.meta.root]?.created;
+    const rawC = xnode.created ?? xnode.created_at ?? xnode.timestamp ?? xnode?.meta?.created ?? parentCreated;
+    T[nid] = {
+      ...xnode,
+      created: rawC || Date.now(),
+      n: { ...(xnode.n || {}) },
+      r: { ...(xnode.r || {}) },
+    };
   }
   for (const [id, link] of Object.entries(driftData?.links || {})) {
     if (!T[id]) continue;
@@ -382,6 +396,17 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     ? { id: latest.keep_id, text: `Latest in synthesis.md: “${clip(latest.raw_keep, 64)}” (${latest.previous_takes_diff?.status || 'baseline'}).` }
     : { id: null, text: 'Keep your first idea to start building data/synthesis.md.' };
 
+  // Cap Cosmos trace set to the most recent 150 traces (keeps prioritized first)
+  const COSMOS_CAP = 150;
+  const cosmosIds = Object.keys(T)
+    .sort((a, b) => {
+      const am = T[a]?.mine ? 1 : 0;
+      const bm = T[b]?.mine ? 1 : 0;
+      if (am !== bm) return bm - am;
+      return (Number(T[b]?.created) || 0) - (Number(T[a]?.created) || 0);
+    })
+    .slice(0, COSMOS_CAP);
+
   return {
     version: ledger.length,
     T,
@@ -389,6 +414,8 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     SEQ,
     cameBack,
     keepIds,
+    cosmosIds,
+    cosmosCap: COSMOS_CAP,
     frontmatter: doc.frontmatter,
   };
 }
