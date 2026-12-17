@@ -96,7 +96,7 @@
       // Only retract when directly hovering interactive UI widgets (not the empty #cosmos-head overlay)
       const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
       const overUI = path.some((el) => (
-        el && el.matches && el.matches('.dock, header, #trail, .fctl .slide, .fctl .dd, #headSearch, .ai-csearch')
+        el && el.matches && el.matches('.dock, header, #trail, .fctl .slide, .fctl .dd, #headSearch, #ai-cosmos-rail, .ai-rail-pill, .ai-rail-pop')
       ));
       targetGrip = overUI ? 0 : 1;
     }, { passive: true });

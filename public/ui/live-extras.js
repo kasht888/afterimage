@@ -3905,40 +3905,133 @@
   }
 
   function initCosmosSearchIcon() {
-    let zoomFadeTimer = 0;
-    const onZooming = () => {
-      if (document.body.dataset.view !== 'cosmos') return;
-      document.body.classList.add('cosmos-zooming');
-      clearTimeout(zoomFadeTimer);
-      zoomFadeTimer = setTimeout(() => {
-        document.body.classList.remove('cosmos-zooming');
-      }, 520);
+    if (document.getElementById('ai-cosmos-rail')) return;
+
+    const rail = document.createElement('aside');
+    rail.id = 'ai-cosmos-rail';
+    rail.setAttribute('aria-label', 'Cosmos controls');
+    rail.innerHTML = `
+      <div class="ai-rail-pill" role="tablist" aria-orientation="vertical">
+        <div class="ai-rail-thumb" aria-hidden="true"></div>
+        <button type="button" class="ai-rail-btn active" data-tab="all" title="All traces (reset filters)" aria-label="All traces">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 3.2 4.2 9.6c-.4.3-.2 1 .3 1H6v8.2c0 .7.5 1.2 1.2 1.2h3.3v-5.2c0-.4.3-.8.8-.8h1.4c.4 0 .8.3.8.8V20h3.3c.7 0 1.2-.5 1.2-1.2v-8.2h1.5c.5 0 .7-.7.3-1L12 3.2Z"/></svg>
+        </button>
+        <button type="button" class="ai-rail-btn" data-tab="distance" title="Distance / Zoom" aria-label="Distance">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>
+          <span class="ai-rail-dot"></span>
+        </button>
+        <button type="button" class="ai-rail-btn" data-tab="show" title="Filter by type" aria-label="Filter by type">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>
+          <span class="ai-rail-dot"></span>
+        </button>
+        <button type="button" class="ai-rail-btn" data-tab="when" title="Sort by time" aria-label="Sort by time">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11"/><path d="M6.5 20.5h11"/><path d="M8 3.5v3.2c0 1.4.8 2.7 2 3.4l2 1.2 2-1.2c1.2-.7 2-2 2-3.4V3.5"/><path d="M8 20.5v-3.2c0-1.4.8-2.7 2-3.4l2-1.2 2 1.2c1.2.7 2 2 2 3.4v3.2"/></svg>
+          <span class="ai-rail-dot"></span>
+        </button>
+        <button type="button" class="ai-rail-btn" data-tab="search" title="Search cosmos  [/]" aria-label="Search cosmos">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.2 20.2"/></svg>
+          <span class="ai-rail-dot"></span>
+        </button>
+      </div>
+      <div class="ai-rail-pop" hidden></div>
+    `;
+    document.body.appendChild(rail);
+
+    const pill = rail.querySelector('.ai-rail-pill');
+    const thumb = rail.querySelector('.ai-rail-thumb');
+    const btns = [...rail.querySelectorAll('.ai-rail-btn')];
+    const pop = rail.querySelector('.ai-rail-pop');
+
+    let openTab = null;
+
+    const getState = () => (typeof window.__AI_COSMOS?.getState === 'function'
+      ? window.__AI_COSMOS.getState()
+      : { distance: document.body.dataset.distance || 'regions', show: 'all', when: 'all', search: '' });
+
+    const moveThumb = (tab) => {
+      const idx = Math.max(0, btns.findIndex((b) => b.dataset.tab === tab));
+      const btn = btns[idx];
+      btns.forEach((b) => b.classList.toggle('active', b === btn));
+      const step = (btn?.offsetHeight || 42) + (parseFloat(getComputedStyle(pill).gap) || 6);
+      thumb.style.transform = `translateY(${idx * step}px)`;
     };
-    window.addEventListener('ai:cosmos-zooming', onZooming);
 
-    const inject = () => {
-      const head = document.getElementById('cosmos-head');
-      const root = head?.shadowRoot;
-      if (!root) return false;
-      const btn = root.getElementById('headSearch');
-      const fctl = root.querySelector('.fctl');
+    const syncDots = () => {
+      const st = getState();
+      rail.querySelector('[data-tab="distance"]')?.classList.toggle('has-filter', st.distance && st.distance !== 'regions');
+      rail.querySelector('[data-tab="show"]')?.classList.toggle('has-filter', st.show && st.show !== 'all');
+      rail.querySelector('[data-tab="when"]')?.classList.toggle('has-filter', st.when && st.when !== 'all');
+      rail.querySelector('[data-tab="search"]')?.classList.toggle('has-filter', Boolean(st.search));
+    };
 
-      // Replace the modal search button with a clean inline live-dimming search box
-      if (fctl && !root.getElementById('ai-cosmos-search-wrap')) {
-        const wrap = document.createElement('label');
-        wrap.id = 'ai-cosmos-search-wrap';
-        wrap.className = 'ai-csearch';
-        wrap.innerHTML = '<svg class="ai-search-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><input type="search" id="ai-cosmos-search" placeholder="Search cosmos…" autocomplete="off" aria-label="Search traces in cosmos" /><button type="button" id="ai-cosmos-search-clear" aria-label="Clear search" hidden>×</button>';
-        if (btn) btn.replaceWith(wrap);
-        else fctl.appendChild(wrap);
+    const closePop = () => {
+      openTab = null;
+      pop.classList.remove('open');
+      setTimeout(() => { if (!openTab) pop.hidden = true; }, 220);
+      moveThumb('all');
+      syncDots();
+    };
 
-        const inp = wrap.querySelector('#ai-cosmos-search');
-        const clr = wrap.querySelector('#ai-cosmos-search-clear');
+    const renderPop = (tab) => {
+      const st = getState();
+      if (tab === 'distance') {
+        const val = st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0;
+        pop.innerHTML = `
+          <p class="ai-rail-title">Distance</p>
+          <input class="ai-rail-slider" type="range" min="0" max="2" step="0.01" value="${val}" aria-label="Distance" />
+          <div class="ai-rail-stops">
+            <button type="button" data-d="regions" data-v="0" class="${st.distance === 'regions' ? 'selected' : ''}">Regions</button>
+            <button type="button" data-d="titles" data-v="1" class="${st.distance === 'titles' ? 'selected' : ''}">Titles</button>
+            <button type="button" data-d="words" data-v="2" class="${st.distance === 'words' ? 'selected' : ''}">Words</button>
+          </div>
+        `;
+        const slider = pop.querySelector('.ai-rail-slider');
+        const stops = [...pop.querySelectorAll('.ai-rail-stops button')];
+        const updateStops = (d) => stops.forEach((b) => b.classList.toggle('selected', b.dataset.d === d));
+        slider.addEventListener('input', () => {
+          const v = parseFloat(slider.value) || 0;
+          const d = v < 0.35 ? 'regions' : v < 1.25 ? 'titles' : 'words';
+          window.__AI_COSMOS?.setDistance(d, v);
+          updateStops(d);
+          syncDots();
+        });
+        stops.forEach((b) => b.addEventListener('click', () => {
+          const v = parseFloat(b.dataset.v);
+          slider.value = String(v);
+          window.__AI_COSMOS?.setDistance(b.dataset.d, v);
+          updateStops(b.dataset.d);
+          syncDots();
+        }));
+      } else if (tab === 'show') {
+        const forms = [['all', 'All'], ['Passage', 'Passage'], ['Scene', 'Scene'], ['Dialogue', 'Dialogue'], ['Moment', 'Moment'], ['Concept', 'Concept']];
+        pop.innerHTML = `<p class="ai-rail-title">Filter by type</p><div class="ai-rail-opts">${forms.map(([v, lbl]) => `<button type="button" class="ai-rail-opt ${String(st.show).toLowerCase() === v.toLowerCase() ? 'selected' : ''}" data-v="${v}">${lbl}</button>`).join('')}</div>`;
+        pop.querySelectorAll('.ai-rail-opt').forEach((b) => b.addEventListener('click', () => {
+          window.__AI_COSMOS?.setShow(b.dataset.v);
+          renderPop('show');
+          syncDots();
+        }));
+      } else if (tab === 'when') {
+        const times = [['all', 'Any time'], ['week', '1 week'], ['month', '1 month'], ['half', '6 months']];
+        pop.innerHTML = `<p class="ai-rail-title">Sort by time</p><div class="ai-rail-opts">${times.map(([v, lbl]) => `<button type="button" class="ai-rail-opt ${st.when === v ? 'selected' : ''}" data-v="${v}">${lbl}</button>`).join('')}</div>`;
+        pop.querySelectorAll('.ai-rail-opt').forEach((b) => b.addEventListener('click', () => {
+          window.__AI_COSMOS?.setWhen(b.dataset.v);
+          renderPop('when');
+          syncDots();
+        }));
+      } else if (tab === 'search') {
+        pop.innerHTML = `
+          <p class="ai-rail-title">Search cosmos</p>
+          <div class="ai-rail-search-row">
+            <input type="search" id="ai-rail-search-input" placeholder="Search traces…" value="${(st.search || '').replace(/"/g, '&quot;')}" autocomplete="off" />
+            <button type="button" class="ai-rail-search-clear" aria-label="Clear" ${st.search ? '' : 'hidden'}>×</button>
+          </div>
+        `;
+        const inp = pop.querySelector('#ai-rail-search-input');
+        const clr = pop.querySelector('.ai-rail-search-clear');
         const apply = (val) => {
-          const q = String(val || '');
-          clr.hidden = !q.trim();
-          wrap.classList.toggle('has-q', Boolean(q.trim()));
-          if (typeof window.__AI_COSMOS_SEARCH === 'function') window.__AI_COSMOS_SEARCH(q);
+          clr.hidden = !String(val || '').trim();
+          window.__AI_COSMOS?.setSearch(val);
+          syncDots();
         };
         inp.addEventListener('input', () => apply(inp.value));
         inp.addEventListener('keydown', (ev) => {
@@ -3946,166 +4039,69 @@
             ev.stopPropagation();
             inp.value = '';
             apply('');
-            inp.blur();
+            closePop();
           }
         });
-        clr.addEventListener('click', (ev) => {
-          ev.preventDefault();
+        clr.addEventListener('click', () => {
           inp.value = '';
           apply('');
           inp.focus();
         });
+        requestAnimationFrame(() => inp.focus());
       }
-
-      // Rename "Created when" label to "Sort by"
-      const whenWrap = root.getElementById('when');
-      if (whenWrap && whenWrap.firstChild && whenWrap.firstChild.nodeType === 3) {
-        whenWrap.firstChild.textContent = 'Sort by ';
-      }
-
-      if (!root.getElementById('ai-cosmos-search-circle')) {
-        const st = document.createElement('style');
-        st.id = 'ai-cosmos-search-circle';
-        st.textContent = `
-          .fhead {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            gap: 12px 24px !important;
-            width: 100% !important;
-          }
-          .fhead > div:first-child {
-            display: flex !important;
-            flex-direction: column !important;
-            gap: 4px !important;
-            flex: 0 0 auto !important;
-          }
-          .fhead h2 {
-            font-size: clamp(28px, 3vw, 40px) !important;
-            line-height: 1 !important;
-          }
-          .fstats {
-            margin-top: 2px !important;
-            font-size: 12.5px !important;
-            gap: 4px 12px !important;
-          }
-          .fctl {
-            display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: wrap !important;
-            align-items: center !important;
-            justify-content: flex-start !important;
-            gap: 10px 16px !important;
-            width: auto !important;
-          }
-          .fctl > span,
-          #when,
-          #when[hidden] {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 8px !important;
-            white-space: nowrap !important;
-          }
-          .fctl .dd {
-            display: inline-flex !important;
-            align-items: center !important;
-            position: relative !important;
-          }
-          .fctl .slide {
-            padding: 6px 14px 5px !important;
-          }
-          .ai-csearch,
-          .ai-csearch * {
-            pointer-events: auto !important;
-          }
-          .ai-csearch {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 7px !important;
-            height: 36px !important;
-            padding: 0 12px !important;
-            border-radius: 999px !important;
-            border: 1px solid rgba(255, 255, 255, 0.14) !important;
-            background: rgba(14, 15, 22, 0.62) !important;
-            color: var(--retina, #ece7df) !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.36) !important;
-            transition: border-color 0.2s ease, background 0.2s ease !important;
-            cursor: text !important;
-            margin: 0 !important;
-            grid-column: auto !important;
-          }
-          .ai-csearch:focus-within,
-          .ai-csearch.has-q {
-            border-color: rgba(242, 166, 90, 0.52) !important;
-            background: rgba(18, 19, 28, 0.82) !important;
-          }
-          .ai-csearch svg.ai-search-svg {
-            flex: none;
-            opacity: 0.72;
-            color: var(--retina, #ece7df);
-          }
-          .ai-csearch:focus-within svg.ai-search-svg,
-          .ai-csearch.has-q svg.ai-search-svg {
-            opacity: 1;
-            color: #f2a65a;
-          }
-          .ai-csearch input {
-            background: transparent !important;
-            border: 0 !important;
-            outline: none !important;
-            color: #f6f3ee !important;
-            font: 400 13px/1 var(--ui, system-ui, sans-serif) !important;
-            width: 136px;
-            padding: 0 !important;
-            margin: 0 !important;
-            transition: width 0.22s ease;
-          }
-          .ai-csearch input:focus,
-          .ai-csearch.has-q input {
-            width: 184px;
-          }
-          .ai-csearch input::placeholder {
-            color: rgba(236, 231, 223, 0.48);
-          }
-          .ai-csearch input::-webkit-search-cancel-button {
-            display: none;
-          }
-          #ai-cosmos-search-clear {
-            background: transparent !important;
-            border: 0 !important;
-            color: rgba(236, 231, 223, 0.65) !important;
-            font-size: 16px !important;
-            line-height: 1 !important;
-            padding: 0 2px !important;
-            cursor: pointer !important;
-          }
-          #ai-cosmos-search-clear:hover {
-            color: #fff !important;
-          }
-          @media (max-width: 640px) {
-            .fhead { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
-            .fctl { width: 100% !important; gap: 8px 10px !important; }
-            .ai-csearch { height: 34px !important; padding: 0 10px !important; }
-            .ai-csearch input { width: 112px; font-size: 12.5px !important; }
-            .ai-csearch input:focus, .ai-csearch.has-q input { width: 146px; }
-          }
-        `;
-        root.appendChild(st);
-      }
-      return true;
     };
-    if (!inject()) {
-      const retry = setInterval(() => {
-        if (inject()) clearInterval(retry);
-      }, 150);
-    }
-    new MutationObserver(() => {
-      inject();
-      if (document.body.dataset.view !== 'cosmos') {
-        document.body.classList.remove('cosmos-zooming');
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const tab = btn.dataset.tab;
+        if (tab === 'all') {
+          window.__AI_COSMOS?.setShow('all');
+          window.__AI_COSMOS?.setWhen('all');
+          window.__AI_COSMOS?.setSearch('');
+          closePop();
+          return;
+        }
+        if (openTab === tab) {
+          closePop();
+          return;
+        }
+        openTab = tab;
+        moveThumb(tab);
+        renderPop(tab);
+        pop.hidden = false;
+        requestAnimationFrame(() => pop.classList.add('open'));
+        syncDots();
+      });
+    });
+
+    document.addEventListener('pointerdown', (ev) => {
+      if (openTab && !ev.target.closest?.('#ai-cosmos-rail')) closePop();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (document.body.dataset.view !== 'cosmos') return;
+      if (ev.key === '/' && !ev.target.closest?.('input, textarea')) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        openTab = 'search';
+        moveThumb('search');
+        renderPop('search');
+        pop.hidden = false;
+        requestAnimationFrame(() => pop.classList.add('open'));
+        syncDots();
+      } else if (ev.key === 'Escape' && openTab) {
+        closePop();
       }
-    }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    }, true);
+
+    new MutationObserver(() => {
+      syncDots();
+      if (document.body.dataset.view !== 'cosmos' && openTab) closePop();
+      if (document.body.dataset.view === 'cosmos' && !openTab) moveThumb('all');
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-view', 'data-distance'] });
+
+    moveThumb('all');
+    syncDots();
   }
 
   /* ── Interactive Keep Meadow Grass: Forward Pointer Hover & Tap Ripples Through #keeping to GlyphMeadow ── */

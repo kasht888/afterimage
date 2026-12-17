@@ -163,80 +163,55 @@ header .extras button {
   border: 0 !important;
 }
 
-/* ── Cosmos: 3 Semantic Zoom Levels, Gray-Out Filter/Search, Hover Trace Card & Auto-Fading UI ── */
+/* ── Cosmos: Affinity-Mapped Regions at Zoom Out, Hover-Only Titles, Center-Only 4-Word Previews at Words ── */
 body[data-view="cosmos"] .thought > span {
   opacity: 0 !important;
   transition: opacity .22s cubic-bezier(0.22, 1, 0.36, 1) !important;
   pointer-events: none;
-  max-width: min(210px, 46vw);
+  max-width: min(220px, 48vw);
   will-change: opacity;
 }
-body[data-view="cosmos"] .thought .meta {
-  display: none !important;
-}
+body[data-view="cosmos"] .thought .meta,
 body[data-view="cosmos"] .thought .card {
   display: none !important;
 }
-body[data-view="cosmos"] .thought.dim {
-  opacity: 0.24 !important;
-  filter: grayscale(1) brightness(0.65);
-}
-body[data-view="cosmos"] .thought.dim:is(:hover, :focus-visible, .named) {
-  opacity: 0.62 !important;
-}
-body[data-view="cosmos"] .thought.matched::after {
-  opacity: 0.55;
-  transform: scale(0.96);
-}
 
-/* Level 1 (Regions / Zoomed out): ONLY affinity-mapped section Titles, zero star text */
+/* Stage 0 (Regions / Zoomed out): ONLY affinity-mapped cluster headings, zero star text */
 body[data-view="cosmos"]:not([data-distance]) .thought > span,
 body[data-view="cosmos"]:not([data-distance]) .thought:is(:hover, :focus-visible, .named) > span {
   opacity: 0 !important;
 }
-body[data-view="cosmos"]:not([data-distance]) .corner .corner-title {
-  display: block;
-}
-body[data-view="cosmos"]:not([data-distance]) .corner .corner-sub {
-  display: none;
-}
 
-/* Level 2 (Middle ground / Titles): ONLY 1-liners of primary AI-recognized sections (+ hover title) */
+/* Stage 1 (Titles / Middle zoom): Titles ONLY on hover/focus/search */
 body[data-view="cosmos"][data-distance="titles"] .thought .words {
   display: none !important;
 }
 body[data-view="cosmos"][data-distance="titles"] .thought .title {
   color: rgba(246, 243, 238, 0.96) !important;
-  font: 400 13px/1.32 var(--ui, system-ui, sans-serif) !important;
+  font: 400 13.5px/1.32 var(--ui, system-ui, sans-serif) !important;
   -webkit-line-clamp: 2;
 }
 body[data-view="cosmos"][data-distance="titles"] .thought:is(:hover, :focus-visible, .named) > span {
   opacity: 1 !important;
   z-index: 12;
 }
-body[data-view="cosmos"][data-distance="titles"] .corner {
-  opacity: 0.82 !important;
-  max-width: 280px;
-}
-body[data-view="cosmos"][data-distance="titles"] .corner .corner-title {
-  display: none;
-}
-body[data-view="cosmos"][data-distance="titles"] .corner .corner-sub {
-  display: block;
-  font: 400 13.5px/1.38 var(--reading, Georgia, serif);
-  color: rgba(238, 233, 224, 0.86);
-  letter-spacing: 0.01em;
-}
 
-/* Level 3 (Extreme close up / Words): Spaced stars with 4-5 words max; hover reveals specific Trace */
-body[data-view="cosmos"][data-distance="words"] .thought[data-center="1"]:not([data-clash="1"]):not(.dim) > span {
-  opacity: 0.86 !important;
-}
-body[data-view="cosmos"][data-distance="words"] .thought.matched:not([data-clash="1"]) > span {
-  opacity: 0.92 !important;
+/* Stage 2 (Words / Zoomed in): Center-only 3-4 word synopsis; titles ONLY on hover */
+body[data-view="cosmos"][data-distance="words"] .thought[data-center="1"]:not([data-clash="1"]) > span {
+  opacity: 0.84 !important;
 }
 body[data-view="cosmos"][data-distance="words"] .thought:not(:hover):not(:focus-visible):not(.named) .title {
   display: none !important;
+}
+body[data-view="cosmos"][data-distance="words"] .thought:is(:hover, :focus-visible, .named) > span {
+  opacity: 1 !important;
+  z-index: 12;
+}
+body[data-view="cosmos"][data-distance="words"] .thought:is(:hover, :focus-visible, .named) .title {
+  display: block !important;
+  color: rgba(246, 243, 238, 0.98) !important;
+  font: 500 13px/1.28 var(--ui, system-ui, sans-serif) !important;
+  margin-bottom: 3px;
 }
 body[data-view="cosmos"][data-distance="words"] .thought .words {
   display: block !important;
@@ -247,44 +222,6 @@ body[data-view="cosmos"][data-distance="words"] .thought .words {
   white-space: normal !important;
   -webkit-line-clamp: unset !important;
   overflow: visible !important;
-}
-body[data-view="cosmos"][data-distance="words"] .thought:is(:hover, :focus-visible, .named) {
-  z-index: 30;
-}
-body[data-view="cosmos"][data-distance="words"] .thought:is(:hover, :focus-visible, .named) > span {
-  opacity: 0 !important;
-}
-body[data-view="cosmos"][data-distance="words"] .thought:is(:hover, :focus-visible, .named) .card {
-  display: flex !important;
-  flex-direction: column;
-  gap: 5px;
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 14px);
-  transform: translateX(-50%);
-  width: min(280px, 78vw);
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(11, 12, 18, 0.92);
-  border: 1px solid color-mix(in srgb, var(--thought, #f2a65a) 38%, rgba(255, 255, 255, 0.14));
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), 0 0 22px color-mix(in srgb, var(--thought, #f2a65a) 18%, transparent);
-  text-align: left;
-  pointer-events: none;
-  z-index: 40;
-}
-body[data-view="cosmos"][data-distance="words"] .thought .card b {
-  color: #f7f4ee;
-  font: 500 13.5px/1.3 var(--ui, system-ui, sans-serif);
-}
-body[data-view="cosmos"][data-distance="words"] .thought .card .card-meta {
-  color: color-mix(in srgb, var(--thought, #f2a65a) 82%, #e6e2da);
-  font: 500 10.5px/1.2 var(--ui, system-ui, sans-serif);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-body[data-view="cosmos"][data-distance="words"] .thought .card .card-body {
-  color: rgba(235, 231, 224, 0.88);
-  font: 400 13px/1.45 var(--reading, Georgia, serif);
 }
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .title,
 body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named) .words {
@@ -320,36 +257,26 @@ body[data-view="cosmos"] .thought:is(:hover, :focus-visible, .named)::after {
   opacity: 1;
   transform: scale(1.12);
 }
-/* Legible region/cluster group headings at Regions zoom, 1-liners at Middle, hidden at Words */
+/* Legible region/cluster group headings at Regions zoom, fading out as you zoom in */
 body[data-view="cosmos"] .region,
 body[data-view="cosmos"] .corner {
-  opacity: 0.78 !important;
-  color: rgba(236, 231, 223, 0.88) !important;
+  opacity: 0.74 !important;
+  color: rgba(236, 231, 223, 0.82) !important;
   text-shadow: 0 0 8px var(--ground, #09090e), 0 0 18px var(--ground, #09090e) !important;
   transition: opacity .32s ease;
   pointer-events: none;
   text-align: center;
-  max-width: 260px;
-  line-height: 1.28;
+  max-width: 240px;
+  line-height: 1.25;
   translate: -50% -110%;
+}
+body[data-view="cosmos"][data-distance="titles"] .region,
+body[data-view="cosmos"][data-distance="titles"] .corner {
+  opacity: 0.28 !important;
 }
 body[data-view="cosmos"][data-distance="words"] .region,
 body[data-view="cosmos"][data-distance="words"] .corner {
   opacity: 0 !important;
-}
-/* Auto-fade Cosmos UI while actively zooming in/out, restore smoothly when resting */
-body[data-view="cosmos"] #cosmos-head,
-body[data-view="cosmos"] .cosmos-hint,
-body[data-view="cosmos"] header,
-body[data-view="cosmos"] .dock {
-  transition: opacity 0.28s ease !important;
-}
-body[data-view="cosmos"].cosmos-zooming #cosmos-head,
-body[data-view="cosmos"].cosmos-zooming .cosmos-hint,
-body[data-view="cosmos"].cosmos-zooming header,
-body[data-view="cosmos"].cosmos-zooming .dock {
-  opacity: 0.06 !important;
-  pointer-events: none !important;
 }
 /* Match faster Cosmos -> Drift transition timing */
 body[data-from="cosmos"] #drift {
@@ -362,6 +289,239 @@ body.quick[data-from="cosmos"] #drift {
 body[data-view="cosmos"] .thought {
   will-change: transform;
   contain: layout style;
+}
+
+/* Hide legacy "Your cosmos" header — replaced by sleek left pill rail */
+body[data-view="cosmos"] #cosmos-head {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ── Cosmos Left Pill Tab Slider Rail (Pinterest-style frosted capsule) ── */
+#ai-cosmos-rail {
+  position: fixed;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 24;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+body[data-view="cosmos"] #ai-cosmos-rail {
+  display: flex;
+}
+.ai-rail-pill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(24, 24, 30, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 36px rgba(0, 0, 0, 0.48);
+  pointer-events: auto;
+}
+.ai-rail-thumb {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 10px rgba(0, 0, 0, 0.25);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.ai-rail-btn {
+  position: relative;
+  z-index: 1;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(238, 234, 226, 0.66);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s ease, transform 0.18s ease;
+}
+.ai-rail-btn:hover {
+  color: rgba(255, 252, 246, 0.96);
+}
+.ai-rail-btn.active {
+  color: #ffffff;
+}
+.ai-rail-btn:active {
+  transform: scale(0.93);
+}
+.ai-rail-btn .ai-rail-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2a65a;
+  box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.ai-rail-btn.has-filter .ai-rail-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+.ai-rail-pop {
+  min-width: 210px;
+  max-width: min(270px, calc(100vw - 96px));
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(18, 19, 25, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 44px rgba(0, 0, 0, 0.56);
+  color: #f3efe8;
+  font-family: var(--ui, "Familjen Grotesk", system-ui, sans-serif);
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateX(-8px) scale(0.97);
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ai-rail-pop.open {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+.ai-rail-pop[hidden] {
+  display: none !important;
+}
+.ai-rail-title {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(236, 231, 223, 0.54);
+  margin: 0 0 10px;
+}
+.ai-rail-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ai-rail-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(236, 231, 223, 0.78);
+  font: 400 13.5px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.ai-rail-opt:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.ai-rail-opt.selected {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.ai-rail-opt.selected::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2a65a;
+  box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
+}
+.ai-rail-slider {
+  width: 100%;
+  accent-color: #f3efe8;
+  margin: 4px 0 10px;
+  cursor: pointer;
+}
+.ai-rail-stops {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ai-rail-stops button {
+  border: 0;
+  background: transparent;
+  color: rgba(236, 231, 223, 0.62);
+  font: 400 12.5px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
+  padding: 4px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+.ai-rail-stops button.selected,
+.ai-rail-stops button:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ai-rail-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 36px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.ai-rail-search-row:focus-within {
+  border-color: rgba(242, 166, 90, 0.55);
+}
+.ai-rail-search-row input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font: 400 13.5px/1 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
+}
+.ai-rail-search-row input::placeholder {
+  color: rgba(236, 231, 223, 0.45);
+}
+.ai-rail-search-clear {
+  border: 0;
+  background: transparent;
+  color: rgba(236, 231, 223, 0.65);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.ai-rail-search-clear:hover {
+  color: #ffffff;
+}
+@media (max-width: 640px) {
+  #ai-cosmos-rail { left: 10px; }
+  .ai-rail-pill { padding: 5px; gap: 4px; }
+  .ai-rail-thumb, .ai-rail-btn { width: 38px; height: 38px; }
+  .ai-rail-thumb { top: 5px; left: 5px; }
+}
+/* Dimmed stars stay grayed out */
+body[data-view="cosmos"] .thought.dim {
+  opacity: 0.24 !important;
+  filter: grayscale(1) brightness(0.65);
 }
 
 /* ── Minimal Top-Right Account Control (No Pill, Pure Opacity) ── */
