@@ -3968,20 +3968,56 @@
         st.id = 'ai-cosmos-search-circle';
         st.textContent = `
           .fhead {
+            display: flex !important;
+            flex-wrap: wrap !important;
             align-items: center !important;
-            gap: 12px 18px !important;
+            justify-content: space-between !important;
+            gap: 12px 24px !important;
+            width: 100% !important;
+          }
+          .fhead > div:first-child {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 4px !important;
+            flex: 0 0 auto !important;
+          }
+          .fhead h2 {
+            font-size: clamp(28px, 3vw, 40px) !important;
+            line-height: 1 !important;
+          }
+          .fstats {
+            margin-top: 2px !important;
+            font-size: 12.5px !important;
+            gap: 4px 12px !important;
           }
           .fctl {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
             align-items: center !important;
-            gap: 10px 14px !important;
+            justify-content: flex-start !important;
+            gap: 10px 16px !important;
+            width: auto !important;
           }
-          #when {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 6px !important;
-          }
+          .fctl > span,
+          #when,
           #when[hidden] {
             display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            white-space: nowrap !important;
+          }
+          .fctl .dd {
+            display: inline-flex !important;
+            align-items: center !important;
+            position: relative !important;
+          }
+          .fctl .slide {
+            padding: 6px 14px 5px !important;
+          }
+          .ai-csearch,
+          .ai-csearch * {
+            pointer-events: auto !important;
           }
           .ai-csearch {
             display: inline-flex !important;
@@ -3994,9 +4030,10 @@
             background: rgba(14, 15, 22, 0.62) !important;
             color: var(--retina, #ece7df) !important;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.36) !important;
-            transition: border-color 0.2s ease, background 0.2s ease, width 0.22s ease !important;
+            transition: border-color 0.2s ease, background 0.2s ease !important;
             cursor: text !important;
-            margin-top: 2px !important;
+            margin: 0 !important;
+            grid-column: auto !important;
           }
           .ai-csearch:focus-within,
           .ai-csearch.has-q {
@@ -4048,7 +4085,7 @@
           }
           @media (max-width: 640px) {
             .fhead { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
-            .fctl { flex-wrap: wrap !important; gap: 8px 10px !important; }
+            .fctl { width: 100% !important; gap: 8px 10px !important; }
             .ai-csearch { height: 34px !important; padding: 0 10px !important; }
             .ai-csearch input { width: 112px; font-size: 12.5px !important; }
             .ai-csearch input:focus, .ai-csearch.has-q input { width: 146px; }
