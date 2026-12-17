@@ -278,11 +278,13 @@ body[data-view="cosmos"][data-distance="words"] .region,
 body[data-view="cosmos"][data-distance="words"] .corner {
   opacity: 0 !important;
 }
-/* Match faster Cosmos -> Drift transition timing */
-body[data-from="cosmos"] #drift {
+/* Match faster Cosmos -> Drift & Cosmos -> Trails zoom-in transition timing */
+body[data-from="cosmos"] #drift,
+body[data-from="cosmos"] #trails {
   transition: opacity .55s 1.05s, visibility .55s 1.05s !important;
 }
-body.quick[data-from="cosmos"] #drift {
+body.quick[data-from="cosmos"] #drift,
+body.quick[data-from="cosmos"] #trails {
   transition-delay: .72s !important;
 }
 /* GPU-accelerated star markers */
