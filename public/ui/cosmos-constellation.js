@@ -122,8 +122,9 @@
     }
 
     function getZoomFraction() {
+      const railSlider = document.querySelector('#ai-cosmos-rail .ai-rail-slider');
       const head = document.getElementById('cosmos-head');
-      const slider = head?.shadowRoot?.querySelector('input[type="range"]');
+      const slider = railSlider || head?.shadowRoot?.querySelector('input[type="range"]');
       if (slider) {
         const min = parseFloat(slider.min);
         const max = parseFloat(slider.max);
@@ -156,9 +157,9 @@
         return;
       }
 
-      // Zoom gate: ONLY connect once zoomed in past Regions (Titles -> Words)
+      // Connect at all Cosmos zoom levels (subtle at Regions, full intensity when zoomed in)
       const zFrac = getZoomFraction();
-      const targetZoomGate = smoothstep(0.24, 0.52, zFrac);
+      const targetZoomGate = 0.78 + 0.22 * smoothstep(0.05, 0.55, zFrac);
       zoomGate += (targetZoomGate - zoomGate) * (1 - Math.exp(-dt * 6));
 
       grip += (targetGrip - grip) * (1 - Math.exp(-dt * 5));
