@@ -1515,10 +1515,12 @@ body[data-view="cosmos"] .thought.dim {
 body[data-view="cosmos"] #ai-ambient-bg {
   opacity: 0.06;
 }
-body[data-view="keep"] #ai-ambient-bg,
-body[data-view="trails"] #ai-ambient-bg {
+body[data-view="keep"] #ai-ambient-bg {
   opacity: 0 !important;
   visibility: hidden !important;
+}
+body[data-view="trails"] .glow {
+  opacity: var(--glow-strength, .237) !important;
 }
 #ai-ambient-bg canvas {
   position: absolute;

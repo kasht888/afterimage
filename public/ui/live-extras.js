@@ -3005,7 +3005,7 @@
       if (document.hidden) return false;
       if (document.querySelector('.auth-backdrop[data-open="true"]')) return false;
       const v = document.body.dataset.view;
-      return v === 'drift' || v === 'cosmos';
+      return v === 'drift' || v === 'cosmos' || v === 'trails';
     };
 
     function render(now) {
