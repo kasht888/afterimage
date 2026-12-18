@@ -311,6 +311,24 @@
 		}
 		return lines;
 	}
+	function quoteLines(ctx, text, width, most) {
+		const parts = String(text || "").split(/\n+|\s+(?=[A-Z][A-Z .'’-]{1,24}:\s)/).map((p) => p.trim()).filter(Boolean);
+		if (!parts.length) return [];
+		parts[0] = `“${parts[0]}`;
+		parts[parts.length - 1] = `${parts[parts.length - 1]}”`;
+		const out = [];
+		for (let i = 0; i < parts.length && out.length < most; i++) {
+			const room = most - out.length;
+			const lines = wrapLines(ctx, parts[i], width, room);
+			out.push(...lines);
+			if (out.length >= most && i < parts.length - 1 && !out[out.length - 1].endsWith("…")) {
+				let last = out[out.length - 1];
+				while (last && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1);
+				out[out.length - 1] = `${last}…`;
+			}
+		}
+		return out;
+	}
 	function fit(ctx, text, width) {
 		let t = String(text || "");
 		if (ctx.measureText(t).width <= width) return t;
@@ -356,16 +374,16 @@
 		ctx.fillRect(0, 0, W, H);
 		if ("letterSpacing" in ctx) ctx.letterSpacing = "0.6px";
 		const L = 10, R = W - 10, T = 10, B = H - 10;
-		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, yRows = yQuote + 38, rowH = 17;
+		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, yRows = yQuote + 82, rowH = 17;
 		const rows = [
 			["Name", data.cardName],
-			["Type", data.cardType],
+			["Source", data.cardType],
 			["Set", `${data.setName} · ${data.edition}`],
 			["Rarity", `${data.rarityLabel} ${"★".repeat(data.rarity || 0)}`],
 			["Illus.", data.illustrator],
 			["No.", data.cardNumber]
 		];
-		const yStats = yRows + rowH * rows.length, yFlav = yStats + 72;
+		const yStats = yRows + rowH * rows.length, yFlav = B;
 		ctx.save();
 		ctx.shadowColor = GLOW;
 		ctx.shadowBlur = 5;
@@ -384,8 +402,7 @@
 			yTop,
 			yQuote,
 			yRows,
-			yStats,
-			yFlav
+			yStats
 		]) {
 			line(L, y, R, y);
 			node(L, y);
@@ -408,8 +425,6 @@
 		const head = fit(ctx, String(data.cardName).toUpperCase(), R - L - 60);
 		ctx.fillText(typed(head, 0, 30), L + 8, T + 13.5);
 		if (Math.floor(t * 1.6) % 2 === 0) ctx.fillRect(L + 10 + ctx.measureText(typed(head, 0, 30)).width, T + 8, 6, 11);
-		ctx.strokeRect(R - 27.5, T + 7.5, 18, 12);
-		ctx.fillRect(R - 24, T + 11, 9, 5);
 		ctx.strokeRect(L + 6.5, yTop + 18.5, ySplit - L - 13, yQuote - yTop - 25);
 		for (let i = 0; i < 3; i++) {
 			ctx.beginPath();
@@ -421,7 +436,7 @@
 		emblemAscii(ctx, ySplit + 9, yTop + 9, R - ySplit - 18, yQuote - yTop - 18, 3, grow(.3, .8) * (live ? .85 + .15 * Math.sin(t * 2.2) : 1));
 		ctx.textBaseline = "top";
 		ctx.font = `600 8.5px ${MONO}`;
-		wrapLines(ctx, `“${data.quote}”`, R - L - 16, 2).forEach((line, i) => ctx.fillText(typed(line, .4 + i * .7), L + 8, yQuote + 7 + i * 12));
+		quoteLines(ctx, data.quote, R - L - 16, 6).forEach((line, i) => ctx.fillText(typed(line, .4 + i * .7), L + 8, yQuote + 7 + i * 12));
 		ctx.textBaseline = "middle";
 		rows.forEach(([label, value], i) => {
 			const y = yRows + i * rowH + rowH / 2 + .5;
@@ -464,10 +479,6 @@
 			ctx.fillText(String(Math.round(s.value * grow(1.5 + i * .15, .8))), R - 8, y);
 			ctx.textAlign = "left";
 		});
-		ctx.fillStyle = DIM;
-		ctx.textBaseline = "top";
-		ctx.font = `500 7.5px ${MONO}`;
-		wrapLines(ctx, `“${data.flavour}”`, R - L - 16, 3).forEach((line, i) => ctx.fillText(typed(line, 2 + i * .6, 90), L + 8, yFlav + 7 + i * 10.5));
 		ctx.restore();
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		const bloom = document.createElement("canvas");
