@@ -3914,22 +3914,22 @@
       <div class="ai-rail-pill" role="tablist" aria-orientation="vertical">
         <div class="ai-rail-thumb" aria-hidden="true"></div>
         <button type="button" class="ai-rail-btn active" data-tab="all" title="All traces (reset filters)" aria-label="All traces">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 3.2 4.2 9.6c-.4.3-.2 1 .3 1H6v8.2c0 .7.5 1.2 1.2 1.2h3.3v-5.2c0-.4.3-.8.8-.8h1.4c.4 0 .8.3.8.8V20h3.3c.7 0 1.2-.5 1.2-1.2v-8.2h1.5c.5 0 .7-.7.3-1L12 3.2Z"/></svg>
+          <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h1v1H6zM5 2h3v1H5zM4 3h5v1H4zM3 4h7v1H3zM2 5h9v1H2zM1 6h11v1H1zM3 7h7v2H3zM3 9h2v3H3zM8 9h2v3H8z"/></svg>
         </button>
         <button type="button" class="ai-rail-btn" data-tab="distance" title="Distance / Zoom" aria-label="Distance">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>
+          <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h5v1H4zM2 2h2v1H2zM9 2h2v1H9zM2 3h1v1H2zM10 3h1v1h-1zM1 4h1v5H1zM11 4h1v5h-1zM2 9h1v1H2zM10 9h1v1h-1zM2 10h2v1H2zM9 10h2v1H9zM4 11h5v1H4zM5 4h3v1H5zM4 5h1v3H4zM8 5h1v3H8zM5 8h3v1H5zM6 6h1v1H6z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
         <button type="button" class="ai-rail-btn" data-tab="show" title="Filter by type" aria-label="Filter by type">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>
+          <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 2h2v1H1zM3 1h3v3H3zM6 2h6v1H6zM1 6h6v1H1zM7 5h3v3H7zM10 6h2v1h-2zM1 10h3v1H1zM4 9h3v3H4zM7 10h5v1H7z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
         <button type="button" class="ai-rail-btn" data-tab="when" title="Sort by time" aria-label="Sort by time">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11"/><path d="M6.5 20.5h11"/><path d="M8 3.5v3.2c0 1.4.8 2.7 2 3.4l2 1.2 2-1.2c1.2-.7 2-2 2-3.4V3.5"/><path d="M8 20.5v-3.2c0-1.4.8-2.7 2-3.4l2-1.2 2 1.2c1.2.7 2 2 2 3.4v3.2"/></svg>
+          <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 1h9v1H2zM3 2h1v2H3zM9 2h1v2H9zM4 4h1v1H4zM8 4h1v1H8zM5 5h1v1H5zM7 5h1v1H7zM6 6h1v1H6zM5 7h1v1H5zM7 7h1v1H7zM4 8h1v1H4zM8 8h1v1H8zM3 9h1v2H3zM9 9h1v2H9zM5 10h3v1H5zM2 11h9v1H2z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
         <button type="button" class="ai-rail-btn" data-tab="search" title="Search cosmos  [/]" aria-label="Search cosmos">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.2 20.2"/></svg>
+          <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h4v1H4zM3 2h1v1H3zM8 2h1v1H8zM2 3h1v4H2zM9 3h1v4H9zM3 7h1v1H3zM8 7h1v1H8zM4 8h4v1H4zM8 8h2v1H8zM9 9h2v1H9zM10 10h2v1h-2zM11 11h1v1h-1z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
       </div>
@@ -4053,7 +4053,7 @@
         pop.innerHTML = `
           <p class="ai-rail-title">Search cosmos</p>
           <div class="ai-rail-search-row">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.2 20.2"/></svg>
+            <svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h4v1H4zM3 2h1v1H3zM8 2h1v1H8zM2 3h1v4H2zM9 3h1v4H9zM3 7h1v1H3zM8 7h1v1H8zM4 8h4v1H4zM8 8h2v1H8zM9 9h2v1H9zM10 10h2v1h-2zM11 11h1v1h-1z"/></svg>
             <input type="search" id="ai-rail-search-input" placeholder="Search traces…" value="${(st.search || '').replace(/"/g, '&quot;')}" autocomplete="off" />
             <button type="button" class="ai-rail-search-clear" aria-label="Clear" ${st.search ? '' : 'hidden'}>×</button>
           </div>
