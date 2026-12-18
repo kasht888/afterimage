@@ -82,10 +82,13 @@
     };
     const EASE = 'cubic-bezier(.22, .84, .32, 1)';
 
+    let geo = {};
     const card = document.createElement('p');
     card.className = 'ai-peek';
     card.hidden = true;
     card.setAttribute('aria-hidden', 'true');
+    card.innerHTML = '<span class="ai-peek-line"></span><span class="ai-peek-src"></span>';
+    const line = card.firstChild, src = card.lastChild;
     document.body.append(card);
 
     // Directional lock-in fill bar + circular celestial space timer
@@ -176,10 +179,11 @@
       const n = neighbour(dir);
       const go = n?.querySelector('.go');
       if (!go || go.disabled || !at) return false;
-      card.textContent = n.querySelector('.title')?.textContent.trim() || '';
+      line.textContent = n.querySelector('.title')?.textContent.trim() || '';
+      src.textContent = n.querySelector('.meta')?.textContent.trim() || '';
       const label = go.ariaLabel || '';
-      const cut = label.indexOf(card.textContent);
-      why = cut >= 0 ? label.slice(cut + card.textContent.length).replace(/^\.\s*/, '').trim() : '';
+      const cut = label.indexOf(line.textContent);
+      why = cut >= 0 ? label.slice(cut + line.textContent.length).replace(/^\.\s*/, '').trim() : '';
 
       const [kind = 'plain', said = ''] = (n.dataset.look || 'plain').split(' ');
       const trace = document.getElementById('trace');
@@ -192,6 +196,12 @@
       const type = { font: cs.font, letterSpacing: cs.letterSpacing };
       probe.remove();
 
+      const curMain = at.el, curSrc = trace?.querySelector(':scope > .source');
+      if (curSrc) {
+        const ss = getComputedStyle(curSrc);
+        const gap = curMain ? curSrc.getBoundingClientRect().top - curMain.getBoundingClientRect().bottom : 8;
+        Object.assign(src.style, { font: ss.font, letterSpacing: ss.letterSpacing, color: ss.color, marginTop: `${Math.max(4, Math.round(gap))}px` });
+      }
       Object.assign(card.style, {
         ...type,
         color: TONE[dir],
@@ -199,8 +209,11 @@
         width: `${at.width}px`,
         left: `${at.left}px`,
       });
+      card.style.textShadow = `0 0 18px color-mix(in srgb, ${TONE[dir]} 40%, transparent)`;
       card.dataset.dir = dir;
       shown = dir;
+      card.hidden = false;
+      geo = { nb: neighbour(dir).getBoundingClientRect(), h: card.offsetHeight || 28 };
       return true;
     };
 
@@ -210,7 +223,7 @@
       if (dir && dir !== shown && !fill(dir)) p = 0;
       dir = dir || shown;
 
-      const t = ms ? `translate ${ms}ms ${EASE}, opacity ${ms}ms ease, filter ${ms}ms ease, text-shadow ${ms}ms ease` : 'none';
+      const t = ms ? `translate ${ms}ms ${EASE}, opacity ${ms}ms ease` : 'none';
       const a = Math.min(Math.abs(p), 1);
       const b = Math.min(Math.max(0, p - 1), 1.3);
       const [x, y] = dir ? AX[dir] : [0, 0];
@@ -218,14 +231,6 @@
       const move = Math.sign(p) * Math.pow(a, 1.15) * reach + b * (x ? 48 : 130);
       const dim = x ? Math.max(0, 1 - a * 0.88 - b * 0.9) : Math.max(0, 1 - a * 0.65 - b * 0.35);
 
-      // Afterimage chromatic ghost persistence trail proportional to drag progress & velocity
-      const ghostAmt = p > 0 ? Math.min(1, a * 0.75 + Math.abs(vel) * 40) : 0;
-      const blurPx = p > 0 ? (a * 2.4 + b * 2.2).toFixed(2) : '0';
-      const gx = (-x * ghostAmt * 5.5).toFixed(1);
-      const gy = (-y * ghostAmt * 5.5).toFixed(1);
-      const outGhost = p > 0
-        ? `drop-shadow(${gx}px ${gy}px 6px rgba(90,166,242,${(ghostAmt * 0.32).toFixed(2)})) drop-shadow(${(-gx * 0.6).toFixed(1)}px ${(-gy * 0.6).toFixed(1)}px 8px rgba(242,166,90,${(ghostAmt * 0.28).toFixed(2)})) blur(${blurPx}px)`
-        : '';
 
       const hint = f.querySelector(':scope > .hint');
       for (const el of f.children) {
@@ -234,7 +239,7 @@
             transition: t,
             translate: p ? `${(x * move).toFixed(1)}px ${(y * move).toFixed(1)}px` : '',
             opacity: p ? String(dim) : '',
-            filter: p ? outGhost : '',
+            filter: '',
           });
         }
       }
@@ -296,20 +301,18 @@
       if (x) {
         shift = `${(-x * (1 - a) * reach).toFixed(1)}px 0`;
       } else {
-        const nb = neighbour(dir).getBoundingClientRect();
-        const h = card.offsetHeight || 28;
+        const nb = geo.nb || neighbour(dir).getBoundingClientRect();
+        const h = geo.h || card.offsetHeight || 28;
         const y0 = y > 0 ? nb.bottom - h : nb.top;
         const y1 = y > 0 ? nb.bottom + 20 : nb.top - h - 20;
         const y2 = at?.top ?? y1;
         const top = a < 1 || !b ? y0 + (y1 - y0) * a : y1 + (y2 - y1) * Math.min(b, 1);
         shift = `0 ${(top - (at?.top ?? 0)).toFixed(1)}px`;
       }
-      const inShadow = `${(-x * ghostAmt * 5).toFixed(1)}px ${(-y * ghostAmt * 5).toFixed(1)}px 12px rgba(90,166,242,${(0.32 * ghostAmt).toFixed(2)}), ${(x * ghostAmt * 3).toFixed(1)}px ${(y * ghostAmt * 3).toFixed(1)}px 16px rgba(242,166,90,${(0.32 * ghostAmt).toFixed(2)}), 0 0 18px color-mix(in srgb, ${TONE[dir]} 40%, transparent)`;
       Object.assign(card.style, {
         transition: t,
         opacity: String(p > 0 ? Math.max(0, (a - 0.14) / 0.86) : 0),
         translate: shift,
-        textShadow: inShadow,
       });
       if (p <= 0) hideTimer = setTimeout(() => { card.hidden = true; shown = null; }, ms);
     };
@@ -319,12 +322,13 @@
     const commit = (dir, from = 1.1) => {
       updateLockHUD(dir, 1, 1, true);
       setTimeout(() => updateLockHUD(null, 0, 0, false), 220);
-      const title = card.textContent;
+      const title = line.textContent;
       const ms = Math.round(280 + Math.max(0, 1.8 - from) * 140);
       render(dir, 2, ms, 0.014);
       setTimeout(() => {
         const f = fovea();
-        const fromRect = card.getBoundingClientRect();
+        const fromRect = line.getBoundingClientRect();
+        const srcRect = src.textContent ? src.getBoundingClientRect() : null;
         if (f) Object.assign(f.style, { transition: 'none', opacity: '0' });
         neighbour(dir)?.querySelector('.go')?.click();
         reset();
@@ -333,8 +337,10 @@
         Object.assign(f.style, { opacity: '' });
         const main = mainOf(title);
         const toRect = main?.getBoundingClientRect();
-        const rest = [...f.children, ...(document.getElementById('trace')?.children || [])].filter((el) => el !== main && !el.contains(main));
-        for (const el of rest) Object.assign(el.style, { transition: 'none', opacity: '0', filter: 'blur(3.5px)' });
+        const newSrc = srcRect ? document.querySelector('#trace > .source') : null;
+        const rest = [...f.children, ...(document.getElementById('trace')?.children || [])].filter((el) => el !== main && !el.contains(main) && el !== newSrc);
+        if (newSrc) { const r = newSrc.getBoundingClientRect(); Object.assign(newSrc.style, { transition: 'none', translate: `${(srcRect.left - r.left).toFixed(1)}px ${(srcRect.top - r.top).toFixed(1)}px` }); }
+        for (const el of rest) Object.assign(el.style, { transition: 'none', opacity: '0' });
         if (main && toRect) {
           Object.assign(main.style, {
             transition: 'none',
@@ -344,6 +350,7 @@
           });
         }
         requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (newSrc) Object.assign(newSrc.style, { transition: `translate .62s ${EASE}`, translate: '' });
           if (main) {
             Object.assign(main.style, {
               transition: `translate .62s ${EASE}, color .72s ease .08s, text-shadow .78s ease .08s`,
@@ -353,10 +360,10 @@
             });
           }
           for (const el of rest) {
-            Object.assign(el.style, { transition: 'opacity .52s ease .1s, filter .56s ease .1s', opacity: '', filter: '' });
+            Object.assign(el.style, { transition: 'opacity .46s ease .1s', opacity: '' });
           }
           setTimeout(() => {
-            for (const el of [main, ...rest]) {
+            for (const el of [main, newSrc, ...rest]) {
               if (!el) continue;
               el.style.transition = '';
               el.style.filter = '';
@@ -386,7 +393,7 @@
       drag.rafT = now;
       if (drag.dir) {
         const target = drag.p > 2 ? 2 + (drag.p - 2) * 0.22 : Math.max(drag.p, -0.14);
-        drag.sp += (target - drag.sp) * 0.18;
+        drag.sp += (target - drag.sp) * (1 - Math.exp(-dt / 34));
         render(drag.dir, drag.sp, 0, drag.v);
 
         // Hold-to-lock-in: charges circular space timer when peeking past threshold

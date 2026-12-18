@@ -83,7 +83,6 @@
   body #drift .neighbour[data-dir="stranger"] { left: calc(100vw - 44px - var(--len) / 2); rotate: 90deg; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) :is(.go, .label) { align-items: center; text-align: center; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .title { font-size: 19px; max-width: min(340px, 100%); margin-inline: auto; }
-  body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .meta { display: none; }
   body #drift .neighbour::before { opacity: .2; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { opacity: .17; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"])::before { top: calc(50% - 170px); left: calc(50% - 240px); right: auto; width: 480px; height: 340px; }
@@ -96,6 +95,7 @@
   body #drift .fovea > .hint { margin: 0; font-size: 12px; }
   body #drift .fovea .actions { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; padding: 2px 0 0 !important; margin: 0 !important; flex-wrap: nowrap !important; }
   body #drift .fovea .actions .action { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 38px !important; height: 38px !important; min-width: 38px !important; padding: 0 !important; margin: 0 !important; }
+  body #drift .fovea .actions .action[hidden]:not(#refresh-all) { display: none !important; }
   body #drift .fovea .actions .action::before { translate: 0 0 !important; }
   body #keeping { padding-top: 112px !important; }
   body #keeping #found { display: grid !important; grid-template-columns: 1fr !important; gap: 16px !important; }
@@ -104,11 +104,16 @@
   body #cosmos-head { top: 96px; }
   body #trails { inset: 96px 16px 120px; }
 }
-@media (max-width: 640px) { body #drift .neighbour .go :is(.title, .meta) { display: none !important; } }
+@media (max-width: 640px) {
+  body #drift .neighbour .go :is(.title, .meta) { display: none !important; }
+}
 .ai-peek { display: none; }
 @media (max-width: 640px) {
   .ai-peek { display: block; position: fixed; z-index: 3; margin: 0; opacity: 0; pointer-events: none; }
   .ai-peek[hidden] { display: none; }
+  .ai-peek-line { display: block; }
+  .ai-peek-src { display: block; margin-top: 8px; font: 400 13px/1.45 var(--ui, "Familjen Grotesk", system-ui, sans-serif); color: var(--faint); text-shadow: none; }
+  .ai-peek-src:empty { display: none; }
 }
 @media (max-width: 640px) {
   body #drift .neighbour { --peek: 0; }
@@ -230,4 +235,8 @@
 .ai-lock-bar, .ai-space-timer { display: none; }
 @media (max-width: 640px) {
   .ai-lock-bar, .ai-space-timer { display: block; }
+}
+
+@media (max-width: 640px) {
+  body #drift .fovea .actions #edit::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M10%200h1v1h-1zM11%200h1v1h-1zM12%200h1v1h-1zM9%201h1v1h-1zM10%201h1v1h-1zM11%201h1v1h-1zM10%202h1v1h-1zM7%203h1v1h-1zM8%203h1v1h-1zM6%204h1v1h-1zM7%204h1v1h-1zM8%204h1v1h-1zM5%205h1v1h-1zM6%205h1v1h-1zM7%205h1v1h-1zM4%206h1v1h-1zM5%206h1v1h-1zM6%206h1v1h-1zM3%207h1v1h-1zM4%207h1v1h-1zM5%207h1v1h-1zM2%208h1v1h-1zM3%208h1v1h-1zM4%208h1v1h-1zM1%209h1v1h-1zM2%209h1v1h-1zM3%209h1v1h-1zM0%2010h1v1h-1zM1%2010h1v1h-1zM2%2010h1v1h-1zM0%2011h1v1h-1zM1%2011h1v1h-1zM0%2012h1v1h-1z%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2013%2013%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20d%3D%27M10%200h1v1h-1zM11%200h1v1h-1zM12%200h1v1h-1zM9%201h1v1h-1zM10%201h1v1h-1zM11%201h1v1h-1zM10%202h1v1h-1zM7%203h1v1h-1zM8%203h1v1h-1zM6%204h1v1h-1zM7%204h1v1h-1zM8%204h1v1h-1zM5%205h1v1h-1zM6%205h1v1h-1zM7%205h1v1h-1zM4%206h1v1h-1zM5%206h1v1h-1zM6%206h1v1h-1zM3%207h1v1h-1zM4%207h1v1h-1zM5%207h1v1h-1zM2%208h1v1h-1zM3%208h1v1h-1zM4%208h1v1h-1zM1%209h1v1h-1zM2%209h1v1h-1zM3%209h1v1h-1zM0%2010h1v1h-1zM1%2010h1v1h-1zM2%2010h1v1h-1zM0%2011h1v1h-1zM1%2011h1v1h-1zM0%2012h1v1h-1z%27%2F%3E%3C%2Fsvg%3E"); }
 }
