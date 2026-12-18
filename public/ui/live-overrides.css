@@ -298,7 +298,7 @@ body[data-view="cosmos"] #cosmos-head {
   pointer-events: none !important;
 }
 
-/* ── Cosmos Left Pill Tab Slider Rail (Pinterest-style frosted capsule) ── */
+/* ── Cosmos Left Pill Tab Slider Rail (Pinterest-style frosted capsule, hover-open) ── */
 #ai-cosmos-rail {
   position: fixed;
   left: 20px;
@@ -307,7 +307,7 @@ body[data-view="cosmos"] #cosmos-head {
   z-index: 24;
   display: none;
   align-items: center;
-  gap: 12px;
+  gap: 0;
   pointer-events: none;
 }
 body[data-view="cosmos"] #ai-cosmos-rail {
@@ -321,11 +321,11 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   gap: 6px;
   padding: 6px;
   border-radius: 999px;
-  background: rgba(24, 24, 30, 0.56);
+  background: linear-gradient(180deg, rgba(28, 28, 36, 0.74) 0%, rgba(14, 15, 22, 0.82) 100%);
   border: 1px solid rgba(255, 255, 255, 0.13);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 36px rgba(0, 0, 0, 0.48);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.54);
   pointer-events: auto;
 }
 .ai-rail-thumb {
@@ -335,9 +335,9 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 10px rgba(0, 0, 0, 0.25);
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   pointer-events: none;
   z-index: 0;
 }
@@ -349,21 +349,19 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: rgba(238, 234, 226, 0.66);
+  color: rgba(238, 234, 226, 0.64);
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
-  transition: color 0.2s ease, transform 0.18s ease;
+  transition: color 0.18s ease, transform 0.16s ease;
 }
-.ai-rail-btn:hover {
-  color: rgba(255, 252, 246, 0.96);
-}
+.ai-rail-btn:hover,
 .ai-rail-btn.active {
   color: #ffffff;
 }
 .ai-rail-btn:active {
-  transform: scale(0.93);
+  transform: scale(0.92);
 }
 .ai-rail-btn .ai-rail-dot {
   position: absolute;
@@ -373,7 +371,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   height: 6px;
   border-radius: 50%;
   background: #f2a65a;
-  box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
+  box-shadow: 0 0 8px rgba(242, 166, 90, 0.9);
   opacity: 0;
   transform: scale(0.5);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -382,64 +380,70 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   opacity: 1;
   transform: scale(1);
 }
+/* Invisible hover bridge between pill and card so mouse never loses hover */
+.ai-rail-pop-wrap {
+  padding-left: 12px;
+  pointer-events: auto;
+}
+.ai-rail-pop-wrap[hidden] {
+  display: none !important;
+}
 .ai-rail-pop {
-  min-width: 210px;
-  max-width: min(270px, calc(100vw - 96px));
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: rgba(18, 19, 25, 0.78);
+  min-width: 216px;
+  max-width: min(264px, calc(100vw - 96px));
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(26, 27, 36, 0.86) 0%, rgba(12, 13, 20, 0.92) 100%);
   border: 1px solid rgba(255, 255, 255, 0.13);
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
-  backdrop-filter: blur(20px) saturate(145%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 44px rgba(0, 0, 0, 0.56);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 20px 48px rgba(0, 0, 0, 0.62);
   color: #f3efe8;
   font-family: var(--ui, "Familjen Grotesk", system-ui, sans-serif);
-  pointer-events: auto;
   opacity: 0;
   transform: translateX(-8px) scale(0.97);
-  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ai-rail-pop.open {
   opacity: 1;
   transform: translateX(0) scale(1);
 }
-.ai-rail-pop[hidden] {
-  display: none !important;
-}
 .ai-rail-title {
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(236, 231, 223, 0.54);
-  margin: 0 0 10px;
+  color: rgba(236, 231, 223, 0.5);
+  margin: 0 0 10px 4px;
 }
 .ai-rail-opts {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 .ai-rail-opt {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px 11px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: rgba(236, 231, 223, 0.78);
   font: 400 13.5px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
   text-align: left;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .ai-rail-opt:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
 }
 .ai-rail-opt.selected {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.13);
   color: #ffffff;
+  font-weight: 500;
 }
 .ai-rail-opt.selected::after {
   content: "";
@@ -447,33 +451,74 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   height: 6px;
   border-radius: 50%;
   background: #f2a65a;
-  box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
+  box-shadow: 0 0 8px rgba(242, 166, 90, 0.9);
 }
+/* Custom sleek range slider (no default browser blue) */
 .ai-rail-slider {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: #f3efe8;
-  margin: 4px 0 10px;
+  height: 22px;
+  background: transparent;
+  margin: 2px 0 8px;
   cursor: pointer;
 }
+.ai-rail-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.ai-rail-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #f7f4ee;
+  box-shadow: 0 0 10px rgba(255, 244, 226, 0.65), 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+.ai-rail-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+.ai-rail-slider::-moz-range-track {
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.ai-rail-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #f7f4ee;
+  box-shadow: 0 0 10px rgba(255, 244, 226, 0.65), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
 .ai-rail-stops {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
 }
 .ai-rail-stops button {
   border: 0;
   background: transparent;
-  color: rgba(236, 231, 223, 0.62);
+  color: rgba(236, 231, 223, 0.58);
   font: 400 12.5px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
-  padding: 4px 6px;
+  padding: 6px 4px;
   border-radius: 8px;
+  text-align: center;
   cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease;
+  transition: color 0.15s ease, background 0.15s ease;
 }
-.ai-rail-stops button.selected,
 .ai-rail-stops button:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
+}
+.ai-rail-stops button.selected {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  font-weight: 500;
 }
 .ai-rail-search-row {
   display: flex;
@@ -481,12 +526,22 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   gap: 8px;
   padding: 0 10px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
 .ai-rail-search-row:focus-within {
   border-color: rgba(242, 166, 90, 0.55);
+  background: rgba(255, 255, 255, 0.09);
+}
+.ai-rail-search-row svg {
+  flex: none;
+  opacity: 0.6;
+}
+.ai-rail-search-row:focus-within svg {
+  opacity: 1;
+  color: #f2a65a;
 }
 .ai-rail-search-row input {
   flex: 1;
@@ -498,7 +553,10 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   font: 400 13.5px/1 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
 }
 .ai-rail-search-row input::placeholder {
-  color: rgba(236, 231, 223, 0.45);
+  color: rgba(236, 231, 223, 0.44);
+}
+.ai-rail-search-row input::-webkit-search-cancel-button {
+  display: none;
 }
 .ai-rail-search-clear {
   border: 0;
@@ -512,11 +570,33 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 .ai-rail-search-clear:hover {
   color: #ffffff;
 }
+.ai-rail-reset-note {
+  font-size: 12.5px;
+  color: rgba(236, 231, 223, 0.72);
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+.ai-rail-reset-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: 500 13px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.ai-rail-reset-btn:hover {
+  background: rgba(242, 166, 90, 0.2);
+  border-color: rgba(242, 166, 90, 0.45);
+}
 @media (max-width: 640px) {
   #ai-cosmos-rail { left: 10px; }
   .ai-rail-pill { padding: 5px; gap: 4px; }
   .ai-rail-thumb, .ai-rail-btn { width: 38px; height: 38px; }
   .ai-rail-thumb { top: 5px; left: 5px; }
+  .ai-rail-pop-wrap { padding-left: 8px; }
 }
 /* Dimmed stars stay grayed out */
 body[data-view="cosmos"] .thought.dim {

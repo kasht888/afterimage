@@ -3933,16 +3933,18 @@
           <span class="ai-rail-dot"></span>
         </button>
       </div>
-      <div class="ai-rail-pop" hidden></div>
+      <div class="ai-rail-pop-wrap" hidden><div class="ai-rail-pop"></div></div>
     `;
     document.body.appendChild(rail);
 
     const pill = rail.querySelector('.ai-rail-pill');
     const thumb = rail.querySelector('.ai-rail-thumb');
     const btns = [...rail.querySelectorAll('.ai-rail-btn')];
+    const popWrap = rail.querySelector('.ai-rail-pop-wrap');
     const pop = rail.querySelector('.ai-rail-pop');
 
     let openTab = null;
+    let leaveTimer = 0;
 
     const getState = () => (typeof window.__AI_COSMOS?.getState === 'function'
       ? window.__AI_COSMOS.getState()
@@ -3965,16 +3967,45 @@
     };
 
     const closePop = () => {
+      clearTimeout(leaveTimer);
       openTab = null;
       pop.classList.remove('open');
-      setTimeout(() => { if (!openTab) pop.hidden = true; }, 220);
+      setTimeout(() => { if (!openTab) popWrap.hidden = true; }, 210);
       moveThumb('all');
       syncDots();
     };
 
-    const renderPop = (tab) => {
+    const showTab = (tab, autoFocusSearch = false) => {
+      clearTimeout(leaveTimer);
+      if (openTab === tab && !popWrap.hidden) {
+        if (tab === 'search' && autoFocusSearch) pop.querySelector('#ai-rail-search-input')?.focus();
+        return;
+      }
+      openTab = tab;
+      moveThumb(tab);
+      renderPop(tab, autoFocusSearch);
+      popWrap.hidden = false;
+      requestAnimationFrame(() => pop.classList.add('open'));
+      syncDots();
+    };
+
+    const renderPop = (tab, autoFocusSearch = false) => {
       const st = getState();
-      if (tab === 'distance') {
+      if (tab === 'all') {
+        const hasAny = (st.show && st.show !== 'all') || (st.when && st.when !== 'all') || Boolean(st.search);
+        pop.innerHTML = `
+          <p class="ai-rail-title">All traces</p>
+          <p class="ai-rail-reset-note">${hasAny ? 'Filters are active on your cosmos.' : 'Showing all traces in your cosmos.'}</p>
+          ${hasAny ? '<button type="button" class="ai-rail-reset-btn">Reset all filters</button>' : ''}
+        `;
+        pop.querySelector('.ai-rail-reset-btn')?.addEventListener('click', () => {
+          window.__AI_COSMOS?.setShow('all');
+          window.__AI_COSMOS?.setWhen('all');
+          window.__AI_COSMOS?.setSearch('');
+          renderPop('all');
+          syncDots();
+        });
+      } else if (tab === 'distance') {
         const val = st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0;
         pop.innerHTML = `
           <p class="ai-rail-title">Distance</p>
@@ -4022,6 +4053,7 @@
         pop.innerHTML = `
           <p class="ai-rail-title">Search cosmos</p>
           <div class="ai-rail-search-row">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.2 20.2"/></svg>
             <input type="search" id="ai-rail-search-input" placeholder="Search traces…" value="${(st.search || '').replace(/"/g, '&quot;')}" autocomplete="off" />
             <button type="button" class="ai-rail-search-clear" aria-label="Clear" ${st.search ? '' : 'hidden'}>×</button>
           </div>
@@ -4047,11 +4079,31 @@
           apply('');
           inp.focus();
         });
-        requestAnimationFrame(() => inp.focus());
+        if (autoFocusSearch) requestAnimationFrame(() => inp.focus());
       }
     };
 
+    const scheduleClose = () => {
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => {
+        const active = document.activeElement;
+        if (active && rail.contains(active) && active.tagName === 'INPUT') return;
+        closePop();
+      }, 200);
+    };
+
+    rail.addEventListener('pointerenter', (ev) => {
+      if (ev.pointerType !== 'touch') clearTimeout(leaveTimer);
+    });
+    rail.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType !== 'touch') scheduleClose();
+    });
+
     btns.forEach((btn) => {
+      btn.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType === 'touch') return;
+        showTab(btn.dataset.tab, false);
+      });
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const tab = btn.dataset.tab;
@@ -4062,16 +4114,11 @@
           closePop();
           return;
         }
-        if (openTab === tab) {
+        if (openTab === tab && ev.pointerType === 'touch') {
           closePop();
           return;
         }
-        openTab = tab;
-        moveThumb(tab);
-        renderPop(tab);
-        pop.hidden = false;
-        requestAnimationFrame(() => pop.classList.add('open'));
-        syncDots();
+        showTab(tab, tab === 'search');
       });
     });
 
@@ -4083,12 +4130,7 @@
       if (ev.key === '/' && !ev.target.closest?.('input, textarea')) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
-        openTab = 'search';
-        moveThumb('search');
-        renderPop('search');
-        pop.hidden = false;
-        requestAnimationFrame(() => pop.classList.add('open'));
-        syncDots();
+        showTab('search', true);
       } else if (ev.key === 'Escape' && openTab) {
         closePop();
       }
