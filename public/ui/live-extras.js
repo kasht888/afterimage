@@ -4166,48 +4166,53 @@
     rail.id = 'ai-cosmos-rail';
     rail.setAttribute('aria-label', 'Cosmos controls');
     rail.innerHTML = `
+      <svg class="ai-rail-shell" width="340" height="280" viewBox="0 0 340 280" aria-hidden="true">
+        <g class="shell-rim">
+          <rect class="s-rail" x="0" y="0" width="54" height="246" rx="27"/>
+          <path class="s-neck" d=""/>
+          <rect class="s-panel" x="68" y="0" width="0" height="0" rx="22"/>
+        </g>
+        <g class="shell-body">
+          <rect class="s-rail" x="0" y="0" width="54" height="246" rx="27"/>
+          <path class="s-neck" d=""/>
+          <rect class="s-panel" x="68" y="0" width="0" height="0" rx="22"/>
+        </g>
+      </svg>
       <div class="ai-rail-pill" role="tablist" aria-orientation="vertical">
         <div class="ai-rail-thumb" aria-hidden="true"></div>
-        <button type="button" class="ai-rail-btn active" data-tab="all" title="All traces (reset filters)" aria-label="All traces">
+        <button type="button" class="ai-rail-btn active" data-tab="all" aria-label="All traces">
           <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h1v1H6zM5 2h3v1H5zM4 3h5v1H4zM3 4h7v1H3zM2 5h9v1H2zM1 6h11v1H1zM3 7h7v2H3zM3 9h2v3H3zM8 9h2v3H8z"/></svg>
         </button>
-        <button type="button" class="ai-rail-btn" data-tab="distance" title="Distance / Zoom" aria-label="Distance">
+        <button type="button" class="ai-rail-btn" data-tab="distance" aria-label="Distance">
           <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h5v1H4zM2 2h2v1H2zM9 2h2v1H9zM2 3h1v1H2zM10 3h1v1h-1zM1 4h1v5H1zM11 4h1v5h-1zM2 9h1v1H2zM10 9h1v1h-1zM2 10h2v1H2zM9 10h2v1H9zM4 11h5v1H4zM5 4h3v1H5zM4 5h1v3H4zM8 5h1v3H8zM5 8h3v1H5zM6 6h1v1H6z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
-        <button type="button" class="ai-rail-btn" data-tab="show" title="Filter by type" aria-label="Filter by type">
+        <button type="button" class="ai-rail-btn" data-tab="show" aria-label="Filter by type">
           <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 2h2v1H1zM3 1h3v3H3zM6 2h6v1H6zM1 6h6v1H1zM7 5h3v3H7zM10 6h2v1h-2zM1 10h3v1H1zM4 9h3v3H4zM7 10h5v1H7z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
-        <button type="button" class="ai-rail-btn" data-tab="when" title="Sort by time" aria-label="Sort by time">
+        <button type="button" class="ai-rail-btn" data-tab="when" aria-label="Sort by time">
           <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 1h9v1H2zM3 2h1v2H3zM9 2h1v2H9zM4 4h1v1H4zM8 4h1v1H8zM5 5h1v1H5zM7 5h1v1H7zM6 6h1v1H6zM5 7h1v1H5zM7 7h1v1H7zM4 8h1v1H4zM8 8h1v1H8zM3 9h1v2H3zM9 9h1v2H9zM5 10h3v1H5zM2 11h9v1H2z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
-        <button type="button" class="ai-rail-btn" data-tab="search" title="Search cosmos  [/]" aria-label="Search cosmos">
+        <button type="button" class="ai-rail-btn" data-tab="search" aria-label="Search cosmos">
           <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h4v1H4zM3 2h1v1H3zM8 2h1v1H8zM2 3h1v4H2zM9 3h1v4H9zM3 7h1v1H3zM8 7h1v1H8zM4 8h4v1H4zM8 8h2v1H8zM9 9h2v1H9zM10 10h2v1h-2zM11 11h1v1h-1z"/></svg>
           <span class="ai-rail-dot"></span>
         </button>
       </div>
-      <div class="ai-rail-pop-wrap" hidden>
-        <svg class="ai-rail-neck" viewBox="0 0 18 200" preserveAspectRatio="none" aria-hidden="true">
-          <path class="neck-fill" d=""/>
-          <path class="neck-stroke" d=""/>
-        </svg>
-        <div class="ai-rail-pop"></div>
-      </div>
+      <div class="ai-rail-bridge" aria-hidden="true"></div>
+      <div class="ai-rail-pop"></div>
     `;
     document.body.appendChild(rail);
 
     const pill = rail.querySelector('.ai-rail-pill');
     const thumb = rail.querySelector('.ai-rail-thumb');
     const btns = [...rail.querySelectorAll('.ai-rail-btn')];
-    const popWrap = rail.querySelector('.ai-rail-pop-wrap');
-    const neckSvg = rail.querySelector('.ai-rail-neck');
-    const neckFill = rail.querySelector('.ai-rail-neck .neck-fill');
-    const neckStroke = rail.querySelector('.ai-rail-neck .neck-stroke');
     const pop = rail.querySelector('.ai-rail-pop');
+    const sRails = [...rail.querySelectorAll('.s-rail')];
+    const sNecks = [...rail.querySelectorAll('.s-neck')];
+    const sPanels = [...rail.querySelectorAll('.s-panel')];
 
-    // Crisp 13x13 pixel micro-icons for menu rows (matching reference style)
     const PX = {
       all: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h1v2H6zM5 3h3v2H5zM1 6h11v1H1zM3 5h7v3H3zM5 8h3v2H5zM6 10h1v2H6z"/></svg>',
       passage: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M2 2h9v1H2zM2 5h9v1H2zM2 8h7v1H2zM2 11h5v1H2z"/></svg>',
@@ -4220,44 +4225,135 @@
 
     let openTab = null;
     let leaveTimer = 0;
-    let neckCurY = 0;
-    let neckTargetY = 0;
-    let neckRaf = 0;
+
+    // 60fps fluid spring state for thumb + panel + seamless liquid neck
+    const S = {
+      open: 0, tOpen: 0,
+      thumbY: 0, tThumbY: 0,
+      neckY: 27, tNeckY: 27,
+      pY: 0, tPY: 0,
+      pW: 232, tPW: 232,
+      pH: 120, tPH: 120,
+      raf: 0, lastT: 0,
+    };
 
     const getState = () => (typeof window.__AI_COSMOS?.getState === 'function'
       ? window.__AI_COSMOS.getState()
       : { distance: document.body.dataset.distance || 'regions', show: 'all', when: 'all', search: '' });
 
-    const drawNeck = (cy) => {
-      const wrapRect = popWrap.getBoundingClientRect();
-      const h = Math.max(80, Math.round(wrapRect.height || pop.offsetHeight || 160));
-      neckSvg.setAttribute('viewBox', `0 0 18 ${h}`);
-      const safeY = Math.max(26, Math.min(h - 26, cy));
-      const yTop = safeY - 12;
-      const yBot = safeY + 12;
-      const flare = 16;
-      const fillD = `M 0 ${Math.max(4, yTop - flare)} Q 2 ${yTop} 9 ${yTop} Q 16 ${yTop} 18 ${Math.max(4, yTop - flare)} L 18 ${Math.min(h - 4, yBot + flare)} Q 16 ${yBot} 9 ${yBot} Q 2 ${yBot} 0 ${Math.min(h - 4, yBot + flare)} Z`;
-      const strokeD = `M 0 ${Math.max(4, yTop - flare)} Q 2 ${yTop} 9 ${yTop} Q 16 ${yTop} 18 ${Math.max(4, yTop - flare)} M 18 ${Math.min(h - 4, yBot + flare)} Q 16 ${yBot} 9 ${yBot} Q 2 ${yBot} 0 ${Math.min(h - 4, yBot + flare)}`;
-      neckFill.setAttribute('d', fillD);
-      neckStroke.setAttribute('d', strokeD);
+    const drawShell = () => {
+      const rw = pill.offsetWidth || 54;
+      const rh = pill.offsetHeight || 246;
+      const rr = rw / 2;
+
+      for (const el of sRails) {
+        el.setAttribute('width', rw.toFixed(1));
+        el.setAttribute('height', rh.toFixed(1));
+        el.setAttribute('rx', rr.toFixed(1));
+      }
+
+      thumb.style.transform = `translate3d(0, ${S.thumbY.toFixed(2)}px, 0)`;
+
+      const op = S.open;
+      if (op < 0.008) {
+        for (const el of sPanels) { el.setAttribute('width', '0'); el.setAttribute('height', '0'); }
+        for (const el of sNecks) el.setAttribute('d', '');
+        pop.style.opacity = '0';
+        pop.style.transform = `translate3d(-14px, ${S.pY.toFixed(1)}px, 0) scale(0.94)`;
+        return;
+      }
+
+      const gap = 14;
+      const px = rw + gap * op - (1 - op) * 18;
+      const pw = S.pW * (0.86 + 0.14 * op);
+      const ph = S.pH * (0.88 + 0.12 * op);
+      const py = S.pY + (S.pH - ph) * 0.5;
+      const pr = Math.min(22, ph * 0.45);
+
+      for (const el of sPanels) {
+        el.setAttribute('x', px.toFixed(1));
+        el.setAttribute('y', py.toFixed(1));
+        el.setAttribute('width', Math.max(0, pw).toFixed(1));
+        el.setAttribute('height', Math.max(0, ph).toFixed(1));
+        el.setAttribute('rx', pr.toFixed(1));
+      }
+
+      // Seamless concave-fillet liquid neck fused right at the hovered icon's Y
+      const nyMin = Math.max(rr * 0.72, py + pr * 0.72);
+      const nyMax = Math.min(rh - rr * 0.72, py + ph - pr * 0.72);
+      const cy = Math.max(nyMin, Math.min(nyMax, S.neckY));
+      const x0 = rw - 5;
+      const x1 = px + 5;
+      const xm = (x0 + x1) * 0.5;
+      const half = 11 * op;
+      const flare = 15 * op;
+      const yTop = cy - half;
+      const yBot = cy + half;
+      const neckD = `M ${x0.toFixed(1)} ${(yTop - flare).toFixed(1)} C ${x0.toFixed(1)} ${yTop.toFixed(1)} ${xm.toFixed(1)} ${yTop.toFixed(1)} ${x1.toFixed(1)} ${(yTop - flare).toFixed(1)} L ${x1.toFixed(1)} ${(yBot + flare).toFixed(1)} C ${xm.toFixed(1)} ${yBot.toFixed(1)} ${x0.toFixed(1)} ${yBot.toFixed(1)} ${x0.toFixed(1)} ${(yBot + flare).toFixed(1)} Z`;
+      for (const el of sNecks) el.setAttribute('d', neckD);
+
+      pop.style.left = `${(rw + gap).toFixed(1)}px`;
+      pop.style.opacity = Math.max(0, (op - 0.18) / 0.82).toFixed(3);
+      pop.style.transform = `translate3d(${((op - 1) * 14).toFixed(1)}px, ${py.toFixed(1)}px, 0) scale(${(0.95 + 0.05 * op).toFixed(3)})`;
     };
 
-    const tickNeck = () => {
-      neckRaf = 0;
-      if (!openTab || popWrap.hidden) return;
-      const diff = neckTargetY - neckCurY;
-      neckCurY += diff * 0.28;
-      drawNeck(neckCurY);
-      if (Math.abs(diff) > 0.35) neckRaf = requestAnimationFrame(tickNeck);
+    const tick = (now) => {
+      S.raf = 0;
+      const dt = Math.min(0.05, Math.max(0.004, (now - (S.lastT || now)) / 1000));
+      S.lastT = now;
+      const kFast = 1 - Math.exp(-dt * 19);
+      const kMed = 1 - Math.exp(-dt * 15);
+
+      S.open += (S.tOpen - S.open) * kMed;
+      S.thumbY += (S.tThumbY - S.thumbY) * kFast;
+      S.neckY += (S.tNeckY - S.neckY) * kFast;
+      S.pY += (S.tPY - S.pY) * kMed;
+      S.pW += (S.tPW - S.pW) * kMed;
+      S.pH += (S.tPH - S.pH) * kMed;
+
+      drawShell();
+
+      const err = Math.abs(S.tOpen - S.open) * 60 + Math.abs(S.tThumbY - S.thumbY) + Math.abs(S.tNeckY - S.neckY) + Math.abs(S.tPY - S.pY) + Math.abs(S.tPW - S.pW) + Math.abs(S.tPH - S.pH);
+      if (err > 0.25) S.raf = requestAnimationFrame(tick);
+      else {
+        S.open = S.tOpen; S.thumbY = S.tThumbY; S.neckY = S.tNeckY;
+        S.pY = S.tPY; S.pW = S.tPW; S.pH = S.tPH;
+        drawShell();
+      }
     };
 
-    const aimNeckAt = (btn) => {
-      if (!btn || popWrap.hidden) return;
-      const bRect = btn.getBoundingClientRect();
-      const wRect = popWrap.getBoundingClientRect();
-      neckTargetY = (bRect.top + bRect.height / 2) - wRect.top;
-      if (!neckCurY) neckCurY = neckTargetY;
-      if (!neckRaf) neckRaf = requestAnimationFrame(tickNeck);
+    const kick = () => {
+      if (!S.raf) {
+        S.lastT = performance.now();
+        S.raf = requestAnimationFrame(tick);
+      }
+    };
+
+    const aimAtTab = (tab) => {
+      const idx = Math.max(0, btns.findIndex((b) => b.dataset.tab === tab));
+      const btn = btns[idx];
+      btns.forEach((b) => b.classList.toggle('active', b === btn));
+      const btnH = btn?.offsetHeight || 42;
+      const gap = parseFloat(getComputedStyle(pill).gap) || 6;
+      const pad = 6;
+      S.tThumbY = idx * (btnH + gap);
+      S.tNeckY = pad + S.tThumbY + btnH * 0.5;
+
+      const rh = pill.offsetHeight || 246;
+      const pw = Math.max(226, pop.offsetWidth || 236);
+      const ph = Math.max(82, pop.offsetHeight || 110);
+      S.tPW = pw;
+      S.tPH = ph;
+      // Align panel smoothly to the hovered icon's Y so the liquid neck stays dead-center on the icon
+      const idealY = S.tNeckY - ph * 0.5;
+      S.tPY = Math.max(-22, Math.min(rh - ph + 22, idealY));
+      if (S.open < 0.05) {
+        S.pY = S.tPY;
+        S.pW = S.tPW;
+        S.pH = S.tPH;
+        S.neckY = S.tNeckY;
+      }
+      kick();
     };
 
     const wireOptPill = () => {
@@ -4287,15 +4383,6 @@
       });
     };
 
-    const moveThumb = (tab) => {
-      const idx = Math.max(0, btns.findIndex((b) => b.dataset.tab === tab));
-      const btn = btns[idx];
-      btns.forEach((b) => b.classList.toggle('active', b === btn));
-      const step = (btn?.offsetHeight || 42) + (parseFloat(getComputedStyle(pill).gap) || 6);
-      thumb.style.transform = `translateY(${idx * step}px)`;
-      if (openTab && !popWrap.hidden) requestAnimationFrame(() => aimNeckAt(btn));
-    };
-
     const syncDots = () => {
       const st = getState();
       rail.querySelector('[data-tab="distance"]')?.classList.toggle('has-filter', st.distance && st.distance !== 'regions');
@@ -4306,33 +4393,25 @@
 
     const closePop = () => {
       clearTimeout(leaveTimer);
-      cancelAnimationFrame(neckRaf);
-      neckRaf = 0;
       openTab = null;
-      pop.classList.remove('open');
-      popWrap.classList.remove('open');
-      setTimeout(() => { if (!openTab) { popWrap.hidden = true; neckCurY = 0; } }, 230);
-      moveThumb('all');
+      S.tOpen = 0;
+      rail.classList.remove('is-open');
+      aimAtTab('all');
       syncDots();
     };
 
     const showTab = (tab, autoFocusSearch = false) => {
       clearTimeout(leaveTimer);
-      const btn = btns.find((b) => b.dataset.tab === tab);
-      if (openTab === tab && !popWrap.hidden) {
+      if (openTab === tab && S.tOpen === 1) {
         if (tab === 'search' && autoFocusSearch) pop.querySelector('#ai-rail-search-input')?.focus();
-        aimNeckAt(btn);
+        aimAtTab(tab);
         return;
       }
       openTab = tab;
-      moveThumb(tab);
+      S.tOpen = 1;
+      rail.classList.add('is-open');
       renderPop(tab, autoFocusSearch);
-      popWrap.hidden = false;
-      requestAnimationFrame(() => {
-        popWrap.classList.add('open');
-        pop.classList.add('open');
-        aimNeckAt(btn);
-      });
+      requestAnimationFrame(() => aimAtTab(tab));
       syncDots();
     };
 
@@ -4340,21 +4419,22 @@
       const st = getState();
       if (tab === 'all') {
         const hasAny = (st.show && st.show !== 'all') || (st.when && st.when !== 'all') || Boolean(st.search);
-        pop.innerHTML = `
+        pop.innerHTML = `<div class="ai-rail-pop-inner">
           <p class="ai-rail-title">All traces</p>
           <p class="ai-rail-reset-note">${hasAny ? 'Filters are active on your cosmos.' : 'Showing all traces in your cosmos.'}</p>
           ${hasAny ? '<button type="button" class="ai-rail-reset-btn">Reset all filters</button>' : ''}
-        `;
+        </div>`;
         pop.querySelector('.ai-rail-reset-btn')?.addEventListener('click', () => {
           window.__AI_COSMOS?.setShow('all');
           window.__AI_COSMOS?.setWhen('all');
           window.__AI_COSMOS?.setSearch('');
           renderPop('all');
+          requestAnimationFrame(() => aimAtTab('all'));
           syncDots();
         });
       } else if (tab === 'distance') {
         const val = st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0;
-        pop.innerHTML = `
+        pop.innerHTML = `<div class="ai-rail-pop-inner">
           <p class="ai-rail-title">Distance</p>
           <input class="ai-rail-slider" type="range" min="0" max="2" step="0.01" value="${val}" aria-label="Distance" />
           <div class="ai-rail-stops">
@@ -4362,7 +4442,7 @@
             <button type="button" data-d="titles" data-v="1" class="${st.distance === 'titles' ? 'selected' : ''}">Titles</button>
             <button type="button" data-d="words" data-v="2" class="${st.distance === 'words' ? 'selected' : ''}">Words</button>
           </div>
-        `;
+        </div>`;
         const slider = pop.querySelector('.ai-rail-slider');
         const stops = [...pop.querySelectorAll('.ai-rail-stops button')];
         const updateStops = (d) => stops.forEach((b) => b.classList.toggle('selected', b.dataset.d === d));
@@ -4389,7 +4469,7 @@
           ['Moment', 'Moment', PX.moment],
           ['Concept', 'Concept', PX.concept],
         ];
-        pop.innerHTML = `<p class="ai-rail-title">Filter by type</p><div class="ai-rail-opts">${forms.map(([v, lbl, ic]) => `<button type="button" class="ai-rail-opt ${String(st.show).toLowerCase() === v.toLowerCase() ? 'selected' : ''}" data-v="${v}">${ic}<span>${lbl}</span></button>`).join('')}</div>`;
+        pop.innerHTML = `<div class="ai-rail-pop-inner"><p class="ai-rail-title">Filter by type</p><div class="ai-rail-opts">${forms.map(([v, lbl, ic]) => `<button type="button" class="ai-rail-opt ${String(st.show).toLowerCase() === v.toLowerCase() ? 'selected' : ''}" data-v="${v}">${ic}<span>${lbl}</span></button>`).join('')}</div></div>`;
         pop.querySelectorAll('.ai-rail-opt').forEach((b) => b.addEventListener('click', () => {
           window.__AI_COSMOS?.setShow(b.dataset.v);
           renderPop('show');
@@ -4403,7 +4483,7 @@
           ['month', '1 month', PX.time],
           ['half', '6 months', PX.time],
         ];
-        pop.innerHTML = `<p class="ai-rail-title">Sort by time</p><div class="ai-rail-opts">${times.map(([v, lbl, ic]) => `<button type="button" class="ai-rail-opt ${st.when === v ? 'selected' : ''}" data-v="${v}">${ic}<span>${lbl}</span></button>`).join('')}</div>`;
+        pop.innerHTML = `<div class="ai-rail-pop-inner"><p class="ai-rail-title">Sort by time</p><div class="ai-rail-opts">${times.map(([v, lbl, ic]) => `<button type="button" class="ai-rail-opt ${st.when === v ? 'selected' : ''}" data-v="${v}">${ic}<span>${lbl}</span></button>`).join('')}</div></div>`;
         pop.querySelectorAll('.ai-rail-opt').forEach((b) => b.addEventListener('click', () => {
           window.__AI_COSMOS?.setWhen(b.dataset.v);
           renderPop('when');
@@ -4411,14 +4491,14 @@
         }));
         wireOptPill();
       } else if (tab === 'search') {
-        pop.innerHTML = `
+        pop.innerHTML = `<div class="ai-rail-pop-inner">
           <p class="ai-rail-title">Search cosmos</p>
           <div class="ai-rail-search-row">
             <svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h4v1H4zM3 2h1v1H3zM8 2h1v1H8zM2 3h1v4H2zM9 3h1v4H9zM3 7h1v1H3zM8 7h1v1H8zM4 8h4v1H4zM8 8h2v1H8zM9 9h2v1H9zM10 10h2v1h-2zM11 11h1v1h-1z"/></svg>
             <input type="search" id="ai-rail-search-input" placeholder="Search traces…" value="${(st.search || '').replace(/"/g, '&quot;')}" autocomplete="off" />
             <button type="button" class="ai-rail-search-clear" aria-label="Clear" ${st.search ? '' : 'hidden'}>×</button>
           </div>
-        `;
+        </div>`;
         const inp = pop.querySelector('#ai-rail-search-input');
         const clr = pop.querySelector('.ai-rail-search-clear');
         const apply = (val) => {
@@ -4443,6 +4523,8 @@
         if (autoFocusSearch) requestAnimationFrame(() => inp.focus());
       }
     };
+
+    const moveThumb = (tab) => aimAtTab(tab);
 
     const scheduleClose = () => {
       clearTimeout(leaveTimer);
