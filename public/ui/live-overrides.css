@@ -343,7 +343,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 6px;
+  padding: 12px 6px;
   width: 54px;
   box-sizing: border-box;
   border-radius: 999px;
@@ -354,7 +354,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 }
 .ai-rail-thumb {
   position: absolute;
-  top: 6px;
+  top: 12px;
   left: 6px;
   width: 42px;
   height: 42px;

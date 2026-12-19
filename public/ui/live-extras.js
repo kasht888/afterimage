@@ -4280,21 +4280,25 @@
         el.setAttribute('rx', pr.toFixed(1));
       }
 
-      // True C1 tangent-continuous concave-fillet liquid neck (zero seams, zero corner breaks)
-      const edgeTop = Math.max(rr, py + pr);
-      const edgeBot = Math.min(rh - rr, py + ph - pr);
-      const span = Math.max(0, edgeBot - edgeTop);
-      const half = Math.min(10 * op, span * 0.22);
-      const flare = Math.min(14 * op, Math.max(4, (span * 0.5) - half));
-      const cy = Math.max(edgeTop + half + flare, Math.min(edgeBot - half - flare, S.neckY));
+      // True C1 liquid neck centered DEAD-ON the hovered icon's midpoint (follows rail cap contour at top/bottom)
+      const railX = (y) => {
+        if (y < rr) return rr + Math.sqrt(Math.max(0, rr * rr - (rr - y) * (rr - y)));
+        if (y > rh - rr) return rr + Math.sqrt(Math.max(0, rr * rr - (y - (rh - rr)) * (y - (rh - rr))));
+        return rw;
+      };
+      const half = 9 * op;
+      const flare = 12 * op;
+      const cy = Math.max(py + pr + half, Math.min(py + ph - pr - half, S.neckY));
       const yTop = cy - half;
       const yBot = cy + half;
-      const ytOut = yTop - flare;
-      const ybOut = yBot + flare;
+      const ytOut = Math.max(6, yTop - flare);
+      const ybOut = Math.min(rh - 6, yBot + flare);
+      const rxTop = railX(ytOut);
+      const rxBot = railX(ybOut);
 
-      if (px > rw - 1 && span > 8) {
-        const rimD = `M ${rw.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} M ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${ybOut.toFixed(1)}`;
-        const bodyD = `M ${(rw - 3).toFixed(1)} ${ytOut.toFixed(1)} L ${rw.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 3).toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 3).toFixed(1)} ${ybOut.toFixed(1)} L ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${ybOut.toFixed(1)} L ${(rw - 3).toFixed(1)} ${ybOut.toFixed(1)} Z`;
+      if (px > rw - 1) {
+        const rimD = `M ${rxTop.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} M ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rxBot.toFixed(1)} ${ybOut.toFixed(1)}`;
+        const bodyD = `M ${(rxTop - 6).toFixed(1)} ${ytOut.toFixed(1)} L ${rxTop.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 4).toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 4).toFixed(1)} ${ybOut.toFixed(1)} L ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rxBot.toFixed(1)} ${ybOut.toFixed(1)} L ${(rxBot - 6).toFixed(1)} ${ybOut.toFixed(1)} Z`;
         if (sNeckRim) sNeckRim.setAttribute('d', rimD);
         if (sNeckBody) sNeckBody.setAttribute('d', bodyD);
       } else {
@@ -4345,18 +4349,18 @@
       btns.forEach((b) => b.classList.toggle('active', b === btn));
       const btnH = btn?.offsetHeight || 42;
       const gap = parseFloat(getComputedStyle(pill).gap) || 6;
-      const pad = 6;
+      const pad = parseFloat(getComputedStyle(pill).paddingTop) || 12;
       S.tThumbY = idx * (btnH + gap);
       S.tNeckY = pad + S.tThumbY + btnH * 0.5;
 
-      const rh = pill.offsetHeight || 246;
+      const rh = pill.offsetHeight || 258;
       const pw = Math.max(226, pop.offsetWidth || 236);
-      const ph = Math.max(82, pop.offsetHeight || 110);
+      const ph = Math.max(96, pop.offsetHeight || 110);
       S.tPW = pw;
       S.tPH = ph;
-      // Align panel smoothly to the hovered icon's Y so the liquid neck stays dead-center on the icon
+      // Align panel midpoint directly to the hovered icon's midpoint
       const idealY = S.tNeckY - ph * 0.5;
-      S.tPY = Math.max(-22, Math.min(rh - ph + 22, idealY));
+      S.tPY = Math.max(-44, Math.min(rh - ph + 44, idealY));
       if (S.open < 0.05) {
         S.pY = S.tPY;
         S.pW = S.tPW;
