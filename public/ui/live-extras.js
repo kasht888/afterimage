@@ -1724,108 +1724,184 @@
           width: 0 !important;
           height: 0 !important;
         }
+
+        /* ── Editorial Darkroom Filmstrip Studio (Trails Redesign) ── */
         .seqwrap {
           -webkit-mask-image: none !important;
           mask-image: none !important;
           height: auto !important;
           grid-template-rows: auto auto !important;
+          gap: 10px !important;
         }
-        .stripwrap {
-          -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 72px), transparent 100%) !important;
-          mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 72px), transparent 100%) !important;
+
+        /* Saved trails switcher bar: sleek frosted obsidian capsules */
+        .sbar, .tabs {
+          display: flex !important;
+          flex-wrap: nowrap !important;
+          align-items: center !important;
+          gap: 8px !important;
+          overflow-x: auto !important;
+          padding: 4px 2px 10px !important;
+          margin: 0 !important;
         }
+        .sbar button, .tabs button {
+          flex: none !important;
+          padding: 7px 14px !important;
+          border-radius: 999px !important;
+          border: 1px solid rgba(255, 255, 255, 0.1) !important;
+          background: rgba(16, 17, 24, 0.55) !important;
+          color: rgba(232, 228, 220, 0.64) !important;
+          font: 400 12.5px/1.1 var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+          letter-spacing: 0.02em !important;
+          -webkit-backdrop-filter: blur(16px) !important;
+          backdrop-filter: blur(16px) !important;
+          transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
+        }
+        .sbar button:hover, .tabs button:hover {
+          color: #fff6ea !important;
+          border-color: rgba(255, 255, 255, 0.22) !important;
+          background: rgba(26, 28, 38, 0.72) !important;
+          transform: translateY(-1px) !important;
+        }
+        .sbar button[aria-selected="true"],
+        .sbar button[aria-current="true"],
+        .sbar button.on,
+        .tabs button[aria-selected="true"],
+        .tabs button.on {
+          color: #fff6ea !important;
+          border-color: rgba(242, 166, 90, 0.48) !important;
+          background: linear-gradient(135deg, rgba(242, 166, 90, 0.2) 0%, rgba(18, 20, 30, 0.84) 55%, rgba(90, 166, 242, 0.16) 100%) !important;
+          box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.2), 0 0 18px rgba(242, 166, 90, 0.18) !important;
+        }
+
+        /* Editorial Masthead */
         .shead {
           display: flex !important;
           flex-direction: column !important;
           align-items: flex-start !important;
           justify-content: flex-start !important;
           text-align: left !important;
-          gap: 6px !important;
-          padding-bottom: 8px !important;
+          gap: 8px !important;
+          padding: 4px 4px 12px !important;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+          position: relative !important;
+        }
+        .stitle, .ph h2 {
+          cursor: text;
+          font-family: var(--f-display, "Imbue", Georgia, serif) !important;
+          font-weight: 260 !important;
+          font-size: clamp(34px, 4.4vw, 54px) !important;
+          line-height: 0.96 !important;
+          letter-spacing: -0.015em !important;
+          background: linear-gradient(180deg, #ffffff 0%, #f1eadf 60%, rgba(242, 166, 90, 0.85) 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent !important;
+          margin: 0 !important;
+          transition: opacity 0.2s ease;
+        }
+        .stitle:hover, .ph h2:hover { opacity: 0.88; }
+        .smeta {
+          font: 400 11.5px/1.2 var(--f-ui, system-ui, sans-serif) !important;
+          letter-spacing: 0.12em !important;
+          text-transform: uppercase !important;
+          color: rgba(226, 222, 236, 0.44) !important;
         }
         .sbtns {
           display: flex !important;
+          flex-wrap: wrap !important;
           align-items: center !important;
           width: 100% !important;
-          gap: 18px !important;
-          margin-top: 2px !important;
+          gap: 10px !important;
+          margin-top: 4px !important;
         }
-        .stripwrap {
-          flex: none !important;
-          min-height: 0 !important;
-          overflow-x: auto !important;
-          overflow-y: hidden !important;
-          align-items: flex-start !important;
+        .sbtns button, .sbtns .act {
+          padding: 7px 14px !important;
+          border-radius: 999px !important;
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+          background: linear-gradient(165deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 17, 26, 0.65) 100%) !important;
+          color: rgba(240, 236, 228, 0.84) !important;
+          font: 400 12.5px/1.1 var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+          text-decoration: none !important;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+          -webkit-backdrop-filter: blur(16px) !important;
+          backdrop-filter: blur(16px) !important;
+          transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
         }
-        .strip {
-          display: flex !important;
-          align-items: stretch !important;
-          margin: 0 !important;
-          padding: 20px 28px 36px 8px !important;
-          min-height: auto !important;
+        .sbtns button:hover, .sbtns .act:hover {
+          color: #fff !important;
+          border-color: rgba(242, 166, 90, 0.44) !important;
+          background: linear-gradient(135deg, rgba(242, 166, 90, 0.18) 0%, rgba(22, 24, 36, 0.78) 60%, rgba(90, 166, 242, 0.14) 100%) !important;
+          transform: translateY(-1px) !important;
         }
+        .sbtns button:active, .sbtns .act:active {
+          transform: scale(0.96) !important;
+        }
+
+        /* Compact glass search pill */
         .ssearch-bar {
           display: flex;
           align-items: center;
-          gap: 10px;
-          width: min(460px, 100%);
-          padding: 9px 14px;
-          margin: 10px 0 12px;
+          gap: 9px;
+          width: min(360px, 100%);
+          padding: 8px 14px;
+          margin: 4px 0 4px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.045);
+          background: rgba(14, 15, 22, 0.62);
           border: 1px solid rgba(255, 255, 255, 0.12);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
           -webkit-backdrop-filter: blur(16px);
           backdrop-filter: blur(16px);
-          transition: border-color 0.18s ease, background 0.18s ease;
+          transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
         }
         .ssearch-bar:focus-within {
-          border-color: rgba(247, 165, 82, 0.55);
-          background: rgba(255, 255, 255, 0.065);
+          border-color: rgba(242, 166, 90, 0.52);
+          background: rgba(18, 20, 30, 0.82);
+          box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.10);
         }
         .ssearch-bar svg {
           width: 14px;
           height: 14px;
           flex: none;
-          color: rgba(226, 224, 235, 0.48);
+          color: rgba(226, 224, 235, 0.52);
         }
         #sQuickSearch {
           width: 100%;
           border: 0;
           background: transparent;
           color: #f5f2ec;
-          font: 400 13.5px/1.2 var(--f-ui, system-ui, sans-serif);
+          font: 400 13px/1.2 var(--f-ui, system-ui, sans-serif);
           outline: none;
         }
         #sQuickSearch::placeholder {
-          color: rgba(226, 224, 235, 0.36);
+          color: rgba(226, 224, 235, 0.38);
         }
         .sitem.ai-filtered-out,
         .cut.ai-filtered-out {
           display: none !important;
         }
-        .stitle, .ph h2 { cursor: text; }
-        .stitle:hover, .ph h2:hover { opacity: 0.85; }
         #sTitleIn {
           font: inherit;
-          color: inherit;
-          background: rgba(255, 255, 255, 0.06);
+          color: #fff6ea;
+          background: rgba(16, 17, 26, 0.82);
           border: 1px solid rgba(242, 166, 90, 0.55);
-          border-radius: 10px;
-          padding: 4px 10px;
-          width: min(420px, 72vw);
+          border-radius: 12px;
+          padding: 4px 12px;
+          width: min(420px, 74vw);
           outline: none;
-          -webkit-backdrop-filter: blur(14px);
-          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(16px);
+          backdrop-filter: blur(16px);
         }
-        /* Trail subtitle: sphere badges + what it's about */
+
+        /* Celestial constellation orbs row */
         .sabout {
           display: flex;
           flex-wrap: wrap;
           align-items: center;
           gap: 8px;
-          margin: 6px 0 6px;
+          margin: 2px 0;
           font-family: var(--f-read, Georgia, serif);
-          font-size: 14px;
+          font-size: 13.5px;
           line-height: 1.4;
           color: rgba(235, 232, 242, 0.72);
         }
@@ -1833,10 +1909,10 @@
           display: inline-flex;
           flex-wrap: wrap;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
           font-family: var(--f-ui, system-ui, sans-serif);
-          font-size: 12px;
-          letter-spacing: 0.05em;
+          font-size: 11px;
+          letter-spacing: 0.08em;
           text-transform: uppercase;
           color: rgba(245, 242, 236, 0.84);
         }
@@ -1844,26 +1920,23 @@
           display: inline-flex;
           align-items: center;
           gap: 6px;
+          padding: 4px 10px 4px 7px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.045);
+          border: 1px solid rgba(255, 255, 255, 0.09);
         }
         .sorb, .torb {
           display: inline-block;
-          width: 9px;
-          height: 9px;
+          width: 8px;
+          height: 8px;
           border-radius: 50%;
           background: radial-gradient(circle at 35% 35%, #fff 0%, var(--orb, #f2a65a) 55%, transparent 100%);
           box-shadow: 0 0 10px var(--orb, #f2a65a);
           flex: none;
         }
-        .ssep {
-          opacity: 0.35;
-        }
-        .sdesc {
-          cursor: text;
-          color: rgba(226, 223, 235, 0.68);
-        }
-        .sdesc:hover {
-          color: rgba(246, 243, 238, 0.92);
-        }
+        .ssep { opacity: 0.35; }
+        .sdesc { cursor: text; color: rgba(226, 223, 235, 0.68); }
+        .sdesc:hover { color: rgba(246, 243, 238, 0.92); }
         #sDescIn {
           font: inherit;
           color: #f6f3ee;
@@ -1874,26 +1947,107 @@
           width: min(380px, 68vw);
           outline: none;
         }
-        /* Connected & clubbed trail strip */
-        .strip {
-          gap: 0 !important;
-          padding: 14px 24px 36px 8px !important;
-          align-items: stretch !important;
+
+        /* ── Darkroom Light-Table Filmstrip ── */
+        .stripwrap {
+          flex: none !important;
+          min-height: 0 !important;
+          overflow-x: auto !important;
+          overflow-y: hidden !important;
+          align-items: flex-start !important;
+          scroll-snap-type: x proximity;
+          -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 64px), transparent 100%) !important;
+          mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 64px), transparent 100%) !important;
+          position: relative;
         }
+        .strip {
+          display: flex !important;
+          align-items: stretch !important;
+          gap: 0 !important;
+          margin: 0 !important;
+          padding: 28px 48px 34px 12px !important;
+          min-height: auto !important;
+          counter-reset: frame;
+          position: relative;
+        }
+        /* Subtle 35mm darkroom ruler & sprocket rail running across top of montage */
+        .strip::before {
+          content: "";
+          position: absolute;
+          left: 12px;
+          right: 48px;
+          top: 6px;
+          height: 10px;
+          background:
+            repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 16px) left bottom / 100% 5px no-repeat,
+            repeating-linear-gradient(90deg, rgba(242, 166, 90, 0.45) 0 1px, transparent 1px 80px) left bottom / 100% 9px no-repeat,
+            linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(242, 166, 90, 0.28), rgba(90, 166, 242, 0.22), rgba(255, 255, 255, 0.08)) left bottom / 100% 1px no-repeat;
+          pointer-events: none;
+          opacity: 0.72;
+        }
+
+        /* Individual Contact-Sheet Trace Frame */
         .sitem {
-          width: min(316px, 78vw) !important;
-          min-height: 288px !important;
-          padding: 18px 20px 14px !important;
-          border-radius: 16px;
-          background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(10, 10, 18, 0.45));
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 28px rgba(0, 0, 0, 0.36);
+          counter-increment: frame;
+          scroll-snap-align: start;
+          width: min(334px, 82vw) !important;
+          min-height: 318px !important;
+          padding: 20px 22px 16px !important;
+          border-radius: 22px !important;
+          background:
+            radial-gradient(ellipse 85% 55% at 15% 0%, rgba(242, 166, 90, 0.09) 0%, transparent 65%),
+            radial-gradient(ellipse 70% 55% at 92% 100%, rgba(90, 166, 242, 0.08) 0%, transparent 65%),
+            linear-gradient(168deg, rgba(22, 23, 33, 0.76) 0%, rgba(10, 11, 17, 0.88) 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.11) !important;
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.15),
+            0 18px 42px rgba(0, 0, 0, 0.48) !important;
+          -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+          backdrop-filter: blur(20px) saturate(140%) !important;
           display: flex !important;
           flex-direction: column !important;
           justify-content: space-between !important;
           gap: 14px !important;
           overflow: hidden !important;
           position: relative;
+          transition:
+            transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 0.24s ease,
+            box-shadow 0.3s ease,
+            opacity 0.2s ease !important;
+        }
+        .sitem:hover {
+          transform: translateY(-5px) !important;
+          border-color: rgba(242, 166, 90, 0.34) !important;
+          box-shadow:
+            inset 0 1px 0 rgba(255, 240, 220, 0.22),
+            0 24px 54px rgba(0, 0, 0, 0.62),
+            0 0 28px rgba(242, 166, 90, 0.10) !important;
+        }
+        .tnode {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-bottom: 11px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          font-family: var(--f-ui, system-ui, sans-serif);
+          font-size: 10.5px;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: rgba(235, 232, 242, 0.58);
+          position: relative;
+          z-index: 2;
+        }
+        .tnode::before {
+          content: counter(frame, decimal-leading-zero);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 10.5px;
+          color: rgba(242, 166, 90, 0.82);
+          letter-spacing: 0.06em;
+          padding: 2px 6px;
+          border-radius: 6px;
+          background: rgba(242, 166, 90, 0.11);
+          border: 1px solid rgba(242, 166, 90, 0.24);
         }
         .sitem .trace.mini {
           flex: 1 1 auto !important;
@@ -1905,67 +2059,89 @@
           position: relative;
           z-index: 1;
         }
+        .sitem .trace.mini blockquote,
+        .sitem .trace.mini .quote,
+        .sitem .trace.mini .lit {
+          font-family: var(--f-read, "Literata", Georgia, serif) !important;
+          font-size: 16px !important;
+          line-height: 1.54 !important;
+          color: #f4efe7 !important;
+        }
         .sitem .trace .aglow {
           display: none !important;
         }
         .sitem .ctrl {
           margin-top: auto !important;
-          padding-top: 8px;
-          border-top: 1px solid rgba(255, 255, 255, 0.06);
+          padding-top: 10px;
+          border-top: 1px solid rgba(255, 255, 255, 0.07);
           position: relative;
           z-index: 2;
+          display: flex !important;
+          align-items: center !important;
+          gap: 6px !important;
+          opacity: 0.62;
+          transition: opacity 0.2s ease;
         }
-        .tnode {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding-bottom: 10px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-          font-family: var(--f-ui, system-ui, sans-serif);
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: rgba(235, 232, 242, 0.68);
-          position: relative;
-          z-index: 2;
+        .sitem:hover .ctrl,
+        .sitem:focus-within .ctrl {
+          opacity: 1;
         }
+        .sitem .ctrl button {
+          padding: 4px 9px !important;
+          border-radius: 999px !important;
+          border: 1px solid rgba(255, 255, 255, 0.08) !important;
+          background: rgba(255, 255, 255, 0.04) !important;
+          color: rgba(238, 234, 226, 0.78) !important;
+          font-size: 11.5px !important;
+          transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+        }
+        .sitem .ctrl button:hover {
+          background: rgba(255, 255, 255, 0.12) !important;
+          border-color: rgba(242, 166, 90, 0.4) !important;
+          color: #fff !important;
+        }
+
+        /* ── Luminous Montage Splice Cuts ── */
         .cut {
-          width: 148px !important;
-          padding: 0 10px !important;
+          width: 176px !important;
+          padding: 0 12px !important;
           position: relative;
           display: flex !important;
           flex-direction: column !important;
           align-items: center !important;
           justify-content: center !important;
+          transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1), width .24s ease;
+          will-change: transform;
         }
         .cut.empty {
-          width: 46px !important;
+          width: 58px !important;
           padding: 0 !important;
         }
-        /* Horizontal luminous thread connecting clubbed trail cards */
+        /* Chromatic starlight filament connecting two frames */
         .cut::before {
           left: 0 !important;
           right: 0 !important;
           top: 50% !important;
           bottom: auto !important;
           width: auto !important;
-          height: 1px !important;
+          height: 1.5px !important;
           transform: none !important;
-          background: linear-gradient(90deg, rgba(255,255,255,0.28), rgba(242,166,90,0.42), rgba(255,255,255,0.28)) !important;
-          box-shadow: 0 0 8px rgba(242, 166, 90, 0.25) !important;
+          background: linear-gradient(90deg, rgba(90, 166, 242, 0.28), rgba(242, 166, 90, 0.62), rgba(90, 166, 242, 0.28)) !important;
+          box-shadow: 0 0 12px rgba(242, 166, 90, 0.35) !important;
         }
         .cut .add {
           position: relative !important;
           top: auto !important;
           bottom: auto !important;
           z-index: 2;
-          background: rgba(12, 12, 22, 0.9) !important;
-          border: 1px solid rgba(255, 255, 255, 0.16) !important;
+          background: linear-gradient(165deg, rgba(28, 30, 42, 0.92), rgba(12, 13, 22, 0.96)) !important;
+          border: 1px solid rgba(255, 255, 255, 0.18) !important;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 18px rgba(0, 0, 0, 0.45) !important;
           border-radius: 50% !important;
-          width: 26px !important;
-          height: 26px !important;
-          min-width: 26px !important;
-          min-height: 26px !important;
+          width: 30px !important;
+          height: 30px !important;
+          min-width: 30px !important;
+          min-height: 30px !important;
           padding: 0 !important;
           margin: 0 !important;
           align-self: center !important;
@@ -1976,6 +2152,12 @@
           display: inline-flex !important;
           align-items: center !important;
           justify-content: center !important;
+          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        .cut .add:hover {
+          transform: scale(1.16) !important;
+          border-color: rgba(242, 166, 90, 0.65) !important;
+          box-shadow: 0 0 18px rgba(242, 166, 90, 0.42), inset 0 1px 0 rgba(255, 240, 220, 0.28) !important;
         }
         .cut .add::before,
         .cut .add::after {
@@ -1984,54 +2166,71 @@
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
-          background: rgba(235, 232, 242, 0.78);
+          background: rgba(242, 238, 232, 0.85);
           border-radius: 1px;
           pointer-events: none;
         }
         .cut .add::before { width: 10px; height: 1.5px; }
         .cut .add::after { width: 1.5px; height: 10px; }
         .cut .add:hover::before,
-        .cut .add:hover::after { background: #f6f3ee; }
-        .cut .note {
+        .cut .add:hover::after { background: #ffbe78; }
+
+        /* Written & Suggested Cut splice cards */
+        .cut .note,
+        .cut .sugg,
+        .cut #cutEd {
           position: relative;
           z-index: 2;
-          background: rgba(12, 12, 22, 0.85);
-          padding: 6px 10px;
-          border-radius: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: linear-gradient(165deg, rgba(22, 23, 33, 0.90), rgba(10, 11, 18, 0.96)) !important;
+          padding: 10px 12px !important;
+          border-radius: 14px !important;
+          border: 1px solid rgba(242, 166, 90, 0.28) !important;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+          -webkit-backdrop-filter: blur(18px) !important;
+          backdrop-filter: blur(18px) !important;
+          font-family: var(--f-read, "Literata", Georgia, serif) !important;
+          font-size: 13px !important;
+          line-height: 1.44 !important;
+          color: #f4efe7 !important;
         }
+        .cut .sugg {
+          border-style: dashed !important;
+          border-color: rgba(90, 166, 242, 0.45) !important;
+        }
+
+        /* Drag-to-reorder affordances */
         .sitem[draggable="true"] {
           cursor: grab;
-          position: relative;
-          transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1), opacity .18s ease, border-color .18s ease;
           will-change: transform;
         }
         .sitem[draggable="true"]:active {
           cursor: grabbing;
         }
         .sitem.dragging {
-          opacity: 0.22;
+          opacity: 0.24;
           border-style: dashed !important;
-          border-color: rgba(247, 165, 82, 0.55) !important;
-        }
-        .cut {
-          transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1);
-          will-change: transform;
+          border-color: rgba(242, 166, 90, 0.6) !important;
         }
         .sitem.drop-before::before,
         .sitem.drop-after::after {
           content: "";
           position: absolute;
-          top: 8px;
-          bottom: 8px;
-          width: 2px;
+          top: 12px;
+          bottom: 12px;
+          width: 2.5px;
           border-radius: 2px;
-          background: rgba(242, 166, 90, 0.9);
-          box-shadow: 0 0 12px rgba(242, 166, 90, 0.55);
+          background: linear-gradient(180deg, #5AA6F2, #F2A65A);
+          box-shadow: 0 0 14px rgba(242, 166, 90, 0.65);
           pointer-events: none;
         }
         .sitem.drop-before::before { left: -10px; }
         .sitem.drop-after::after { right: -10px; }
+
+        @media (max-width: 640px) {
+          .stitle, .ph h2 { font-size: clamp(28px, 8vw, 38px) !important; }
+          .sitem { min-height: 276px !important; padding: 16px 18px 14px !important; }
+          .sitem .ctrl { opacity: 0.92; }
+        }
       `;
       root.appendChild(st);
     };
@@ -3941,7 +4140,13 @@
           <span class="ai-rail-dot"></span>
         </button>
       </div>
-      <div class="ai-rail-pop-wrap" hidden><div class="ai-rail-pop"></div></div>
+      <div class="ai-rail-pop-wrap" hidden>
+        <svg class="ai-rail-neck" viewBox="0 0 18 200" preserveAspectRatio="none" aria-hidden="true">
+          <path class="neck-fill" d=""/>
+          <path class="neck-stroke" d=""/>
+        </svg>
+        <div class="ai-rail-pop"></div>
+      </div>
     `;
     document.body.appendChild(rail);
 
@@ -3949,14 +4154,90 @@
     const thumb = rail.querySelector('.ai-rail-thumb');
     const btns = [...rail.querySelectorAll('.ai-rail-btn')];
     const popWrap = rail.querySelector('.ai-rail-pop-wrap');
+    const neckSvg = rail.querySelector('.ai-rail-neck');
+    const neckFill = rail.querySelector('.ai-rail-neck .neck-fill');
+    const neckStroke = rail.querySelector('.ai-rail-neck .neck-stroke');
     const pop = rail.querySelector('.ai-rail-pop');
+
+    // Crisp 13x13 pixel micro-icons for menu rows (matching reference style)
+    const PX = {
+      all: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h1v2H6zM5 3h3v2H5zM1 6h11v1H1zM3 5h7v3H3zM5 8h3v2H5zM6 10h1v2H6z"/></svg>',
+      passage: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M2 2h9v1H2zM2 5h9v1H2zM2 8h7v1H2zM2 11h5v1H2z"/></svg>',
+      scene: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M1 2h11v1H1zM1 3h1v7H1zM11 3h1v7h-1zM1 10h11v1H1zM3 4h1v1H3zM9 4h1v1H9zM5 5h1v3H5zM6 6h2v1H6zM3 8h1v1H3zM9 8h1v1H9z"/></svg>',
+      dialogue: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M2 2h9v1H2zM1 3h1v5H1zM11 3h1v5h-1zM4 5h1v1H4zM6 5h1v1H6zM8 5h1v1H8zM2 8h2v1H2zM6 8h5v1H6zM3 9h2v1H3zM3 10h1v1H3z"/></svg>',
+      moment: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h1v2H6zM2 2h1v1H2zM10 2h1v1h-1zM4 4h5v1H4zM3 5h7v3H3zM4 8h5v1H4zM1 6h1v1H1zM11 6h1v1h-1zM2 10h1v1H2zM10 10h1v1h-1zM6 10h1v2H6z"/></svg>',
+      concept: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h5v1H4zM3 2h1v2H3zM9 2h1v2H9zM2 4h1v3H2zM10 4h1v3h-1zM3 7h1v1H3zM9 7h1v1H9zM4 8h5v1H4zM5 9h3v1H5zM4 11h5v1H4z"/></svg>',
+      time: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h5v1H4zM2 2h2v1H2zM9 2h2v1H9zM1 4h1v5H1zM11 4h1v5h-1zM2 10h2v1H2zM9 10h2v1H9zM4 11h5v1H4zM6 3h1v4H6zM7 6h2v1H7z"/></svg>',
+    };
 
     let openTab = null;
     let leaveTimer = 0;
+    let neckCurY = 0;
+    let neckTargetY = 0;
+    let neckRaf = 0;
 
     const getState = () => (typeof window.__AI_COSMOS?.getState === 'function'
       ? window.__AI_COSMOS.getState()
       : { distance: document.body.dataset.distance || 'regions', show: 'all', when: 'all', search: '' });
+
+    const drawNeck = (cy) => {
+      const wrapRect = popWrap.getBoundingClientRect();
+      const h = Math.max(80, Math.round(wrapRect.height || pop.offsetHeight || 160));
+      neckSvg.setAttribute('viewBox', `0 0 18 ${h}`);
+      const safeY = Math.max(26, Math.min(h - 26, cy));
+      const yTop = safeY - 12;
+      const yBot = safeY + 12;
+      const flare = 16;
+      const fillD = `M 0 ${Math.max(4, yTop - flare)} Q 2 ${yTop} 9 ${yTop} Q 16 ${yTop} 18 ${Math.max(4, yTop - flare)} L 18 ${Math.min(h - 4, yBot + flare)} Q 16 ${yBot} 9 ${yBot} Q 2 ${yBot} 0 ${Math.min(h - 4, yBot + flare)} Z`;
+      const strokeD = `M 0 ${Math.max(4, yTop - flare)} Q 2 ${yTop} 9 ${yTop} Q 16 ${yTop} 18 ${Math.max(4, yTop - flare)} M 18 ${Math.min(h - 4, yBot + flare)} Q 16 ${yBot} 9 ${yBot} Q 2 ${yBot} 0 ${Math.min(h - 4, yBot + flare)}`;
+      neckFill.setAttribute('d', fillD);
+      neckStroke.setAttribute('d', strokeD);
+    };
+
+    const tickNeck = () => {
+      neckRaf = 0;
+      if (!openTab || popWrap.hidden) return;
+      const diff = neckTargetY - neckCurY;
+      neckCurY += diff * 0.28;
+      drawNeck(neckCurY);
+      if (Math.abs(diff) > 0.35) neckRaf = requestAnimationFrame(tickNeck);
+    };
+
+    const aimNeckAt = (btn) => {
+      if (!btn || popWrap.hidden) return;
+      const bRect = btn.getBoundingClientRect();
+      const wRect = popWrap.getBoundingClientRect();
+      neckTargetY = (bRect.top + bRect.height / 2) - wRect.top;
+      if (!neckCurY) neckCurY = neckTargetY;
+      if (!neckRaf) neckRaf = requestAnimationFrame(tickNeck);
+    };
+
+    const wireOptPill = () => {
+      const list = pop.querySelector('.ai-rail-opts');
+      const opts = [...pop.querySelectorAll('.ai-rail-opt')];
+      if (!list || !opts.length) return;
+      let pillBg = list.querySelector('.ai-opt-pill');
+      if (!pillBg) {
+        pillBg = document.createElement('div');
+        pillBg.className = 'ai-opt-pill';
+        list.prepend(pillBg);
+      }
+      const moveOptPill = (el) => {
+        if (!el) { pillBg.style.opacity = '0'; return; }
+        pillBg.style.opacity = '1';
+        pillBg.style.height = `${el.offsetHeight}px`;
+        pillBg.style.transform = `translateY(${el.offsetTop}px)`;
+      };
+      const initial = list.querySelector('.ai-rail-opt.selected');
+      if (initial) requestAnimationFrame(() => moveOptPill(initial));
+      opts.forEach((opt) => {
+        opt.addEventListener('pointerenter', () => moveOptPill(opt));
+      });
+      list.addEventListener('pointerleave', () => {
+        const sel = list.querySelector('.ai-rail-opt.selected');
+        moveOptPill(sel || null);
+      });
+    };
 
     const moveThumb = (tab) => {
       const idx = Math.max(0, btns.findIndex((b) => b.dataset.tab === tab));
@@ -3964,6 +4245,7 @@
       btns.forEach((b) => b.classList.toggle('active', b === btn));
       const step = (btn?.offsetHeight || 42) + (parseFloat(getComputedStyle(pill).gap) || 6);
       thumb.style.transform = `translateY(${idx * step}px)`;
+      if (openTab && !popWrap.hidden) requestAnimationFrame(() => aimNeckAt(btn));
     };
 
     const syncDots = () => {
@@ -3976,24 +4258,33 @@
 
     const closePop = () => {
       clearTimeout(leaveTimer);
+      cancelAnimationFrame(neckRaf);
+      neckRaf = 0;
       openTab = null;
       pop.classList.remove('open');
-      setTimeout(() => { if (!openTab) popWrap.hidden = true; }, 210);
+      popWrap.classList.remove('open');
+      setTimeout(() => { if (!openTab) { popWrap.hidden = true; neckCurY = 0; } }, 230);
       moveThumb('all');
       syncDots();
     };
 
     const showTab = (tab, autoFocusSearch = false) => {
       clearTimeout(leaveTimer);
+      const btn = btns.find((b) => b.dataset.tab === tab);
       if (openTab === tab && !popWrap.hidden) {
         if (tab === 'search' && autoFocusSearch) pop.querySelector('#ai-rail-search-input')?.focus();
+        aimNeckAt(btn);
         return;
       }
       openTab = tab;
       moveThumb(tab);
       renderPop(tab, autoFocusSearch);
       popWrap.hidden = false;
-      requestAnimationFrame(() => pop.classList.add('open'));
+      requestAnimationFrame(() => {
+        popWrap.classList.add('open');
+        pop.classList.add('open');
+        aimNeckAt(btn);
+      });
       syncDots();
     };
 
@@ -4042,21 +4333,35 @@
           syncDots();
         }));
       } else if (tab === 'show') {
-        const forms = [['all', 'All'], ['Passage', 'Passage'], ['Scene', 'Scene'], ['Dialogue', 'Dialogue'], ['Moment', 'Moment'], ['Concept', 'Concept']];
-        pop.innerHTML = `<p class="ai-rail-title">Filter by type</p><div class="ai-rail-opts">${forms.map(([v, lbl]) => `<button type="button" class="ai-rail-opt ${String(st.show).toLowerCase() === v.toLowerCase() ? 'selected' : ''}" data-v="${v}">${lbl}</button>`).join('')}</div>`;
+        const forms = [
+          ['all', 'All', PX.all],
+          ['Passage', 'Passage', PX.passage],
+          ['Scene', 'Scene', PX.scene],
+          ['Dialogue', 'Dialogue', PX.dialogue],
+          ['Moment', 'Moment', PX.moment],
+          ['Concept', 'Concept', PX.concept],
+        ];
+        pop.innerHTML = `<p class="ai-rail-title">Filter by type</p><div class="ai-rail-opts">${forms.map(([v, lbl, ic]) => `<button type="button" class="ai-rail-opt ${String(st.show).toLowerCase() === v.toLowerCase() ? 'selected' : ''}" data-v="${v}">${ic}<span>${lbl}</span></button>`).join('')}</div>`;
         pop.querySelectorAll('.ai-rail-opt').forEach((b) => b.addEventListener('click', () => {
           window.__AI_COSMOS?.setShow(b.dataset.v);
           renderPop('show');
           syncDots();
         }));
+        wireOptPill();
       } else if (tab === 'when') {
-        const times = [['all', 'Any time'], ['week', '1 week'], ['month', '1 month'], ['half', '6 months']];
-        pop.innerHTML = `<p class="ai-rail-title">Sort by time</p><div class="ai-rail-opts">${times.map(([v, lbl]) => `<button type="button" class="ai-rail-opt ${st.when === v ? 'selected' : ''}" data-v="${v}">${lbl}</button>`).join('')}</div>`;
+        const times = [
+          ['all', 'Any time', PX.all],
+          ['week', '1 week', PX.time],
+          ['month', '1 month', PX.time],
+          ['half', '6 months', PX.time],
+        ];
+        pop.innerHTML = `<p class="ai-rail-title">Sort by time</p><div class="ai-rail-opts">${times.map(([v, lbl, ic]) => `<button type="button" class="ai-rail-opt ${st.when === v ? 'selected' : ''}" data-v="${v}">${ic}<span>${lbl}</span></button>`).join('')}</div>`;
         pop.querySelectorAll('.ai-rail-opt').forEach((b) => b.addEventListener('click', () => {
           window.__AI_COSMOS?.setWhen(b.dataset.v);
           renderPop('when');
           syncDots();
         }));
+        wireOptPill();
       } else if (tab === 'search') {
         pop.innerHTML = `
           <p class="ai-rail-title">Search cosmos</p>
