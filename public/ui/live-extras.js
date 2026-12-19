@@ -1970,40 +1970,63 @@
           counter-reset: frame;
           position: relative;
         }
-        /* Subtle 35mm darkroom ruler & sprocket rail running across top of montage */
+        /* Subtle 35mm darkroom ASCII ruler & nano-mech rail running across top of montage */
         .strip::before {
-          content: "";
+          content: "╠═══[::FRAME_RAIL::]═══╬═══[::MONTAGE_SYNC::]═══╬═══[::CUT_CONDUIT::]═══╬═══[::NANO_MESH::]═══╬═══[::FRAME_RAIL::]═══╬═══[::MONTAGE_SYNC::]═══╣";
           position: absolute;
           left: 12px;
           right: 48px;
-          top: 6px;
-          height: 10px;
-          background:
-            repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 16px) left bottom / 100% 5px no-repeat,
-            repeating-linear-gradient(90deg, rgba(242, 166, 90, 0.45) 0 1px, transparent 1px 80px) left bottom / 100% 9px no-repeat,
-            linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(242, 166, 90, 0.28), rgba(90, 166, 242, 0.22), rgba(255, 255, 255, 0.08)) left bottom / 100% 1px no-repeat;
+          top: 2px;
+          height: 16px;
+          overflow: hidden;
+          white-space: nowrap;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-size: 9.5px;
+          letter-spacing: 0.14em;
+          color: rgba(242, 166, 90, 0.34);
+          text-shadow: 0 0 10px rgba(90, 166, 242, 0.22);
           pointer-events: none;
-          opacity: 0.72;
+          user-select: none;
+        }
+        /* Live Nano-Mech ASCII formation badge in masthead */
+        .ai-nano-hud {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-size: 10.5px;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: rgba(242, 166, 90, 0.72);
+          padding: 4px 10px;
+          border-radius: 6px;
+          background: rgba(12, 13, 20, 0.72);
+          border: 1px solid rgba(242, 166, 90, 0.22);
+          margin-top: 2px;
+        }
+        .ai-nano-hud .nano-glyphs {
+          color: rgba(90, 166, 242, 0.85);
+          letter-spacing: 0.08em;
         }
 
-        /* Individual Contact-Sheet Trace Frame */
+        /* Individual Contact-Sheet Trace Frame — ASCII-framed darkroom glass */
         .sitem {
           counter-increment: frame;
           scroll-snap-align: start;
           width: min(334px, 82vw) !important;
           min-height: 318px !important;
           padding: 20px 22px 16px !important;
-          border-radius: 22px !important;
+          border-radius: 14px !important;
           background:
-            radial-gradient(ellipse 85% 55% at 15% 0%, rgba(242, 166, 90, 0.09) 0%, transparent 65%),
+            radial-gradient(ellipse 85% 55% at 15% 0%, rgba(242, 166, 90, 0.08) 0%, transparent 65%),
             radial-gradient(ellipse 70% 55% at 92% 100%, rgba(90, 166, 242, 0.08) 0%, transparent 65%),
-            linear-gradient(168deg, rgba(22, 23, 33, 0.76) 0%, rgba(10, 11, 17, 0.88) 100%) !important;
-          border: 1px solid rgba(255, 255, 255, 0.11) !important;
+            linear-gradient(168deg, rgba(16, 17, 25, 0.82) 0%, rgba(8, 9, 14, 0.90) 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
           box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.15),
-            0 18px 42px rgba(0, 0, 0, 0.48) !important;
-          -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
-          backdrop-filter: blur(20px) saturate(140%) !important;
+            inset 0 1px 0 rgba(255, 255, 255, 0.14),
+            0 18px 42px rgba(0, 0, 0, 0.52) !important;
+          -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
+          backdrop-filter: blur(16px) saturate(135%) !important;
           display: flex !important;
           flex-direction: column !important;
           justify-content: space-between !important;
@@ -2016,38 +2039,54 @@
             box-shadow 0.3s ease,
             opacity 0.2s ease !important;
         }
+        /* ASCII corner micro-brackets on each trace frame */
+        .sitem::after {
+          content: "└─░░▒▓";
+          position: absolute;
+          right: 12px;
+          bottom: 10px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-size: 9px;
+          letter-spacing: 0.1em;
+          color: rgba(90, 166, 242, 0.28);
+          pointer-events: none;
+          transition: color 0.22s ease;
+        }
+        .sitem:hover::after {
+          color: rgba(242, 166, 90, 0.62);
+        }
         .sitem:hover {
           transform: translateY(-5px) !important;
-          border-color: rgba(242, 166, 90, 0.34) !important;
+          border-color: rgba(242, 166, 90, 0.38) !important;
           box-shadow:
             inset 0 1px 0 rgba(255, 240, 220, 0.22),
-            0 24px 54px rgba(0, 0, 0, 0.62),
-            0 0 28px rgba(242, 166, 90, 0.10) !important;
+            0 24px 54px rgba(0, 0, 0, 0.64),
+            0 0 28px rgba(242, 166, 90, 0.12) !important;
         }
         .tnode {
           display: flex;
           align-items: center;
           gap: 8px;
           padding-bottom: 11px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-          font-family: var(--f-ui, system-ui, sans-serif);
+          border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
           font-size: 10.5px;
           letter-spacing: 0.12em;
           text-transform: uppercase;
-          color: rgba(235, 232, 242, 0.58);
+          color: rgba(235, 232, 242, 0.62);
           position: relative;
           z-index: 2;
         }
         .tnode::before {
-          content: counter(frame, decimal-leading-zero);
-          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          content: "[" counter(frame, decimal-leading-zero) "]";
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
           font-size: 10.5px;
-          color: rgba(242, 166, 90, 0.82);
-          letter-spacing: 0.06em;
+          color: rgba(242, 166, 90, 0.88);
+          letter-spacing: 0.08em;
           padding: 2px 6px;
-          border-radius: 6px;
+          border-radius: 5px;
           background: rgba(242, 166, 90, 0.11);
-          border: 1px solid rgba(242, 166, 90, 0.24);
+          border: 1px solid rgba(242, 166, 90, 0.26);
         }
         .sitem .trace.mini {
           flex: 1 1 auto !important;
@@ -2117,17 +2156,26 @@
           width: 58px !important;
           padding: 0 !important;
         }
-        /* Chromatic starlight filament connecting two frames */
+        /* Chromatic ASCII nano-conduit connecting two frames */
         .cut::before {
+          content: "═·:+=◈=+·:═·:+=◈=+·:═" !important;
           left: 0 !important;
           right: 0 !important;
           top: 50% !important;
           bottom: auto !important;
           width: auto !important;
-          height: 1.5px !important;
-          transform: none !important;
-          background: linear-gradient(90deg, rgba(90, 166, 242, 0.28), rgba(242, 166, 90, 0.62), rgba(90, 166, 242, 0.28)) !important;
-          box-shadow: 0 0 12px rgba(242, 166, 90, 0.35) !important;
+          height: auto !important;
+          transform: translateY(-50%) !important;
+          background: none !important;
+          box-shadow: none !important;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+          font-size: 10px !important;
+          letter-spacing: 0.06em !important;
+          text-align: center !important;
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          color: rgba(242, 166, 90, 0.45) !important;
+          text-shadow: 0 0 10px rgba(90, 166, 242, 0.35) !important;
         }
         .cut .add {
           position: relative !important;
@@ -4499,6 +4547,192 @@
     window.addEventListener('blur', relax, { passive: true });
   }
 
+  /* ── Trails Nano-Mech Living ASCII Morphing Lattice (self-reformatting geometric shapes) ── */
+  function initTrailsNanoAscii() {
+    if (document.getElementById('ai-trails-nano')) return;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'ai-trails-nano';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas);
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const RAMP = ' .·:-=+*#%@░▒▓◈';
+    const SHAPES = [
+      { name: 'GYRO_CORE', fn: (nx, ny, t) => {
+        const r = Math.hypot(nx, ny);
+        const a = Math.atan2(ny, nx);
+        const ring1 = Math.exp(-Math.pow((r - 0.56 - Math.sin(t * 0.9) * 0.05) * 9.5, 2));
+        const ring2 = Math.exp(-Math.pow((r - 0.31 + Math.cos(t * 1.1) * 0.04) * 11, 2));
+        const spokes = Math.pow(Math.max(0, Math.cos(a * 6 + t * 0.7)), 8) * (r < 0.72 ? 0.85 : 0);
+        const core = Math.exp(-r * r * 18) * (0.7 + 0.3 * Math.sin(t * 2.2));
+        return Math.min(1, ring1 * 0.9 + ring2 * 0.85 + spokes * 0.7 + core);
+      }},
+      { name: 'NANO_HEX', fn: (nx, ny, t) => {
+        const sx = nx * 4.2 + Math.sin(t * 0.35) * 0.6;
+        const sy = ny * 4.2 + Math.cos(t * 0.28) * 0.6;
+        const qx = Math.abs((sx % 1 + 1) % 1 - 0.5);
+        const qy = Math.abs((sy % 1 + 1) % 1 - 0.5);
+        const hex = Math.max(qx * 0.866 + qy * 0.5, qy);
+        const edge = Math.exp(-Math.pow((hex - 0.38) * 14, 2));
+        const wave = 0.5 + 0.5 * Math.sin(Math.hypot(nx, ny) * 6 - t * 1.9);
+        return Math.min(1, edge * (0.45 + 0.55 * wave));
+      }},
+      { name: 'HELIX_SWARM', fn: (nx, ny, t) => {
+        const y1 = Math.sin(nx * 4.6 + t * 1.35) * 0.36;
+        const y2 = Math.sin(nx * 4.6 + t * 1.35 + Math.PI) * 0.36;
+        const s1 = Math.exp(-Math.pow((ny - y1) * 10, 2));
+        const s2 = Math.exp(-Math.pow((ny - y2) * 10, 2));
+        const rung = (Math.abs(Math.sin(nx * 13.8 + t * 1.35)) > 0.92 && Math.abs(ny) < Math.abs(y1) + 0.04) ? 0.65 : 0;
+        return Math.min(1, s1 * 0.95 + s2 * 0.9 + rung);
+      }},
+      { name: 'IRIS_APERTURE', fn: (nx, ny, t) => {
+        const rot = t * 0.42;
+        const rx = nx * Math.cos(rot) - ny * Math.sin(rot);
+        const ry = nx * Math.sin(rot) + ny * Math.cos(rot);
+        const d = Math.abs(rx) + Math.abs(ry);
+        const pulse = 0.55 + Math.sin(t * 1.1) * 0.14;
+        const b1 = Math.exp(-Math.pow((d - pulse) * 11, 2));
+        const b2 = Math.exp(-Math.pow((d - pulse * 0.52) * 13, 2));
+        const b3 = Math.exp(-Math.pow((d - pulse * 1.48) * 9, 2)) * 0.7;
+        return Math.min(1, b1 + b2 * 0.85 + b3);
+      }},
+      { name: 'MECH_LATTICE', fn: (nx, ny, t) => {
+        const gx = Math.abs(Math.sin(nx * 5.2 + t * 0.55));
+        const gy = Math.abs(Math.sin(ny * 5.2 - t * 0.45));
+        const grid = Math.pow(gx, 14) + Math.pow(gy, 14);
+        const node = Math.pow(gx * gy, 6) * (0.7 + 0.3 * Math.sin(t * 2.5 + nx * 3 + ny * 3));
+        const sweep = Math.exp(-Math.pow((nx + ny - Math.sin(t * 0.7) * 1.1) * 5, 2)) * 0.55;
+        return Math.min(1, grid * 0.65 + node * 1.1 + sweep);
+      }},
+    ];
+
+    let W = 0, H = 0, dpr = 1, cols = 0, rows = 0;
+    const CELL_X = 13, CELL_Y = 18;
+    let mx = -9999, my = -9999;
+    let scrollPhase = 0;
+    let running = false, rafId = 0, lastFrame = 0;
+    let lastShapeName = '';
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      cols = Math.ceil(W / CELL_X) + 1;
+      rows = Math.ceil(H / CELL_Y) + 1;
+    }
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
+    window.addEventListener('pointerleave', () => { mx = -9999; my = -9999; }, { passive: true });
+
+    const syncHud = (shapeName, t) => {
+      const root = document.getElementById('trails')?.shadowRoot;
+      const shead = root?.querySelector('.shead');
+      if (!shead) return;
+      let hud = root.querySelector('.ai-nano-hud');
+      if (!hud) {
+        hud = document.createElement('div');
+        hud.className = 'ai-nano-hud';
+        hud.innerHTML = '<span class="nano-label"></span><span class="nano-glyphs"></span>';
+        shead.appendChild(hud);
+      }
+      if (shapeName !== lastShapeName) {
+        lastShapeName = shapeName;
+        const lbl = hud.querySelector('.nano-label');
+        if (lbl) lbl.textContent = `NANO::${shapeName}`;
+      }
+      const g = hud.querySelector('.nano-glyphs');
+      if (g) {
+        const bars = '░▒▓◈▓▒░';
+        const shift = Math.floor(t * 4) % bars.length;
+        g.textContent = bars.slice(shift) + bars.slice(0, shift);
+      }
+    };
+
+    const draw = (now) => {
+      if (!running) { rafId = 0; return; }
+      rafId = requestAnimationFrame(draw);
+      if (document.hidden || now - lastFrame < 58) return;
+      lastFrame = now;
+
+      const t = now * 0.001;
+      const cycle = t / 5.2;
+      const idxA = Math.floor(cycle) % SHAPES.length;
+      const idxB = (idxA + 1) % SHAPES.length;
+      const frac = cycle - Math.floor(cycle);
+      const rawMix = frac > 0.62 ? (frac - 0.62) / 0.38 : 0;
+      const mix = rawMix * rawMix * (3 - 2 * rawMix);
+
+      const stripWrap = document.getElementById('trails')?.shadowRoot?.querySelector('.stripwrap');
+      if (stripWrap) scrollPhase += ((stripWrap.scrollLeft * 0.0018) - scrollPhase) * 0.15;
+
+      syncHud(mix > 0.5 ? SHAPES[idxB].name : SHAPES[idxA].name, t);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const aspect = W / Math.max(1, H);
+      const sA = SHAPES[idxA].fn;
+      const sB = SHAPES[idxB].fn;
+
+      for (let r = 0; r < rows; r++) {
+        const py = r * CELL_Y + CELL_Y * 0.5;
+        const ny = (py / H) * 2 - 1;
+        for (let c = 0; c < cols; c++) {
+          const px = c * CELL_X + CELL_X * 0.5;
+          const nx = ((px / W) * 2 - 1) * Math.min(1.65, aspect) + scrollPhase * 0.35;
+
+          const jitter = Math.sin(r * 12.7 + c * 31.3 + t * 9) * mix * (1 - mix) * 0.35;
+          const vA = sA(nx + jitter, ny - jitter, t);
+          const vB = sB(nx - jitter, ny + jitter, t);
+          let v = vA * (1 - mix) + vB * mix;
+
+          const md = Math.hypot(px - mx, py - my);
+          const hoverBoost = md < 150 ? Math.pow(1 - md / 150, 2) * 0.85 : 0;
+          v = Math.min(1, v + hoverBoost);
+
+          if (v < 0.14) continue;
+          const gi = Math.min(RAMP.length - 1, Math.floor(v * (RAMP.length - 1)));
+          const ch = RAMP[gi];
+          if (ch === ' ') continue;
+
+          const warm = 0.5 + 0.5 * Math.sin(nx * 2.1 - ny * 1.4 + t * 0.65);
+          const cr = Math.round(90 + (242 - 90) * warm);
+          const cg = 166;
+          const cb = Math.round(242 + (90 - 242) * warm);
+          const alpha = Math.min(0.68, (v - 0.1) * 0.48 + hoverBoost * 0.45);
+
+          ctx.fillStyle = `rgba(${cr},${cg},${cb},${alpha.toFixed(2)})`;
+          ctx.fillText(ch, px, py);
+        }
+      }
+    };
+
+    const syncRunning = () => {
+      const want = document.body.dataset.view === 'trails';
+      if (want && !running) {
+        running = true;
+        lastFrame = 0;
+        rafId = requestAnimationFrame(draw);
+      } else if (!want && running) {
+        running = false;
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+      }
+    };
+
+    syncRunning();
+    new MutationObserver(syncRunning).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  }
+
   function boot() {
     initSkipIntroToKeep();
     initCosmosSearchIcon();
@@ -4513,6 +4747,7 @@
     initDynamicAmbientBg();
     initKeepComposerUX();
     initKeyboardAndPolish();
+    initTrailsNanoAscii();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

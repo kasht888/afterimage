@@ -690,6 +690,27 @@ body[data-view="cosmos"] .thought.dim {
   filter: grayscale(1) brightness(0.65);
 }
 
+/* ── Trails Nano-Mech Living ASCII Canvas ── */
+#ai-trails-nano {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.65s ease, visibility 0.65s ease;
+}
+body[data-view="trails"] #ai-trails-nano {
+  opacity: 0.78;
+  visibility: visible;
+}
+body:has(.auth-backdrop[data-open="true"]) #ai-trails-nano {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
 /* ── Minimal Top-Right Account Control (No Pill, Pure Opacity) ── */
 .auth-bar {
   display: inline-flex;
