@@ -4210,7 +4210,8 @@
     const btns = [...rail.querySelectorAll('.ai-rail-btn')];
     const pop = rail.querySelector('.ai-rail-pop');
     const sRails = [...rail.querySelectorAll('.s-rail')];
-    const sNecks = [...rail.querySelectorAll('.s-neck')];
+    const sNeckRim = rail.querySelector('.shell-rim .s-neck');
+    const sNeckBody = rail.querySelector('.shell-body .s-neck');
     const sPanels = [...rail.querySelectorAll('.s-panel')];
 
     const PX = {
@@ -4257,7 +4258,8 @@
       const op = S.open;
       if (op < 0.008) {
         for (const el of sPanels) { el.setAttribute('width', '0'); el.setAttribute('height', '0'); }
-        for (const el of sNecks) el.setAttribute('d', '');
+        if (sNeckRim) sNeckRim.setAttribute('d', '');
+        if (sNeckBody) sNeckBody.setAttribute('d', '');
         pop.style.opacity = '0';
         pop.style.transform = `translate3d(-14px, ${S.pY.toFixed(1)}px, 0) scale(0.94)`;
         return;
@@ -4266,9 +4268,9 @@
       const gap = 14;
       const px = rw + gap * op - (1 - op) * 18;
       const pw = S.pW * (0.86 + 0.14 * op);
-      const ph = S.pH * (0.88 + 0.12 * op);
-      const py = S.pY + (S.pH - ph) * 0.5;
-      const pr = Math.min(22, ph * 0.45);
+      const ph = Math.max(96, S.pH) * (0.88 + 0.12 * op);
+      const py = S.pY + (Math.max(96, S.pH) - ph) * 0.5;
+      const pr = Math.min(20, ph * 0.36);
 
       for (const el of sPanels) {
         el.setAttribute('x', px.toFixed(1));
@@ -4278,19 +4280,27 @@
         el.setAttribute('rx', pr.toFixed(1));
       }
 
-      // Seamless concave-fillet liquid neck fused right at the hovered icon's Y
-      const nyMin = Math.max(rr * 0.55, py + pr * 0.55);
-      const nyMax = Math.min(rh - rr * 0.55, py + ph - pr * 0.55);
-      const cy = Math.max(nyMin, Math.min(nyMax, S.neckY));
-      const x0 = rw - 5;
-      const x1 = px + 5;
-      const xm = (x0 + x1) * 0.5;
-      const half = 11 * op;
-      const flare = 15 * op;
+      // True C1 tangent-continuous concave-fillet liquid neck (zero seams, zero corner breaks)
+      const edgeTop = Math.max(rr, py + pr);
+      const edgeBot = Math.min(rh - rr, py + ph - pr);
+      const span = Math.max(0, edgeBot - edgeTop);
+      const half = Math.min(10 * op, span * 0.22);
+      const flare = Math.min(14 * op, Math.max(4, (span * 0.5) - half));
+      const cy = Math.max(edgeTop + half + flare, Math.min(edgeBot - half - flare, S.neckY));
       const yTop = cy - half;
       const yBot = cy + half;
-      const neckD = `M ${x0.toFixed(1)} ${(yTop - flare).toFixed(1)} C ${x0.toFixed(1)} ${yTop.toFixed(1)} ${xm.toFixed(1)} ${yTop.toFixed(1)} ${x1.toFixed(1)} ${(yTop - flare).toFixed(1)} L ${x1.toFixed(1)} ${(yBot + flare).toFixed(1)} C ${xm.toFixed(1)} ${yBot.toFixed(1)} ${x0.toFixed(1)} ${yBot.toFixed(1)} ${x0.toFixed(1)} ${(yBot + flare).toFixed(1)} Z`;
-      for (const el of sNecks) el.setAttribute('d', neckD);
+      const ytOut = yTop - flare;
+      const ybOut = yBot + flare;
+
+      if (px > rw - 1 && span > 8) {
+        const rimD = `M ${rw.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} M ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${ybOut.toFixed(1)}`;
+        const bodyD = `M ${(rw - 3).toFixed(1)} ${ytOut.toFixed(1)} L ${rw.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 3).toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 3).toFixed(1)} ${ybOut.toFixed(1)} L ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${ybOut.toFixed(1)} L ${(rw - 3).toFixed(1)} ${ybOut.toFixed(1)} Z`;
+        if (sNeckRim) sNeckRim.setAttribute('d', rimD);
+        if (sNeckBody) sNeckBody.setAttribute('d', bodyD);
+      } else {
+        if (sNeckRim) sNeckRim.setAttribute('d', '');
+        if (sNeckBody) sNeckBody.setAttribute('d', '');
+      }
 
       pop.style.left = `${(rw + gap).toFixed(1)}px`;
       pop.style.opacity = Math.max(0, (op - 0.18) / 0.82).toFixed(3);
