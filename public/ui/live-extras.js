@@ -615,7 +615,8 @@
 				own: .45,
 				alpha: 1,
 				bounce: true,
-				speed: .42
+				speed: .42,
+				phone: { fitW: 1.25, heart: [.4, .42], at: [.64, .75], alpha: 1.6 }
 			},
 			{
 				name: "tiger",
@@ -624,7 +625,8 @@
 				at: [-.24, .5],
 				own: .85,
 				alpha: 1.5,
-				bounce: false
+				bounce: false,
+				phone: { fitW: 1.3, heart: [.5, .5], at: [.5, .76], alpha: 2.4 }
 			},
 			{
 				name: "clouds",
@@ -633,7 +635,8 @@
 				own: .8,
 				alpha: 1.25,
 				bounce: true,
-				ramp: " .·:*oO0@@"
+				ramp: " .·:*oO0@@",
+				phone: { fitW: 1.5, heart: [.5, .5], at: [.5, .74], alpha: 2 }
 			},
 			{
 				name: "koi",
@@ -642,9 +645,11 @@
 				own: 1,
 				alpha: 1.15,
 				bounce: false,
-				speed: .55
+				speed: .55,
+				phone: { fitW: 1.4, heart: [.5, .5], at: [.5, .74], alpha: 1.9 }
 			}
 		];
+		const loginPhone = matchMedia("(max-width: 640px)");
 		const reels = {};
 		let scene = null;
 		let film = null;
@@ -697,13 +702,14 @@
 			const ctx = bloom.getContext("2d");
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			ctx.clearRect(0, 0, w, h);
-			const ch = scene.at ? h * scene.height / film.rows : Math.max(h / film.rows, w / (film.cols * .6));
+			const sc = loginPhone.matches && scene.phone ? { ...scene, ...scene.phone } : scene;
+			const ch = sc.fitW ? w * sc.fitW / (film.cols * .6) : sc.at ? h * sc.height / film.rows : Math.max(h / film.rows, w / (film.cols * .6));
 			const cw = ch * .6;
 			const [gw, gh] = [film.cols * cw, film.rows * ch];
-			const [gx, gy] = scene.at ? [w * scene.at[0] - gw * scene.heart[0], h * scene.at[1] - gh * scene.heart[1]] : [(w - gw) * scene.align[0], (h - gh) * scene.align[1]];
+			const [gx, gy] = sc.at ? [w * sc.at[0] - gw * sc.heart[0], h * sc.at[1] - gh * sc.heart[1]] : [(w - gw) * sc.align[0], (h - gh) * sc.align[1]];
 			flowerAt = {
-				x: gx + gw * scene.heart[0],
-				y: gy + gh * scene.heart[1],
+				x: gx + gw * sc.heart[0],
+				y: gy + gh * sc.heart[1],
 				r: gh * .12
 			};
 			ctx.font = `${ch.toFixed(2)}px ui-monospace, Menlo, monospace`;
@@ -746,7 +752,7 @@
 						240
 					]).map((n) => n * scene.own + 236 * (1 - scene.own));
 					const tone = (n, e) => Math.round(n * (1 - blue) + e * blue);
-					ctx.fillStyle = `rgba(${tone(R, 200)}, ${tone(G, 192)}, ${tone(B, 255)}, ${((.12 + light * (.6 + pulse * .3)) * scene.alpha).toFixed(3)})`;
+					ctx.fillStyle = `rgba(${tone(R, 200)}, ${tone(G, 192)}, ${tone(B, 255)}, ${((.12 + light * (.6 + pulse * .3)) * sc.alpha).toFixed(3)})`;
 					ctx.fillText(glyph, x, y);
 					if ((v & 15) >= 4 && x > 0 && x < w - cw && y > 0 && y < h - ch) lit.push(x + cw / 2, y + ch / 2);
 				}
@@ -1721,6 +1727,8 @@
         .seqwrap {
           -webkit-mask-image: none !important;
           mask-image: none !important;
+          height: auto !important;
+          grid-template-rows: auto auto !important;
         }
         .stripwrap {
           -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 72px), transparent 100%) !important;
@@ -1743,10 +1751,10 @@
           margin-top: 2px !important;
         }
         .stripwrap {
-          flex: 1 1 auto !important;
+          flex: none !important;
           min-height: 0 !important;
           overflow-x: auto !important;
-          overflow-y: auto !important;
+          overflow-y: hidden !important;
           align-items: flex-start !important;
         }
         .strip {
@@ -4203,4 +4211,11 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+
+(() => {
+  addEventListener("DOMContentLoaded", () => {
+    const t = document.querySelector("#why-toggle");
+    if (t?.getAttribute("aria-pressed") === "true") t.click();
+  });
 })();
