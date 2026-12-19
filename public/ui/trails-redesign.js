@@ -1,6 +1,6 @@
 // Afterimage Trails — Minimal Frosted-Glass Folder Tabs (True In-Place Switching)
 // Matches Afterimage's native liquid glass, Imbue + Literata + Familjen Grotesk typography,
-// single-row fixed-position folder tabs fused seamlessly into one continuous frosted sheet,
+// multi-row stacked fixed-position folder tabs fused seamlessly into one continuous frosted sheet,
 // restored inline Search + full Cosmos search + Share holo-card, and calm vertical trace flow.
 (() => {
   const STYLE_ID = 'ai-trails-studio-style';
@@ -105,7 +105,7 @@
     .ai-f-glass {
       position: absolute;
       inset: 0;
-      z-index: 0;
+      z-index: 1;
       pointer-events: none;
       background: linear-gradient(
         165deg,
@@ -127,44 +127,95 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 1;
+      z-index: 2;
       pointer-events: none;
       overflow: visible;
     }
 
-    /* ── Single Horizontal Row of Fixed-Position Folder Tabs ── */
-    .ai-f-tabs {
+    /* ── Multi-Row Stacked Folder Tabs (Zero Horizontal Sliding) ── */
+    /* Back rows sit at z-index 0 BEHIND .ai-f-glass (z-index 1) so no back ledge
+       ever bleeds through the active translucent tab; front row sits at z-index 3. */
+    .ai-f-tabs-back {
       position: relative;
-      z-index: 3;
-      flex: none;
-      height: 40px;
+      z-index: 0;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      max-height: 36%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 0 0 8px 0;
+      margin-bottom: -14px;
+      isolation: isolate;
+    }
+    .ai-f-tabs-back[hidden] {
+      display: none !important;
+    }
+
+    .ai-f-tab-row {
+      position: relative;
       display: flex;
       flex-wrap: nowrap;
       align-items: flex-end;
       gap: 4px;
-      overflow-x: auto;
-      overflow-y: hidden;
       padding: 0;
-      -webkit-overflow-scrolling: touch;
-      scroll-padding-inline: 24px;
+      width: 100%;
+    }
+    .ai-f-tab-row.back {
+      flex: none;
+      height: 36px;
+      margin-bottom: -6px;
+      padding: 0 6px;
+      z-index: 1;
+    }
+    .ai-f-tab-row.back:last-child {
+      margin-bottom: 0;
+    }
+    /* Subtle recessed glass folder ledge behind each back row for physical depth */
+    .ai-f-tab-row.back::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -8px;
+      height: 16px;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      border-bottom: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(12, 13, 20, 0.52) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .ai-f-tab-row.front {
+      flex: none;
+      height: 40px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .ai-f-tab-row.front .ai-f-tab {
+      pointer-events: auto;
     }
 
     .ai-f-tab {
       position: relative;
+      z-index: 1;
       flex: 0 0 auto;
       appearance: none;
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      max-width: min(220px, 52vw);
-      height: 34px;
+      max-width: min(230px, 48%);
+      height: 32px;
       margin-top: 6px;
-      padding: 0 18px;
-      border: 0;
+      padding: 0 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 0;
       border-top-left-radius: 12px;
       border-top-right-radius: 12px;
-      background: rgba(255, 255, 255, 0.032);
-      color: rgba(236, 231, 223, 0.52);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(14, 15, 24, 0.58) 100%);
+      color: rgba(236, 231, 223, 0.54);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 13px;
       font-weight: 400;
@@ -175,7 +226,18 @@
       text-overflow: ellipsis;
       cursor: pointer;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: color 0.18s ease, background 0.18s ease, height 0.2s ease, margin-top 0.2s ease;
+      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .ai-f-tab-row.back .ai-f-tab {
+      height: 30px;
+      margin-top: 0;
+      margin-bottom: 6px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.036) 0%, rgba(11, 12, 19, 0.66) 100%);
+      color: rgba(236, 231, 223, 0.46);
+    }
+    .ai-f-tab-row.front .ai-f-tab:not(.active) {
+      height: 34px;
+      margin-top: 6px;
     }
     .ai-f-tab .tab-lbl {
       overflow: hidden;
@@ -183,13 +245,15 @@
       white-space: nowrap;
     }
     .ai-f-tab:hover:not(.active) {
-      color: rgba(236, 231, 223, 0.88);
-      background: rgba(255, 255, 255, 0.068);
+      color: rgba(236, 231, 223, 0.92);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(20, 21, 32, 0.72) 100%);
+      border-color: rgba(255, 255, 255, 0.16);
     }
-    /* Active tab stays in its EXACT slot and fuses transparently onto .ai-f-glass */
+    /* Active tab stays in its EXACT X slot and fuses transparently onto .ai-f-glass */
     .ai-f-tab.active {
       height: 40px;
       margin-top: 0;
+      border: 0;
       background: transparent;
       box-shadow: none;
       color: var(--retina, #ECE7DF);
@@ -216,7 +280,7 @@
     /* ── Open Folder Sheet Content ── */
     .ai-f-sheet {
       position: relative;
-      z-index: 2;
+      z-index: 3;
       flex: 1 1 auto;
       min-height: 0;
       display: flex;
@@ -792,8 +856,14 @@
     @media (max-width: 680px) {
       .lbl-full { display: none; }
       .lbl-short { display: inline; }
-      .ai-f-tabs { height: 38px; }
-      .ai-f-tab { height: 32px; margin-top: 6px; padding: 0 14px; font-size: 12.5px; max-width: 56vw; }
+      .ai-f-tabs-back { padding-bottom: 7px; margin-bottom: -12px; }
+      .ai-f-tab-row.front { height: 38px; }
+      .ai-f-tab-row.back { height: 32px; margin-bottom: -5px; padding: 0 4px; }
+      .ai-f-tab-row.back:last-child { margin-bottom: 0; }
+      .ai-f-tab-row.back::before { bottom: -7px; height: 14px; }
+      .ai-f-tab { height: 30px; margin-top: 6px; padding: 0 12px; font-size: 12px; max-width: 48%; }
+      .ai-f-tab-row.back .ai-f-tab { height: 27px; margin-bottom: 5px; }
+      .ai-f-tab-row.front .ai-f-tab:not(.active) { height: 32px; margin-top: 6px; }
       .ai-f-tab.active { height: 38px; }
       .ai-f-head {
         flex-direction: column;
@@ -846,17 +916,17 @@
   const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg>';
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>';
 
-  // Builds the single closed SVG path uniting the active tab (at its EXACT x0..x1 slot!)
-  // with the rounded frosted-glass folder sheet beneath it.
-  function buildFolderPath(W, H, TH, rawL, rawR) {
-    const SR = Math.min(18, W * 0.25, Math.max(8, (H - TH) * 0.25));
+  // Builds the single closed SVG path uniting the active tab (sitting at yBase..sheetTop
+  // right in its exact x0..x1 slot!) with the rounded frosted-glass folder sheet beneath it.
+  function buildFolderPath(W, H, yBase, sheetTop, rawL, rawR) {
+    const TH = Math.max(24, sheetTop - yBase);
+    const SR = Math.min(18, W * 0.25, Math.max(8, (H - sheetTop) * 0.25));
     const TR = Math.min(12, TH * 0.45);
     const FR = 11;
     const f = (n) => n.toFixed(1);
 
-    // If active tab scrolled completely off-screen, draw clean flat rounded sheet
     if (!Number.isFinite(rawL) || !Number.isFinite(rawR) || rawR <= 20 || rawL >= W - 20) {
-      return `M 0 ${f(TH + SR)} Q 0 ${f(TH)} ${f(SR)} ${f(TH)} L ${f(W - SR)} ${f(TH)} Q ${f(W)} ${f(TH)} ${f(W)} ${f(TH + SR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
+      return `M 0 ${f(sheetTop + SR)} Q 0 ${f(sheetTop)} ${f(SR)} ${f(sheetTop)} L ${f(W - SR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + SR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
     const x0 = Math.max(0, Math.min(W - 36, rawL));
@@ -873,27 +943,27 @@
 
     const parts = [];
     if (flushL) {
-      parts.push(`M 0 ${f(tr)}`);
-      parts.push(`Q 0 0 ${f(tr)} 0`);
+      parts.push(`M 0 ${f(yBase + tr)}`);
+      parts.push(`Q 0 ${f(yBase)} ${f(tr)} ${f(yBase)}`);
     } else {
-      parts.push(`M 0 ${f(TH + sL)}`);
-      parts.push(`Q 0 ${f(TH)} ${f(sL)} ${f(TH)}`);
-      parts.push(`L ${f(x0 - fL)} ${f(TH)}`);
-      parts.push(`Q ${f(x0)} ${f(TH)} ${f(x0)} ${f(TH - fL)}`);
-      parts.push(`L ${f(x0)} ${f(tr)}`);
-      parts.push(`Q ${f(x0)} 0 ${f(x0 + tr)} 0`);
+      parts.push(`M 0 ${f(sheetTop + sL)}`);
+      parts.push(`Q 0 ${f(sheetTop)} ${f(sL)} ${f(sheetTop)}`);
+      parts.push(`L ${f(x0 - fL)} ${f(sheetTop)}`);
+      parts.push(`Q ${f(x0)} ${f(sheetTop)} ${f(x0)} ${f(sheetTop - fL)}`);
+      parts.push(`L ${f(x0)} ${f(yBase + tr)}`);
+      parts.push(`Q ${f(x0)} ${f(yBase)} ${f(x0 + tr)} ${f(yBase)}`);
     }
 
-    parts.push(`L ${f(x1 - tr)} 0`);
-    parts.push(`Q ${f(x1)} 0 ${f(x1)} ${f(tr)}`);
+    parts.push(`L ${f(x1 - tr)} ${f(yBase)}`);
+    parts.push(`Q ${f(x1)} ${f(yBase)} ${f(x1)} ${f(yBase + tr)}`);
 
     if (flushR) {
       parts.push(`L ${f(W)} ${f(H - SR)}`);
     } else {
-      parts.push(`L ${f(x1)} ${f(TH - fR)}`);
-      parts.push(`Q ${f(x1)} ${f(TH)} ${f(x1 + fR)} ${f(TH)}`);
-      parts.push(`L ${f(W - sR)} ${f(TH)}`);
-      parts.push(`Q ${f(W)} ${f(TH)} ${f(W)} ${f(TH + sR)}`);
+      parts.push(`L ${f(x1)} ${f(sheetTop - fR)}`);
+      parts.push(`Q ${f(x1)} ${f(sheetTop)} ${f(x1 + fR)} ${f(sheetTop)}`);
+      parts.push(`L ${f(W - sR)} ${f(sheetTop)}`);
+      parts.push(`Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + sR)}`);
       parts.push(`L ${f(W)} ${f(H - SR)}`);
     }
 
@@ -909,7 +979,6 @@
 
     let enhancing = false;
     let searchQuery = '';
-    let savedTabsScroll = 0;
     let lastActiveIdx = -1;
     let lastView = '';
     let resizeObs = null;
@@ -925,20 +994,22 @@
       if (sBtn) sBtn.click();
     };
 
-    const paintGlassShell = (deck, tabsBar, glass, rimSvg, rimPath, activeTab) => {
+    const paintGlassShell = (deck, frontRow, glass, rimSvg, rimPath, activeTab) => {
       const W = Math.round(deck.clientWidth);
       const H = Math.round(deck.clientHeight);
       if (W < 40 || H < 80) return;
-      const TH = Math.round(tabsBar.offsetHeight) || 40;
+
+      const yBase = Math.max(0, Math.round(frontRow.offsetTop));
+      const sheetTop = yBase + (Math.round(frontRow.offsetHeight) || 40);
 
       let rawL = NaN;
       let rawR = NaN;
-      if (activeTab) {
-        rawL = activeTab.offsetLeft - tabsBar.scrollLeft;
+      if (activeTab && activeTab.parentElement === frontRow) {
+        rawL = activeTab.offsetLeft;
         rawR = rawL + activeTab.offsetWidth;
       }
 
-      const d = buildFolderPath(W, H, TH, rawL, rawR);
+      const d = buildFolderPath(W, H, yBase, sheetTop, rawL, rawR);
       const maskSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='${W}' height='${H}'><path fill='#000' d='${d}'/></svg>`;
       const maskUrl = `url("data:image/svg+xml,${encodeURIComponent(maskSvg)}")`;
 
@@ -947,6 +1018,65 @@
 
       rimSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       rimPath.setAttribute('d', d);
+    };
+
+    // Pack tab buttons into fixed natural rows that fit deckWidth with zero horizontal sliding.
+    // The row containing the active tab stays pinned in frontRow touching the sheet,
+    // while back rows stack inside tabsBack (behind .ai-f-glass) in natural order.
+    const layoutStackedRows = (deck, tabsBack, frontRow, allTabs, activeIdx, scrollBackToBottom) => {
+      const W = Math.max(240, Math.round(deck.clientWidth) || 920);
+      const gap = 4;
+      // Reserve 26px per row: 12px for back-row side padding (6px × 2) + 14px so whichever
+      // tab becomes active (adding .tab-dot + font-weight: 500) never shifts rows or clips.
+      const usableW = Math.max(180, W - 26);
+
+      // Measure widths inside a probe matching deck width so percentage max-width resolves accurately
+      const probe = document.createElement('div');
+      probe.className = 'ai-f-tab-row front';
+      probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${W}px;overflow:hidden`;
+      allTabs.forEach((tab) => probe.appendChild(tab));
+      deck.appendChild(probe);
+
+      const widths = allTabs.map((tab) => Math.ceil(tab.offsetWidth) + 2);
+      probe.remove();
+
+      const rows = [];
+      let cur = [];
+      let used = 0;
+      allTabs.forEach((tab, idx) => {
+        const w = widths[idx];
+        if (cur.length > 0 && used + gap + w > usableW) {
+          rows.push(cur);
+          cur = [];
+          used = 0;
+        }
+        cur.push({ tab, idx });
+        used += (cur.length > 1 ? gap : 0) + w;
+      });
+      if (cur.length) rows.push(cur);
+
+      // Move ONLY the active tab's row to the front edge; keep back rows in natural order above it
+      const activeRowIdx = Math.max(0, rows.findIndex((r) => r.some((x) => x.idx === activeIdx)));
+      const backRows = rows.filter((_, i) => i !== activeRowIdx);
+      const activeRow = rows[activeRowIdx] || [];
+
+      const backFrag = document.createDocumentFragment();
+      backRows.forEach((rowItems, i) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'ai-f-tab-row back';
+        rowEl.style.zIndex = String(i + 1);
+        rowItems.forEach(({ tab }) => rowEl.appendChild(tab));
+        backFrag.appendChild(rowEl);
+      });
+      tabsBack.replaceChildren(backFrag);
+      tabsBack.hidden = backRows.length === 0;
+      if (scrollBackToBottom && !tabsBack.hidden) {
+        tabsBack.scrollTop = tabsBack.scrollHeight;
+      }
+
+      const frontFrag = document.createDocumentFragment();
+      activeRow.forEach(({ tab }) => frontFrag.appendChild(tab));
+      frontRow.replaceChildren(frontFrag);
     };
 
     const enhance = () => {
@@ -1015,12 +1145,19 @@
         rimSvg.innerHTML = `<defs><linearGradient id="ai-f-rim-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(90,166,242,0.34)"/><stop offset="28%" stop-color="rgba(255,255,255,0.24)"/><stop offset="72%" stop-color="rgba(255,255,255,0.22)"/><stop offset="100%" stop-color="rgba(242,166,90,0.34)"/></linearGradient></defs><path fill="none" stroke="url(#ai-f-rim-grad)" stroke-width="1"/>`;
         const rimPath = rimSvg.querySelector('path');
 
-        // 1. Single Horizontal Row of Fixed-Position Folder Tabs
-        const tabsBar = document.createElement('div');
-        tabsBar.className = 'ai-f-tabs';
-        tabsBar.setAttribute('role', 'tablist');
-        tabsBar.setAttribute('aria-label', 'Saved trails');
+        // 1. Multi-Row Stacked Folder Tabs (back rows behind .ai-f-glass; front row pinned on top)
+        const tabsBack = document.createElement('div');
+        tabsBack.className = 'ai-f-tabs-back';
+        tabsBack.setAttribute('role', 'tablist');
+        tabsBack.setAttribute('aria-label', 'More saved trails');
+        tabsBack.hidden = true;
 
+        const frontRow = document.createElement('div');
+        frontRow.className = 'ai-f-tab-row front';
+        frontRow.setAttribute('role', 'tablist');
+        frontRow.setAttribute('aria-label', 'Saved trails');
+
+        const allTabs = [];
         let activeTabEl = null;
         if (nativeChips.length > 0) {
           nativeChips.forEach((chip, idx) => {
@@ -1034,11 +1171,10 @@
             tab.querySelector('.tab-lbl').textContent = chip.textContent.trim();
             tab.addEventListener('click', () => {
               if (isAct) return;
-              savedTabsScroll = tabsBar.scrollLeft;
               chip.click();
             });
             if (isAct) activeTabEl = tab;
-            tabsBar.appendChild(tab);
+            allTabs.push(tab);
           });
         } else {
           const single = document.createElement('button');
@@ -1049,7 +1185,7 @@
           single.innerHTML = `<span class="tab-dot" aria-hidden="true"></span><span class="tab-lbl"></span>`;
           single.querySelector('.tab-lbl').textContent = trailTitle;
           activeTabEl = single;
-          tabsBar.appendChild(single);
+          allTabs.push(single);
         }
 
         // 2. Open Folder Sheet (Header + Scrollable Body)
@@ -1192,44 +1328,38 @@
         applyFilter(searchQuery);
 
         sheet.append(head, body);
-        deck.append(glass, rimSvg, tabsBar, sheet);
+        deck.append(tabsBack, glass, rimSvg, frontRow, sheet);
         wrapper.replaceChildren(deck);
 
-        // Restore exact tab scroll position so clicked tab never shifts unexpectedly
-        tabsBar.scrollLeft = savedTabsScroll;
-
-        const repaint = () => paintGlassShell(deck, tabsBar, glass, rimSvg, rimPath, activeTabEl);
-        repaint();
-        requestAnimationFrame(() => {
-          repaint();
-          if (activeTabEl) {
-            const l = activeTabEl.offsetLeft;
-            const r = l + activeTabEl.offsetWidth;
-            if (l < tabsBar.scrollLeft || r > tabsBar.scrollLeft + tabsBar.clientWidth) {
-              activeTabEl.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
-              savedTabsScroll = tabsBar.scrollLeft;
-              repaint();
-            }
+        let lastPackedW = 0;
+        let hasInitialPack = false;
+        const repackAndPaint = () => {
+          const curW = Math.round(deck.clientWidth);
+          if (curW > 40 && Math.abs(curW - lastPackedW) > 1) {
+            const shouldScroll = !hasInitialPack;
+            lastPackedW = curW;
+            hasInitialPack = true;
+            layoutStackedRows(deck, tabsBack, frontRow, allTabs, activeIdx, shouldScroll);
+          } else if (!hasInitialPack && !frontRow.childElementCount && !tabsBack.childElementCount) {
+            allTabs.forEach((tab) => frontRow.appendChild(tab));
           }
-        });
+          paintGlassShell(deck, frontRow, glass, rimSvg, rimPath, activeTabEl);
+        };
+
+        repackAndPaint();
+        requestAnimationFrame(repackAndPaint);
         if (document.fonts?.ready) {
-          document.fonts.ready.then(() => { if (deck.isConnected) repaint(); }).catch(() => {});
+          document.fonts.ready.then(() => {
+            if (deck.isConnected) {
+              lastPackedW = 0;
+              repackAndPaint();
+            }
+          }).catch(() => {});
         }
-
-        let scrollRaf = 0;
-        tabsBar.addEventListener('scroll', () => {
-          savedTabsScroll = tabsBar.scrollLeft;
-          if (!scrollRaf) {
-            scrollRaf = requestAnimationFrame(() => {
-              scrollRaf = 0;
-              repaint();
-            });
-          }
-        }, { passive: true });
 
         if (resizeObs) resizeObs.disconnect();
         resizeObs = new ResizeObserver(() => {
-          if (deck.isConnected) repaint();
+          if (deck.isConnected) repackAndPaint();
         });
         resizeObs.observe(deck);
       } finally {
