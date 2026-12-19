@@ -1,11 +1,12 @@
-// Afterimage Trails — Stacked Physical Folder-Tab Journal (ASCII Editorial Edition)
-// Inspired by tactile stacked index-folder tabs + static ASCII ridge/emblem illustrations.
-// Zero moving/generative background canvas — pure crisp static ASCII editorial UI.
+// Afterimage Trails — Minimal Frosted-Glass Folder Tabs (True In-Place Switching)
+// Matches Afterimage's native liquid glass, Imbue + Literata + Familjen Grotesk typography,
+// single-row fixed-position folder tabs fused seamlessly into one continuous frosted sheet,
+// restored inline Search + full Cosmos search + Share holo-card, and calm vertical trace flow.
 (() => {
   const STYLE_ID = 'ai-trails-studio-style';
 
   const STUDIO_CSS = `
-    #sAdd, #sAdd2, #sRename, #sSearch, .endcap, .sabout .sdesc, .sabout .ssep,
+    #sAdd, #sAdd2, #sRename, #sSearch, .endcap, .sabout, .smeta,
     .aglow, .sglow, .trace .aglow, .sitem .aglow, .ssearch-bar {
       display: none !important;
       opacity: 0 !important;
@@ -17,24 +18,28 @@
       scrollbar-width: none !important;
       -ms-overflow-style: none !important;
     }
-    *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+    *::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
 
-    /* ── Centered Journal Viewport ── */
+    /* ── Centered Container ── */
     .seqwrap, .ai-print-shell {
       -webkit-mask-image: none !important;
       mask-image: none !important;
-      width: min(760px, 100%) !important;
+      width: min(920px, 100%) !important;
       height: 100% !important;
       max-height: 100% !important;
       margin: 0 auto !important;
       display: flex !important;
       flex-direction: column !important;
-      padding: 0 4px !important;
-      color: #f3eee5;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      padding: 0 !important;
+      color: var(--retina, #ECE7DF);
+      font-family: var(--f-read, "Literata", Georgia, serif);
     }
 
-    /* Hide native .shead visually (kept in DOM so native buttons/rename stay 100% live) */
+    /* Keep native .shead mounted for event handlers & inline rename, hidden from visual flow */
     .shead.ai-native-hidden {
       position: absolute !important;
       width: 1px !important;
@@ -46,508 +51,386 @@
     }
     .shead.ai-renaming {
       position: relative !important;
-      z-index: 30 !important;
+      z-index: 40 !important;
       width: 100% !important;
       height: auto !important;
       clip-path: none !important;
       opacity: 1 !important;
       pointer-events: auto !important;
-      padding: 10px 14px !important;
-      margin-bottom: 8px !important;
-      background: #141520 !important;
-      border: 1.5px solid #f2a65a !important;
-      border-radius: 10px !important;
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+    .ai-f-head-left.is-renaming .ai-f-title {
+      display: none !important;
     }
     .shead.ai-renaming .stabs,
     .shead.ai-renaming .sabout,
     .shead.ai-renaming .smeta,
-    .shead.ai-renaming .sbtns { display: none !important; }
+    .shead.ai-renaming .sbtns {
+      display: none !important;
+    }
     #sTitleIn {
-      font: 700 18px/1.2 var(--f-display, "Imbue", Georgia, serif) !important;
-      color: #fff6ea !important;
-      background: #0c0d14 !important;
-      border: 1px solid rgba(242, 166, 90, 0.6) !important;
-      border-radius: 6px !important;
-      padding: 6px 10px !important;
-      width: 100% !important;
+      font-family: var(--f-display, "Imbue", Georgia, serif) !important;
+      font-weight: 260 !important;
+      font-size: clamp(30px, 3.6vw, 42px) !important;
+      line-height: 1 !important;
+      color: var(--retina, #ECE7DF) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      border-radius: 12px !important;
+      padding: 6px 14px !important;
+      width: min(460px, 100%) !important;
       outline: none !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+    }
+    #sTitleIn:focus {
+      border-color: rgba(242, 166, 90, 0.55) !important;
     }
 
-    /* ── Journal Root Container ── */
-    .ai-journal {
+    /* ── Unified Single-Piece Frosted-Glass Folder Deck ── */
+    .ai-f-deck {
+      position: relative;
       display: flex;
       flex-direction: column;
       width: 100%;
       height: 100%;
       min-height: 0;
-      position: relative;
+      isolation: isolate;
     }
 
-    /* ── Top Editorial Masthead + Static ASCII Mountain Ridge & Circular Seal ── */
-    .ai-j-head {
-      flex: none;
-      position: relative;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: start;
-      padding: 4px 10px 10px;
-      min-height: 104px;
-      overflow: hidden;
-      user-select: none;
+    /* Single continuous backdrop-blurred glass layer masked to [active tab + folder sheet] */
+    .ai-f-glass {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        165deg,
+        rgba(255, 255, 255, 0.088) 0%,
+        rgba(26, 27, 38, 0.36) 38%,
+        rgba(10, 10, 18, 0.62) 100%
+      );
+      -webkit-backdrop-filter: blur(26px) saturate(175%);
+      backdrop-filter: blur(26px) saturate(175%);
+      -webkit-mask-size: 100% 100%;
+      mask-size: 100% 100%;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
     }
-    .ai-j-brand {
+
+    /* Crisp continuous 1px SVG glass hairline edge (sky left -> bright top -> amber right) */
+    .ai-f-rim {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* ── Single Horizontal Row of Fixed-Position Folder Tabs ── */
+    .ai-f-tabs {
+      position: relative;
+      z-index: 3;
+      flex: none;
+      height: 40px;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: flex-end;
+      gap: 4px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0;
+      -webkit-overflow-scrolling: touch;
+      scroll-padding-inline: 24px;
+    }
+
+    .ai-f-tab {
+      position: relative;
+      flex: 0 0 auto;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: min(220px, 52vw);
+      height: 34px;
+      margin-top: 6px;
+      padding: 0 18px;
+      border: 0;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+      background: rgba(255, 255, 255, 0.032);
+      color: rgba(236, 231, 223, 0.52);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.005em;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: color 0.18s ease, background 0.18s ease, height 0.2s ease, margin-top 0.2s ease;
+    }
+    .ai-f-tab .tab-lbl {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ai-f-tab:hover:not(.active) {
+      color: rgba(236, 231, 223, 0.88);
+      background: rgba(255, 255, 255, 0.068);
+    }
+    /* Active tab stays in its EXACT slot and fuses transparently onto .ai-f-glass */
+    .ai-f-tab.active {
+      height: 40px;
+      margin-top: 0;
+      background: transparent;
+      box-shadow: none;
+      color: var(--retina, #ECE7DF);
+      font-weight: 500;
+      cursor: default;
+    }
+    .ai-f-tab .tab-dot {
+      display: none;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--ember, #F2A65A);
+      box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
+      flex: none;
+    }
+    .ai-f-tab.active .tab-dot {
+      display: inline-block;
+    }
+    .ai-f-tab:focus-visible {
+      outline: 1.5px solid rgba(111, 195, 217, 0.75);
+      outline-offset: -3px;
+    }
+
+    /* ── Open Folder Sheet Content ── */
+    .ai-f-sheet {
       position: relative;
       z-index: 2;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ai-f-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 22px 28px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+    }
+    .ai-f-head-left {
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
-    .ai-j-wordmark {
+    .ai-f-title {
       font-family: var(--f-display, "Imbue", Georgia, serif);
-      font-size: clamp(34px, 5vw, 48px);
-      font-weight: 300;
-      line-height: 0.88;
-      letter-spacing: -0.01em;
-      color: #f2a65a;
-      text-shadow: 2px 2px 0 rgba(90, 166, 242, 0.35);
+      font-weight: 260;
+      font-variation-settings: "opsz" 100;
+      font-size: clamp(30px, 3.6vw, 44px);
+      line-height: 0.96;
+      letter-spacing: -0.015em;
+      color: var(--retina, #ECE7DF);
       margin: 0;
+      cursor: text;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.18s ease;
     }
-    .ai-j-sub {
-      font-size: 9.5px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: rgba(243, 238, 229, 0.56);
+    .ai-f-title:hover {
+      opacity: 0.82;
     }
-    .ai-j-motto {
-      margin-top: 4px;
-      font-size: 9.5px;
-      line-height: 1.35;
-      letter-spacing: 0.08em;
-      color: rgba(243, 238, 229, 0.68);
-      transform: rotate(-3deg);
-      transform-origin: left center;
-      width: max-content;
-    }
-    .ai-j-motto::after {
-      content: "━━━━━━";
-      display: block;
-      color: #f2a65a;
-      font-size: 8px;
-      letter-spacing: 0;
-      margin-top: 1px;
+    .ai-f-meta {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 12.5px;
+      color: var(--faint, #85829A);
+      letter-spacing: 0.01em;
     }
 
-    /* Static ASCII Circular Stamp Seal (top right, like "COFFEE JOURNAL • BEANS • EST 2026") */
-    .ai-j-seal {
-      position: relative;
-      z-index: 2;
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(243, 238, 229, 0.45);
+    /* Right-hand Calm Glass Action Controls (Search · Suggest a cut · View as a page · Share) */
+    .ai-f-actions {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-f-search {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--murmur, #A8A5B4);
+      transition: border-color 0.2s ease, background 0.2s ease, width 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding 0.2s ease;
+      width: 176px;
+      cursor: text;
+    }
+    .ai-f-search:focus-within,
+    .ai-f-search.has-q {
+      width: 214px;
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--retina, #ECE7DF);
+    }
+    .ai-f-search svg {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      opacity: 0.7;
+    }
+    .ai-f-search:focus-within svg,
+    .ai-f-search.has-q svg {
+      opacity: 1;
+    }
+    .ai-f-search input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      outline: none;
+      padding: 0;
+      margin: 0;
+      color: var(--retina, #ECE7DF);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 13px;
+      line-height: 1;
+    }
+    .ai-f-search input::placeholder {
+      color: var(--faint, #85829A);
+    }
+    .ai-f-search input::-webkit-search-cancel-button {
+      display: none;
+    }
+    .ai-f-search-clear {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--murmur, #A8A5B4);
+      font-size: 15px;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+    .ai-f-search-clear:hover {
+      color: var(--retina, #ECE7DF);
+    }
+
+    .ai-f-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 100%);
+      color: rgba(236, 231, 223, 0.86);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 400;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
+    }
+    .ai-f-btn:hover {
+      color: var(--retina, #ECE7DF);
+      border-color: rgba(255, 255, 255, 0.28);
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.045) 100%);
+    }
+    .ai-f-btn:active {
+      transform: scale(0.96);
+    }
+    .ai-f-btn.icon-only {
+      width: 34px;
+      padding: 0;
+    }
+    .ai-f-btn.accent {
+      border-color: rgba(255, 255, 255, 0.22);
+      color: var(--retina, #ECE7DF);
+    }
+    .ai-f-btn.accent:hover {
+      border-color: rgba(242, 166, 90, 0.45);
+      background: linear-gradient(135deg, rgba(242, 166, 90, 0.16) 0%, rgba(255, 255, 255, 0.06) 60%, rgba(90, 166, 242, 0.14) 100%);
+    }
+
+    /* ── Scrollable Body Inside Open Sheet ── */
+    .ai-f-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 22px 28px 34px;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent 100%);
+    }
+    .ai-f-body.anim-in {
+      animation: aiFolderBodyIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes aiFolderBodyIn {
+      from { opacity: 0.32; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Empty / Search-Miss State */
+    .ai-f-empty {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      background: rgba(12, 13, 20, 0.72);
-      box-shadow: inset 0 0 0 3px rgba(12, 13, 20, 0.9), inset 0 0 0 4px rgba(243, 238, 229, 0.24);
-      font-size: 7.5px;
-      letter-spacing: 0.1em;
-      color: rgba(243, 238, 229, 0.72);
-      line-height: 1.25;
+      gap: 12px;
+      min-height: 220px;
+      padding: 36px 16px;
+      color: var(--murmur, #A8A5B4);
+      font-family: var(--f-read, "Literata", Georgia, serif);
+      font-size: 15.5px;
+      line-height: 1.5;
     }
-    .ai-j-seal .seal-core {
-      font-size: 14px;
-      color: #f2a65a;
-      line-height: 1;
-      margin: 2px 0;
-    }
-
-    /* Static ASCII Mountain Ridge & Sun peeking behind the stacked folder tabs */
-    .ai-j-ridge {
-      position: absolute;
-      right: 6px;
-      bottom: -8px;
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 9.5px;
-      line-height: 1.08;
-      letter-spacing: 0.02em;
-      color: rgba(130, 178, 214, 0.44);
-      pointer-events: none;
-      z-index: 1;
-      white-space: pre;
-      text-align: right;
-    }
-    .ai-j-ridge .sun {
-      color: #f2a65a;
-      text-shadow: 0 0 10px rgba(242, 166, 90, 0.65);
-    }
-
-    /* ── Stacked Physical Manila Folder Tabs Deck ── */
-    .ai-folders {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      z-index: 3;
-    }
-
-    /* Staggered Back Folder Tabs (like HUILA, NYERI peeking behind GUJI) */
-    .ai-back-stack {
-      flex: none;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-    .ai-back-row {
-      position: relative;
-      height: 28px;
-      display: flex;
-      align-items: flex-end;
-      padding: 0 8px;
-      margin-bottom: -10px;
-      z-index: 1;
-    }
-    .ai-back-row::after {
-      content: "";
-      position: absolute;
-      left: 6px;
-      right: 6px;
-      bottom: 0;
-      height: 12px;
-      border-top-left-radius: 14px;
-      border-top-right-radius: 14px;
-      border: 1.5px solid var(--tab-bd, rgba(243, 238, 229, 0.22));
-      border-bottom: 0;
-      background: var(--tab-bg, #171824);
-      z-index: 0;
-      pointer-events: none;
-    }
-    .ai-folder-tab {
-      position: relative;
-      z-index: 2;
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      max-width: 58%;
-      padding: 6px 16px 7px;
-      border-top-left-radius: 11px;
-      border-top-right-radius: 11px;
-      border: 1.5px solid var(--tab-bd, rgba(243, 238, 229, 0.28));
-      border-bottom: 0;
-      background: var(--tab-bg, #171824);
-      color: rgba(243, 238, 229, 0.72);
-      font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease, border-color 0.16s ease;
-    }
-    .ai-folder-tab:hover {
-      color: #fff6ea;
-      border-color: rgba(242, 166, 90, 0.65);
-      transform: translateY(-2px);
-    }
-    .ai-folder-tab.align-left { margin-left: 14px; }
-    .ai-folder-tab.align-mid { margin-left: 34%; }
-    .ai-folder-tab.align-right { margin-left: auto; margin-right: 18px; }
-
-    /* Active Front Folder Sheet (like the bright front GUJI card) */
-    .ai-front-folder {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      z-index: 5;
-    }
-    .ai-front-tab-bar {
-      flex: none;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      padding: 0 14px;
-      margin-bottom: -1.5px;
-      position: relative;
-      z-index: 2;
-    }
-    .ai-front-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      max-width: 66%;
-      padding: 8px 18px 8px;
-      border-top-left-radius: 12px;
-      border-top-right-radius: 12px;
-      border: 1.5px solid rgba(243, 238, 229, 0.42);
-      border-bottom: 1.5px solid #12131d;
-      background: #12131d;
-      color: #fff6ea;
-      font: 700 11.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ai-front-tab i {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #f2a65a;
-      box-shadow: 0 0 8px rgba(242, 166, 90, 0.9);
-      flex: none;
-    }
-
-    /* Front Dotted-Ledger Folder Body */
-    .ai-front-sheet {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      border-radius: 16px;
-      border-top-left-radius: 12px;
-      border: 1.5px solid rgba(243, 238, 229, 0.42);
-      background:
-        radial-gradient(rgba(243, 238, 229, 0.085) 1px, transparent 1px) 0 0 / 16px 16px,
-        #12131d;
-      box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.45), 0 22px 54px rgba(0, 0, 0, 0.62);
-      overflow-y: auto;
-      padding: 20px 22px 28px;
-    }
-
-    /* Folder Hero Row ("GUJI / ETHIOPIA" + ASCII Contour Emblem + "TRACES 04") */
-    .ai-sheet-hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 12px 18px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid rgba(243, 238, 229, 0.14);
-    }
-    .ai-sheet-title {
-      font-family: var(--f-display, "Imbue", Georgia, serif);
-      font-size: clamp(32px, 5.2vw, 50px);
-      font-weight: 300;
-      line-height: 0.92;
-      letter-spacing: 0.01em;
-      text-transform: uppercase;
-      color: #fff6ea;
-      text-shadow: 2px 2px 0 rgba(242, 166, 90, 0.36);
-      margin: 0;
-      cursor: text;
-    }
-    .ai-sheet-title:hover { opacity: 0.85; }
-    .ai-sheet-sub {
-      margin-top: 6px;
-      font-size: 10.5px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: rgba(243, 238, 229, 0.56);
-    }
-    .ai-sheet-emblem {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-    }
-    .ai-contour {
-      margin: 0;
-      font-size: 8.5px;
-      line-height: 1.05;
-      color: rgba(242, 166, 90, 0.82);
-      white-space: pre;
-      text-align: center;
-    }
-    .ai-contour .peak { color: #fff6ea; }
-    .ai-sheet-stat {
-      text-align: right;
-    }
-    .ai-sheet-stat small {
+    .ai-f-empty small {
       display: block;
-      font-size: 8.5px;
-      letter-spacing: 0.16em;
-      color: rgba(243, 238, 229, 0.45);
-      text-transform: uppercase;
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 13px;
+      color: var(--faint, #85829A);
+      margin-top: 2px;
     }
-    .ai-sheet-stat b {
-      font-size: 15px;
-      letter-spacing: 0.04em;
-      color: #fff6ea;
+    .ai-f-empty[hidden] {
+      display: none !important;
     }
 
-    /* Ruled Ledger Metadata & Progress Bar (like "Natural / Light roast / Rested 16 days") */
-    .ai-ledger-meta {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 14px 20px;
-      padding: 14px 0;
-      border-bottom: 1px dashed rgba(243, 238, 229, 0.18);
-      align-items: start;
-    }
-    .ai-ledger-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .ai-ledger-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 7px;
-      border-bottom: 1px solid rgba(243, 238, 229, 0.1);
-      font-size: 12.5px;
-      color: rgba(243, 238, 229, 0.88);
-    }
-    .ai-ledger-row span.k {
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: rgba(243, 238, 229, 0.48);
-    }
-    /* Progress gauge bar (like the pink slider under "Rested 16 days") */
-    .ai-cut-gauge {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      padding-top: 2px;
-    }
-    .ai-gauge-track {
-      position: relative;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(243, 238, 229, 0.12);
-      overflow: hidden;
-    }
-    .ai-gauge-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #f2a65a, #5aa6f2);
-      transition: width 0.3s ease;
-    }
-    .ai-gauge-cap {
-      font-size: 9px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(243, 238, 229, 0.46);
-    }
-
-    /* "SPHERES" / Tasting-Notes Pills + Actions Column */
-    .ai-notes-col {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-      max-width: 260px;
-    }
-    .ai-notes-lbl {
-      font-size: 9px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: rgba(243, 238, 229, 0.46);
-    }
-    .ai-pill-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 6px;
-    }
-    .ai-note-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(243, 238, 229, 0.24);
-      background: rgba(255, 255, 255, 0.03);
-      font-size: 11px;
-      color: rgba(243, 238, 229, 0.86);
-    }
-    .sorb, .torb {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff 0%, var(--orb, #f2a65a) 55%, transparent 100%);
-      box-shadow: 0 0 8px var(--orb, #f2a65a);
-      flex: none;
-    }
-
-    /* Folder Action & Search Bar */
-    .ai-sheet-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px 12px;
-      padding: 12px 0 14px;
-      border-bottom: 1px solid rgba(243, 238, 229, 0.12);
-      margin-bottom: 14px;
-    }
-    .ai-sheet-search {
-      flex: 1 1 180px;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(243, 238, 229, 0.2);
-      background: rgba(8, 9, 14, 0.55);
-    }
-    .ai-sheet-search:focus-within { border-color: rgba(242, 166, 90, 0.65); }
-    .ai-sheet-search input {
-      width: 100%;
-      border: 0;
-      background: transparent;
-      outline: none;
-      color: #fff6ea;
-      font: 400 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    .ai-sheet-search input::placeholder { color: rgba(243, 238, 229, 0.36); }
-    .ai-sheet-btns {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .ai-j-btn {
-      appearance: none;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(243, 238, 229, 0.26);
-      background: rgba(255, 255, 255, 0.04);
-      color: rgba(243, 238, 229, 0.88);
-      font: 600 11px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.14s ease;
-    }
-    .ai-j-btn:hover {
-      border-color: #f2a65a;
-      color: #fff6ea;
-      background: rgba(242, 166, 90, 0.14);
-      transform: translateY(-1px);
-    }
-    .ai-j-btn.primary {
-      border-color: rgba(242, 166, 90, 0.55);
-      background: rgba(242, 166, 90, 0.16);
-      color: #ffcf96;
-    }
-
-    /* ── Traces & Cuts Ledger Feed inside Front Folder ── */
+    /* ── Vertical Trace & Cut Feed (Native Afterimage Typography) ── */
     .stripwrap {
       flex: none !important;
       overflow: visible !important;
       -webkit-mask-image: none !important;
       mask-image: none !important;
       padding: 0 !important;
+      display: block !important;
     }
     .strip {
       display: flex !important;
@@ -555,251 +438,516 @@
       align-items: stretch !important;
       gap: 0 !important;
       padding: 0 !important;
-      margin: 0 !important;
+      margin: 0 auto !important;
       width: 100% !important;
-      counter-reset: frame;
+      max-width: 680px !important;
+      min-height: 0 !important;
     }
-    .strip::before { display: none !important; content: none !important; }
-    .sitem.ai-filtered-out, .cut.ai-filtered-out { display: none !important; }
+    .strip::before {
+      display: none !important;
+      content: none !important;
+    }
+    .sitem.ai-filtered-out,
+    .cut.ai-filtered-out {
+      display: none !important;
+    }
 
     .sitem {
-      counter-increment: frame;
       width: 100% !important;
       min-height: 0 !important;
       max-height: none !important;
-      padding: 14px 16px 12px !important;
-      border-radius: 12px !important;
-      border: 1px solid rgba(243, 238, 229, 0.16) !important;
-      background: rgba(8, 9, 15, 0.55) !important;
-      box-shadow: none !important;
+      padding: 20px 22px 14px !important;
+      border-radius: 16px !important;
+      border: 1px solid rgba(255, 255, 255, 0.085) !important;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.042) 0%, rgba(12, 12, 20, 0.24) 100%) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
       display: flex !important;
       flex-direction: column !important;
-      gap: 9px !important;
-      transition: border-color 0.18s ease, background 0.18s ease !important;
+      gap: 12px !important;
+      transition: border-color 0.22s ease, background 0.22s ease !important;
     }
     .sitem:hover {
-      border-color: rgba(242, 166, 90, 0.42) !important;
-      background: rgba(14, 15, 24, 0.78) !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.062) 0%, rgba(14, 14, 24, 0.34) 100%) !important;
     }
     .tnode {
       display: flex !important;
       align-items: center !important;
       gap: 8px !important;
-      padding-bottom: 8px !important;
-      border-bottom: 1px dashed rgba(243, 238, 229, 0.14) !important;
-      font-size: 10.5px !important;
-      letter-spacing: 0.1em !important;
+      padding: 0 !important;
+      border: 0 !important;
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 11px !important;
+      font-weight: 500 !important;
+      letter-spacing: 0.08em !important;
       text-transform: uppercase !important;
-      color: rgba(243, 238, 229, 0.58) !important;
+      color: var(--faint, #85829A) !important;
     }
     .tnode::before {
-      content: "[" counter(frame, decimal-leading-zero) "]";
-      color: #f2a65a;
-      font-weight: 700;
+      display: none !important;
+      content: none !important;
     }
+    .torb {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--orb, #F2A65A);
+      box-shadow: 0 0 8px var(--orb, #F2A65A);
+      flex: none;
+    }
+
+    /* Native Trace Typography inside each card — matches Drift exactly */
     .sitem .trace.mini {
       padding: 0 !important;
       margin: 0 !important;
       display: flex !important;
       flex-direction: column !important;
-      gap: 8px !important;
+      align-items: flex-start !important;
+      text-align: left !important;
+      gap: 10px !important;
+      background: none !important;
+      border: 0 !important;
+      box-shadow: none !important;
     }
-    .sitem .trace.mini blockquote,
-    .sitem .trace.mini .quote,
-    .sitem .trace.mini .lit,
+    .sitem .trace.mini .lit {
+      font-family: var(--f-read, "Literata", Georgia, serif) !important;
+      font-size: 17px !important;
+      line-height: 1.56 !important;
+      color: var(--retina, #ECE7DF) !important;
+      margin: 0 !important;
+      max-width: 62ch !important;
+    }
+    .sitem .trace.mini.aph .lit {
+      font-family: var(--f-display, "Imbue", Georgia, serif) !important;
+      font-weight: 280 !important;
+      font-variation-settings: "opsz" 90;
+      font-size: clamp(26px, 3vw, 34px) !important;
+      line-height: 1.08 !important;
+      letter-spacing: -0.01em !important;
+    }
+    .sitem .trace.mini.concept .lit {
+      font-family: var(--f-display, "Imbue", Georgia, serif) !important;
+      font-weight: 280 !important;
+      font-size: 25px !important;
+      line-height: 1.15 !important;
+    }
     .sitem .trace.mini .say,
-    .sitem .trace.mini .body {
+    .sitem .trace.mini .body,
+    .sitem .trace.mini .line {
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
       font-size: 15.5px !important;
-      line-height: 1.56 !important;
-      color: #f6f2ea !important;
+      line-height: 1.55 !important;
+      color: var(--retina, #ECE7DF) !important;
       margin: 0 !important;
     }
-    .sitem .trace.mini .residue,
-    .sitem .trace.mini .res {
-      border-left: 2px solid rgba(242, 166, 90, 0.55);
-      padding-left: 10px;
-      font-size: 13px !important;
-      color: rgba(243, 238, 229, 0.72) !important;
+    .sitem .trace.mini .src,
+    .sitem .trace.mini .source,
+    .sitem .trace.mini .stamp,
+    .sitem .trace.mini .film,
+    .sitem .trace.mini .slug {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 12px !important;
+      color: var(--faint, #85829A) !important;
+      letter-spacing: 0.01em !important;
     }
+    .sitem .trace.mini .res {
+      font-family: var(--f-read, "Literata", Georgia, serif) !important;
+      font-size: 14px !important;
+      line-height: 1.48 !important;
+      color: var(--murmur, #A8A5B4) !important;
+      border-left: 1.5px solid color-mix(in srgb, var(--glow, #F2A65A) 55%, transparent);
+      padding-left: 11px;
+      margin: 0 !important;
+    }
+
+    /* Calm hover-revealed frame actions */
     .sitem .ctrl {
       display: flex !important;
       align-items: center !important;
-      gap: 6px !important;
+      gap: 4px !important;
       padding-top: 8px !important;
-      border-top: 1px solid rgba(243, 238, 229, 0.08) !important;
-      opacity: 0.62;
-      transition: opacity 0.16s ease;
+      border-top: 1px solid rgba(255, 255, 255, 0.055) !important;
+      opacity: 0;
+      transition: opacity 0.2s ease;
     }
-    .sitem:hover .ctrl, .sitem:focus-within .ctrl { opacity: 1; }
-    .sitem .ctrl button {
-      padding: 3px 9px !important;
+    .sitem:hover .ctrl,
+    .sitem:focus-within .ctrl {
+      opacity: 1;
+    }
+    .sitem .ctrl .mini-btn {
+      appearance: none;
+      padding: 4px 10px !important;
+      min-height: 28px !important;
+      min-width: 28px !important;
       border-radius: 999px !important;
-      border: 1px solid rgba(243, 238, 229, 0.2) !important;
+      border: 0 !important;
       background: transparent !important;
-      color: rgba(243, 238, 229, 0.8) !important;
-      font: 600 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+      color: var(--faint, #85829A) !important;
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 12px !important;
       cursor: pointer !important;
+      transition: color 0.16s ease, background 0.16s ease !important;
     }
-    .sitem .ctrl button:hover:not(:disabled) {
-      border-color: #f2a65a !important;
-      color: #f2a65a !important;
+    .sitem .ctrl .mini-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.07) !important;
+      color: var(--retina, #ECE7DF) !important;
     }
-    .sitem .ctrl button[data-rm] { margin-left: auto !important; }
+    .sitem .ctrl .mini-btn:disabled {
+      opacity: 0.28;
+      cursor: default !important;
+    }
+    .sitem .ctrl .mini-btn[data-rm] {
+      margin-left: auto !important;
+    }
 
-    /* Inline ASCII Cut Connector */
+    /* ── Whisper-Quiet Vertical Cut Connector ── */
     .cut {
       width: 100% !important;
-      padding: 10px 0 10px 18px !important;
+      padding: 14px 0 14px 28px !important;
       position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 7px !important;
+    }
+    .cut.empty {
+      width: 100% !important;
+      padding: 8px 0 8px 28px !important;
+    }
+    .cut::before {
+      content: "" !important;
+      position: absolute !important;
+      left: 11px !important;
+      top: 0 !important;
+      bottom: 0 !important;
+      right: auto !important;
+      width: 1px !important;
+      height: auto !important;
+      transform: none !important;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), color-mix(in srgb, var(--g, #F2A65A) 42%, transparent), rgba(255, 255, 255, 0.08)) !important;
+      box-shadow: none !important;
+    }
+    .cut .lab {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 11px !important;
+      font-weight: 500 !important;
+      letter-spacing: 0.08em !important;
+      text-transform: uppercase !important;
+      color: color-mix(in srgb, var(--g, #F2A65A) 78%, var(--faint, #85829A)) !important;
+    }
+    .cut .add {
+      appearance: none;
+      width: auto !important;
+      height: auto !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      padding: 4px 10px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      background: rgba(255, 255, 255, 0.025) !important;
+      color: var(--faint, #85829A) !important;
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 12px !important;
+      font-weight: 400 !important;
+      cursor: pointer !important;
+      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease !important;
+    }
+    .cut .add::before,
+    .cut .add::after {
+      display: none !important;
+      content: none !important;
+    }
+    .cut .add:hover {
+      color: var(--retina, #ECE7DF) !important;
+      border-color: rgba(255, 255, 255, 0.24) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+    }
+    .cut .note {
+      appearance: none;
+      width: 100% !important;
+      padding: 10px 14px !important;
+      border-radius: 12px !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      background: rgba(255, 255, 255, 0.032) !important;
+      color: var(--retina, #ECE7DF) !important;
+      font-family: var(--f-read, "Literata", Georgia, serif) !important;
+      font-size: 14.5px !important;
+      line-height: 1.52 !important;
+      text-align: left !important;
+      cursor: pointer !important;
+      transition: border-color 0.18s ease, background 0.18s ease !important;
+    }
+    .cut .note:hover {
+      border-color: rgba(255, 255, 255, 0.2) !important;
+      background: rgba(255, 255, 255, 0.055) !important;
+    }
+    .cut.ai .note {
+      border-style: dashed !important;
+      border-color: rgba(111, 195, 217, 0.42) !important;
+      background: rgba(111, 195, 217, 0.05) !important;
+    }
+    .cut #cutEd {
+      width: 100% !important;
+      min-height: 76px !important;
+      padding: 10px 14px !important;
+      border-radius: 12px !important;
+      border: 1px solid rgba(242, 166, 90, 0.45) !important;
+      background: rgba(10, 10, 18, 0.72) !important;
+      color: var(--retina, #ECE7DF) !important;
+      font-family: var(--f-read, "Literata", Georgia, serif) !important;
+      font-size: 14.5px !important;
+      line-height: 1.52 !important;
+      outline: none !important;
+      resize: vertical !important;
+    }
+    .cut .aib, .pc .aib {
+      display: flex !important;
+      gap: 6px !important;
+    }
+    .cut .aib .mini-btn, .pc .aib .mini-btn {
+      padding: 5px 12px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      background: rgba(255, 255, 255, 0.05) !important;
+      color: rgba(236, 231, 223, 0.85) !important;
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 12px !important;
+      cursor: pointer !important;
+    }
+    .cut .aib .mini-btn[data-acc], .cut .aib #cutSave, .pc .aib .mini-btn[data-acc] {
+      border-color: rgba(242, 166, 90, 0.45) !important;
+      background: rgba(242, 166, 90, 0.16) !important;
+      color: var(--retina, #ECE7DF) !important;
+    }
+
+    /* ── Publication / Page View inside Same Glass Sheet ── */
+    .print {
+      padding: 0 !important;
+      margin: 0 auto !important;
+      max-width: 680px !important;
+      width: 100% !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    .print .ph {
+      display: none !important;
+    }
+    .print .pgrid {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 18px !important;
+    }
+    .print .pi {
+      padding: 20px 22px !important;
+      border-radius: 16px !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      background: rgba(255, 255, 255, 0.03) !important;
+    }
+    .print .pi .trace {
+      align-items: flex-start !important;
+      text-align: left !important;
+      padding: 0 !important;
+    }
+    .print .pc {
+      padding: 8px 16px !important;
+      border-left: 1.5px solid color-mix(in srgb, var(--g, #F2A65A) 52%, transparent) !important;
+      margin-left: 14px !important;
       display: flex !important;
       flex-direction: column !important;
       align-items: flex-start !important;
       gap: 6px !important;
     }
-    .cut.empty { padding: 7px 0 7px 18px !important; }
-    .cut::before {
-      content: "" !important;
-      position: absolute !important;
-      left: 7px !important;
-      top: 0 !important;
-      bottom: 0 !important;
-      width: 1.5px !important;
-      background: repeating-linear-gradient(180deg, rgba(242, 166, 90, 0.5) 0 3px, transparent 3px 7px) !important;
-    }
-    .cut .lab {
-      font-size: 9.5px !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.12em !important;
+    .print .pc .lab {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 11px !important;
+      letter-spacing: 0.08em !important;
       text-transform: uppercase !important;
-      color: #f2a65a !important;
-    }
-    .cut.ai .lab { color: #5aa6f2 !important; }
-    .cut .add {
-      padding: 4px 10px !important;
-      border-radius: 999px !important;
-      border: 1px dashed rgba(243, 238, 229, 0.24) !important;
-      background: transparent !important;
-      color: rgba(243, 238, 229, 0.52) !important;
-      font: 600 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-      width: auto !important;
-      height: auto !important;
-      min-width: 0 !important;
-      min-height: 0 !important;
-      cursor: pointer !important;
-    }
-    .cut .add::before, .cut .add::after { display: none !important; content: none !important; }
-    .cut .add:hover { border-color: #f2a65a !important; color: #f2a65a !important; }
-    .cut .note, .cut #cutEd {
-      width: 100% !important;
-      padding: 10px 13px !important;
-      border-radius: 10px !important;
-      border: 1px solid rgba(242, 166, 90, 0.36) !important;
-      background: rgba(242, 166, 90, 0.07) !important;
-      color: #f6f2ea !important;
-      font-family: var(--f-read, "Literata", Georgia, serif) !important;
-      font-size: 13.5px !important;
-      line-height: 1.5 !important;
-      text-align: left !important;
-      cursor: pointer;
-    }
-    .cut.ai .note {
-      border-style: dashed !important;
-      border-color: rgba(90, 166, 242, 0.5) !important;
-      background: rgba(90, 166, 242, 0.07) !important;
-    }
-    .cut #cutEd {
-      min-height: 76px !important;
-      outline: none !important;
-      cursor: text !important;
-      background: #0c0d14 !important;
-    }
-    .cut .aib, .pc .aib { display: flex !important; gap: 6px !important; }
-    .cut .aib .mini-btn, .pc .aib .mini-btn {
-      padding: 4px 11px !important;
-      border-radius: 999px !important;
-      border: 1px solid rgba(243, 238, 229, 0.28) !important;
-      background: #141520 !important;
-      color: #f6f2ea !important;
-      font: 700 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-      cursor: pointer !important;
-    }
-    .cut .aib .mini-btn[data-acc], .cut .aib #cutSave, .pc .aib .mini-btn[data-acc] {
-      border-color: #f2a65a !important;
-      background: #f2a65a !important;
-      color: #0b0c12 !important;
-    }
-
-    /* Page View inside Front Folder Sheet */
-    .print {
-      padding: 4px 0 24px !important;
-      margin: 0 !important;
-      background: transparent !important;
-      border: 0 !important;
-    }
-    .print .ph { display: none !important; }
-    .print .pgrid { display: flex !important; flex-direction: column !important; gap: 14px !important; }
-    .print .pi {
-      padding: 16px 18px !important;
-      border-radius: 12px !important;
-      border: 1px solid rgba(243, 238, 229, 0.16) !important;
-      background: rgba(8, 9, 15, 0.55) !important;
-    }
-    .print .pc {
-      padding: 8px 14px !important;
-      border-left: 2px solid #f2a65a !important;
-      margin-left: 10px !important;
+      color: var(--faint, #85829A) !important;
     }
     .print .pc .note {
       background: transparent !important;
       border: 0 !important;
-      color: #f6f2ea !important;
+      padding: 0 !important;
+      color: var(--retina, #ECE7DF) !important;
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
-      font-size: 15px !important;
+      font-size: 15.5px !important;
+      line-height: 1.55 !important;
       text-align: left !important;
-      cursor: pointer;
+      cursor: pointer !important;
+    }
+    .print .pc .mini-btn {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+      font-size: 12px !important;
+      color: var(--faint, #85829A) !important;
+      padding: 4px 10px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      background: transparent !important;
     }
 
-    @media (max-width: 640px) {
-      .ai-j-head { min-height: 92px; padding: 2px 6px 8px; }
-      .ai-j-seal { width: 58px; height: 58px; font-size: 6.5px; }
-      .ai-j-ridge { font-size: 8px; right: 2px; }
-      .ai-front-sheet { padding: 16px 15px 22px; }
-      .ai-ledger-meta { grid-template-columns: 1fr; gap: 10px; }
-      .ai-notes-col { align-items: flex-start; max-width: none; }
-      .ai-pill-wrap { justify-content: flex-start; }
-      .sitem .ctrl { opacity: 0.92; }
+    /* ── Mobile Responsive Refinements (<= 680px) ── */
+    .lbl-short { display: none; }
+    @media (max-width: 680px) {
+      .lbl-full { display: none; }
+      .lbl-short { display: inline; }
+      .ai-f-tabs { height: 38px; }
+      .ai-f-tab { height: 32px; margin-top: 6px; padding: 0 14px; font-size: 12.5px; max-width: 56vw; }
+      .ai-f-tab.active { height: 38px; }
+      .ai-f-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 16px 16px 13px;
+      }
+      .ai-f-title { font-size: clamp(28px, 7.2vw, 34px); }
+      .ai-f-actions {
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 6px;
+        overflow-x: hidden;
+      }
+      .ai-f-search {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 96px;
+      }
+      .ai-f-search:focus-within,
+      .ai-f-search.has-q {
+        width: auto;
+      }
+      .ai-f-btn {
+        height: 32px;
+        padding: 0 11px;
+        font-size: 12px;
+        flex: none;
+      }
+      .ai-f-share-lbl { display: none; }
+      .ai-f-btn.share-btn { width: 32px; padding: 0; }
+      .ai-f-body {
+        padding: 14px 14px 26px;
+      }
+      .sitem {
+        padding: 16px 16px 12px !important;
+      }
+      .sitem .ctrl {
+        opacity: 0.85;
+      }
+      .cut, .cut.empty {
+        padding-left: 22px !important;
+      }
+      .cut::before {
+        left: 8px !important;
+      }
     }
   `;
 
-  const ASCII_RIDGE = [
-    '             <span class="sun">.-.</span>',
-    '            <span class="sun">(:::</span><span class="sun">)</span>       /\\',
-    '             <span class="sun">\'-\'</span>  /\\   /::\\    /\\',
-    '               /\\ /::\\ /::::\\  /::\\',
-    '              /::\\::::\\::::::\\/::::\\',
-    '             /::::\\::::\\::::::\\:::::\\',
-  ].join('\n');
+  const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg>';
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>';
 
-  const ASCII_CONTOUR = [
-    '   .---.',
-    '  / .-. \\',
-    ' ( ( <span class="peak">▲</span> ) )',
-    '  \\ \'-\' /',
-    '   \'---\'',
-  ].join('\n');
+  // Builds the single closed SVG path uniting the active tab (at its EXACT x0..x1 slot!)
+  // with the rounded frosted-glass folder sheet beneath it.
+  function buildFolderPath(W, H, TH, rawL, rawR) {
+    const SR = Math.min(18, W * 0.25, Math.max(8, (H - TH) * 0.25));
+    const TR = Math.min(12, TH * 0.45);
+    const FR = 11;
+    const f = (n) => n.toFixed(1);
 
-  const BACK_PALETTES = [
-    { bg: '#1b191f', bd: 'rgba(242, 166, 90, 0.30)' },
-    { bg: '#171c26', bd: 'rgba(90, 166, 242, 0.30)' },
-    { bg: '#1e1821', bd: 'rgba(218, 160, 176, 0.30)' },
-  ];
+    // If active tab scrolled completely off-screen, draw clean flat rounded sheet
+    if (!Number.isFinite(rawL) || !Number.isFinite(rawR) || rawR <= 20 || rawL >= W - 20) {
+      return `M 0 ${f(TH + SR)} Q 0 ${f(TH)} ${f(SR)} ${f(TH)} L ${f(W - SR)} ${f(TH)} Q ${f(W)} ${f(TH)} ${f(W)} ${f(TH + SR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
+    }
 
-  function bootTrailsJournal() {
+    const x0 = Math.max(0, Math.min(W - 36, rawL));
+    const x1 = Math.max(x0 + 36, Math.min(W, rawR));
+    const tw = x1 - x0;
+    const tr = Math.min(TR, tw * 0.35);
+
+    const flushL = x0 <= 2;
+    const flushR = W - x1 <= 2;
+    const fL = flushL ? 0 : Math.min(FR, x0 * 0.48);
+    const sL = flushL ? 0 : Math.min(SR, Math.max(0, x0 - fL));
+    const fR = flushR ? 0 : Math.min(FR, (W - x1) * 0.48);
+    const sR = flushR ? 0 : Math.min(SR, Math.max(0, (W - x1) - fR));
+
+    const parts = [];
+    if (flushL) {
+      parts.push(`M 0 ${f(tr)}`);
+      parts.push(`Q 0 0 ${f(tr)} 0`);
+    } else {
+      parts.push(`M 0 ${f(TH + sL)}`);
+      parts.push(`Q 0 ${f(TH)} ${f(sL)} ${f(TH)}`);
+      parts.push(`L ${f(x0 - fL)} ${f(TH)}`);
+      parts.push(`Q ${f(x0)} ${f(TH)} ${f(x0)} ${f(TH - fL)}`);
+      parts.push(`L ${f(x0)} ${f(tr)}`);
+      parts.push(`Q ${f(x0)} 0 ${f(x0 + tr)} 0`);
+    }
+
+    parts.push(`L ${f(x1 - tr)} 0`);
+    parts.push(`Q ${f(x1)} 0 ${f(x1)} ${f(tr)}`);
+
+    if (flushR) {
+      parts.push(`L ${f(W)} ${f(H - SR)}`);
+    } else {
+      parts.push(`L ${f(x1)} ${f(TH - fR)}`);
+      parts.push(`Q ${f(x1)} ${f(TH)} ${f(x1 + fR)} ${f(TH)}`);
+      parts.push(`L ${f(W - sR)} ${f(TH)}`);
+      parts.push(`Q ${f(W)} ${f(TH)} ${f(W)} ${f(TH + sR)}`);
+      parts.push(`L ${f(W)} ${f(H - SR)}`);
+    }
+
+    parts.push(`Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)}`);
+    parts.push(`L ${f(SR)} ${f(H)}`);
+    parts.push(`Q 0 ${f(H)} 0 ${f(H - SR)}`);
+    parts.push('Z');
+    return parts.join(' ');
+  }
+
+  function bootTrailsFolderUI() {
     document.getElementById('ai-trails-nano')?.remove();
 
     let enhancing = false;
     let searchQuery = '';
+    let savedTabsScroll = 0;
+    let lastActiveIdx = -1;
+    let lastView = '';
+    let resizeObs = null;
+
+    const triggerShare = (shead) => {
+      const inner = shead?.querySelector('#sShare');
+      if (inner) return inner.click();
+      document.getElementById('ai-top-share')?.click();
+    };
+
+    const triggerCosmosSearch = (shead) => {
+      const sBtn = shead?.querySelector('#sSearch');
+      if (sBtn) sBtn.click();
+    };
+
+    const paintGlassShell = (deck, tabsBar, glass, rimSvg, rimPath, activeTab) => {
+      const W = Math.round(deck.clientWidth);
+      const H = Math.round(deck.clientHeight);
+      if (W < 40 || H < 80) return;
+      const TH = Math.round(tabsBar.offsetHeight) || 40;
+
+      let rawL = NaN;
+      let rawR = NaN;
+      if (activeTab) {
+        rawL = activeTab.offsetLeft - tabsBar.scrollLeft;
+        rawR = rawL + activeTab.offsetWidth;
+      }
+
+      const d = buildFolderPath(W, H, TH, rawL, rawR);
+      const maskSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='${W}' height='${H}'><path fill='#000' d='${d}'/></svg>`;
+      const maskUrl = `url("data:image/svg+xml,${encodeURIComponent(maskSvg)}")`;
+
+      glass.style.webkitMaskImage = maskUrl;
+      glass.style.maskImage = maskUrl;
+
+      rimSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      rimPath.setAttribute('d', d);
+    };
 
     const enhance = () => {
       if (enhancing) return;
@@ -817,7 +965,8 @@
           root.appendChild(st);
         }
 
-        if (root.querySelector('.ai-journal')) return;
+        // Skip if already enhanced for current render cycle
+        if (root.querySelector('.ai-f-deck')) return;
 
         const seqwrap = root.querySelector('.seqwrap');
         const printEl = root.querySelector('.print');
@@ -825,204 +974,268 @@
         const stripwrap = root.querySelector('.stripwrap');
         const wrapper = seqwrap || printEl?.parentElement;
         if (!wrapper || !shead) return;
-        if (isPrintView(printEl)) wrapper.classList.add('ai-print-shell');
 
         const isPrint = Boolean(printEl);
+        if (isPrint) wrapper.classList.add('ai-print-shell');
+
         const items = [...root.querySelectorAll('.sitem')];
         const cuts = [...root.querySelectorAll('.cut')];
         const nativeChips = [...shead.querySelectorAll('.stabs .chip')];
         const titleEl = shead.querySelector('.stitle') || root.querySelector('.ph h2');
-        const trailTitle = (titleEl?.textContent || 'Living Synthesis').trim();
+        const trailTitle = (titleEl?.textContent || 'Untitled trail').trim();
         const traceCount = isPrint ? root.querySelectorAll('.pi').length : items.length;
-        const maxCuts = Math.max(0, traceCount - 1);
         const writtenCuts = isPrint
           ? root.querySelectorAll('.pc .note').length
           : cuts.filter((c) => !c.classList.contains('empty')).length;
-        const cutPct = maxCuts > 0 ? Math.round((writtenCuts / maxCuts) * 100) : 0;
-        const spheres = [...shead.querySelectorAll('.ssphere')].map((sp) => ({
-          name: sp.textContent.trim(),
-          orb: sp.querySelector('.sorb')?.style.getPropertyValue('--orb') || '#f2a65a',
-        }));
+        const metaText = writtenCuts > 0
+          ? `${traceCount} ${traceCount === 1 ? 'trace' : 'traces'} · ${writtenCuts} ${writtenCuts === 1 ? 'cut' : 'cuts'}`
+          : `${traceCount} ${traceCount === 1 ? 'trace' : 'traces'}`;
+
+        // Active index in ORIGINAL fixed order
+        let activeIdx = nativeChips.findIndex((c) => c.getAttribute('aria-pressed') === 'true');
+        if (activeIdx < 0) activeIdx = 0;
+
+        const shouldAnimateBody = (lastActiveIdx !== -1 && lastActiveIdx !== activeIdx) || (lastView !== '' && lastView !== (isPrint ? 'print' : 'strip'));
+        lastActiveIdx = activeIdx;
+        lastView = isPrint ? 'print' : 'strip';
 
         shead.classList.add('ai-native-hidden');
 
-        // Build Journal Root
-        const journal = document.createElement('div');
-        journal.className = 'ai-journal';
+        // Build Unified Glass Folder Deck
+        const deck = document.createElement('div');
+        deck.className = 'ai-f-deck';
 
-        // 1. Editorial ASCII Journal Masthead + Static Mountain Ridge & Seal
-        const head = document.createElement('div');
-        head.className = 'ai-j-head';
-        head.innerHTML = `
-          <div class="ai-j-brand">
-            <h1 class="ai-j-wordmark">trails</h1>
-            <span class="ai-j-sub">Afterimage · Field Journal</span>
-            <div class="ai-j-motto">TRACES<br/>CUTS<br/>DRIFTS</div>
-          </div>
-          <div class="ai-j-seal" aria-hidden="true">
-            <span>TRAIL LOG</span>
-            <span class="seal-core">◈</span>
-            <span>EST. 2026</span>
-          </div>
-          <pre class="ai-j-ridge" aria-hidden="true">${ASCII_RIDGE}</pre>
-        `;
-        journal.appendChild(head);
+        const glass = document.createElement('div');
+        glass.className = 'ai-f-glass';
+        glass.setAttribute('aria-hidden', 'true');
 
-        // 2. Stacked Folder Deck
-        const folders = document.createElement('div');
-        folders.className = 'ai-folders';
+        const rimSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        rimSvg.setAttribute('class', 'ai-f-rim');
+        rimSvg.setAttribute('aria-hidden', 'true');
+        rimSvg.innerHTML = `<defs><linearGradient id="ai-f-rim-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(90,166,242,0.34)"/><stop offset="28%" stop-color="rgba(255,255,255,0.24)"/><stop offset="72%" stop-color="rgba(255,255,255,0.22)"/><stop offset="100%" stop-color="rgba(242,166,90,0.34)"/></linearGradient></defs><path fill="none" stroke="url(#ai-f-rim-grad)" stroke-width="1"/>`;
+        const rimPath = rimSvg.querySelector('path');
 
-        // Back staggered folder tabs (inactive saved trails peeking behind)
-        const inactiveChips = nativeChips.filter((c) => c.getAttribute('aria-pressed') !== 'true');
-        if (inactiveChips.length > 0) {
-          const backStack = document.createElement('div');
-          backStack.className = 'ai-back-stack';
-          const aligns = ['align-left', 'align-right', 'align-mid'];
-          inactiveChips.slice(0, 3).forEach((chip, i) => {
-            const pal = BACK_PALETTES[i % BACK_PALETTES.length];
-            const row = document.createElement('div');
-            row.className = 'ai-back-row';
-            row.style.setProperty('--tab-bg', pal.bg);
-            row.style.setProperty('--tab-bd', pal.bd);
+        // 1. Single Horizontal Row of Fixed-Position Folder Tabs
+        const tabsBar = document.createElement('div');
+        tabsBar.className = 'ai-f-tabs';
+        tabsBar.setAttribute('role', 'tablist');
+        tabsBar.setAttribute('aria-label', 'Saved trails');
+
+        let activeTabEl = null;
+        if (nativeChips.length > 0) {
+          nativeChips.forEach((chip, idx) => {
+            const isAct = idx === activeIdx;
             const tab = document.createElement('button');
             tab.type = 'button';
-            tab.className = `ai-folder-tab ${aligns[i % aligns.length]}`;
-            tab.textContent = chip.textContent.trim();
-            tab.addEventListener('click', () => chip.click());
-            row.appendChild(tab);
-            backStack.appendChild(row);
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-selected', isAct ? 'true' : 'false');
+            tab.className = `ai-f-tab${isAct ? ' active' : ''}`;
+            tab.innerHTML = `<span class="tab-dot" aria-hidden="true"></span><span class="tab-lbl"></span>`;
+            tab.querySelector('.tab-lbl').textContent = chip.textContent.trim();
+            tab.addEventListener('click', () => {
+              if (isAct) return;
+              savedTabsScroll = tabsBar.scrollLeft;
+              chip.click();
+            });
+            if (isAct) activeTabEl = tab;
+            tabsBar.appendChild(tab);
           });
-          folders.appendChild(backStack);
+        } else {
+          const single = document.createElement('button');
+          single.type = 'button';
+          single.setAttribute('role', 'tab');
+          single.setAttribute('aria-selected', 'true');
+          single.className = 'ai-f-tab active';
+          single.innerHTML = `<span class="tab-dot" aria-hidden="true"></span><span class="tab-lbl"></span>`;
+          single.querySelector('.tab-lbl').textContent = trailTitle;
+          activeTabEl = single;
+          tabsBar.appendChild(single);
         }
 
-        // Front Active Folder (tab + dotted ledger sheet)
-        const front = document.createElement('div');
-        front.className = 'ai-front-folder';
-
-        const frontTabBar = document.createElement('div');
-        frontTabBar.className = 'ai-front-tab-bar';
-        frontTabBar.innerHTML = `<span class="ai-front-tab"><i></i><span>${trailTitle}</span></span>`;
-        front.appendChild(frontTabBar);
-
+        // 2. Open Folder Sheet (Header + Scrollable Body)
         const sheet = document.createElement('div');
-        sheet.className = 'ai-front-sheet';
-        sheet.appendChild(shead);
+        sheet.className = 'ai-f-sheet';
 
-        // Hero Row (Big Trail Name + ASCII Contour Emblem + Trace Count)
-        const hero = document.createElement('div');
-        hero.className = 'ai-sheet-hero';
-        hero.innerHTML = `
-          <div>
-            <h2 class="ai-sheet-title" title="Click to rename trail">${trailTitle}</h2>
-            <div class="ai-sheet-sub">${isPrint ? 'MONOGRAPH PAGE VIEW' : 'ACTIVE TRAIL DOSSIER'}</div>
-          </div>
-          <div class="ai-sheet-emblem">
-            <pre class="ai-contour" aria-hidden="true">${ASCII_CONTOUR}</pre>
-            <div class="ai-sheet-stat">
-              <small>KEPT TRACES</small>
-              <b>${String(traceCount).padStart(2, '0')} ITEMS</b>
-            </div>
-          </div>
-        `;
-        const triggerRename = () => {
-          shead.classList.remove('ai-native-hidden');
-          shead.classList.add('ai-renaming');
-          (shead.querySelector('.stitle') || shead.querySelector('#sRename'))?.click();
-        };
-        hero.querySelector('.ai-sheet-title')?.addEventListener('click', triggerRename);
-        sheet.appendChild(hero);
+        const head = document.createElement('div');
+        head.className = 'ai-f-head';
 
-        // Ruled Ledger Metadata + Cut Progress Gauge + Sphere Pills
-        const meta = document.createElement('div');
-        meta.className = 'ai-ledger-meta';
-        meta.innerHTML = `
-          <div class="ai-ledger-rows">
-            <div class="ai-ledger-row"><span>${traceCount} Traces sequenced</span><span class="k">Order</span></div>
-            <div class="ai-ledger-row"><span>${writtenCuts} of ${maxCuts} Cuts written</span><span class="k">Synthesis</span></div>
-            <div class="ai-cut-gauge">
-              <div class="ai-gauge-track"><div class="ai-gauge-fill" style="width:${cutPct}%"></div></div>
-              <span class="ai-gauge-cap">${cutPct}% MONTAGE LINKED</span>
-            </div>
-          </div>
-          <div class="ai-notes-col">
-            <span class="ai-notes-lbl">SPHERES</span>
-            <div class="ai-pill-wrap">
-              ${spheres.length
-                ? spheres.map((sp) => `<span class="ai-note-pill"><i class="sorb" style="--orb:${sp.orb}"></i>${sp.name}</span>`).join('')
-                : '<span class="ai-note-pill"><i class="sorb" style="--orb:#f2a65a"></i>Cosmos</span>'}
-            </div>
-          </div>
-        `;
-        sheet.appendChild(meta);
+        const headLeft = document.createElement('div');
+        headLeft.className = 'ai-f-head-left';
+        const h2 = document.createElement('h2');
+        h2.className = 'ai-f-title';
+        h2.textContent = trailTitle;
+        if (!isPrint) {
+          h2.title = 'Click to rename';
+          h2.addEventListener('click', () => {
+            headLeft.classList.add('is-renaming');
+            shead.classList.remove('ai-native-hidden');
+            shead.classList.add('ai-renaming');
+            (shead.querySelector('.stitle') || shead.querySelector('#sRename'))?.click();
+          });
+        } else {
+          h2.style.cursor = 'default';
+        }
+        const metaEl = document.createElement('div');
+        metaEl.className = 'ai-f-meta';
+        metaEl.textContent = metaText;
+        headLeft.append(shead, h2, metaEl);
 
-        // Folder Search + Action Pills
-        const ctrls = document.createElement('div');
-        ctrls.className = 'ai-sheet-controls';
-        ctrls.innerHTML = `
-          <label class="ai-sheet-search">
-            <span style="color:rgba(242,166,90,0.75);font-size:12px">/</span>
-            <input type="search" id="aiFolderSearch" placeholder="Search traces in this folder…" value="${searchQuery.replace(/"/g, '&quot;')}" autocomplete="off" />
-          </label>
-          <div class="ai-sheet-btns">
-            <button type="button" class="ai-j-btn" data-act="suggest">Suggest cut</button>
-            <button type="button" class="ai-j-btn primary" data-act="page">${isPrint ? 'Folder view' : 'Page view'}</button>
-            <button type="button" class="ai-j-btn" data-act="share">Share</button>
-          </div>
-        `;
-        const searchInp = ctrls.querySelector('#aiFolderSearch');
+        const actions = document.createElement('div');
+        actions.className = 'ai-f-actions';
+
+        // Restored Inline Search Bar (filters active trail; Enter with no local hits opens old full Cosmos search)
+        const searchLabel = document.createElement('label');
+        searchLabel.className = `ai-f-search${searchQuery.trim() ? ' has-q' : ''}`;
+        searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search…" autocomplete="off" aria-label="Search traces" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
+        const searchInp = searchLabel.querySelector('#aiTrailSearch');
+        const searchClr = searchLabel.querySelector('.ai-f-search-clear');
+        searchInp.value = searchQuery;
+
+        // Action Pills (matching old UI: Suggest a cut · View as a page · Share)
+        const suggestBtn = document.createElement('button');
+        suggestBtn.type = 'button';
+        suggestBtn.className = 'ai-f-btn';
+        suggestBtn.innerHTML = `<span class="lbl-full">Suggest a cut</span><span class="lbl-short">Suggest</span>`;
+        suggestBtn.addEventListener('click', () => shead.querySelector('#sSuggest')?.click());
+
+        const pageBtn = document.createElement('button');
+        pageBtn.type = 'button';
+        pageBtn.className = 'ai-f-btn';
+        pageBtn.innerHTML = isPrint
+          ? `<span>Back</span>`
+          : `<span class="lbl-full">View as a page</span><span class="lbl-short">Page</span>`;
+        pageBtn.addEventListener('click', () => shead.querySelector('#sView')?.click());
+
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'ai-f-btn accent share-btn';
+        shareBtn.setAttribute('aria-label', 'Share trail');
+        shareBtn.innerHTML = `${SHARE_SVG}<span class="ai-f-share-lbl">Share</span>`;
+        shareBtn.addEventListener('click', () => triggerShare(shead));
+
+        if (!isPrint) actions.appendChild(searchLabel);
+        if (!isPrint && traceCount >= 2) actions.appendChild(suggestBtn);
+        actions.append(pageBtn, shareBtn);
+        head.append(headLeft, actions);
+
+        // 3. Body Content
+        const body = document.createElement('div');
+        body.className = `ai-f-body${shouldAnimateBody ? ' anim-in' : ''}`;
+
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'ai-f-empty';
+        emptyEl.hidden = true;
+        emptyEl.innerHTML = `<div class="empty-msg"></div><button type="button" class="ai-f-btn accent empty-act">Search cosmos</button>`;
+        emptyEl.querySelector('.empty-act').addEventListener('click', () => triggerCosmosSearch(shead));
+
         const applyFilter = (raw) => {
           searchQuery = String(raw || '');
           const q = searchQuery.trim().toLowerCase();
+          searchLabel.classList.toggle('has-q', Boolean(q));
+          searchClr.hidden = !q;
+          let visibleCount = 0;
           items.forEach((it) => {
             const hit = !q || it.textContent.toLowerCase().includes(q);
             it.classList.toggle('ai-filtered-out', !hit);
+            if (hit) visibleCount++;
             const next = it.nextElementSibling;
-            if (next && next.classList.contains('cut')) next.classList.toggle('ai-filtered-out', Boolean(q));
+            if (next && next.classList.contains('cut')) {
+              next.classList.toggle('ai-filtered-out', Boolean(q));
+            }
           });
+          if (!isPrint && visibleCount === 0) {
+            emptyEl.hidden = false;
+            emptyEl.querySelector('.empty-msg').innerHTML = q
+              ? `No traces match “${q.replace(/[<>&]/g, '')}” in this trail.<small>Search across your whole cosmos instead.</small>`
+              : `No traces in this trail yet.<small>Drift to add moments, or search your cosmos.</small>`;
+          } else {
+            emptyEl.hidden = true;
+          }
         };
-        if (searchQuery) applyFilter(searchQuery);
+
         searchInp.addEventListener('input', () => applyFilter(searchInp.value));
         searchInp.addEventListener('keydown', (ev) => {
           ev.stopPropagation();
-          if (ev.key === 'Escape') { searchInp.value = ''; applyFilter(''); searchInp.blur(); }
+          if (ev.key === 'Escape') {
+            searchInp.value = '';
+            applyFilter('');
+            searchInp.blur();
+          } else if (ev.key === 'Enter' && searchInp.value.trim()) {
+            const anyShown = items.some((it) => !it.classList.contains('ai-filtered-out'));
+            if (!anyShown) triggerCosmosSearch(shead);
+          }
         });
-        ctrls.querySelectorAll('[data-act]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const act = btn.dataset.act;
-            if (act === 'suggest') shead.querySelector('#sSuggest')?.click();
-            else if (act === 'page') shead.querySelector('#sView')?.click();
-            else if (act === 'share') (shead.querySelector('#sShare') || document.getElementById('ai-header-share'))?.click();
-          });
+        searchClr.addEventListener('click', () => {
+          searchInp.value = '';
+          applyFilter('');
+          searchInp.focus();
         });
-        sheet.appendChild(ctrls);
 
-        // Append Traces/Cuts or Print Page inside the open front folder
         if (isPrint && printEl) {
-          sheet.appendChild(printEl);
+          body.appendChild(printEl);
         } else if (stripwrap) {
           items.forEach((it) => {
             const mvUp = it.querySelector('[data-mv][data-d="-1"]');
             const mvDn = it.querySelector('[data-mv][data-d="1"]');
             if (mvUp) mvUp.textContent = '↑';
             if (mvDn) mvDn.textContent = '↓';
+            // Keep vertical list clean: turn off broken horizontal drag inside vertical flow
+            it.setAttribute('draggable', 'false');
           });
-          cuts.forEach((c, idx) => {
+          cuts.forEach((c) => {
             const addBtn = c.querySelector('.add');
-            if (addBtn) addBtn.textContent = `+ Write cut [${String(idx + 1).padStart(2, '0')} → ${String(idx + 2).padStart(2, '0')}]`;
+            if (addBtn) addBtn.textContent = '+ Write cut';
           });
-          sheet.appendChild(stripwrap);
+          body.appendChild(stripwrap);
+        }
+        body.appendChild(emptyEl);
+        applyFilter(searchQuery);
+
+        sheet.append(head, body);
+        deck.append(glass, rimSvg, tabsBar, sheet);
+        wrapper.replaceChildren(deck);
+
+        // Restore exact tab scroll position so clicked tab never shifts unexpectedly
+        tabsBar.scrollLeft = savedTabsScroll;
+
+        const repaint = () => paintGlassShell(deck, tabsBar, glass, rimSvg, rimPath, activeTabEl);
+        repaint();
+        requestAnimationFrame(() => {
+          repaint();
+          if (activeTabEl) {
+            const l = activeTabEl.offsetLeft;
+            const r = l + activeTabEl.offsetWidth;
+            if (l < tabsBar.scrollLeft || r > tabsBar.scrollLeft + tabsBar.clientWidth) {
+              activeTabEl.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+              savedTabsScroll = tabsBar.scrollLeft;
+              repaint();
+            }
+          }
+        });
+        if (document.fonts?.ready) {
+          document.fonts.ready.then(() => { if (deck.isConnected) repaint(); }).catch(() => {});
         }
 
-        front.appendChild(sheet);
-        folders.appendChild(front);
-        journal.appendChild(folders);
-        wrapper.replaceChildren(journal);
+        let scrollRaf = 0;
+        tabsBar.addEventListener('scroll', () => {
+          savedTabsScroll = tabsBar.scrollLeft;
+          if (!scrollRaf) {
+            scrollRaf = requestAnimationFrame(() => {
+              scrollRaf = 0;
+              repaint();
+            });
+          }
+        }, { passive: true });
+
+        if (resizeObs) resizeObs.disconnect();
+        resizeObs = new ResizeObserver(() => {
+          if (deck.isConnected) repaint();
+        });
+        resizeObs.observe(deck);
       } finally {
         enhancing = false;
       }
     };
-
-    const isPrintView = (el) => Boolean(el);
 
     const attach = () => {
       const host = document.getElementById('trails');
@@ -1036,6 +1249,20 @@
       return true;
     };
 
+    // Capture '/' shortcut cleanly to focus our visible inline search input inside Trails
+    document.addEventListener('keydown', (ev) => {
+      if (document.body.dataset.view !== 'trails') return;
+      if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const target = ev.composedPath ? ev.composedPath()[0] : ev.target;
+      if (target?.matches?.('input, textarea')) return;
+      const inp = document.getElementById('trails')?.shadowRoot?.getElementById('aiTrailSearch');
+      if (inp) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        inp.focus();
+      }
+    }, true);
+
     if (!attach()) {
       const retry = setInterval(() => {
         if (attach()) clearInterval(retry);
@@ -1044,6 +1271,6 @@
     new MutationObserver(attach).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTrailsJournal);
-  else bootTrailsJournal();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTrailsFolderUI);
+  else bootTrailsFolderUI();
 })();
