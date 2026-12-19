@@ -191,7 +191,7 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, eventLog.renderAdminHtml(), 'text/html; charset=utf-8', 'no-store');
     }
 
-    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/scenes/') || path.startsWith('/icons/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/manifest.webmanifest' || path === '/sw.js' || path === '/licenses.txt' || path === '/trees.mp4' || path === '/bot-studio.html' || path === '/bot-avatar.js' || path === '/live-extras.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/live-overrides.css' || path === '/mobile-overrides.css' || path === '/mobile-ux.js')) {
+    if (req.method === 'GET' && (path.startsWith('/assets/') || path.startsWith('/scenes/') || path.startsWith('/icons/') || path.startsWith('/css/') || path.startsWith('/js/') || path === '/manifest.webmanifest' || path === '/sw.js' || path === '/licenses.txt' || path === '/trees.mp4' || path === '/bot-studio.html' || path === '/bot-avatar.js' || path === '/live-extras.js' || path === '/trails-redesign.js' || path === '/holo-share.js' || path === '/cosmos-constellation.js' || path === '/live-overrides.css' || path === '/mobile-overrides.css' || path === '/mobile-ux.js')) {
       if (serveStatic(req, res, path)) return;
       return send(req, res, 404, { error: 'Asset not found.' });
     }
@@ -311,7 +311,7 @@ const server = http.createServer(async (req, res) => {
       const html = uiIndexTemplate.includes('/*STATE*/null')
         ? uiIndexTemplate.replace('/*STATE*/null', stateJson)
         : uiIndexTemplate
-            .replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script src="/bot-avatar.js?v=${BOOT_VER}"></script>\n  <script src="/holo-share.js?v=${BOOT_VER}"></script>\n  <script src="/cosmos-constellation.js?v=${BOOT_VER}"></script>\n  <script src="/live-extras.js?v=${BOOT_VER}"></script>\n  <script src="/mobile-ux.js?v=${BOOT_VER}"></script>\n  <script type="module"`)
+            .replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script src="/bot-avatar.js?v=${BOOT_VER}"></script>\n  <script src="/holo-share.js?v=${BOOT_VER}"></script>\n  <script src="/cosmos-constellation.js?v=${BOOT_VER}"></script>\n  <script src="/live-extras.js?v=${BOOT_VER}"></script>\n  <script src="/trails-redesign.js?v=${BOOT_VER}"></script>\n  <script src="/mobile-ux.js?v=${BOOT_VER}"></script>\n  <script type="module"`)
             .replace(/<\/head>/i, `  <link rel="stylesheet" href="/live-overrides.css?v=${BOOT_VER}" />\n  <link rel="stylesheet" href="/mobile-overrides.css?v=${BOOT_VER}" />\n</head>`);
       return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
     }

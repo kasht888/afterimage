@@ -4835,7 +4835,6 @@
     initInteractiveMeadowGrass();
     initCosmosZoom();
     initAuthUI();
-    hideAddATrace();
     initAsciiSynthesisLoader();
     initCommentRefineSystem();
     initPixelDitherLogo();
@@ -4843,7 +4842,6 @@
     initDynamicAmbientBg();
     initKeepComposerUX();
     initKeyboardAndPolish();
-    initTrailsNanoAscii();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

@@ -18,7 +18,8 @@ header .extras,
     top: -12px !important;
   }
   #trails {
-    bottom: 84px !important;
+    top: 68px !important;
+    bottom: 98px !important;
   }
 }
 
