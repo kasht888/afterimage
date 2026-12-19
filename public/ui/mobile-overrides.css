@@ -23,6 +23,12 @@
     opacity: 0 !important;
     pointer-events: none !important;
   }
+  body:not([data-view="drift"]) .trail,
+  body:not([data-view="drift"]) .trail * {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
   body .trail {
     position: fixed;
     top: 22px;
