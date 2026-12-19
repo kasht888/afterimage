@@ -4279,8 +4279,8 @@
       }
 
       // Seamless concave-fillet liquid neck fused right at the hovered icon's Y
-      const nyMin = Math.max(rr * 0.72, py + pr * 0.72);
-      const nyMax = Math.min(rh - rr * 0.72, py + ph - pr * 0.72);
+      const nyMin = Math.max(rr * 0.55, py + pr * 0.55);
+      const nyMax = Math.min(rh - rr * 0.55, py + ph - pr * 0.55);
       const cy = Math.max(nyMin, Math.min(nyMax, S.neckY));
       const x0 = rw - 5;
       const x1 = px + 5;

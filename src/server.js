@@ -47,6 +47,7 @@ const MIME = {
 };
 
 const uiIndexTemplate = readFileSync(join(UI_DIR, 'index.html'), 'utf8');
+const BOOT_VER = Date.now().toString(36);
 const staticCache = new Map();
 
 function serveStatic(req, res, urlPath) {
@@ -310,8 +311,8 @@ const server = http.createServer(async (req, res) => {
       const html = uiIndexTemplate.includes('/*STATE*/null')
         ? uiIndexTemplate.replace('/*STATE*/null', stateJson)
         : uiIndexTemplate
-            .replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script src="/bot-avatar.js"></script>\n  <script src="/holo-share.js"></script>\n  <script src="/cosmos-constellation.js"></script>\n  <script src="/live-extras.js"></script>\n  <script src="/mobile-ux.js"></script>\n  <script type="module"`)
-            .replace(/<\/head>/i, `  <link rel="stylesheet" href="/live-overrides.css" />\n  <link rel="stylesheet" href="/mobile-overrides.css" />\n</head>`);
+            .replace(/<script\s+type="module"/i, `<script>window.__AI = ${stateJson};</script>\n  <script src="/bot-avatar.js?v=${BOOT_VER}"></script>\n  <script src="/holo-share.js?v=${BOOT_VER}"></script>\n  <script src="/cosmos-constellation.js?v=${BOOT_VER}"></script>\n  <script src="/live-extras.js?v=${BOOT_VER}"></script>\n  <script src="/mobile-ux.js?v=${BOOT_VER}"></script>\n  <script type="module"`)
+            .replace(/<\/head>/i, `  <link rel="stylesheet" href="/live-overrides.css?v=${BOOT_VER}" />\n  <link rel="stylesheet" href="/mobile-overrides.css?v=${BOOT_VER}" />\n</head>`);
       return send(req, res, 200, html, 'text/html; charset=utf-8', 'no-store', cookieHdr);
     }
 
