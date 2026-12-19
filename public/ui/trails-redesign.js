@@ -1,5 +1,6 @@
-// Afterimage Trails — Retro OS ASCII Two-Pane Workspace (Slack/Classic-OS Tree & Thread Layout)
-// Zero generative ASCII canvas or background animation — pure crisp ASCII window UI.
+// Afterimage Trails — Stacked Physical Folder-Tab Journal (ASCII Editorial Edition)
+// Inspired by tactile stacked index-folder tabs + static ASCII ridge/emblem illustrations.
+// Zero moving/generative background canvas — pure crisp static ASCII editorial UI.
 (() => {
   const STYLE_ID = 'ai-trails-studio-style';
 
@@ -13,419 +14,27 @@
 
     *, :host {
       box-sizing: border-box;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(242, 237, 228, 0.25) transparent;
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
     }
-    *::-webkit-scrollbar { width: 6px; height: 6px; }
-    *::-webkit-scrollbar-thumb { background: rgba(242, 237, 228, 0.22); border-radius: 0; }
-    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
-    /* ── Outer Centering Container ── */
+    /* ── Centered Journal Viewport ── */
     .seqwrap, .ai-print-shell {
       -webkit-mask-image: none !important;
       mask-image: none !important;
-      width: min(1040px, 100%) !important;
+      width: min(760px, 100%) !important;
       height: 100% !important;
       max-height: 100% !important;
       margin: 0 auto !important;
       display: flex !important;
       flex-direction: column !important;
-      padding: 0 !important;
-    }
-
-    /* ── Classic Retro ASCII Window Shell ── */
-    .ai-win {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      border-radius: 12px;
-      background: #0c0d14;
-      border: 1.5px solid rgba(242, 237, 228, 0.42);
-      box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.68), 0 24px 64px rgba(0, 0, 0, 0.55);
-      overflow: hidden;
-      color: #f2ede4;
+      padding: 0 4px !important;
+      color: #f3eee5;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     }
 
-    /* 1. Top Window Titlebar (● ○ ○ | Afterimage Trails) */
-    .ai-win-titlebar {
-      flex: none;
-      height: 36px;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      padding: 0 14px;
-      background: #12141f;
-      border-bottom: 1.5px solid rgba(242, 237, 228, 0.28);
-      user-select: none;
-    }
-    .ai-win-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .ai-win-dots i {
-      display: block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(242, 237, 228, 0.65);
-    }
-    .ai-win-dots i:first-child {
-      background: #f2a65a;
-      border-color: #f2a65a;
-    }
-    .ai-win-name {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #f6f2ea;
-    }
-    .ai-win-meta-top {
-      justify-self: end;
-      font-size: 10.5px;
-      letter-spacing: 0.08em;
-      color: rgba(242, 237, 228, 0.52);
-    }
-
-    /* 2. Sub-Toolbar Row (aligned with Left Sidebar | Right Thread Pane) */
-    .ai-win-toolbar {
-      flex: none;
-      display: grid;
-      grid-template-columns: 248px 14px minmax(0, 1fr);
-      align-items: center;
-      min-height: 40px;
-      background: #0f111a;
-      border-bottom: 1.5px solid rgba(242, 237, 228, 0.26);
-    }
-    .ai-tb-left {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0 12px;
-      height: 100%;
-    }
-    .ai-tb-sep {
-      width: 14px;
-      height: 100%;
-      border-left: 1.5px solid rgba(242, 237, 228, 0.24);
-      border-right: 1.5px solid rgba(242, 237, 228, 0.24);
-      background: #12141f;
-    }
-    .ai-tb-right {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 16px;
-      height: 100%;
-      min-width: 0;
-    }
-    .ai-tb-icon {
-      appearance: none;
-      width: 28px;
-      height: 28px;
-      border: 1px solid transparent;
-      border-radius: 5px;
-      background: transparent;
-      color: rgba(242, 237, 228, 0.72);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      padding: 0;
-      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-    }
-    .ai-tb-icon:hover {
-      background: rgba(242, 237, 228, 0.08);
-      border-color: rgba(242, 237, 228, 0.24);
-      color: #fff;
-    }
-    .ai-tb-icon.accent:hover {
-      color: #f2a65a;
-      border-color: rgba(242, 166, 90, 0.48);
-    }
-    .ai-tb-channel {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #fff6ea;
-      cursor: text;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ai-tb-channel .hash {
-      color: #f2a65a;
-      font-weight: 700;
-    }
-    .ai-tb-channel:hover {
-      text-decoration: underline;
-      text-decoration-style: dotted;
-      text-underline-offset: 4px;
-    }
-    .ai-tb-stats {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      flex: none;
-      font-size: 11.5px;
-      color: rgba(242, 237, 228, 0.66);
-    }
-    .ai-tb-stats b {
-      color: #f2a65a;
-      font-weight: 600;
-    }
-    .ai-mob-drawer-btn {
-      display: none;
-    }
-
-    /* 3. Two-Pane Main Split Body */
-    .ai-win-body {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 248px 14px minmax(0, 1fr);
-    }
-
-    /* Left ASCII Tree Sidebar */
-    .ai-win-side {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding: 14px 12px;
-      overflow-y: auto;
-      background: #0d0e16;
-      min-height: 0;
-    }
-    /* Retro bevelled Workspace Box ("MyTeam v" in reference) */
-    .ai-ws-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      border: 1.5px solid rgba(242, 237, 228, 0.42);
-      border-radius: 5px;
-      background: #141622;
-      box-shadow: 3px 3px 0 rgba(242, 166, 90, 0.25);
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #f6f2ea;
-      letter-spacing: 0.03em;
-    }
-    .ai-ws-box .ws-arrow {
-      width: 20px;
-      height: 20px;
-      display: grid;
-      place-items: center;
-      border-left: 1.5px solid rgba(242, 237, 228, 0.26);
-      margin: -7px -10px -7px 8px;
-      padding: 0 4px;
-      font-size: 9px;
-      color: #f2a65a;
-    }
-
-    /* Summary "Cuts / Threads" Row */
-    .ai-side-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 4px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: rgba(242, 237, 228, 0.86);
-    }
-    .ai-side-row svg { flex: none; color: #f2a65a; }
-    .ai-side-row .cnt {
-      margin-left: auto;
-      font-size: 10.5px;
-      color: rgba(242, 237, 228, 0.48);
-    }
-
-    /* ASCII Tree Directory Section ("[-] [folder] Trails") */
-    .ai-tree-sec {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .ai-tree-head {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 3px 2px 6px;
-      font: 700 12.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #f6f2ea;
-      cursor: pointer;
-      text-align: left;
-    }
-    .ai-tree-head .pm {
-      display: inline-grid;
-      place-items: center;
-      width: 14px;
-      height: 14px;
-      border: 1.5px solid rgba(242, 237, 228, 0.52);
-      border-radius: 2px;
-      font-size: 10px;
-      line-height: 1;
-      color: #f2a65a;
-      flex: none;
-    }
-    .ai-tree-list {
-      display: flex;
-      flex-direction: column;
-      padding-left: 7px;
-    }
-    .ai-tree-item {
-      position: relative;
-      appearance: none;
-      border: 0;
-      background: transparent;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-      padding: 6px 6px 6px 20px;
-      border-radius: 4px;
-      font: 400 12.5px/1.25 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: rgba(242, 237, 228, 0.56);
-      text-align: left;
-      cursor: pointer;
-      transition: color 0.14s ease, background 0.14s ease;
-    }
-    /* Real ASCII L-branch & vertical trunk lines */
-    .ai-tree-item::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 1.5px;
-      background: rgba(242, 237, 228, 0.28);
-    }
-    .ai-tree-item:last-child::before {
-      bottom: 50%;
-    }
-    .ai-tree-item::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 50%;
-      width: 13px;
-      height: 1.5px;
-      background: rgba(242, 237, 228, 0.28);
-    }
-    .ai-tree-item:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.05);
-    }
-    .ai-tree-item.active {
-      color: #fff6ea;
-      font-weight: 700;
-      background: rgba(242, 166, 90, 0.12);
-    }
-    .ai-tree-item .t-hash {
-      color: rgba(242, 166, 90, 0.6);
-      flex: none;
-    }
-    .ai-tree-item.active .t-hash { color: #f2a65a; }
-    .ai-tree-item .t-lbl {
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .ai-tree-item .t-badge {
-      flex: none;
-      min-width: 20px;
-      height: 18px;
-      padding: 0 6px;
-      border-radius: 999px;
-      background: #f2a65a;
-      color: #0b0c12;
-      font-size: 10.5px;
-      font-weight: 700;
-      display: inline-grid;
-      place-items: center;
-    }
-
-    /* Spheres sub-tree at bottom of sidebar */
-    .ai-tree-sphere {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 6px 5px 20px;
-      font-size: 11.5px;
-      color: rgba(242, 237, 228, 0.62);
-    }
-    .ai-tree-sphere::before {
-      content: "";
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 1.5px;
-      background: rgba(242, 237, 228, 0.22);
-    }
-    .ai-tree-sphere:last-child::before { bottom: 50%; }
-    .ai-tree-sphere::after {
-      content: "";
-      position: absolute;
-      left: 0; top: 50%;
-      width: 13px; height: 1.5px;
-      background: rgba(242, 237, 228, 0.22);
-    }
-    .sorb, .torb {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff 0%, var(--orb, #f2a65a) 55%, transparent 100%);
-      box-shadow: 0 0 8px var(--orb, #f2a65a);
-      flex: none;
-    }
-
-    /* Classic Retro Dithered Scrollbar Gutter Divider */
-    .ai-win-gutter {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      border-left: 1.5px solid rgba(242, 237, 228, 0.24);
-      border-right: 1.5px solid rgba(242, 237, 228, 0.24);
-      background:
-        repeating-conic-gradient(rgba(242, 237, 228, 0.14) 0% 25%, transparent 0% 50%) 50% / 4px 4px,
-        #0a0b12;
-      padding: 4px 0;
-      user-select: none;
-    }
-    .ai-win-gutter span {
-      font-size: 8px;
-      line-height: 1;
-      color: rgba(242, 237, 228, 0.58);
-      background: #12141f;
-      width: 100%;
-      text-align: center;
-      padding: 2px 0;
-    }
-
-    /* Right Pane: Thread Feed + Bottom Command Bar */
-    .ai-win-right {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
-      background: #0b0c13;
-    }
-
-    /* Hide original .shead visually (kept in DOM so native click/rename/switch handlers stay 100% live) */
+    /* Hide native .shead visually (kept in DOM so native buttons/rename stay 100% live) */
     .shead.ai-native-hidden {
       position: absolute !important;
       width: 1px !important;
@@ -436,41 +45,509 @@
       pointer-events: none !important;
     }
     .shead.ai-renaming {
-      position: static !important;
-      width: auto !important;
+      position: relative !important;
+      z-index: 30 !important;
+      width: 100% !important;
       height: auto !important;
       clip-path: none !important;
       opacity: 1 !important;
       pointer-events: auto !important;
-      padding: 10px 16px !important;
-      background: #12141f !important;
-      border-bottom: 1.5px solid rgba(242, 166, 90, 0.45) !important;
+      padding: 10px 14px !important;
+      margin-bottom: 8px !important;
+      background: #141520 !important;
+      border: 1.5px solid #f2a65a !important;
+      border-radius: 10px !important;
     }
     .shead.ai-renaming .stabs,
     .shead.ai-renaming .sabout,
     .shead.ai-renaming .smeta,
     .shead.ai-renaming .sbtns { display: none !important; }
     #sTitleIn {
-      font: 700 15px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+      font: 700 18px/1.2 var(--f-display, "Imbue", Georgia, serif) !important;
       color: #fff6ea !important;
-      background: #0a0b12 !important;
-      border: 1.5px solid #f2a65a !important;
-      border-radius: 5px !important;
+      background: #0c0d14 !important;
+      border: 1px solid rgba(242, 166, 90, 0.6) !important;
+      border-radius: 6px !important;
       padding: 6px 10px !important;
-      width: min(380px, 100%) !important;
+      width: 100% !important;
       outline: none !important;
     }
 
-    /* Vertical Thread Feed (.stripwrap & .strip re-laid out vertically like reference) */
+    /* ── Journal Root Container ── */
+    .ai-journal {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* ── Top Editorial Masthead + Static ASCII Mountain Ridge & Circular Seal ── */
+    .ai-j-head {
+      flex: none;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      padding: 4px 10px 10px;
+      min-height: 104px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .ai-j-brand {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ai-j-wordmark {
+      font-family: var(--f-display, "Imbue", Georgia, serif);
+      font-size: clamp(34px, 5vw, 48px);
+      font-weight: 300;
+      line-height: 0.88;
+      letter-spacing: -0.01em;
+      color: #f2a65a;
+      text-shadow: 2px 2px 0 rgba(90, 166, 242, 0.35);
+      margin: 0;
+    }
+    .ai-j-sub {
+      font-size: 9.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(243, 238, 229, 0.56);
+    }
+    .ai-j-motto {
+      margin-top: 4px;
+      font-size: 9.5px;
+      line-height: 1.35;
+      letter-spacing: 0.08em;
+      color: rgba(243, 238, 229, 0.68);
+      transform: rotate(-3deg);
+      transform-origin: left center;
+      width: max-content;
+    }
+    .ai-j-motto::after {
+      content: "━━━━━━";
+      display: block;
+      color: #f2a65a;
+      font-size: 8px;
+      letter-spacing: 0;
+      margin-top: 1px;
+    }
+
+    /* Static ASCII Circular Stamp Seal (top right, like "COFFEE JOURNAL • BEANS • EST 2026") */
+    .ai-j-seal {
+      position: relative;
+      z-index: 2;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(243, 238, 229, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: rgba(12, 13, 20, 0.72);
+      box-shadow: inset 0 0 0 3px rgba(12, 13, 20, 0.9), inset 0 0 0 4px rgba(243, 238, 229, 0.24);
+      font-size: 7.5px;
+      letter-spacing: 0.1em;
+      color: rgba(243, 238, 229, 0.72);
+      line-height: 1.25;
+    }
+    .ai-j-seal .seal-core {
+      font-size: 14px;
+      color: #f2a65a;
+      line-height: 1;
+      margin: 2px 0;
+    }
+
+    /* Static ASCII Mountain Ridge & Sun peeking behind the stacked folder tabs */
+    .ai-j-ridge {
+      position: absolute;
+      right: 6px;
+      bottom: -8px;
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9.5px;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: rgba(130, 178, 214, 0.44);
+      pointer-events: none;
+      z-index: 1;
+      white-space: pre;
+      text-align: right;
+    }
+    .ai-j-ridge .sun {
+      color: #f2a65a;
+      text-shadow: 0 0 10px rgba(242, 166, 90, 0.65);
+    }
+
+    /* ── Stacked Physical Manila Folder Tabs Deck ── */
+    .ai-folders {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 3;
+    }
+
+    /* Staggered Back Folder Tabs (like HUILA, NYERI peeking behind GUJI) */
+    .ai-back-stack {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .ai-back-row {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 8px;
+      margin-bottom: -10px;
+      z-index: 1;
+    }
+    .ai-back-row::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 0;
+      height: 12px;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      border: 1.5px solid var(--tab-bd, rgba(243, 238, 229, 0.22));
+      border-bottom: 0;
+      background: var(--tab-bg, #171824);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .ai-folder-tab {
+      position: relative;
+      z-index: 2;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 58%;
+      padding: 6px 16px 7px;
+      border-top-left-radius: 11px;
+      border-top-right-radius: 11px;
+      border: 1.5px solid var(--tab-bd, rgba(243, 238, 229, 0.28));
+      border-bottom: 0;
+      background: var(--tab-bg, #171824);
+      color: rgba(243, 238, 229, 0.72);
+      font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease, border-color 0.16s ease;
+    }
+    .ai-folder-tab:hover {
+      color: #fff6ea;
+      border-color: rgba(242, 166, 90, 0.65);
+      transform: translateY(-2px);
+    }
+    .ai-folder-tab.align-left { margin-left: 14px; }
+    .ai-folder-tab.align-mid { margin-left: 34%; }
+    .ai-folder-tab.align-right { margin-left: auto; margin-right: 18px; }
+
+    /* Active Front Folder Sheet (like the bright front GUJI card) */
+    .ai-front-folder {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 5;
+    }
+    .ai-front-tab-bar {
+      flex: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 14px;
+      margin-bottom: -1.5px;
+      position: relative;
+      z-index: 2;
+    }
+    .ai-front-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 66%;
+      padding: 8px 18px 8px;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+      border: 1.5px solid rgba(243, 238, 229, 0.42);
+      border-bottom: 1.5px solid #12131d;
+      background: #12131d;
+      color: #fff6ea;
+      font: 700 11.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ai-front-tab i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f2a65a;
+      box-shadow: 0 0 8px rgba(242, 166, 90, 0.9);
+      flex: none;
+    }
+
+    /* Front Dotted-Ledger Folder Body */
+    .ai-front-sheet {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      border-top-left-radius: 12px;
+      border: 1.5px solid rgba(243, 238, 229, 0.42);
+      background:
+        radial-gradient(rgba(243, 238, 229, 0.085) 1px, transparent 1px) 0 0 / 16px 16px,
+        #12131d;
+      box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.45), 0 22px 54px rgba(0, 0, 0, 0.62);
+      overflow-y: auto;
+      padding: 20px 22px 28px;
+    }
+
+    /* Folder Hero Row ("GUJI / ETHIOPIA" + ASCII Contour Emblem + "TRACES 04") */
+    .ai-sheet-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(243, 238, 229, 0.14);
+    }
+    .ai-sheet-title {
+      font-family: var(--f-display, "Imbue", Georgia, serif);
+      font-size: clamp(32px, 5.2vw, 50px);
+      font-weight: 300;
+      line-height: 0.92;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #fff6ea;
+      text-shadow: 2px 2px 0 rgba(242, 166, 90, 0.36);
+      margin: 0;
+      cursor: text;
+    }
+    .ai-sheet-title:hover { opacity: 0.85; }
+    .ai-sheet-sub {
+      margin-top: 6px;
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(243, 238, 229, 0.56);
+    }
+    .ai-sheet-emblem {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .ai-contour {
+      margin: 0;
+      font-size: 8.5px;
+      line-height: 1.05;
+      color: rgba(242, 166, 90, 0.82);
+      white-space: pre;
+      text-align: center;
+    }
+    .ai-contour .peak { color: #fff6ea; }
+    .ai-sheet-stat {
+      text-align: right;
+    }
+    .ai-sheet-stat small {
+      display: block;
+      font-size: 8.5px;
+      letter-spacing: 0.16em;
+      color: rgba(243, 238, 229, 0.45);
+      text-transform: uppercase;
+    }
+    .ai-sheet-stat b {
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: #fff6ea;
+    }
+
+    /* Ruled Ledger Metadata & Progress Bar (like "Natural / Light roast / Rested 16 days") */
+    .ai-ledger-meta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px 20px;
+      padding: 14px 0;
+      border-bottom: 1px dashed rgba(243, 238, 229, 0.18);
+      align-items: start;
+    }
+    .ai-ledger-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ai-ledger-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(243, 238, 229, 0.1);
+      font-size: 12.5px;
+      color: rgba(243, 238, 229, 0.88);
+    }
+    .ai-ledger-row span.k {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(243, 238, 229, 0.48);
+    }
+    /* Progress gauge bar (like the pink slider under "Rested 16 days") */
+    .ai-cut-gauge {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 2px;
+    }
+    .ai-gauge-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(243, 238, 229, 0.12);
+      overflow: hidden;
+    }
+    .ai-gauge-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f2a65a, #5aa6f2);
+      transition: width 0.3s ease;
+    }
+    .ai-gauge-cap {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(243, 238, 229, 0.46);
+    }
+
+    /* "SPHERES" / Tasting-Notes Pills + Actions Column */
+    .ai-notes-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 260px;
+    }
+    .ai-notes-lbl {
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(243, 238, 229, 0.46);
+    }
+    .ai-pill-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .ai-note-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 238, 229, 0.24);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 11px;
+      color: rgba(243, 238, 229, 0.86);
+    }
+    .sorb, .torb {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff 0%, var(--orb, #f2a65a) 55%, transparent 100%);
+      box-shadow: 0 0 8px var(--orb, #f2a65a);
+      flex: none;
+    }
+
+    /* Folder Action & Search Bar */
+    .ai-sheet-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 12px 0 14px;
+      border-bottom: 1px solid rgba(243, 238, 229, 0.12);
+      margin-bottom: 14px;
+    }
+    .ai-sheet-search {
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 238, 229, 0.2);
+      background: rgba(8, 9, 14, 0.55);
+    }
+    .ai-sheet-search:focus-within { border-color: rgba(242, 166, 90, 0.65); }
+    .ai-sheet-search input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      outline: none;
+      color: #fff6ea;
+      font: 400 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .ai-sheet-search input::placeholder { color: rgba(243, 238, 229, 0.36); }
+    .ai-sheet-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ai-j-btn {
+      appearance: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 238, 229, 0.26);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(243, 238, 229, 0.88);
+      font: 600 11px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+    }
+    .ai-j-btn:hover {
+      border-color: #f2a65a;
+      color: #fff6ea;
+      background: rgba(242, 166, 90, 0.14);
+      transform: translateY(-1px);
+    }
+    .ai-j-btn.primary {
+      border-color: rgba(242, 166, 90, 0.55);
+      background: rgba(242, 166, 90, 0.16);
+      color: #ffcf96;
+    }
+
+    /* ── Traces & Cuts Ledger Feed inside Front Folder ── */
     .stripwrap {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      overflow-x: hidden !important;
-      overflow-y: auto !important;
+      flex: none !important;
+      overflow: visible !important;
       -webkit-mask-image: none !important;
       mask-image: none !important;
-      padding: 18px 22px 24px !important;
-      display: block !important;
+      padding: 0 !important;
     }
     .strip {
       display: flex !important;
@@ -478,85 +555,54 @@
       align-items: stretch !important;
       gap: 0 !important;
       padding: 0 !important;
-      margin: 0 auto !important;
-      max-width: 680px !important;
+      margin: 0 !important;
       width: 100% !important;
-      min-height: auto !important;
       counter-reset: frame;
     }
     .strip::before { display: none !important; content: none !important; }
+    .sitem.ai-filtered-out, .cut.ai-filtered-out { display: none !important; }
 
-    .sitem.ai-filtered-out,
-    .cut.ai-filtered-out {
-      display: none !important;
-    }
-
-    /* Retro Thread Entry Card (.sitem) */
     .sitem {
       counter-increment: frame;
       width: 100% !important;
       min-height: 0 !important;
       max-height: none !important;
-      padding: 0 !important;
-      border: 0 !important;
-      border-radius: 0 !important;
-      background: transparent !important;
+      padding: 14px 16px 12px !important;
+      border-radius: 12px !important;
+      border: 1px solid rgba(243, 238, 229, 0.16) !important;
+      background: rgba(8, 9, 15, 0.55) !important;
       box-shadow: none !important;
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
       display: flex !important;
       flex-direction: column !important;
-      gap: 8px !important;
-      overflow: visible !important;
-      position: relative !important;
+      gap: 9px !important;
+      transition: border-color 0.18s ease, background 0.18s ease !important;
     }
-    /* Thread author/meta header line (like "julia.klochok • 12:00   25,39 kb [icon]") */
+    .sitem:hover {
+      border-color: rgba(242, 166, 90, 0.42) !important;
+      background: rgba(14, 15, 24, 0.78) !important;
+    }
     .tnode {
       display: flex !important;
       align-items: center !important;
       gap: 8px !important;
-      padding: 0 2px !important;
-      border: 0 !important;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-      font-size: 11.5px !important;
-      letter-spacing: 0.05em !important;
-      color: rgba(242, 237, 228, 0.86) !important;
+      padding-bottom: 8px !important;
+      border-bottom: 1px dashed rgba(243, 238, 229, 0.14) !important;
+      font-size: 10.5px !important;
+      letter-spacing: 0.1em !important;
+      text-transform: uppercase !important;
+      color: rgba(243, 238, 229, 0.58) !important;
     }
     .tnode::before {
       content: "[" counter(frame, decimal-leading-zero) "]";
       color: #f2a65a;
       font-weight: 700;
-      letter-spacing: 0.06em;
     }
-    .tnode .tsphere {
-      font-weight: 700;
-      color: #f6f2ea;
-      text-transform: lowercase;
-    }
-    .tnode .ai-t-size {
-      margin-left: auto;
-      font-size: 10.5px;
-      color: rgba(242, 237, 228, 0.44);
-      letter-spacing: 0.04em;
-    }
-
-    /* Framed Retro Specimen Box with Hard Offset Shadow (matches reference card frame) */
     .sitem .trace.mini {
-      padding: 16px 18px !important;
+      padding: 0 !important;
       margin: 0 !important;
-      border-radius: 6px !important;
-      background: #121420 !important;
-      border: 1.5px solid rgba(242, 237, 228, 0.34) !important;
-      box-shadow: 4px 4px 0 rgba(242, 237, 228, 0.12) !important;
       display: flex !important;
       flex-direction: column !important;
-      gap: 9px !important;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease !important;
-    }
-    .sitem:hover .trace.mini {
-      border-color: rgba(242, 166, 90, 0.62) !important;
-      box-shadow: 5px 5px 0 rgba(242, 166, 90, 0.22) !important;
-      transform: translate(-1px, -1px);
+      gap: 8px !important;
     }
     .sitem .trace.mini blockquote,
     .sitem .trace.mini .quote,
@@ -569,126 +615,87 @@
       color: #f6f2ea !important;
       margin: 0 !important;
     }
-    .sitem .trace.mini .source,
-    .sitem .trace.mini .meta,
-    .sitem .trace.mini .stamp,
-    .sitem .trace.mini .film,
-    .sitem .trace.mini .slug {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-      font-size: 11px !important;
-      color: rgba(242, 237, 228, 0.5) !important;
-      letter-spacing: 0.03em !important;
-    }
     .sitem .trace.mini .residue,
     .sitem .trace.mini .res {
-      border-left: 2px solid #f2a65a;
+      border-left: 2px solid rgba(242, 166, 90, 0.55);
       padding-left: 10px;
       font-size: 13px !important;
-      line-height: 1.45 !important;
-      color: rgba(242, 237, 228, 0.74) !important;
+      color: rgba(243, 238, 229, 0.72) !important;
     }
-
-    /* Compact inline retro frame controls */
     .sitem .ctrl {
       display: flex !important;
       align-items: center !important;
       gap: 6px !important;
-      margin: 0 !important;
-      padding: 0 2px !important;
-      border: 0 !important;
-      opacity: 0.55;
+      padding-top: 8px !important;
+      border-top: 1px solid rgba(243, 238, 229, 0.08) !important;
+      opacity: 0.62;
       transition: opacity 0.16s ease;
     }
-    .sitem:hover .ctrl,
-    .sitem:focus-within .ctrl { opacity: 1; }
+    .sitem:hover .ctrl, .sitem:focus-within .ctrl { opacity: 1; }
     .sitem .ctrl button {
       padding: 3px 9px !important;
-      border-radius: 4px !important;
-      border: 1px solid rgba(242, 237, 228, 0.24) !important;
-      background: #12141f !important;
-      color: rgba(242, 237, 228, 0.8) !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(243, 238, 229, 0.2) !important;
+      background: transparent !important;
+      color: rgba(243, 238, 229, 0.8) !important;
       font: 600 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
       cursor: pointer !important;
-      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease !important;
     }
     .sitem .ctrl button:hover:not(:disabled) {
       border-color: #f2a65a !important;
       color: #f2a65a !important;
-      background: rgba(242, 166, 90, 0.1) !important;
     }
     .sitem .ctrl button[data-rm] { margin-left: auto !important; }
 
-    /* ── Vertical ASCII Cut Connector Between Traces ── */
+    /* Inline ASCII Cut Connector */
     .cut {
       width: 100% !important;
-      padding: 12px 0 12px 18px !important;
+      padding: 10px 0 10px 18px !important;
       position: relative !important;
       display: flex !important;
       flex-direction: column !important;
       align-items: flex-start !important;
-      justify-content: center !important;
       gap: 6px !important;
     }
-    .cut.empty {
-      width: 100% !important;
-      padding: 8px 0 8px 18px !important;
-    }
-    /* Vertical ASCII pipe connector line */
+    .cut.empty { padding: 7px 0 7px 18px !important; }
     .cut::before {
       content: "" !important;
       position: absolute !important;
-      left: 6px !important;
+      left: 7px !important;
       top: 0 !important;
       bottom: 0 !important;
-      right: auto !important;
       width: 1.5px !important;
-      height: auto !important;
-      transform: none !important;
-      background: repeating-linear-gradient(180deg, rgba(242, 166, 90, 0.55) 0 4px, transparent 4px 8px) !important;
-      box-shadow: none !important;
+      background: repeating-linear-gradient(180deg, rgba(242, 166, 90, 0.5) 0 3px, transparent 3px 7px) !important;
     }
     .cut .lab {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-      font-size: 10px !important;
+      font-size: 9.5px !important;
       font-weight: 700 !important;
-      letter-spacing: 0.1em !important;
+      letter-spacing: 0.12em !important;
       text-transform: uppercase !important;
       color: #f2a65a !important;
     }
     .cut.ai .lab { color: #5aa6f2 !important; }
     .cut .add {
-      position: relative !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 6px !important;
+      padding: 4px 10px !important;
+      border-radius: 999px !important;
+      border: 1px dashed rgba(243, 238, 229, 0.24) !important;
+      background: transparent !important;
+      color: rgba(243, 238, 229, 0.52) !important;
+      font: 600 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
       width: auto !important;
       height: auto !important;
       min-width: 0 !important;
       min-height: 0 !important;
-      padding: 4px 10px !important;
-      border-radius: 4px !important;
-      border: 1px dashed rgba(242, 237, 228, 0.24) !important;
-      background: transparent !important;
-      color: rgba(242, 237, 228, 0.48) !important;
-      font: 600 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-      letter-spacing: 0.04em !important;
       cursor: pointer !important;
-      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease !important;
     }
     .cut .add::before, .cut .add::after { display: none !important; content: none !important; }
-    .cut .add:hover {
-      border-color: #f2a65a !important;
-      color: #f2a65a !important;
-      background: rgba(242, 166, 90, 0.08) !important;
-    }
-    .cut .note,
-    .cut #cutEd {
+    .cut .add:hover { border-color: #f2a65a !important; color: #f2a65a !important; }
+    .cut .note, .cut #cutEd {
       width: 100% !important;
       padding: 10px 13px !important;
-      border-radius: 5px !important;
-      border: 1.5px solid rgba(242, 166, 90, 0.42) !important;
+      border-radius: 10px !important;
+      border: 1px solid rgba(242, 166, 90, 0.36) !important;
       background: rgba(242, 166, 90, 0.07) !important;
-      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
       color: #f6f2ea !important;
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
       font-size: 13.5px !important;
@@ -698,29 +705,23 @@
     }
     .cut.ai .note {
       border-style: dashed !important;
-      border-color: rgba(90, 166, 242, 0.56) !important;
+      border-color: rgba(90, 166, 242, 0.5) !important;
       background: rgba(90, 166, 242, 0.07) !important;
     }
     .cut #cutEd {
       min-height: 76px !important;
       outline: none !important;
-      resize: vertical !important;
       cursor: text !important;
-      background: #0d0e16 !important;
+      background: #0c0d14 !important;
     }
-    .cut .aib, .pc .aib {
-      display: flex !important;
-      gap: 6px !important;
-      margin-top: 2px !important;
-    }
+    .cut .aib, .pc .aib { display: flex !important; gap: 6px !important; }
     .cut .aib .mini-btn, .pc .aib .mini-btn {
-      padding: 4px 12px !important;
-      border-radius: 4px !important;
-      border: 1.5px solid rgba(242, 237, 228, 0.32) !important;
-      background: #141622 !important;
+      padding: 4px 11px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(243, 238, 229, 0.28) !important;
+      background: #141520 !important;
       color: #f6f2ea !important;
-      box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5) !important;
-      font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+      font: 700 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
       cursor: pointer !important;
     }
     .cut .aib .mini-btn[data-acc], .cut .aib #cutSave, .pc .aib .mini-btn[data-acc] {
@@ -729,101 +730,25 @@
       color: #0b0c12 !important;
     }
 
-    /* 4. Bottom Command / Search Footer Bar ("Your message | [ Send ]" in reference) */
-    .ai-win-footer {
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      background: #0f111a;
-      border-top: 1.5px solid rgba(242, 237, 228, 0.26);
-    }
-    .ai-win-footer input {
-      flex: 1 1 auto;
-      min-width: 0;
-      background: transparent;
-      border: 0;
-      outline: none;
-      color: #f6f2ea;
-      font: 400 13px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      padding: 4px 2px;
-    }
-    .ai-win-footer input::placeholder {
-      color: rgba(242, 237, 228, 0.38);
-    }
-    .ai-win-send {
-      appearance: none;
-      flex: none;
-      padding: 7px 16px;
-      border-radius: 5px;
-      border: 1.5px solid rgba(242, 237, 228, 0.55);
-      background: #141622;
-      color: #fff6ea;
-      box-shadow: 3px 3px 0 rgba(242, 166, 90, 0.35);
-      font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.14s ease, color 0.14s ease;
-    }
-    .ai-win-send:hover {
-      border-color: #f2a65a;
-      color: #f2a65a;
-      transform: translate(-1px, -1px);
-      box-shadow: 4px 4px 0 rgba(242, 166, 90, 0.45);
-    }
-    .ai-win-send:active {
-      transform: translate(1px, 1px);
-      box-shadow: 1px 1px 0 rgba(242, 166, 90, 0.35);
-    }
-
-    /* ── Publication / Page View inside the Retro ASCII Window ── */
+    /* Page View inside Front Folder Sheet */
     .print {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      overflow-y: auto !important;
-      padding: 26px 28px 48px !important;
+      padding: 4px 0 24px !important;
       margin: 0 !important;
       background: transparent !important;
       border: 0 !important;
-      box-shadow: none !important;
     }
-    .print .ph {
-      max-width: 640px;
-      margin: 0 auto 24px !important;
-      padding-bottom: 16px !important;
-      border-bottom: 1.5px dashed rgba(242, 237, 228, 0.24) !important;
-      text-align: left !important;
-    }
-    .print .ph h2 {
-      font-family: var(--f-display, "Imbue", Georgia, serif) !important;
-      font-size: clamp(32px, 4vw, 48px) !important;
-      color: #fff6ea !important;
-      margin: 0 0 6px !important;
-    }
-    .print .ph .smeta {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-      font-size: 11px !important;
-      color: #f2a65a !important;
-    }
-    .print .pgrid {
-      max-width: 640px;
-      margin: 0 auto !important;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 14px !important;
-    }
+    .print .ph { display: none !important; }
+    .print .pgrid { display: flex !important; flex-direction: column !important; gap: 14px !important; }
     .print .pi {
-      padding: 18px 20px !important;
-      border-radius: 6px !important;
-      background: #121420 !important;
-      border: 1.5px solid rgba(242, 237, 228, 0.3) !important;
-      box-shadow: 4px 4px 0 rgba(242, 237, 228, 0.1) !important;
+      padding: 16px 18px !important;
+      border-radius: 12px !important;
+      border: 1px solid rgba(243, 238, 229, 0.16) !important;
+      background: rgba(8, 9, 15, 0.55) !important;
     }
     .print .pc {
-      padding: 10px 14px !important;
+      padding: 8px 14px !important;
       border-left: 2px solid #f2a65a !important;
-      margin: 2px 0 2px 12px !important;
+      margin-left: 10px !important;
     }
     .print .pc .note {
       background: transparent !important;
@@ -835,77 +760,46 @@
       cursor: pointer;
     }
 
-    /* ── Mobile Responsive Drawer (<= 760px) ── */
-    @media (max-width: 760px) {
-      .ai-win {
-        border-radius: 10px;
-        box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
-      }
-      .ai-win-toolbar {
-        grid-template-columns: 1fr;
-      }
-      .ai-tb-left, .ai-tb-sep, .ai-win-gutter { display: none !important; }
-      .ai-tb-right { padding: 0 10px; gap: 8px; }
-      .ai-mob-drawer-btn {
-        display: inline-grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        border: 1.5px solid rgba(242, 237, 228, 0.34);
-        border-radius: 4px;
-        background: #141622;
-        color: #f2a65a;
-        font-size: 13px;
-        cursor: pointer;
-        flex: none;
-      }
-      .ai-win-body {
-        grid-template-columns: 1fr;
-        position: relative;
-      }
-      .ai-win-side {
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: min(260px, 82%);
-        z-index: 20;
-        border-right: 1.5px solid rgba(242, 237, 228, 0.36);
-        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.78);
-        transform: translateX(-105%);
-        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .ai-win.mob-side-open .ai-win-side {
-        transform: translateX(0);
-      }
-      .stripwrap { padding: 14px 14px 20px !important; }
-      .ai-win-footer { padding: 8px 10px; }
-      .ai-win-send { padding: 7px 12px; font-size: 11px; }
+    @media (max-width: 640px) {
+      .ai-j-head { min-height: 92px; padding: 2px 6px 8px; }
+      .ai-j-seal { width: 58px; height: 58px; font-size: 6.5px; }
+      .ai-j-ridge { font-size: 8px; right: 2px; }
+      .ai-front-sheet { padding: 16px 15px 22px; }
+      .ai-ledger-meta { grid-template-columns: 1fr; gap: 10px; }
+      .ai-notes-col { align-items: flex-start; max-width: none; }
+      .ai-pill-wrap { justify-content: flex-start; }
+      .sitem .ctrl { opacity: 0.92; }
     }
   `;
 
-  // Crisp 13x13 pixel icons for window chrome
-  const IC = {
-    plus: '<svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M6 2h1v9H6zM2 6h9v1H2z"/></svg>',
-    page: '<svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M2 1h6v1H2zM8 2h1v1H8zM9 3h1v1H9zM2 2h1v10H2zM10 4h1v8h-1zM2 11h9v1H2zM4 5h5v1H4zM4 7h5v1H4zM4 9h3v1H4z"/></svg>',
-    share: '<svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h1v1H6zM5 2h3v1H5zM4 3h5v1H4zM6 4h1v5H6zM2 7h1v4H2zM10 7h1v4h-1zM2 11h9v1H2z"/></svg>',
-    rename: '<svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M9 1h2v2H9zM8 2h1v2H8zM7 3h1v2H7zM6 4h1v2H6zM5 5h1v2H5zM4 6h1v2H4zM3 7h1v2H3zM2 8h2v2H2zM1 10h2v2H1z"/></svg>',
-    folder: '<svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M1 2h4v1H1zM5 3h7v1H5zM1 3h1v8H1zM11 4h1v7h-1zM1 10h11v1H1z"/></svg>',
-    cuts: '<svg viewBox="0 0 13 13" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M2 2h9v1H2zM1 3h1v5H1zM11 3h1v5h-1zM4 5h5v1H4zM2 8h2v1H2zM6 8h5v1H6zM3 9h2v1H3zM3 10h1v1H3z"/></svg>',
-    star: '<svg viewBox="0 0 13 13" width="13" height="13" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h1v3H6zM5 4h3v1H5zM2 5h9v1H2zM4 6h5v2H4zM3 8h2v2H3zM8 8h2v2H8z"/></svg>',
-  };
+  const ASCII_RIDGE = [
+    '             <span class="sun">.-.</span>',
+    '            <span class="sun">(:::</span><span class="sun">)</span>       /\\',
+    '             <span class="sun">\'-\'</span>  /\\   /::\\    /\\',
+    '               /\\ /::\\ /::::\\  /::\\',
+    '              /::\\::::\\::::::\\/::::\\',
+    '             /::::\\::::\\::::::\\:::::\\',
+  ].join('\n');
 
-  function slugify(str) {
-    const clean = String(str || 'trail').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    return clean || 'untitled';
-  }
+  const ASCII_CONTOUR = [
+    '   .---.',
+    '  / .-. \\',
+    ' ( ( <span class="peak">▲</span> ) )',
+    '  \\ \'-\' /',
+    '   \'---\'',
+  ].join('\n');
 
-  function bootTrailsAsciiWindow() {
-    // Ensure any old generative ASCII canvas is removed
+  const BACK_PALETTES = [
+    { bg: '#1b191f', bd: 'rgba(242, 166, 90, 0.30)' },
+    { bg: '#171c26', bd: 'rgba(90, 166, 242, 0.30)' },
+    { bg: '#1e1821', bd: 'rgba(218, 160, 176, 0.30)' },
+  ];
+
+  function bootTrailsJournal() {
     document.getElementById('ai-trails-nano')?.remove();
 
     let enhancing = false;
     let searchQuery = '';
-    let trailsOpen = true;
-    let spheresOpen = true;
 
     const enhance = () => {
       if (enhancing) return;
@@ -923,8 +817,7 @@
           root.appendChild(st);
         }
 
-        // Skip if already wrapped for this render cycle
-        if (root.querySelector('.ai-win')) return;
+        if (root.querySelector('.ai-journal')) return;
 
         const seqwrap = root.querySelector('.seqwrap');
         const printEl = root.querySelector('.print');
@@ -932,7 +825,7 @@
         const stripwrap = root.querySelector('.stripwrap');
         const wrapper = seqwrap || printEl?.parentElement;
         if (!wrapper || !shead) return;
-        if (isPrint) wrapper.classList.add('ai-print-shell');
+        if (isPrintView(printEl)) wrapper.classList.add('ai-print-shell');
 
         const isPrint = Boolean(printEl);
         const items = [...root.querySelectorAll('.sitem')];
@@ -940,245 +833,196 @@
         const nativeChips = [...shead.querySelectorAll('.stabs .chip')];
         const titleEl = shead.querySelector('.stitle') || root.querySelector('.ph h2');
         const trailTitle = (titleEl?.textContent || 'Living Synthesis').trim();
-        const trailSlug = slugify(trailTitle);
-        const writtenCuts = cuts.filter((c) => !c.classList.contains('empty')).length;
+        const traceCount = isPrint ? root.querySelectorAll('.pi').length : items.length;
+        const maxCuts = Math.max(0, traceCount - 1);
+        const writtenCuts = isPrint
+          ? root.querySelectorAll('.pc .note').length
+          : cuts.filter((c) => !c.classList.contains('empty')).length;
+        const cutPct = maxCuts > 0 ? Math.round((writtenCuts / maxCuts) * 100) : 0;
         const spheres = [...shead.querySelectorAll('.ssphere')].map((sp) => ({
           name: sp.textContent.trim(),
           orb: sp.querySelector('.sorb')?.style.getPropertyValue('--orb') || '#f2a65a',
         }));
 
-        // Hide native header visually while keeping its buttons & inline rename inputs alive
         shead.classList.add('ai-native-hidden');
 
-        // Build Retro OS ASCII Window
-        const win = document.createElement('div');
-        win.className = 'ai-win';
+        // Build Journal Root
+        const journal = document.createElement('div');
+        journal.className = 'ai-journal';
 
-        // 1. Titlebar
-        const titlebar = document.createElement('div');
-        titlebar.className = 'ai-win-titlebar';
-        titlebar.innerHTML = `
-          <span class="ai-win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="ai-win-name">Afterimage</span>
-          <span class="ai-win-meta-top">${isPrint ? 'PAGE VIEW' : 'TRAILS OS'}</span>
-        `;
-
-        // 2. Sub-toolbar
-        const toolbar = document.createElement('div');
-        toolbar.className = 'ai-win-toolbar';
-        toolbar.innerHTML = `
-          <div class="ai-tb-left">
-            <button type="button" class="ai-tb-icon accent" data-act="suggest" title="Suggest a cut">${IC.plus}</button>
-            <button type="button" class="ai-tb-icon" data-act="page" title="${isPrint ? 'Back to trails' : 'View as a page'}">${IC.page}</button>
-            <button type="button" class="ai-tb-icon" data-act="rename" title="Rename trail">${IC.rename}</button>
-            <button type="button" class="ai-tb-icon accent" data-act="share" title="Share trail card">${IC.share}</button>
+        // 1. Editorial ASCII Journal Masthead + Static Mountain Ridge & Seal
+        const head = document.createElement('div');
+        head.className = 'ai-j-head';
+        head.innerHTML = `
+          <div class="ai-j-brand">
+            <h1 class="ai-j-wordmark">trails</h1>
+            <span class="ai-j-sub">Afterimage · Field Journal</span>
+            <div class="ai-j-motto">TRACES<br/>CUTS<br/>DRIFTS</div>
           </div>
-          <div class="ai-tb-sep" aria-hidden="true"></div>
-          <div class="ai-tb-right">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0">
-              <button type="button" class="ai-mob-drawer-btn" aria-label="Toggle trails sidebar">≡</button>
-              <span class="ai-tb-channel" title="Click to rename trail"><span class="hash">#</span><span class="ch-name">${trailSlug}</span></span>
-            </div>
-            <div class="ai-tb-stats">
-              <span>Traces: <b>[${isPrint ? root.querySelectorAll('.pi').length : items.length}]</b></span>
-              ${isPrint ? '' : `<span>Cuts: <b>[${writtenCuts}]</b></span>`}
-              <button type="button" class="ai-tb-icon" data-act="page" title="${isPrint ? 'Back to trails' : 'View as a page'}">${IC.page}</button>
-              <button type="button" class="ai-tb-icon accent" data-act="share" title="Share trail">${IC.share}</button>
-            </div>
+          <div class="ai-j-seal" aria-hidden="true">
+            <span>TRAIL LOG</span>
+            <span class="seal-core">◈</span>
+            <span>EST. 2026</span>
           </div>
+          <pre class="ai-j-ridge" aria-hidden="true">${ASCII_RIDGE}</pre>
         `;
+        journal.appendChild(head);
 
-        // 3. Two-pane body
-        const body = document.createElement('div');
-        body.className = 'ai-win-body';
+        // 2. Stacked Folder Deck
+        const folders = document.createElement('div');
+        folders.className = 'ai-folders';
 
-        // Left ASCII Tree Sidebar
-        const side = document.createElement('aside');
-        side.className = 'ai-win-side';
-
-        const ws = document.createElement('div');
-        ws.className = 'ai-ws-box';
-        ws.innerHTML = `<span>MyCosmos</span><span class="ws-arrow">▼</span>`;
-        side.appendChild(ws);
-
-        const cutsRow = document.createElement('div');
-        cutsRow.className = 'ai-side-row';
-        cutsRow.innerHTML = `${IC.cuts}<span>Cuts</span><span class="cnt">[${writtenCuts}/${Math.max(0, items.length - 1)}]</span>`;
-        side.appendChild(cutsRow);
-
-        // Trails Tree ("[-] [folder] Trails")
-        const treeSec = document.createElement('div');
-        treeSec.className = 'ai-tree-sec';
-        const treeHead = document.createElement('button');
-        treeHead.type = 'button';
-        treeHead.className = 'ai-tree-head';
-        treeHead.innerHTML = `<span class="pm">${trailsOpen ? '−' : '+'}</span>${IC.folder}<span>Trails</span>`;
-        const treeList = document.createElement('div');
-        treeList.className = 'ai-tree-list';
-        treeList.hidden = !trailsOpen;
-        treeHead.addEventListener('click', () => {
-          trailsOpen = !trailsOpen;
-          treeList.hidden = !trailsOpen;
-          treeHead.querySelector('.pm').textContent = trailsOpen ? '−' : '+';
-        });
-
-        if (nativeChips.length > 0) {
-          nativeChips.forEach((chip) => {
-            const isActive = chip.getAttribute('aria-pressed') === 'true';
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = `ai-tree-item${isActive ? ' active' : ''}`;
-            btn.innerHTML = `<span class="t-hash">#</span><span class="t-lbl">${slugify(chip.textContent)}</span>${isActive ? `<span class="t-badge">${isPrint ? root.querySelectorAll('.pi').length : items.length}</span>` : ''}`;
-            btn.addEventListener('click', () => {
-              win.classList.remove('mob-side-open');
-              chip.click();
-            });
-            treeList.appendChild(btn);
-          });
-        } else {
-          const single = document.createElement('button');
-          single.type = 'button';
-          single.className = 'ai-tree-item active';
-          single.innerHTML = `<span class="t-hash">#</span><span class="t-lbl">${trailSlug}</span><span class="t-badge">${isPrint ? root.querySelectorAll('.pi').length : items.length}</span>`;
-          treeList.appendChild(single);
-        }
-        treeSec.append(treeHead, treeList);
-        side.appendChild(treeSec);
-
-        // Spheres Sub-Tree ("[-] [star] Spheres")
-        if (spheres.length > 0) {
-          const spSec = document.createElement('div');
-          spSec.className = 'ai-tree-sec';
-          const spHead = document.createElement('button');
-          spHead.type = 'button';
-          spHead.className = 'ai-tree-head';
-          spHead.innerHTML = `<span class="pm">${spheresOpen ? '−' : '+'}</span>${IC.star}<span>Spheres</span>`;
-          const spList = document.createElement('div');
-          spList.className = 'ai-tree-list';
-          spList.hidden = !spheresOpen;
-          spHead.addEventListener('click', () => {
-            spheresOpen = !spheresOpen;
-            spList.hidden = !spheresOpen;
-            spHead.querySelector('.pm').textContent = spheresOpen ? '−' : '+';
-          });
-          spheres.forEach((sp) => {
+        // Back staggered folder tabs (inactive saved trails peeking behind)
+        const inactiveChips = nativeChips.filter((c) => c.getAttribute('aria-pressed') !== 'true');
+        if (inactiveChips.length > 0) {
+          const backStack = document.createElement('div');
+          backStack.className = 'ai-back-stack';
+          const aligns = ['align-left', 'align-right', 'align-mid'];
+          inactiveChips.slice(0, 3).forEach((chip, i) => {
+            const pal = BACK_PALETTES[i % BACK_PALETTES.length];
             const row = document.createElement('div');
-            row.className = 'ai-tree-sphere';
-            row.innerHTML = `<i class="sorb" style="--orb:${sp.orb}"></i><span>${sp.name}</span>`;
-            spList.appendChild(row);
+            row.className = 'ai-back-row';
+            row.style.setProperty('--tab-bg', pal.bg);
+            row.style.setProperty('--tab-bd', pal.bd);
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = `ai-folder-tab ${aligns[i % aligns.length]}`;
+            tab.textContent = chip.textContent.trim();
+            tab.addEventListener('click', () => chip.click());
+            row.appendChild(tab);
+            backStack.appendChild(row);
           });
-          spSec.append(spHead, spList);
-          side.appendChild(spSec);
+          folders.appendChild(backStack);
         }
 
-        // Classic dithered scrollbar gutter
-        const gutter = document.createElement('div');
-        gutter.className = 'ai-win-gutter';
-        gutter.setAttribute('aria-hidden', 'true');
-        gutter.innerHTML = '<span>▲</span><span>▼</span>';
+        // Front Active Folder (tab + dotted ledger sheet)
+        const front = document.createElement('div');
+        front.className = 'ai-front-folder';
 
-        // Right Pane (Thread Feed + Footer)
-        const right = document.createElement('div');
-        right.className = 'ai-win-right';
-        right.appendChild(shead);
+        const frontTabBar = document.createElement('div');
+        frontTabBar.className = 'ai-front-tab-bar';
+        frontTabBar.innerHTML = `<span class="ai-front-tab"><i></i><span>${trailTitle}</span></span>`;
+        front.appendChild(frontTabBar);
 
-        if (isPrint && printEl) {
-          right.appendChild(printEl);
-        } else if (stripwrap) {
-          // Polish each Trace entry & Cut connector for vertical thread reading
-          items.forEach((it) => {
-            const tnode = it.querySelector('.tnode');
-            const chars = (it.querySelector('.trace.mini')?.textContent || '').trim().length;
-            if (tnode && !tnode.querySelector('.ai-t-size')) {
-              const sz = document.createElement('span');
-              sz.className = 'ai-t-size';
-              sz.textContent = `${chars} ch`;
-              tnode.appendChild(sz);
-            }
-            // Flip horizontal arrows to vertical arrows in vertical feed
-            const mvUp = it.querySelector('[data-mv][data-d="-1"]');
-            const mvDn = it.querySelector('[data-mv][data-d="1"]');
-            if (mvUp) mvUp.textContent = '↑';
-            if (mvDn) mvDn.textContent = '↓';
-          });
+        const sheet = document.createElement('div');
+        sheet.className = 'ai-front-sheet';
+        sheet.appendChild(shead);
 
-          cuts.forEach((c, idx) => {
-            const addBtn = c.querySelector('.add');
-            if (addBtn) {
-              addBtn.textContent = `+ Write cut [${String(idx + 1).padStart(2, '0')} → ${String(idx + 2).padStart(2, '0')}]`;
-            }
-          });
-
-          right.appendChild(stripwrap);
-        }
-
-        // Bottom Filter / Suggest Bar ("Your message | [ Send ]" style)
-        const footer = document.createElement('div');
-        footer.className = 'ai-win-footer';
-        footer.innerHTML = `
-          <input type="search" id="aiWinFilter" placeholder="Filter traces in #${trailSlug}…" value="${searchQuery.replace(/"/g, '&quot;')}" autocomplete="off" />
-          <button type="button" class="ai-win-send" id="aiWinAction">${searchQuery ? 'Clear' : 'Suggest cut'}</button>
+        // Hero Row (Big Trail Name + ASCII Contour Emblem + Trace Count)
+        const hero = document.createElement('div');
+        hero.className = 'ai-sheet-hero';
+        hero.innerHTML = `
+          <div>
+            <h2 class="ai-sheet-title" title="Click to rename trail">${trailTitle}</h2>
+            <div class="ai-sheet-sub">${isPrint ? 'MONOGRAPH PAGE VIEW' : 'ACTIVE TRAIL DOSSIER'}</div>
+          </div>
+          <div class="ai-sheet-emblem">
+            <pre class="ai-contour" aria-hidden="true">${ASCII_CONTOUR}</pre>
+            <div class="ai-sheet-stat">
+              <small>KEPT TRACES</small>
+              <b>${String(traceCount).padStart(2, '0')} ITEMS</b>
+            </div>
+          </div>
         `;
-        right.appendChild(footer);
-
-        const filterInp = footer.querySelector('#aiWinFilter');
-        const actionBtn = footer.querySelector('#aiWinAction');
-        const applyFilter = (qRaw) => {
-          searchQuery = String(qRaw || '');
-          const q = searchQuery.trim().toLowerCase();
-          actionBtn.textContent = q ? 'Clear' : 'Suggest cut';
-          items.forEach((it) => {
-            const hit = !q || it.textContent.toLowerCase().includes(q);
-            it.classList.toggle('ai-filtered-out', !hit);
-            const next = it.nextElementSibling;
-            if (next && next.classList.contains('cut')) {
-              next.classList.toggle('ai-filtered-out', Boolean(q));
-            }
-          });
-        };
-        if (searchQuery) applyFilter(searchQuery);
-        filterInp.addEventListener('input', () => applyFilter(filterInp.value));
-        filterInp.addEventListener('keydown', (ev) => {
-          ev.stopPropagation();
-          if (ev.key === 'Escape') { filterInp.value = ''; applyFilter(''); filterInp.blur(); }
-        });
-        actionBtn.addEventListener('click', () => {
-          if (searchQuery.trim()) {
-            filterInp.value = '';
-            applyFilter('');
-            filterInp.focus();
-          } else {
-            shead.querySelector('#sSuggest')?.click();
-          }
-        });
-
-        // Wire toolbar actions to real native buttons
         const triggerRename = () => {
           shead.classList.remove('ai-native-hidden');
           shead.classList.add('ai-renaming');
           (shead.querySelector('.stitle') || shead.querySelector('#sRename'))?.click();
         };
-        toolbar.querySelectorAll('[data-act]').forEach((btn) => {
+        hero.querySelector('.ai-sheet-title')?.addEventListener('click', triggerRename);
+        sheet.appendChild(hero);
+
+        // Ruled Ledger Metadata + Cut Progress Gauge + Sphere Pills
+        const meta = document.createElement('div');
+        meta.className = 'ai-ledger-meta';
+        meta.innerHTML = `
+          <div class="ai-ledger-rows">
+            <div class="ai-ledger-row"><span>${traceCount} Traces sequenced</span><span class="k">Order</span></div>
+            <div class="ai-ledger-row"><span>${writtenCuts} of ${maxCuts} Cuts written</span><span class="k">Synthesis</span></div>
+            <div class="ai-cut-gauge">
+              <div class="ai-gauge-track"><div class="ai-gauge-fill" style="width:${cutPct}%"></div></div>
+              <span class="ai-gauge-cap">${cutPct}% MONTAGE LINKED</span>
+            </div>
+          </div>
+          <div class="ai-notes-col">
+            <span class="ai-notes-lbl">SPHERES</span>
+            <div class="ai-pill-wrap">
+              ${spheres.length
+                ? spheres.map((sp) => `<span class="ai-note-pill"><i class="sorb" style="--orb:${sp.orb}"></i>${sp.name}</span>`).join('')
+                : '<span class="ai-note-pill"><i class="sorb" style="--orb:#f2a65a"></i>Cosmos</span>'}
+            </div>
+          </div>
+        `;
+        sheet.appendChild(meta);
+
+        // Folder Search + Action Pills
+        const ctrls = document.createElement('div');
+        ctrls.className = 'ai-sheet-controls';
+        ctrls.innerHTML = `
+          <label class="ai-sheet-search">
+            <span style="color:rgba(242,166,90,0.75);font-size:12px">/</span>
+            <input type="search" id="aiFolderSearch" placeholder="Search traces in this folder…" value="${searchQuery.replace(/"/g, '&quot;')}" autocomplete="off" />
+          </label>
+          <div class="ai-sheet-btns">
+            <button type="button" class="ai-j-btn" data-act="suggest">Suggest cut</button>
+            <button type="button" class="ai-j-btn primary" data-act="page">${isPrint ? 'Folder view' : 'Page view'}</button>
+            <button type="button" class="ai-j-btn" data-act="share">Share</button>
+          </div>
+        `;
+        const searchInp = ctrls.querySelector('#aiFolderSearch');
+        const applyFilter = (raw) => {
+          searchQuery = String(raw || '');
+          const q = searchQuery.trim().toLowerCase();
+          items.forEach((it) => {
+            const hit = !q || it.textContent.toLowerCase().includes(q);
+            it.classList.toggle('ai-filtered-out', !hit);
+            const next = it.nextElementSibling;
+            if (next && next.classList.contains('cut')) next.classList.toggle('ai-filtered-out', Boolean(q));
+          });
+        };
+        if (searchQuery) applyFilter(searchQuery);
+        searchInp.addEventListener('input', () => applyFilter(searchInp.value));
+        searchInp.addEventListener('keydown', (ev) => {
+          ev.stopPropagation();
+          if (ev.key === 'Escape') { searchInp.value = ''; applyFilter(''); searchInp.blur(); }
+        });
+        ctrls.querySelectorAll('[data-act]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const act = btn.dataset.act;
             if (act === 'suggest') shead.querySelector('#sSuggest')?.click();
             else if (act === 'page') shead.querySelector('#sView')?.click();
-            else if (act === 'rename') triggerRename();
             else if (act === 'share') (shead.querySelector('#sShare') || document.getElementById('ai-header-share'))?.click();
           });
         });
-        toolbar.querySelector('.ai-tb-channel')?.addEventListener('click', triggerRename);
-        toolbar.querySelector('.ai-mob-drawer-btn')?.addEventListener('click', () => {
-          win.classList.toggle('mob-side-open');
-        });
+        sheet.appendChild(ctrls);
 
-        body.append(side, gutter, right);
-        win.append(titlebar, toolbar, body);
-        wrapper.replaceChildren(win);
+        // Append Traces/Cuts or Print Page inside the open front folder
+        if (isPrint && printEl) {
+          sheet.appendChild(printEl);
+        } else if (stripwrap) {
+          items.forEach((it) => {
+            const mvUp = it.querySelector('[data-mv][data-d="-1"]');
+            const mvDn = it.querySelector('[data-mv][data-d="1"]');
+            if (mvUp) mvUp.textContent = '↑';
+            if (mvDn) mvDn.textContent = '↓';
+          });
+          cuts.forEach((c, idx) => {
+            const addBtn = c.querySelector('.add');
+            if (addBtn) addBtn.textContent = `+ Write cut [${String(idx + 1).padStart(2, '0')} → ${String(idx + 2).padStart(2, '0')}]`;
+          });
+          sheet.appendChild(stripwrap);
+        }
+
+        front.appendChild(sheet);
+        folders.appendChild(front);
+        journal.appendChild(folders);
+        wrapper.replaceChildren(journal);
       } finally {
         enhancing = false;
       }
     };
+
+    const isPrintView = (el) => Boolean(el);
 
     const attach = () => {
       const host = document.getElementById('trails');
@@ -1200,6 +1044,6 @@
     new MutationObserver(attach).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTrailsAsciiWindow);
-  else bootTrailsAsciiWindow();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTrailsJournal);
+  else bootTrailsJournal();
 })();
