@@ -88,7 +88,7 @@
       box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
     }
     #sTitleIn:focus {
-      border-color: rgba(240, 123, 180, 0.62) !important;
+      border-color: rgba(255, 255, 255, 0.45) !important;
     }
 
     /* ── Unified Single-Piece Liquid Glass Folder Deck ── */
@@ -279,15 +279,15 @@
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #F07BB4;
-      box-shadow: 0 0 8px rgba(240, 123, 180, 0.9);
+      background: rgba(245, 242, 236, 0.92);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.72);
       flex: none;
     }
     .ai-f-tab.active .tab-dot {
       display: inline-block;
     }
     .ai-f-tab:focus-visible {
-      outline: 1.5px solid rgba(240, 123, 180, 0.75);
+      outline: 1.5px solid rgba(255, 255, 255, 0.65);
       outline-offset: -3px;
     }
 
@@ -465,10 +465,10 @@
       transform: scale(0.96);
     }
     .ai-f-btn.is-active-mode {
-      border-color: rgba(240, 123, 180, 0.56);
-      background: linear-gradient(180deg, rgba(240, 123, 180, 0.28) 0%, rgba(240, 123, 180, 0.12) 100%);
-      box-shadow: inset 0 1.5px 1px rgba(255, 228, 242, 0.44), inset 0 -1px 1.5px rgba(240, 123, 180, 0.26);
-      color: #fff5fa;
+      border-color: rgba(255, 255, 255, 0.42);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
+      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1.5px rgba(255, 255, 255, 0.22);
+      color: #ffffff;
     }
     .ai-f-btn.accent {
       border-color: rgba(255, 255, 255, 0.3);
@@ -615,7 +615,7 @@
       color: rgba(236, 232, 240, 0.84);
     }
     .ai-c-slide-step {
-      color: #F07BB4;
+      color: var(--retina, #ECE7DF);
       font-weight: 500;
     }
 
@@ -807,8 +807,8 @@
     }
     .ai-c-dot.active {
       width: 22px;
-      background: #F07BB4;
-      box-shadow: 0 0 10px rgba(240, 123, 180, 0.78);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
     }
     .ai-c-counter {
       font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -911,8 +911,8 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--orb, #F07BB4);
-      box-shadow: 0 0 8px var(--orb, #F07BB4);
+      background: var(--orb, #ECE7DF);
+      box-shadow: 0 0 8px var(--orb, rgba(255, 255, 255, 0.6));
       flex: none;
     }
 
@@ -974,7 +974,7 @@
       font-size: 14px !important;
       line-height: 1.48 !important;
       color: var(--murmur, #A8A5B4) !important;
-      border-left: 1.5px solid color-mix(in srgb, var(--glow, #F07BB4) 55%, transparent);
+      border-left: 1.5px solid color-mix(in srgb, var(--glow, #ECE7DF) 55%, transparent);
       padding-left: 11px;
       margin: 0 !important;
     }
@@ -1049,7 +1049,7 @@
       width: 1px !important;
       height: auto !important;
       transform: none !important;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), color-mix(in srgb, var(--g, #F07BB4) 48%, transparent), rgba(255, 255, 255, 0.1)) !important;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), color-mix(in srgb, var(--g, #ECE7DF) 42%, transparent), rgba(255, 255, 255, 0.1)) !important;
       box-shadow: none !important;
     }
     .cut.ai-filtered-out {
@@ -1061,7 +1061,7 @@
       font-weight: 500 !important;
       letter-spacing: 0.08em !important;
       text-transform: uppercase !important;
-      color: color-mix(in srgb, var(--g, #F07BB4) 76%, var(--faint, #85829A)) !important;
+      color: color-mix(in srgb, var(--g, #ECE7DF) 72%, var(--faint, #85829A)) !important;
     }
     .cut .add {
       appearance: none;
@@ -1112,15 +1112,15 @@
     }
     .cut.ai .note {
       border-style: dashed !important;
-      border-color: rgba(240, 123, 180, 0.45) !important;
-      background: rgba(240, 123, 180, 0.06) !important;
+      border-color: rgba(255, 255, 255, 0.28) !important;
+      background: rgba(255, 255, 255, 0.05) !important;
     }
     .cut #cutEd {
       width: 100% !important;
       min-height: 76px !important;
       padding: 10px 14px !important;
       border-radius: 14px !important;
-      border: 1px solid rgba(240, 123, 180, 0.56) !important;
+      border: 1px solid rgba(255, 255, 255, 0.38) !important;
       background: rgba(10, 10, 18, 0.72) !important;
       color: var(--retina, #ECE7DF) !important;
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
@@ -1144,8 +1144,8 @@
       cursor: pointer !important;
     }
     .cut .aib .mini-btn[data-acc], .cut .aib #cutSave {
-      border-color: rgba(240, 123, 180, 0.54) !important;
-      background: rgba(240, 123, 180, 0.22) !important;
+      border-color: rgba(255, 255, 255, 0.42) !important;
+      background: rgba(255, 255, 255, 0.18) !important;
       color: #ffffff !important;
     }
 
