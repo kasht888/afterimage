@@ -4691,7 +4691,7 @@
           ? Math.max(0, Math.min(2, st.zoom))
           : (st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0);
         const fmtMag = (v) => {
-          const m = Math.pow(4, Math.max(0, Math.min(2, v)));
+          const m = Math.pow(3, Math.max(0, Math.min(2, v)));
           return m >= 10 ? `${Math.round(m)}×` : `${m.toFixed(1)}×`;
         };
         pop.innerHTML = `<div class="ai-rail-pop-inner">
@@ -4715,7 +4715,7 @@
         };
         slider.addEventListener('input', () => {
           const v = parseFloat(slider.value) || 0;
-          const d = v < 0.65 ? 'regions' : v < 1.4 ? 'titles' : 'words';
+          const d = v < 0.55 ? 'regions' : v < 1.35 ? 'titles' : 'words';
           window.__AI_COSMOS?.setDistance(d, v);
           updateStops(d, v);
           syncDots();
@@ -4854,7 +4854,7 @@
         const magEl = pop.querySelector('.ai-rail-zoom-mag');
         if (slider && !slider.matches(':active')) slider.value = z.toFixed(3);
         if (magEl) {
-          const m = Math.pow(4, Math.max(0, Math.min(2, z)));
+          const m = Math.pow(3, Math.max(0, Math.min(2, z)));
           magEl.textContent = m >= 10 ? `${Math.round(m)}×` : `${m.toFixed(1)}×`;
         }
         if (d) pop.querySelectorAll('.ai-rail-stops button').forEach((b) => b.classList.toggle('selected', b.dataset.d === d));
