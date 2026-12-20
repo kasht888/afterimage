@@ -4407,6 +4407,20 @@
     rail.setAttribute('aria-label', 'Cosmos controls');
     rail.innerHTML = `
       <svg class="ai-rail-shell" width="340" height="280" viewBox="0 0 340 280" aria-hidden="true">
+        <defs>
+          <linearGradient id="ai-rail-glass-fill" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.17)"/>
+            <stop offset="32%" stop-color="rgba(34,38,54,0.52)"/>
+            <stop offset="72%" stop-color="rgba(16,18,28,0.62)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.12)"/>
+          </linearGradient>
+          <linearGradient id="ai-rail-glass-rim" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.52)"/>
+            <stop offset="22%" stop-color="rgba(255,255,255,0.16)"/>
+            <stop offset="78%" stop-color="rgba(255,255,255,0.14)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.44)"/>
+          </linearGradient>
+        </defs>
         <g class="shell-rim">
           <rect class="s-rail" x="0" y="0" width="54" height="246" rx="27"/>
           <path class="s-neck" d=""/>
@@ -4691,13 +4705,13 @@
           ? Math.max(0, Math.min(2, st.zoom))
           : (st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0);
         const fmtMag = (v) => {
-          const m = Math.pow(3, Math.max(0, Math.min(2, v)));
-          return m >= 10 ? `${Math.round(m)}×` : `${m.toFixed(1)}×`;
+          const m = 1.4 * Math.pow(4.4 / 1.4, Math.max(0, Math.min(2, v)) / 2);
+          return `${m.toFixed(1)}×`;
         };
         pop.innerHTML = `<div class="ai-rail-pop-inner">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
             <p class="ai-rail-title" style="margin:0;">Distance</p>
-            <span class="ai-rail-zoom-mag" style="font:500 11px/1 ui-monospace,'SF Mono',Menlo,monospace;color:rgba(242,166,90,0.86);letter-spacing:0.04em;">${fmtMag(val)}</span>
+            <span class="ai-rail-zoom-mag" style="font:500 11px/1 ui-monospace,'SF Mono',Menlo,monospace;color:#F07BB4;text-shadow:0 0 10px rgba(240,123,180,0.45);letter-spacing:0.04em;">${fmtMag(val)}</span>
           </div>
           <input class="ai-rail-slider" type="range" min="0" max="2" step="0.005" value="${val.toFixed(3)}" aria-label="Distance" />
           <div class="ai-rail-stops">
@@ -4854,8 +4868,8 @@
         const magEl = pop.querySelector('.ai-rail-zoom-mag');
         if (slider && !slider.matches(':active')) slider.value = z.toFixed(3);
         if (magEl) {
-          const m = Math.pow(3, Math.max(0, Math.min(2, z)));
-          magEl.textContent = m >= 10 ? `${Math.round(m)}×` : `${m.toFixed(1)}×`;
+          const m = 1.4 * Math.pow(4.4 / 1.4, Math.max(0, Math.min(2, z)) / 2);
+          magEl.textContent = `${m.toFixed(1)}×`;
         }
         if (d) pop.querySelectorAll('.ai-rail-stops button').forEach((b) => b.classList.toggle('selected', b.dataset.d === d));
       }

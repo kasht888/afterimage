@@ -1,7 +1,8 @@
-// Afterimage Trails — Minimal Frosted-Glass Folder Tabs (True In-Place Switching)
-// Matches Afterimage's native liquid glass, Imbue + Literata + Familjen Grotesk typography,
-// multi-row stacked fixed-position folder tabs fused seamlessly into one continuous frosted sheet,
-// restored inline Search + full Cosmos search + Share holo-card, and calm vertical trace flow.
+// Afterimage Trails — Liquid Glass Folder Deck + Horizontal Sliding Carousel
+// Multi-row stacked chronological folder tabs (oldest -> newest, never autosorting)
+// fused seamlessly into one continuous Liquid Glass sheet.
+// Default inner view: horizontal sliding card carousel (trace card + cut note underneath, next card peeking).
+// "View as a trail" toggles to the calm vertical trace+cut stack UI.
 (() => {
   const STYLE_ID = 'ai-trails-studio-style';
 
@@ -24,7 +25,7 @@
       height: 0 !important;
     }
 
-    /* ── Centered Container (Expanded spacious viewport footprint) ── */
+    /* ── Centered Container (Spacious Viewport Footprint) ── */
     .seqwrap, .ai-print-shell {
       -webkit-mask-image: none !important;
       mask-image: none !important;
@@ -78,19 +79,19 @@
       font-size: clamp(30px, 3.6vw, 42px) !important;
       line-height: 1 !important;
       color: var(--retina, #ECE7DF) !important;
-      background: rgba(255, 255, 255, 0.06) !important;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
-      border-radius: 12px !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      border-radius: 14px !important;
       padding: 6px 14px !important;
       width: min(460px, 100%) !important;
       outline: none !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
     }
     #sTitleIn:focus {
-      border-color: rgba(242, 166, 90, 0.55) !important;
+      border-color: rgba(240, 123, 180, 0.62) !important;
     }
 
-    /* ── Unified Single-Piece Frosted-Glass Folder Deck ── */
+    /* ── Unified Single-Piece Liquid Glass Folder Deck ── */
     .ai-f-deck {
       position: relative;
       display: flex;
@@ -101,27 +102,28 @@
       isolation: isolate;
     }
 
-    /* Single continuous backdrop-blurred glass layer masked to [active tab + folder sheet] */
+    /* Single continuous Liquid Glass backdrop masked to [active tab + folder sheet] */
     .ai-f-glass {
       position: absolute;
       inset: 0;
       z-index: 1;
       pointer-events: none;
       background: linear-gradient(
-        165deg,
-        rgba(255, 255, 255, 0.088) 0%,
-        rgba(26, 27, 38, 0.36) 38%,
-        rgba(10, 10, 18, 0.62) 100%
+        172deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(30, 34, 48, 0.36) 28%,
+        rgba(12, 14, 24, 0.56) 76%,
+        rgba(255, 255, 255, 0.08) 100%
       );
-      -webkit-backdrop-filter: blur(26px) saturate(175%);
-      backdrop-filter: blur(26px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
+      backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
       -webkit-mask-size: 100% 100%;
       mask-size: 100% 100%;
       -webkit-mask-repeat: no-repeat;
       mask-repeat: no-repeat;
     }
 
-    /* Crisp continuous 1px SVG glass hairline edge (sky left -> bright top -> amber right) */
+    /* Crisp continuous Liquid Glass specular hairline rim */
     .ai-f-rim {
       position: absolute;
       inset: 0;
@@ -133,8 +135,6 @@
     }
 
     /* ── Multi-Row Stacked Folder Tabs (Zero Horizontal Sliding) ── */
-    /* Back rows sit at z-index 0 BEHIND .ai-f-glass (z-index 1) so no back ledge
-       ever bleeds through the active translucent tab; front row sits at z-index 3. */
     .ai-f-tabs-back {
       position: relative;
       z-index: 0;
@@ -142,7 +142,7 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      max-height: 38%;
+      max-height: 36%;
       overflow-y: auto;
       overflow-x: hidden;
       padding: 0 0 8px 0;
@@ -172,7 +172,6 @@
     .ai-f-tab-row.back:last-child {
       margin-bottom: 0;
     }
-    /* Subtle recessed glass folder ledge behind each back row for physical depth */
     .ai-f-tab-row.back::before {
       content: "";
       position: absolute;
@@ -182,9 +181,9 @@
       height: 16px;
       border-top-left-radius: 14px;
       border-top-right-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.085);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-bottom: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(12, 13, 20, 0.52) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(14, 16, 26, 0.5) 100%);
       pointer-events: none;
       z-index: 0;
     }
@@ -213,12 +212,12 @@
       height: 32px;
       margin-top: 6px;
       padding: 0 15px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-bottom: 0;
       border-top-left-radius: 12px;
       border-top-right-radius: 12px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(14, 15, 24, 0.58) 100%);
-      color: rgba(236, 231, 223, 0.54);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(16, 18, 28, 0.56) 100%);
+      color: rgba(236, 231, 223, 0.58);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 13px;
       font-weight: 400;
@@ -228,26 +227,25 @@
       overflow: hidden;
       text-overflow: ellipsis;
       cursor: pointer;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
       transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .ai-f-tab-row.back .ai-f-tab {
       height: 30px;
       margin-top: 0;
       margin-bottom: 6px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.036) 0%, rgba(11, 12, 19, 0.66) 100%);
-      color: rgba(236, 231, 223, 0.46);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(12, 14, 22, 0.64) 100%);
+      color: rgba(236, 231, 223, 0.5);
     }
-    /* Upper-row active tab stays in its permanent oldest->newest slot (never autosorts!) */
     .ai-f-tab-row.back .ai-f-tab.active {
       height: 32px;
       margin-top: 0;
       margin-bottom: 6px;
       z-index: 6;
-      border: 1px solid rgba(242, 166, 90, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.36);
       border-bottom: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(24, 25, 38, 0.88) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px rgba(242, 166, 90, 0.16);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(28, 30, 44, 0.84) 100%);
+      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.44), 0 0 18px rgba(255, 255, 255, 0.1);
       color: var(--retina, #ECE7DF);
       font-weight: 500;
       cursor: default;
@@ -262,11 +260,10 @@
       white-space: nowrap;
     }
     .ai-f-tab:hover:not(.active) {
-      color: rgba(236, 231, 223, 0.92);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(20, 21, 32, 0.72) 100%);
-      border-color: rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.94);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(24, 26, 38, 0.68) 100%);
+      border-color: rgba(255, 255, 255, 0.26);
     }
-    /* Front-row active tab stays in its EXACT X slot and fuses transparently onto .ai-f-glass */
     .ai-f-tab-row.front .ai-f-tab.active {
       height: 40px;
       margin-top: 0;
@@ -279,18 +276,18 @@
     }
     .ai-f-tab .tab-dot {
       display: none;
-      width: 4px;
-      height: 4px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
-      background: var(--ember, #F2A65A);
-      box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
+      background: #F07BB4;
+      box-shadow: 0 0 8px rgba(240, 123, 180, 0.9);
       flex: none;
     }
     .ai-f-tab.active .tab-dot {
       display: inline-block;
     }
     .ai-f-tab:focus-visible {
-      outline: 1.5px solid rgba(111, 195, 217, 0.75);
+      outline: 1.5px solid rgba(240, 123, 180, 0.75);
       outline-offset: -3px;
     }
 
@@ -305,390 +302,14 @@
       overflow: hidden;
     }
 
-    /* ── Swipe-Down Pull Handle & Editorial All-Trails Grid Overlay (ASCII Constellation Cards) ── */
-    .ai-f-pull {
-      flex: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      width: 100%;
-      padding: 10px 0 4px;
-      background: transparent;
-      border: 0;
-      cursor: grab;
-      touch-action: none;
-    }
-    .ai-f-pull:active { cursor: grabbing; }
-    .ai-f-pull-bar {
-      width: 44px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.2);
-      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
-    }
-    .ai-f-pull-hint {
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 9.5px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(168, 165, 180, 0.42);
-      transition: color 0.2s ease, transform 0.2s ease;
-    }
-    .ai-f-pull:hover .ai-f-pull-bar {
-      width: 64px;
-      background: linear-gradient(90deg, rgba(111, 195, 217, 0.78), rgba(242, 166, 90, 0.85));
-    }
-    .ai-f-pull:hover .ai-f-pull-hint {
-      color: rgba(236, 231, 223, 0.82);
-      transform: translateY(1px);
-    }
-
-    .ai-f-grid-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background:
-        radial-gradient(640px 260px at 14% 0%, rgba(90, 166, 242, 0.09), transparent 72%),
-        radial-gradient(640px 260px at 86% 0%, rgba(242, 166, 90, 0.085), transparent 72%),
-        linear-gradient(170deg, rgba(17, 18, 28, 0.94) 0%, rgba(8, 9, 16, 0.97) 100%);
-      -webkit-backdrop-filter: blur(32px) saturate(180%);
-      backdrop-filter: blur(32px) saturate(180%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 28px 80px rgba(0, 0, 0, 0.68);
-      overflow: hidden;
-      opacity: 0;
-      transform: translateY(-24px) scale(0.985);
-      pointer-events: none;
-      visibility: hidden;
-      transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
-    }
-    .ai-f-grid-overlay.open {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      pointer-events: auto;
-      visibility: visible;
-    }
-    .ai-f-grid-head {
-      flex: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px 24px;
-      padding: 26px 36px 18px;
-    }
-    .ai-f-grid-title-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 0;
-    }
-    .ai-f-grid-title-row {
-      display: flex;
-      align-items: baseline;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .ai-f-grid-title {
-      font-family: var(--f-display, "Imbue", Georgia, serif);
-      font-weight: 240;
-      font-variation-settings: "opsz" 100;
-      font-size: clamp(34px, 3.6vw, 48px);
-      line-height: 0.94;
-      letter-spacing: -0.02em;
-      color: var(--retina, #ECE7DF);
-      margin: 0;
-    }
-    .ai-f-grid-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.04);
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 10.5px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--murmur, #A8A5B4);
-      white-space: nowrap;
-    }
-    .ai-f-grid-pill-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--ember, #F2A65A);
-      box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
-    }
-    .ai-f-grid-tools {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex: none;
-    }
-    .ai-f-grid-search {
-      width: 210px;
-    }
-    .ai-f-grid-search:focus-within {
-      width: 248px;
-    }
-    .ai-f-grid-close {
-      gap: 7px;
-      padding: 0 15px;
-    }
-    .ai-f-grid-close kbd {
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 10px;
-      color: var(--faint, #85829A);
-      padding: 2px 5px;
-      border-radius: 5px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.04);
-    }
-    .ai-gt-horizon-wrap {
-      flex: none;
-      width: 100%;
-      height: 20px;
-      padding: 0 36px;
-      display: flex;
-      align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.065);
-    }
-    .ai-gt-horizon {
-      display: block;
-      width: 100%;
-      height: 18px;
-    }
-    .ai-f-grid-scroll {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 28px 36px 40px;
-      -webkit-overflow-scrolling: touch;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
-    }
-    .ai-f-grid-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 22px;
-    }
-    .ai-f-grid-empty {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 56px 20px;
-      font-family: var(--f-read, "Literata", Georgia, serif);
-      font-size: 15px;
-      color: var(--faint, #85829A);
-    }
-    .ai-f-grid-card {
-      appearance: none;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      text-align: left;
-      gap: 14px;
-      padding: 20px 22px 18px;
-      min-height: 236px;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.085);
-      background: linear-gradient(162deg, rgba(255, 255, 255, 0.044) 0%, rgba(12, 13, 22, 0.56) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.24);
-      color: var(--retina, #ECE7DF);
-      cursor: pointer;
-      opacity: 0;
-      transform: translateY(14px);
-      transition:
-        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
-        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
-        border-color 0.22s ease,
-        background 0.22s ease,
-        box-shadow 0.24s ease;
-    }
-    .ai-f-grid-overlay.open .ai-f-grid-card {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    .ai-f-grid-overlay.open .ai-f-grid-card:hover {
-      transition-delay: 0ms;
-      transform: translateY(-3px);
-      border-color: rgba(255, 255, 255, 0.24);
-      background: linear-gradient(155deg, rgba(111, 195, 217, 0.07) 0%, rgba(22, 23, 36, 0.7) 52%, rgba(242, 166, 90, 0.07) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 14px 36px rgba(0, 0, 0, 0.42);
-    }
-    .ai-f-grid-card.active {
-      border-color: rgba(242, 166, 90, 0.52);
-      background: linear-gradient(148deg, rgba(242, 166, 90, 0.11) 0%, rgba(18, 19, 32, 0.74) 55%, rgba(90, 166, 242, 0.09) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 224, 180, 0.22), 0 0 32px rgba(242, 166, 90, 0.12);
-    }
-    .ai-f-grid-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-    }
-    .ai-f-grid-idx {
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 10.5px;
-      letter-spacing: 0.12em;
-      color: var(--faint, #85829A);
-    }
-    .ai-f-grid-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 9.5px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--faint, #85829A);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.03);
-    }
-    .ai-f-grid-card.active .ai-f-grid-badge {
-      color: #ffd8a8;
-      border-color: rgba(242, 166, 90, 0.42);
-      background: rgba(242, 166, 90, 0.14);
-    }
-    .ai-f-grid-card-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--ember, #F2A65A);
-      box-shadow: 0 0 8px rgba(242, 166, 90, 0.95);
-    }
-    .ai-gt-stage {
-      position: relative;
-      width: 100%;
-      height: 82px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.065);
-      background: linear-gradient(180deg, rgba(6, 7, 13, 0.74) 0%, rgba(10, 11, 20, 0.56) 100%);
-      overflow: hidden;
-      flex: none;
-      transition: border-color 0.22s ease;
-    }
-    .ai-f-grid-card:hover .ai-gt-stage {
-      border-color: rgba(255, 255, 255, 0.14);
-    }
-    .ai-f-grid-card.active .ai-gt-stage {
-      border-color: rgba(242, 166, 90, 0.24);
-    }
-    .ai-gt-ascii {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    .ai-f-grid-card-body {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      flex: 1 1 auto;
-      min-height: 0;
-    }
-    .ai-f-grid-card-title {
-      font-family: var(--f-display, "Imbue", Georgia, serif);
-      font-weight: 260;
-      font-variation-settings: "opsz" 88;
-      font-size: 28px;
-      line-height: 1.02;
-      letter-spacing: -0.01em;
-      color: var(--retina, #ECE7DF);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .ai-f-grid-card-snippet {
-      font-family: var(--f-read, "Literata", Georgia, serif);
-      font-size: 13px;
-      line-height: 1.5;
-      color: rgba(206, 202, 214, 0.72);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .ai-f-grid-card-snippet.is-empty {
-      color: rgba(133, 130, 154, 0.55);
-      font-style: italic;
-    }
-    .ai-f-grid-card-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 12px;
-      margin-top: auto;
-      border-top: 1px solid rgba(255, 255, 255, 0.065);
-      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
-      font-size: 12px;
-      color: var(--faint, #85829A);
-    }
-    .ai-f-grid-card-ways {
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      color: rgba(168, 165, 180, 0.55);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .ai-f-grid-card-open {
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 10.5px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(242, 166, 90, 0.88);
-      opacity: 0;
-      transform: translateX(-4px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      flex: none;
-    }
-    .ai-f-grid-card:hover .ai-f-grid-card-open,
-    .ai-f-grid-card.active .ai-f-grid-card-open {
-      opacity: 1;
-      transform: translateX(0);
-    }
-    .ai-f-grid-foot {
-      flex: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 24px 13px;
-      border-top: 1px solid rgba(255, 255, 255, 0.065);
-      font-family: ui-monospace, "SF Mono", Menlo, monospace;
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: rgba(168, 165, 180, 0.58);
-      cursor: pointer;
-      transition: color 0.18s ease, background 0.18s ease;
-    }
-    .ai-f-grid-foot:hover {
-      color: var(--retina, #ECE7DF);
-      background: rgba(255, 255, 255, 0.03);
-    }
-
     .ai-f-head {
       flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px 20px;
-      padding: 10px 28px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+      padding: 16px 28px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
     .ai-f-head-left {
       min-width: 0;
@@ -717,11 +338,11 @@
     .ai-f-meta {
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
-      color: var(--faint, #85829A);
+      color: rgba(196, 194, 210, 0.62);
       letter-spacing: 0.01em;
     }
 
-    /* Right-hand Calm Glass Action Controls (Search · Suggest a cut · View as a page · Share) */
+    /* Right-hand Liquid Glass Action Controls (Search · Suggest a cut · View as a trail · Share) */
     .ai-f-actions {
       flex: none;
       display: flex;
@@ -733,28 +354,29 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      height: 34px;
-      padding: 0 11px;
+      height: 36px;
+      padding: 0 13px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      background: rgba(255, 255, 255, 0.045);
-      color: var(--murmur, #A8A5B4);
-      transition: border-color 0.2s ease, background 0.2s ease, width 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.09) 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34), inset 0 -1px 1px rgba(255, 255, 255, 0.14);
+      color: rgba(226, 224, 236, 0.78);
+      transition: border-color 0.2s ease, background 0.2s ease, width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       width: 176px;
       cursor: text;
     }
     .ai-f-search:focus-within,
     .ai-f-search.has-q {
       width: 214px;
-      border-color: rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--retina, #ECE7DF);
+      border-color: rgba(255, 255, 255, 0.38);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.19) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.12) 100%);
+      color: #ffffff;
     }
     .ai-f-search svg {
       flex: none;
       width: 14px;
       height: 14px;
-      opacity: 0.7;
+      opacity: 0.75;
     }
     .ai-f-search:focus-within svg,
     .ai-f-search.has-q svg {
@@ -768,13 +390,13 @@
       outline: none;
       padding: 0;
       margin: 0;
-      color: var(--retina, #ECE7DF);
+      color: #ffffff;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 13px;
       line-height: 1;
     }
     .ai-f-search input::placeholder {
-      color: var(--faint, #85829A);
+      color: rgba(206, 204, 218, 0.52);
     }
     .ai-f-search input::-webkit-search-cancel-button {
       display: none;
@@ -783,74 +405,90 @@
       appearance: none;
       border: 0;
       background: transparent;
-      color: var(--murmur, #A8A5B4);
+      color: rgba(226, 224, 236, 0.72);
       font-size: 15px;
       line-height: 1;
       padding: 0 2px;
       cursor: pointer;
     }
     .ai-f-search-clear:hover {
-      color: var(--retina, #ECE7DF);
+      color: #ffffff;
     }
 
+    /* Liquid Glass Pill Button (matching Apple Liquid Glass reference) */
     .ai-f-btn {
       appearance: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 34px;
-      padding: 0 14px;
+      height: 36px;
+      padding: 0 15px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 100%);
-      color: rgba(236, 231, 223, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.18) 0%,
+        rgba(255, 255, 255, 0.065) 48%,
+        rgba(18, 20, 32, 0.36) 80%,
+        rgba(255, 255, 255, 0.12) 100%
+      );
+      color: rgba(246, 244, 240, 0.92);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
-      font-weight: 400;
+      font-weight: 450;
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+        inset 0 -1px 1.5px rgba(255, 255, 255, 0.2),
+        0 6px 18px rgba(0, 0, 0, 0.28);
+      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
     }
     .ai-f-btn:hover {
-      color: var(--retina, #ECE7DF);
-      border-color: rgba(255, 255, 255, 0.28);
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.045) 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.4);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.25) 0%,
+        rgba(255, 255, 255, 0.1) 48%,
+        rgba(22, 24, 38, 0.34) 80%,
+        rgba(255, 255, 255, 0.16) 100%
+      );
+      box-shadow:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.26),
+        0 8px 22px rgba(0, 0, 0, 0.34);
     }
     .ai-f-btn:active {
       transform: scale(0.96);
     }
-    .ai-f-btn.icon-only {
-      width: 34px;
-      padding: 0;
+    .ai-f-btn.is-active-mode {
+      border-color: rgba(240, 123, 180, 0.56);
+      background: linear-gradient(180deg, rgba(240, 123, 180, 0.28) 0%, rgba(240, 123, 180, 0.12) 100%);
+      box-shadow: inset 0 1.5px 1px rgba(255, 228, 242, 0.44), inset 0 -1px 1.5px rgba(240, 123, 180, 0.26);
+      color: #fff5fa;
     }
     .ai-f-btn.accent {
-      border-color: rgba(255, 255, 255, 0.22);
-      color: var(--retina, #ECE7DF);
-    }
-    .ai-f-btn.accent:hover {
-      border-color: rgba(242, 166, 90, 0.45);
-      background: linear-gradient(135deg, rgba(242, 166, 90, 0.16) 0%, rgba(255, 255, 255, 0.06) 60%, rgba(90, 166, 242, 0.14) 100%);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
     }
 
-    /* ── Scrollable Body Inside Open Sheet ── */
+    /* ── Body Container (Switches cleanly between Horizontal Carousel & Vertical Trail) ── */
     .ai-f-body {
       flex: 1 1 auto;
       min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 22px 28px 34px;
-      -webkit-overflow-scrolling: touch;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
     }
     .ai-f-body.anim-in {
       animation: aiFolderBodyIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     @keyframes aiFolderBodyIn {
-      from { opacity: 0.32; transform: translateY(6px); }
+      from { opacity: 0.35; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -862,6 +500,7 @@
       justify-content: center;
       text-align: center;
       gap: 12px;
+      flex: 1 1 auto;
       min-height: 220px;
       padding: 36px 16px;
       color: var(--murmur, #A8A5B4);
@@ -880,53 +519,376 @@
       display: none !important;
     }
 
-    /* ── Vertical Trace & Cut Feed (Native Afterimage Typography) ── */
-    .stripwrap {
-      flex: none !important;
-      overflow: visible !important;
-      -webkit-mask-image: none !important;
-      mask-image: none !important;
-      padding: 0 !important;
-      display: block !important;
-    }
-    .strip {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 0 !important;
-      padding: 0 !important;
-      margin: 0 auto !important;
-      width: 100% !important;
-      max-width: 960px !important;
-      min-height: 0 !important;
-    }
-    .strip::before {
-      display: none !important;
-      content: none !important;
-    }
-    .sitem.ai-filtered-out,
-    .cut.ai-filtered-out {
+    /* Hide native strip wrappers visually when moved into slides */
+    .stripwrap.ai-parked {
       display: none !important;
     }
 
-    .sitem {
+    /* =====================================================================
+       MODE A (DEFAULT): HORIZONTAL SLIDING CAROUSEL (Pinterest rhythm, zero cassette!)
+       One primary card in crisp focus, next card peeking cleanly on the right,
+       with the trace's cut note panel tucked right underneath each card.
+       ===================================================================== */
+    .ai-c-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .ai-c-viewport {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 24px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      padding: 22px 28px 14px;
+      scroll-padding-left: 28px;
+      cursor: grab;
+      -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 34px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 34px), transparent 100%);
+    }
+    .ai-c-viewport.is-dragging {
+      scroll-snap-type: none;
+      scroll-behavior: auto;
+      cursor: grabbing;
+      user-select: none;
+    }
+    .ai-c-viewport::after {
+      content: "";
+      flex: 0 0 max(28px, calc(100% - min(620px, 74vw) - 56px));
+      pointer-events: none;
+    }
+
+    .ai-c-slide {
+      flex: 0 0 min(620px, 74vw);
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      height: 100%;
+      opacity: 0.5;
+      transform: scale(0.968);
+      transform-origin: center left;
+      transition:
+        opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ai-c-slide.is-active {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .ai-c-slide.ai-filtered-out {
+      display: none !important;
+    }
+    .ai-c-slide:not(.is-active) {
+      cursor: pointer;
+    }
+    .ai-c-slide:not(.is-active):hover {
+      opacity: 0.74;
+    }
+
+    /* Slide Header Line (01 / 06 · subtle editorial counter) */
+    .ai-c-slide-kicker {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(196, 194, 210, 0.56);
+    }
+    .ai-c-slide.is-active .ai-c-slide-kicker {
+      color: rgba(236, 232, 240, 0.84);
+    }
+    .ai-c-slide-step {
+      color: #F07BB4;
+      font-weight: 500;
+    }
+
+    /* Main Trace Card inside Carousel Slide (Liquid Glass) */
+    .ai-f-sheet:not(.is-trail-mode) .sitem {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      width: 100% !important;
+      padding: 24px 26px 16px !important;
+      border-radius: 22px !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      background: linear-gradient(
+        170deg,
+        rgba(255, 255, 255, 0.13) 0%,
+        rgba(28, 32, 46, 0.42) 38%,
+        rgba(12, 14, 24, 0.56) 80%,
+        rgba(255, 255, 255, 0.08) 100%
+      ) !important;
+      box-shadow:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.16),
+        0 18px 42px rgba(0, 0, 0, 0.36) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 14px !important;
+      overflow: hidden !important;
+      transition: border-color 0.24s ease, box-shadow 0.24s ease !important;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .ai-c-slide.is-active .sitem {
+      border-color: rgba(255, 255, 255, 0.28) !important;
+      box-shadow:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.46),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.22),
+        0 22px 50px rgba(0, 0, 0, 0.44) !important;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .sitem .trace.mini {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      padding-right: 4px !important;
+    }
+
+    /* Cut Note Card tucked neatly underneath the trace card (Pinterest ruled-note rhythm, zero cassette!) */
+    .ai-f-sheet:not(.is-trail-mode) .ai-c-note-slot {
+      flex: 0 0 auto;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .cut {
+      width: 100% !important;
+      padding: 13px 18px !important;
+      border-radius: 18px !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.095) 0%,
+        rgba(18, 20, 32, 0.44) 65%,
+        rgba(255, 255, 255, 0.06) 100%
+      ) !important;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.28),
+        inset 0 -1px 1.5px rgba(255, 255, 255, 0.12) !important;
+      position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 7px !important;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .cut.empty {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 10px 16px !important;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .cut::before {
+      display: none !important;
+      content: none !important;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .cut .note {
+      background: transparent !important;
+      border: 0 !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 0 !important;
+      padding: 8px 0 2px !important;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .cut .note:hover {
+      background: transparent !important;
+      border-top-color: rgba(255, 255, 255, 0.18) !important;
+    }
+    .ai-c-end-note {
+      padding: 11px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.035);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 12px;
+      color: rgba(186, 184, 202, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Bottom Liquid Glass Carousel Controls Bar */
+    .ai-c-nav {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 28px 18px;
+    }
+    .ai-c-nav[hidden] {
+      display: none !important;
+    }
+    .ai-c-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    /* Circular Apple Liquid Glass Arrow Button (matching Reference 3) */
+    .ai-c-arrow {
+      appearance: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: radial-gradient(
+        120% 100% at 50% 0%,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.07) 48%,
+        rgba(18, 20, 32, 0.42) 80%,
+        rgba(255, 255, 255, 0.15) 100%
+      );
+      color: rgba(255, 255, 255, 0.92);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.48),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
+        0 8px 22px rgba(0, 0, 0, 0.36);
+      transition: transform 0.16s ease, border-color 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+    .ai-c-arrow:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.48);
+      transform: scale(1.05);
+      color: #ffffff;
+    }
+    .ai-c-arrow:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .ai-c-arrow:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+
+    /* Center Liquid Glass Progress Capsule */
+    .ai-c-dots-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.15) 0%,
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(16, 18, 28, 0.36) 80%,
+        rgba(255, 255, 255, 0.1) 100%
+      );
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
+        inset 0 -1px 1.5px rgba(255, 255, 255, 0.18);
+    }
+    .ai-c-dot {
+      appearance: none;
+      border: 0;
+      padding: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(236, 232, 240, 0.34);
+      cursor: pointer;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ai-c-dot:hover {
+      background: rgba(255, 255, 255, 0.72);
+    }
+    .ai-c-dot.active {
+      width: 22px;
+      background: #F07BB4;
+      box-shadow: 0 0 10px rgba(240, 123, 180, 0.78);
+    }
+    .ai-c-counter {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: rgba(226, 224, 236, 0.68);
+      margin-left: 6px;
+    }
+
+    /* =====================================================================
+       MODE B ("VIEW AS A TRAIL"): CALM VERTICAL TRACE & CUT STACK (Original UI)
+       ===================================================================== */
+    .ai-f-sheet.is-trail-mode .ai-f-body {
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 22px 28px 34px;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent 100%);
+    }
+    .ai-f-sheet.is-trail-mode .ai-c-stage {
+      overflow: visible;
+      flex: none;
+    }
+    .ai-f-sheet.is-trail-mode .ai-c-viewport {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+      margin: 0 auto;
+      width: 100%;
+      max-width: 960px;
+      overflow: visible;
+      scroll-snap-type: none;
+      cursor: auto;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .ai-f-sheet.is-trail-mode .ai-c-viewport::after {
+      display: none;
+      content: none;
+    }
+    .ai-f-sheet.is-trail-mode .ai-c-slide {
+      flex: none;
+      width: 100%;
+      height: auto;
+      gap: 0;
+      opacity: 1;
+      transform: none;
+      cursor: auto;
+    }
+    .ai-f-sheet.is-trail-mode .ai-c-slide-kicker,
+    .ai-f-sheet.is-trail-mode .ai-c-end-note,
+    .ai-f-sheet.is-trail-mode .ai-c-nav {
+      display: none !important;
+    }
+    .ai-f-sheet.is-trail-mode .ai-c-note-slot {
+      width: 100%;
+    }
+    .ai-f-sheet.is-trail-mode .sitem {
       width: 100% !important;
       min-height: 0 !important;
       max-height: none !important;
       padding: 20px 22px 14px !important;
-      border-radius: 16px !important;
-      border: 1px solid rgba(255, 255, 255, 0.085) !important;
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.042) 0%, rgba(12, 12, 20, 0.24) 100%) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+      border-radius: 18px !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.085) 0%, rgba(14, 16, 26, 0.36) 100%) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24) !important;
       display: flex !important;
       flex-direction: column !important;
       gap: 12px !important;
       transition: border-color 0.22s ease, background 0.22s ease !important;
     }
-    .sitem:hover {
-      border-color: rgba(255, 255, 255, 0.16) !important;
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.062) 0%, rgba(14, 14, 24, 0.34) 100%) !important;
+    .ai-f-sheet.is-trail-mode .sitem:hover {
+      border-color: rgba(255, 255, 255, 0.24) !important;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.115) 0%, rgba(16, 18, 30, 0.44) 100%) !important;
     }
+
+    /* ── Shared Native Trace Typography & Controls (Both Carousel & Trail Modes) ── */
     .tnode {
       display: flex !important;
       align-items: center !important;
@@ -949,12 +911,11 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--orb, #F2A65A);
-      box-shadow: 0 0 8px var(--orb, #F2A65A);
+      background: var(--orb, #F07BB4);
+      box-shadow: 0 0 8px var(--orb, #F07BB4);
       flex: none;
     }
 
-    /* Native Trace Typography inside each card — matches Drift exactly */
     .sitem .trace.mini {
       padding: 0 !important;
       margin: 0 !important;
@@ -969,7 +930,7 @@
     }
     .sitem .trace.mini .lit {
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
-      font-size: 17px !important;
+      font-size: 17.5px !important;
       line-height: 1.56 !important;
       color: var(--retina, #ECE7DF) !important;
       margin: 0 !important;
@@ -979,22 +940,22 @@
       font-family: var(--f-display, "Imbue", Georgia, serif) !important;
       font-weight: 280 !important;
       font-variation-settings: "opsz" 90;
-      font-size: clamp(26px, 3vw, 34px) !important;
+      font-size: clamp(28px, 3.2vw, 38px) !important;
       line-height: 1.08 !important;
       letter-spacing: -0.01em !important;
     }
     .sitem .trace.mini.concept .lit {
       font-family: var(--f-display, "Imbue", Georgia, serif) !important;
       font-weight: 280 !important;
-      font-size: 25px !important;
+      font-size: 26px !important;
       line-height: 1.15 !important;
     }
     .sitem .trace.mini .say,
     .sitem .trace.mini .body,
     .sitem .trace.mini .line {
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
-      font-size: 15.5px !important;
-      line-height: 1.55 !important;
+      font-size: 16px !important;
+      line-height: 1.56 !important;
       color: var(--retina, #ECE7DF) !important;
       margin: 0 !important;
     }
@@ -1005,7 +966,7 @@
     .sitem .trace.mini .slug {
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
       font-size: 12px !important;
-      color: var(--faint, #85829A) !important;
+      color: rgba(186, 184, 202, 0.64) !important;
       letter-spacing: 0.01em !important;
     }
     .sitem .trace.mini .res {
@@ -1013,23 +974,29 @@
       font-size: 14px !important;
       line-height: 1.48 !important;
       color: var(--murmur, #A8A5B4) !important;
-      border-left: 1.5px solid color-mix(in srgb, var(--glow, #F2A65A) 55%, transparent);
+      border-left: 1.5px solid color-mix(in srgb, var(--glow, #F07BB4) 55%, transparent);
       padding-left: 11px;
       margin: 0 !important;
     }
 
     /* Calm hover-revealed frame actions */
     .sitem .ctrl {
+      flex: none !important;
       display: flex !important;
       align-items: center !important;
       gap: 4px !important;
       padding-top: 8px !important;
-      border-top: 1px solid rgba(255, 255, 255, 0.055) !important;
+      margin-top: auto !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.075) !important;
       opacity: 0;
       transition: opacity 0.2s ease;
     }
     .sitem:hover .ctrl,
-    .sitem:focus-within .ctrl {
+    .sitem:focus-within .ctrl,
+    .ai-c-slide.is-active .sitem .ctrl {
+      opacity: 0.85;
+    }
+    .sitem .ctrl:hover {
       opacity: 1;
     }
     .sitem .ctrl .mini-btn {
@@ -1040,15 +1007,15 @@
       border-radius: 999px !important;
       border: 0 !important;
       background: transparent !important;
-      color: var(--faint, #85829A) !important;
+      color: rgba(196, 194, 210, 0.68) !important;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
       font-size: 12px !important;
       cursor: pointer !important;
       transition: color 0.16s ease, background 0.16s ease !important;
     }
     .sitem .ctrl .mini-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.07) !important;
-      color: var(--retina, #ECE7DF) !important;
+      background: rgba(255, 255, 255, 0.1) !important;
+      color: #ffffff !important;
     }
     .sitem .ctrl .mini-btn:disabled {
       opacity: 0.28;
@@ -1058,8 +1025,8 @@
       margin-left: auto !important;
     }
 
-    /* ── Whisper-Quiet Vertical Cut Connector ── */
-    .cut {
+    /* ── Vertical Cut Connector (Trail Mode) + Shared Cut Typography ── */
+    .ai-f-sheet.is-trail-mode .cut {
       width: 100% !important;
       padding: 14px 0 14px 28px !important;
       position: relative !important;
@@ -1068,11 +1035,11 @@
       align-items: flex-start !important;
       gap: 7px !important;
     }
-    .cut.empty {
+    .ai-f-sheet.is-trail-mode .cut.empty {
       width: 100% !important;
       padding: 8px 0 8px 28px !important;
     }
-    .cut::before {
+    .ai-f-sheet.is-trail-mode .cut::before {
       content: "" !important;
       position: absolute !important;
       left: 11px !important;
@@ -1082,8 +1049,11 @@
       width: 1px !important;
       height: auto !important;
       transform: none !important;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), color-mix(in srgb, var(--g, #F2A65A) 42%, transparent), rgba(255, 255, 255, 0.08)) !important;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), color-mix(in srgb, var(--g, #F07BB4) 48%, transparent), rgba(255, 255, 255, 0.1)) !important;
       box-shadow: none !important;
+    }
+    .cut.ai-filtered-out {
+      display: none !important;
     }
     .cut .lab {
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
@@ -1091,7 +1061,7 @@
       font-weight: 500 !important;
       letter-spacing: 0.08em !important;
       text-transform: uppercase !important;
-      color: color-mix(in srgb, var(--g, #F2A65A) 78%, var(--faint, #85829A)) !important;
+      color: color-mix(in srgb, var(--g, #F07BB4) 76%, var(--faint, #85829A)) !important;
     }
     .cut .add {
       appearance: none;
@@ -1099,15 +1069,16 @@
       height: auto !important;
       min-width: 0 !important;
       min-height: 0 !important;
-      padding: 4px 10px !important;
+      padding: 5px 12px !important;
       border-radius: 999px !important;
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      background: rgba(255, 255, 255, 0.025) !important;
-      color: var(--faint, #85829A) !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: rgba(226, 224, 236, 0.78) !important;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
       font-size: 12px !important;
       font-weight: 400 !important;
       cursor: pointer !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
       transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease !important;
     }
     .cut .add::before,
@@ -1116,17 +1087,17 @@
       content: none !important;
     }
     .cut .add:hover {
-      color: var(--retina, #ECE7DF) !important;
-      border-color: rgba(255, 255, 255, 0.24) !important;
-      background: rgba(255, 255, 255, 0.06) !important;
+      color: #ffffff !important;
+      border-color: rgba(255, 255, 255, 0.34) !important;
+      background: rgba(255, 255, 255, 0.12) !important;
     }
     .cut .note {
       appearance: none;
       width: 100% !important;
       padding: 10px 14px !important;
       border-radius: 12px !important;
-      border: 1px solid rgba(255, 255, 255, 0.09) !important;
-      background: rgba(255, 255, 255, 0.032) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      background: rgba(255, 255, 255, 0.045) !important;
       color: var(--retina, #ECE7DF) !important;
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
       font-size: 14.5px !important;
@@ -1136,20 +1107,20 @@
       transition: border-color 0.18s ease, background 0.18s ease !important;
     }
     .cut .note:hover {
-      border-color: rgba(255, 255, 255, 0.2) !important;
-      background: rgba(255, 255, 255, 0.055) !important;
+      border-color: rgba(255, 255, 255, 0.24) !important;
+      background: rgba(255, 255, 255, 0.08) !important;
     }
     .cut.ai .note {
       border-style: dashed !important;
-      border-color: rgba(111, 195, 217, 0.42) !important;
-      background: rgba(111, 195, 217, 0.05) !important;
+      border-color: rgba(240, 123, 180, 0.45) !important;
+      background: rgba(240, 123, 180, 0.06) !important;
     }
     .cut #cutEd {
       width: 100% !important;
       min-height: 76px !important;
       padding: 10px 14px !important;
-      border-radius: 12px !important;
-      border: 1px solid rgba(242, 166, 90, 0.45) !important;
+      border-radius: 14px !important;
+      border: 1px solid rgba(240, 123, 180, 0.56) !important;
       background: rgba(10, 10, 18, 0.72) !important;
       color: var(--retina, #ECE7DF) !important;
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
@@ -1158,90 +1129,24 @@
       outline: none !important;
       resize: vertical !important;
     }
-    .cut .aib, .pc .aib {
+    .cut .aib {
       display: flex !important;
       gap: 6px !important;
     }
-    .cut .aib .mini-btn, .pc .aib .mini-btn {
+    .cut .aib .mini-btn {
       padding: 5px 12px !important;
       border-radius: 999px !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-      background: rgba(255, 255, 255, 0.05) !important;
-      color: rgba(236, 231, 223, 0.85) !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: rgba(246, 244, 240, 0.9) !important;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
       font-size: 12px !important;
       cursor: pointer !important;
     }
-    .cut .aib .mini-btn[data-acc], .cut .aib #cutSave, .pc .aib .mini-btn[data-acc] {
-      border-color: rgba(242, 166, 90, 0.45) !important;
-      background: rgba(242, 166, 90, 0.16) !important;
-      color: var(--retina, #ECE7DF) !important;
-    }
-
-    /* ── Publication / Page View inside Same Glass Sheet ── */
-    .print {
-      padding: 0 !important;
-      margin: 0 auto !important;
-      max-width: 960px !important;
-      width: 100% !important;
-      background: transparent !important;
-      border: 0 !important;
-      box-shadow: none !important;
-    }
-    .print .ph {
-      display: none !important;
-    }
-    .print .pgrid {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 18px !important;
-    }
-    .print .pi {
-      padding: 20px 22px !important;
-      border-radius: 16px !important;
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
-      background: rgba(255, 255, 255, 0.03) !important;
-    }
-    .print .pi .trace {
-      align-items: flex-start !important;
-      text-align: left !important;
-      padding: 0 !important;
-    }
-    .print .pc {
-      padding: 8px 16px !important;
-      border-left: 1.5px solid color-mix(in srgb, var(--g, #F2A65A) 52%, transparent) !important;
-      margin-left: 14px !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      gap: 6px !important;
-    }
-    .print .pc .lab {
-      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
-      font-size: 11px !important;
-      letter-spacing: 0.08em !important;
-      text-transform: uppercase !important;
-      color: var(--faint, #85829A) !important;
-    }
-    .print .pc .note {
-      background: transparent !important;
-      border: 0 !important;
-      padding: 0 !important;
-      color: var(--retina, #ECE7DF) !important;
-      font-family: var(--f-read, "Literata", Georgia, serif) !important;
-      font-size: 15.5px !important;
-      line-height: 1.55 !important;
-      text-align: left !important;
-      cursor: pointer !important;
-    }
-    .print .pc .mini-btn {
-      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
-      font-size: 12px !important;
-      color: var(--faint, #85829A) !important;
-      padding: 4px 10px !important;
-      border-radius: 999px !important;
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      background: transparent !important;
+    .cut .aib .mini-btn[data-acc], .cut .aib #cutSave {
+      border-color: rgba(240, 123, 180, 0.54) !important;
+      background: rgba(240, 123, 180, 0.22) !important;
+      color: #ffffff !important;
     }
 
     /* ── Mobile Responsive Refinements (<= 680px) ── */
@@ -1263,47 +1168,7 @@
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
-        padding: 8px 14px 12px;
-      }
-      .ai-f-grid-head {
-        padding: 18px 16px 12px;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-      }
-      .ai-f-grid-tools {
-        width: 100%;
-      }
-      .ai-f-grid-search,
-      .ai-f-grid-search:focus-within {
-        flex: 1 1 auto;
-        width: auto;
-      }
-      .ai-f-grid-close kbd { display: none; }
-      .ai-gt-horizon-wrap {
-        padding: 0 16px;
-      }
-      .ai-f-grid-scroll {
-        padding: 16px 16px 28px;
-      }
-      .ai-f-grid-cards {
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-        gap: 14px;
-      }
-      .ai-f-grid-card {
-        padding: 16px 16px 14px;
-        min-height: 204px;
-        gap: 11px;
-      }
-      .ai-gt-stage {
-        height: 68px;
-      }
-      .ai-f-grid-card-title {
-        font-size: 24px;
-      }
-      .ai-f-grid-card-open {
-        opacity: 0.75;
-        transform: none;
+        padding: 12px 14px 12px;
       }
       .ai-f-title { font-size: clamp(28px, 7.2vw, 34px); }
       .ai-f-actions {
@@ -1315,33 +1180,55 @@
       .ai-f-search {
         flex: 1 1 auto;
         width: auto;
-        min-width: 96px;
+        min-width: 90px;
+        height: 34px;
       }
       .ai-f-search:focus-within,
       .ai-f-search.has-q {
         width: auto;
       }
       .ai-f-btn {
-        height: 32px;
-        padding: 0 11px;
+        height: 34px;
+        padding: 0 12px;
         font-size: 12px;
         flex: none;
       }
       .ai-f-share-lbl { display: none; }
-      .ai-f-btn.share-btn { width: 32px; padding: 0; }
-      .ai-f-body {
+      .ai-f-btn.share-btn { width: 34px; padding: 0; }
+      .ai-c-viewport {
+        padding: 14px 14px 10px;
+        scroll-padding-left: 14px;
+        gap: 14px;
+      }
+      .ai-c-viewport::after {
+        flex: 0 0 max(14px, calc(100% - 84% - 28px));
+      }
+      .ai-c-slide {
+        flex: 0 0 84%;
+        gap: 10px;
+      }
+      .ai-f-sheet:not(.is-trail-mode) .sitem {
+        padding: 18px 18px 12px !important;
+        border-radius: 20px !important;
+      }
+      .ai-c-nav {
+        padding: 6px 14px 14px;
+      }
+      .ai-c-arrow {
+        width: 36px;
+        height: 36px;
+      }
+      .ai-f-sheet.is-trail-mode .ai-f-body {
         padding: 14px 14px 26px;
       }
-      .sitem {
+      .ai-f-sheet.is-trail-mode .sitem {
         padding: 16px 16px 12px !important;
       }
-      .sitem .ctrl {
-        opacity: 0.85;
-      }
-      .cut, .cut.empty {
+      .ai-f-sheet.is-trail-mode .cut,
+      .ai-f-sheet.is-trail-mode .cut.empty {
         padding-left: 22px !important;
       }
-      .cut::before {
+      .ai-f-sheet.is-trail-mode .cut::before {
         left: 8px !important;
       }
     }
@@ -1349,18 +1236,20 @@
 
   const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg>';
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>';
+  const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
 
-  // Builds the single closed SVG path uniting the active tab (sitting at yBase..sheetTop
-  // right in its exact x0..x1 slot!) with the rounded frosted-glass folder sheet beneath it.
+  // Builds the single closed SVG path uniting the active tab (in its exact x0..x1 slot)
+  // with the rounded Liquid Glass folder sheet beneath it.
   function buildFolderPath(W, H, yBase, sheetTop, rawL, rawR) {
     const TH = Math.max(24, sheetTop - yBase);
-    const SR = Math.min(18, W * 0.25, Math.max(8, (H - sheetTop) * 0.25));
+    const SR = Math.min(20, W * 0.25, Math.max(8, (H - sheetTop) * 0.25));
     const TR = Math.min(12, TH * 0.45);
     const FR = 11;
     const f = (n) => n.toFixed(1);
 
     if (!Number.isFinite(rawL) || !Number.isFinite(rawR) || rawR <= 20 || rawL >= W - 20) {
-      const topR = Math.min(12, SR);
+      const topR = Math.min(14, SR);
       return `M 0 ${f(sheetTop + topR)} Q 0 ${f(sheetTop)} ${f(topR)} ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
@@ -1414,271 +1303,10 @@
 
     let enhancing = false;
     let searchQuery = '';
+    let viewMode = 'carousel'; // 'carousel' (default horizontal slider) | 'trail' (vertical trace+cut feed)
     let lastActiveIdx = -1;
-    let lastView = '';
+    const savedSlideByTrail = new Map();
     let resizeObs = null;
-    let stopGridAsciiLoop = null;
-
-    // Deterministic seeded PRNG for per-trail ASCII constellation maps
-    const hashStr = (str) => {
-      let h = 2166136261 >>> 0;
-      const s = String(str || 'trail');
-      for (let i = 0; i < s.length; i++) {
-        h ^= s.charCodeAt(i);
-        h = Math.imul(h, 16777619) >>> 0;
-      }
-      return h >>> 0;
-    };
-    const makeRng = (seed) => {
-      let x = (seed || 1337) >>> 0;
-      return () => {
-        x = (x + 0x6d2b79f5) >>> 0;
-        let t = Math.imul(x ^ (x >>> 15), 1 | x);
-        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    };
-
-    const WAY_GLYPH = { deeper: '↑', closer: '↓', kin: '←', stranger: '→' };
-    const WAY_COLOR = {
-      deeper: '#D1AE6D',
-      closer: '#D16D6D',
-      kin: '#6FC3D9',
-      stranger: '#ECE7DF',
-    };
-
-    // Build a unique deterministic ASCII constellation model for each trail card
-    const buildTrailAsciiModel = (titleStr, seq, orderIdx, isAct) => {
-      const items = Array.isArray(seq?.items) ? seq.items : [];
-      const waysMap = (seq?.ways && typeof seq.ways === 'object') ? seq.ways : {};
-      const dirList = items.slice(1).map((id) => waysMap[id]).filter((d) => WAY_GLYPH[d]);
-      const seed = hashStr(`${titleStr}|${items.join(',')}|${orderIdx}`);
-      const rng = makeRng(seed);
-      const isEmpty = items.length === 0;
-      const nodeCount = isEmpty ? 1 : Math.min(7, Math.max(2, items.length));
-
-      // Normalized waypoint coordinates (u in [0.10..0.90], v in [0.22..0.78]) shaped by real drift directions
-      const pts = [];
-      if (isEmpty) {
-        pts.push({ u: 0.5, v: 0.5, dir: '', glyph: '✦', col: '#F2A65A' });
-      } else {
-        let curV = 0.52 + (rng() - 0.5) * 0.24;
-        for (let i = 0; i < nodeCount; i++) {
-          const dir = dirList[i - 1] || '';
-          if (i > 0) {
-            if (dir === 'deeper') curV -= 0.18 + rng() * 0.1;
-            else if (dir === 'closer') curV += 0.18 + rng() * 0.1;
-            else if (dir === 'stranger') curV += (rng() > 0.5 ? 1 : -1) * (0.22 + rng() * 0.12);
-            else curV += (rng() - 0.5) * 0.24;
-            curV = Math.max(0.2, Math.min(0.8, curV));
-          }
-          const u = nodeCount === 1 ? 0.5 : 0.1 + (i / (nodeCount - 1)) * 0.8;
-          const glyph = i === 0 ? '◈' : (i === nodeCount - 1 ? '✦' : (dir === 'stranger' ? '✧' : '◉'));
-          const col = i === 0 ? '#F2A65A' : (WAY_COLOR[dir] || (i % 2 === 0 ? '#6FC3D9' : '#ECE7DF'));
-          pts.push({ u, v: curV, dir, glyph, col });
-        }
-      }
-
-      // Deterministic background ASCII dust field
-      const dust = [];
-      const dustChars = ['.', '·', '˚', ':'];
-      for (let i = 0; i < 26; i++) {
-        dust.push({
-          u: 0.04 + rng() * 0.92,
-          v: 0.12 + rng() * 0.76,
-          ch: dustChars[Math.floor(rng() * dustChars.length)],
-          phase: rng() * Math.PI * 2,
-          speed: 0.6 + rng() * 1.1,
-        });
-      }
-
-      return { pts, dust, isEmpty, isAct, dirList, phase0: rng() * 10, energy: isAct ? 0.65 : 0, targetEnergy: isAct ? 0.65 : 0, mx: 0, my: 0 };
-    };
-
-    const drawTrailAsciiCard = (canvas, model, tSec) => {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (w < 40 || h < 24) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const pw = Math.round(w * dpr);
-      const ph = Math.round(h * dpr);
-      if (canvas.width !== pw || canvas.height !== ph) {
-        canvas.width = pw;
-        canvas.height = ph;
-      }
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-
-      const cw = 8.4;
-      const ch = 12.5;
-      const cols = Math.max(12, Math.floor((w - 12) / cw));
-      const rows = Math.max(4, Math.floor((h - 8) / ch));
-      const ox = (w - cols * cw) * 0.5;
-      const oy = (h - rows * ch) * 0.5;
-
-      ctx.font = '500 10.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      const E = model.energy;
-      const pxShift = model.mx * 4.5 * E;
-      const pyShift = model.my * 2.5 * E;
-
-      // 1. Twinkling ASCII micro-dust
-      for (const d of model.dust) {
-        const tw = 0.5 + 0.5 * Math.sin(tSec * d.speed + d.phase);
-        const alpha = (0.1 + tw * 0.18) * (1 + E * 0.55);
-        const x = ox + d.u * cols * cw - pxShift * 0.45;
-        const y = oy + d.v * rows * ch - pyShift * 0.45;
-        ctx.fillStyle = `rgba(176, 174, 194, ${Math.min(0.55, alpha).toFixed(2)})`;
-        ctx.fillText(d.ch, x, y);
-      }
-
-      if (model.isEmpty) {
-        // Calm breathing origin star with subtle expanding ASCII ripple
-        const cx = Math.floor(cols * 0.5);
-        const cy = Math.floor(rows * 0.5);
-        const wave = (tSec * (0.75 + E * 0.65) + model.phase0) % 1;
-        const r = 1.5 + wave * (Math.min(cols * 0.36, 9));
-        const ringAlpha = (1 - wave) * (0.28 + E * 0.38);
-        const ringGlyph = wave < 0.35 ? '+' : (wave < 0.7 ? '·' : '.');
-        ctx.fillStyle = `rgba(111, 195, 217, ${ringAlpha.toFixed(2)})`;
-        for (let a = 0; a < 10; a++) {
-          const ang = (a / 10) * Math.PI * 2 + tSec * 0.25;
-          const rx = ox + (cx + Math.cos(ang) * r) * cw + pxShift;
-          const ry = oy + (cy + Math.sin(ang) * r * 0.42) * ch + pyShift;
-          ctx.fillText(ringGlyph, rx, ry);
-        }
-        const coreGlyph = Math.sin(tSec * 2.2 + model.phase0) > 0.25 ? '✦' : '◈';
-        ctx.fillStyle = `rgba(242, 166, 90, ${(0.68 + E * 0.32).toFixed(2)})`;
-        ctx.fillText(coreGlyph, ox + cx * cw + pxShift, oy + cy * ch + pyShift);
-        return;
-      }
-
-      // Convert waypoints into crisp integer grid coordinates
-      const gPts = model.pts.map((p) => ({
-        ...p,
-        gx: Math.max(1, Math.min(cols - 2, Math.round(p.u * (cols - 1)))),
-        gy: Math.max(1, Math.min(rows - 2, Math.round(p.v * (rows - 1)))),
-      }));
-
-      // Travelling afterimage signal along the constellation path
-      const segCount = Math.max(1, gPts.length - 1);
-      const speed = 0.55 + E * 0.85;
-      const pulseF = ((tSec * speed + model.phase0) % (segCount + 0.9));
-
-      // 2. Connect consecutive trace waypoints with directional ASCII filaments
-      for (let s = 0; s < gPts.length - 1; s++) {
-        const a = gPts[s];
-        const b = gPts[s + 1];
-        const steps = Math.max(Math.abs(b.gx - a.gx), Math.abs(b.gy - a.gy), 1);
-        for (let k = 1; k < steps; k++) {
-          const frac = k / steps;
-          const xCell = Math.round(a.gx + (b.gx - a.gx) * frac);
-          const yCell = Math.round(a.gy + (b.gy - a.gy) * frac);
-          const segPos = s + frac;
-          const distToPulse = Math.abs(pulseF - segPos);
-          const hot = Math.max(0, 1 - distToPulse / 0.65);
-
-          const dx = b.gx - a.gx;
-          const dy = b.gy - a.gy;
-          let chSym = '─';
-          if (Math.abs(dy) < 0.45) chSym = hot > 0.35 ? '─' : '┄';
-          else if (Math.abs(dx) < 0.45) chSym = '│';
-          else if ((dx > 0 && dy > 0) || (dx < 0 && dy < 0)) chSym = hot > 0.25 ? '╲' : '·';
-          else chSym = hot > 0.25 ? '╱' : '·';
-
-          const sx = ox + xCell * cw + pxShift;
-          const sy = oy + yCell * ch + pyShift;
-          if (hot > 0.15) {
-            const blendAmber = Math.min(1, hot * (0.65 + E * 0.5));
-            ctx.fillStyle = blendAmber > 0.55
-              ? `rgba(242, 166, 90, ${(0.38 + hot * 0.6).toFixed(2)})`
-              : `rgba(111, 195, 217, ${(0.34 + hot * 0.56).toFixed(2)})`;
-          } else {
-            ctx.fillStyle = `rgba(168, 165, 180, ${(0.24 + E * 0.18).toFixed(2)})`;
-          }
-          ctx.fillText(chSym, sx, sy);
-        }
-      }
-
-      // 3. Draw luminous ASCII trace waypoints (nodes)
-      for (let i = 0; i < gPts.length; i++) {
-        const p = gPts[i];
-        const dist = Math.abs(pulseF - i);
-        const hot = Math.max(0, 1 - dist / 0.55);
-        const sx = ox + p.gx * cw + pxShift;
-        const sy = oy + p.gy * ch + pyShift;
-
-        if (hot > 0.2 || (model.isAct && i === 0)) {
-          ctx.save();
-          ctx.shadowColor = hot > 0.4 ? 'rgba(242, 166, 90, 0.85)' : 'rgba(111, 195, 217, 0.65)';
-          ctx.shadowBlur = 7 + hot * 7;
-          ctx.fillStyle = hot > 0.5 ? '#FFF4E2' : p.col;
-          ctx.fillText(hot > 0.65 ? '✦' : p.glyph, sx, sy);
-          ctx.restore();
-        } else {
-          ctx.fillStyle = p.col;
-          ctx.globalAlpha = 0.68 + E * 0.28;
-          ctx.fillText(p.glyph, sx, sy);
-          ctx.globalAlpha = 1;
-        }
-      }
-    };
-
-    // Single-line breathing ASCII constellation horizon beneath the All Trails header
-    const drawHorizonAscii = (canvas, tSec) => {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (w < 60 || h < 10) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const pw = Math.round(w * dpr);
-      const ph = Math.round(h * dpr);
-      if (canvas.width !== pw || canvas.height !== ph) {
-        canvas.width = pw;
-        canvas.height = ph;
-      }
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-
-      const step = 11;
-      const cols = Math.max(12, Math.floor(w / step));
-      const ox = (w - cols * step) * 0.5 + step * 0.5;
-      const cy = h * 0.5;
-      const p1 = ((tSec * 0.14) % 1) * cols;
-      const p2 = ((1 - (tSec * 0.1) % 1)) * cols;
-
-      ctx.font = '500 10px ui-monospace, "SF Mono", Menlo, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      for (let c = 0; c < cols; c++) {
-        const d1 = Math.min(Math.abs(c - p1), cols - Math.abs(c - p1));
-        const d2 = Math.min(Math.abs(c - p2), cols - Math.abs(c - p2));
-        const h1 = Math.max(0, 1 - d1 / 6.5);
-        const h2 = Math.max(0, 1 - d2 / 6.5);
-        const peak = Math.max(h1, h2);
-        let ch = c % 4 === 0 ? '·' : (c % 2 === 0 ? '┄' : ' ');
-        if (peak > 0.82) ch = '✦';
-        else if (peak > 0.52) ch = '◈';
-        else if (peak > 0.22) ch = '─';
-        if (ch === ' ') continue;
-
-        if (h1 >= h2 && h1 > 0.16) {
-          ctx.fillStyle = `rgba(242, 166, 90, ${(0.18 + h1 * 0.72).toFixed(2)})`;
-        } else if (h2 > 0.16) {
-          ctx.fillStyle = `rgba(111, 195, 217, ${(0.18 + h2 * 0.68).toFixed(2)})`;
-        } else {
-          ctx.fillStyle = 'rgba(168, 165, 180, 0.2)';
-        }
-        ctx.fillText(ch, ox + c * step, cy);
-      }
-    };
 
     const triggerShare = (shead) => {
       const inner = shead?.querySelector('#sShare');
@@ -1718,15 +1346,11 @@
     };
 
     // Pack tab buttons in STRICT oldest -> newest order across fixed natural rows.
-    // NEVER autosort or swap rows when clicking any tab: oldest stays top-left, newest stays bottom-right.
     const layoutStackedRows = (deck, tabsBack, frontRow, allTabs, activeTabEl, scrollBackToActive) => {
       const W = Math.max(240, Math.round(deck.clientWidth) || 1200);
       const gap = 4;
-      // Reserve 26px per row: 12px for side padding (6px × 2) + 14px so whichever
-      // tab becomes active (adding .tab-dot + font-weight: 500) never shifts rows or clips.
       const usableW = Math.max(180, W - 26);
 
-      // Measure widths inside a probe matching deck width so percentage max-width resolves accurately
       const probe = document.createElement('div');
       probe.className = 'ai-f-tab-row front';
       probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${W}px;overflow:hidden`;
@@ -1751,7 +1375,6 @@
       });
       if (cur.length) rows.push(cur);
 
-      // Strictly preserve chronological order: rows[0..n-2] stay above in tabsBack, rows[n-1] stays in frontRow
       const backRows = rows.slice(0, -1);
       const bottomRow = rows[rows.length - 1] || [];
 
@@ -1781,26 +1404,12 @@
       }
     };
 
-    // Read saved trails metadata from localStorage + window.__AI.T for rich All-Trails Grid previews
     const readSavedTrailsMeta = () => {
       try {
         const raw = JSON.parse(localStorage.getItem('afterimage.sequences') || 'null');
         if (Array.isArray(raw) && raw.length) return raw;
       } catch {}
       return Array.isArray(window.__AI?.SEQ) ? window.__AI.SEQ : [];
-    };
-
-    const previewSnippetForSeq = (seq) => {
-      const T = window.__AI?.T || {};
-      const items = Array.isArray(seq?.items) ? seq.items : [];
-      for (const id of items) {
-        const node = T[id];
-        if (!node) continue;
-        const txt = node.lit || node.say || node.body || (Array.isArray(node.lines) ? node.lines.map((l) => l[1] || l[0]).join(' ') : '') || node.title || '';
-        const clean = String(txt).replace(/\s+/g, ' ').trim();
-        if (clean) return clean.length > 110 ? `${clean.slice(0, 108)}…` : clean;
-      }
-      return '';
     };
 
     const enhance = () => {
@@ -1822,40 +1431,42 @@
         // Skip if already enhanced for current render cycle
         if (root.querySelector('.ai-f-deck')) return;
 
-        const seqwrap = root.querySelector('.seqwrap');
+        // If native view somehow entered 'print', seamlessly return to 'strip' so live controls stay mounted
         const printEl = root.querySelector('.print');
         const shead = root.querySelector('.shead');
-        const stripwrap = root.querySelector('.stripwrap');
-        const wrapper = seqwrap || printEl?.parentElement;
-        if (!wrapper || !shead) return;
+        if (printEl && shead) {
+          const backBtn = shead.querySelector('#sView');
+          if (backBtn) {
+            enhancing = false;
+            backBtn.click();
+            return;
+          }
+        }
 
-        const isPrint = Boolean(printEl);
-        if (isPrint) wrapper.classList.add('ai-print-shell');
+        const seqwrap = root.querySelector('.seqwrap');
+        const stripwrap = root.querySelector('.stripwrap');
+        if (!seqwrap || !shead) return;
 
         const items = [...root.querySelectorAll('.sitem')];
         const cuts = [...root.querySelectorAll('.cut')];
         const nativeChips = [...shead.querySelectorAll('.stabs .chip')];
-        const titleEl = shead.querySelector('.stitle') || root.querySelector('.ph h2');
+        const titleEl = shead.querySelector('.stitle');
         const trailTitle = (titleEl?.textContent || 'Untitled trail').trim();
-        const traceCount = isPrint ? root.querySelectorAll('.pi').length : items.length;
-        const writtenCuts = isPrint
-          ? root.querySelectorAll('.pc .note').length
-          : cuts.filter((c) => !c.classList.contains('empty')).length;
+        const traceCount = items.length;
+        const writtenCuts = cuts.filter((c) => !c.classList.contains('empty')).length;
         const metaText = writtenCuts > 0
           ? `${traceCount} ${traceCount === 1 ? 'trace' : 'traces'} · ${writtenCuts} ${writtenCuts === 1 ? 'cut' : 'cuts'}`
           : `${traceCount} ${traceCount === 1 ? 'trace' : 'traces'}`;
 
-        // Active index in ORIGINAL fixed order
         let activeIdx = nativeChips.findIndex((c) => c.getAttribute('aria-pressed') === 'true');
         if (activeIdx < 0) activeIdx = 0;
 
-        const shouldAnimateBody = (lastActiveIdx !== -1 && lastActiveIdx !== activeIdx) || (lastView !== '' && lastView !== (isPrint ? 'print' : 'strip'));
+        const shouldAnimateBody = lastActiveIdx !== -1 && lastActiveIdx !== activeIdx;
         lastActiveIdx = activeIdx;
-        lastView = isPrint ? 'print' : 'strip';
 
         shead.classList.add('ai-native-hidden');
 
-        // Build Unified Glass Folder Deck
+        // Build Unified Liquid Glass Folder Deck
         const deck = document.createElement('div');
         deck.className = 'ai-f-deck';
 
@@ -1866,10 +1477,10 @@
         const rimSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         rimSvg.setAttribute('class', 'ai-f-rim');
         rimSvg.setAttribute('aria-hidden', 'true');
-        rimSvg.innerHTML = `<defs><linearGradient id="ai-f-rim-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="rgba(90,166,242,0.34)"/><stop offset="28%" stop-color="rgba(255,255,255,0.24)"/><stop offset="72%" stop-color="rgba(255,255,255,0.22)"/><stop offset="100%" stop-color="rgba(242,166,90,0.34)"/></linearGradient></defs><path fill="none" stroke="url(#ai-f-rim-grad)" stroke-width="1"/>`;
+        rimSvg.innerHTML = `<defs><linearGradient id="ai-f-rim-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(255,255,255,0.48)"/><stop offset="22%" stop-color="rgba(255,255,255,0.18)"/><stop offset="78%" stop-color="rgba(255,255,255,0.14)"/><stop offset="100%" stop-color="rgba(255,255,255,0.38)"/></linearGradient></defs><path fill="none" stroke="url(#ai-f-rim-grad)" stroke-width="1.25"/>`;
         const rimPath = rimSvg.querySelector('path');
 
-        // 1. Multi-Row Stacked Folder Tabs (back rows behind .ai-f-glass; front row pinned on top)
+        // 1. Multi-Row Stacked Folder Tabs (strict oldest -> newest, never autosorts!)
         const tabsBack = document.createElement('div');
         tabsBack.className = 'ai-f-tabs-back';
         tabsBack.setAttribute('role', 'tablist');
@@ -1881,7 +1492,6 @@
         frontRow.setAttribute('role', 'tablist');
         frontRow.setAttribute('aria-label', 'Saved trails');
 
-        // Strict oldest -> newest chronological order (never autosorts on click!)
         const savedSeqs = readSavedTrailsMeta();
         const chipEntries = nativeChips.map((chip, origIdx) => {
           const seq = savedSeqs[origIdx];
@@ -1924,9 +1534,9 @@
           allTabs.push(single);
         }
 
-        // 2. Open Folder Sheet (Header + Scrollable Body)
+        // 2. Open Folder Sheet (Header + Carousel / Trail Body)
         const sheet = document.createElement('div');
-        sheet.className = 'ai-f-sheet';
+        sheet.className = `ai-f-sheet${viewMode === 'trail' ? ' is-trail-mode' : ''}`;
 
         const head = document.createElement('div');
         head.className = 'ai-f-head';
@@ -1936,17 +1546,13 @@
         const h2 = document.createElement('h2');
         h2.className = 'ai-f-title';
         h2.textContent = trailTitle;
-        if (!isPrint) {
-          h2.title = 'Click to rename';
-          h2.addEventListener('click', () => {
-            headLeft.classList.add('is-renaming');
-            shead.classList.remove('ai-native-hidden');
-            shead.classList.add('ai-renaming');
-            (shead.querySelector('.stitle') || shead.querySelector('#sRename'))?.click();
-          });
-        } else {
-          h2.style.cursor = 'default';
-        }
+        h2.title = 'Click to rename';
+        h2.addEventListener('click', () => {
+          headLeft.classList.add('is-renaming');
+          shead.classList.remove('ai-native-hidden');
+          shead.classList.add('ai-renaming');
+          (shead.querySelector('.stitle') || shead.querySelector('#sRename'))?.click();
+        });
         const metaEl = document.createElement('div');
         metaEl.className = 'ai-f-meta';
         metaEl.textContent = metaText;
@@ -1955,7 +1561,7 @@
         const actions = document.createElement('div');
         actions.className = 'ai-f-actions';
 
-        // Restored Inline Search Bar (filters active trail; Enter with no local hits opens old full Cosmos search)
+        // Inline Search Bar
         const searchLabel = document.createElement('label');
         searchLabel.className = `ai-f-search${searchQuery.trim() ? ' has-q' : ''}`;
         searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search…" autocomplete="off" aria-label="Search traces" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
@@ -1963,21 +1569,33 @@
         const searchClr = searchLabel.querySelector('.ai-f-search-clear');
         searchInp.value = searchQuery;
 
-        // Action Pills (matching old UI: Suggest a cut · View as a page · Share)
+        // Suggest a cut
         const suggestBtn = document.createElement('button');
         suggestBtn.type = 'button';
         suggestBtn.className = 'ai-f-btn';
         suggestBtn.innerHTML = `<span class="lbl-full">Suggest a cut</span><span class="lbl-short">Suggest</span>`;
         suggestBtn.addEventListener('click', () => shead.querySelector('#sSuggest')?.click());
 
-        const pageBtn = document.createElement('button');
-        pageBtn.type = 'button';
-        pageBtn.className = 'ai-f-btn';
-        pageBtn.innerHTML = isPrint
-          ? `<span>Back</span>`
-          : `<span class="lbl-full">View as a page</span><span class="lbl-short">Page</span>`;
-        pageBtn.addEventListener('click', () => shead.querySelector('#sView')?.click());
+        // "View as a trail" <-> "Carousel" toggle button
+        const modeBtn = document.createElement('button');
+        modeBtn.type = 'button';
+        modeBtn.className = `ai-f-btn${viewMode === 'trail' ? ' is-active-mode' : ''}`;
+        const syncModeBtn = () => {
+          const isTrail = viewMode === 'trail';
+          modeBtn.classList.toggle('is-active-mode', isTrail);
+          modeBtn.innerHTML = isTrail
+            ? `<span class="lbl-full">Carousel</span><span class="lbl-short">Slide</span>`
+            : `<span class="lbl-full">View as a trail</span><span class="lbl-short">Trail</span>`;
+          sheet.classList.toggle('is-trail-mode', isTrail);
+          items.forEach((it) => {
+            const mvPrev = it.querySelector('[data-mv][data-d="-1"]');
+            const mvNext = it.querySelector('[data-mv][data-d="1"]');
+            if (mvPrev) mvPrev.textContent = isTrail ? '↑' : '←';
+            if (mvNext) mvNext.textContent = isTrail ? '↓' : '→';
+          });
+        };
 
+        // Share button
         const shareBtn = document.createElement('button');
         shareBtn.type = 'button';
         shareBtn.className = 'ai-f-btn accent share-btn';
@@ -1985,14 +1603,83 @@
         shareBtn.innerHTML = `${SHARE_SVG}<span class="ai-f-share-lbl">Share</span>`;
         shareBtn.addEventListener('click', () => triggerShare(shead));
 
-        if (!isPrint) actions.appendChild(searchLabel);
-        if (!isPrint && traceCount >= 2) actions.appendChild(suggestBtn);
-        actions.append(pageBtn, shareBtn);
+        actions.appendChild(searchLabel);
+        if (traceCount >= 2) actions.appendChild(suggestBtn);
+        actions.append(modeBtn, shareBtn);
         head.append(headLeft, actions);
 
-        // 3. Body Content
+        // 3. Body Content: Horizontal Sliding Carousel Stage (morphs into Vertical Trail in is-trail-mode)
         const body = document.createElement('div');
         body.className = `ai-f-body${shouldAnimateBody ? ' anim-in' : ''}`;
+
+        const stage = document.createElement('div');
+        stage.className = 'ai-c-stage';
+
+        const viewport = document.createElement('div');
+        viewport.className = 'ai-c-viewport';
+        viewport.setAttribute('role', 'region');
+        viewport.setAttribute('aria-label', 'Trail traces carousel');
+
+        const nav = document.createElement('div');
+        nav.className = 'ai-c-nav';
+        nav.innerHTML = `
+          <div class="ai-c-dots-pill" role="tablist" aria-label="Slide navigation"></div>
+          <div class="ai-c-controls">
+            <button type="button" class="ai-c-arrow ai-c-prev" aria-label="Previous trace">${PREV_SVG}</button>
+            <button type="button" class="ai-c-arrow ai-c-next" aria-label="Next trace">${NEXT_SVG}</button>
+          </div>
+        `;
+        const dotsPill = nav.querySelector('.ai-c-dots-pill');
+        const prevBtn = nav.querySelector('.ai-c-prev');
+        const nextBtn = nav.querySelector('.ai-c-next');
+
+        // Build one slide per trace (trace card + its following cut note underneath)
+        const slides = [];
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const totalPad = pad2(items.length);
+
+        cuts.forEach((c) => {
+          const addBtn = c.querySelector('.add');
+          if (addBtn) addBtn.textContent = '+ Write cut';
+        });
+
+        items.forEach((it, idx) => {
+          it.setAttribute('draggable', 'false');
+          const nextEl = it.nextElementSibling;
+          const pairCut = (nextEl && nextEl.classList.contains('cut')) ? nextEl : null;
+
+          const slide = document.createElement('div');
+          slide.className = `ai-c-slide${idx === 0 ? ' is-active' : ''}`;
+          slide.dataset.idx = String(idx);
+
+          const kicker = document.createElement('div');
+          kicker.className = 'ai-c-slide-kicker';
+          const kindText = (it.querySelector('.tnode')?.textContent || 'trace').trim();
+          kicker.innerHTML = `<span><span class="ai-c-slide-step">${pad2(idx + 1)}</span> / ${totalPad}</span><span>${kindText.replace(/[<>&]/g, '')}</span>`;
+
+          slide.append(kicker, it);
+
+          const noteSlot = document.createElement('div');
+          noteSlot.className = 'ai-c-note-slot';
+          if (pairCut) {
+            noteSlot.appendChild(pairCut);
+          } else {
+            const endNote = document.createElement('div');
+            endNote.className = 'ai-c-end-note';
+            endNote.innerHTML = `<span>End of trail</span><span>${pad2(idx + 1)} / ${totalPad}</span>`;
+            noteSlot.appendChild(endNote);
+          }
+          slide.appendChild(noteSlot);
+
+          slides.push({ el: slide, item: it, cut: pairCut, idx });
+          viewport.appendChild(slide);
+        });
+
+        // Keep empty original stripwrap parked in DOM in case native code queries it
+        if (stripwrap) {
+          stripwrap.classList.add('ai-parked');
+          stage.appendChild(stripwrap);
+        }
 
         const emptyEl = document.createElement('div');
         emptyEl.className = 'ai-f-empty';
@@ -2000,28 +1687,217 @@
         emptyEl.innerHTML = `<div class="empty-msg"></div><button type="button" class="ai-f-btn accent empty-act">Search cosmos</button>`;
         emptyEl.querySelector('.empty-act').addEventListener('click', () => triggerCosmosSearch(shead));
 
+        // ── Carousel State, Scroll Sync, Click-to-Focus, Drag, Wheel & Arrows ──
+        let curVisiblePos = 0;
+        let dotBtns = [];
+        let counterEl = null;
+
+        const getVisibleSlides = () => slides.filter((s) => !s.el.classList.contains('ai-filtered-out'));
+
+        const scrollToVisiblePos = (pos, instant = false) => {
+          const vis = getVisibleSlides();
+          if (!vis.length) return;
+          const clamped = Math.max(0, Math.min(vis.length - 1, pos));
+          const target = vis[clamped].el;
+          const padL = parseFloat(getComputedStyle(viewport).paddingLeft) || 0;
+          const left = Math.max(0, target.offsetLeft - padL);
+          viewport.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' });
+          setActiveVisiblePos(clamped);
+        };
+
+        const setActiveVisiblePos = (pos) => {
+          const vis = getVisibleSlides();
+          if (!vis.length) {
+            nav.hidden = true;
+            return;
+          }
+          curVisiblePos = Math.max(0, Math.min(vis.length - 1, pos));
+          savedSlideByTrail.set(activeIdx, vis[curVisiblePos].idx);
+          vis.forEach((s, i) => s.el.classList.toggle('is-active', i === curVisiblePos));
+          dotBtns.forEach((d, i) => {
+            d.classList.toggle('active', i === curVisiblePos);
+            d.setAttribute('aria-selected', i === curVisiblePos ? 'true' : 'false');
+          });
+          if (counterEl) {
+            counterEl.textContent = `${pad2(curVisiblePos + 1)} / ${pad2(vis.length)}`;
+          }
+          prevBtn.disabled = curVisiblePos <= 0;
+          nextBtn.disabled = curVisiblePos >= vis.length - 1;
+          nav.hidden = viewMode === 'trail' || vis.length <= 1;
+        };
+
+        const rebuildDots = () => {
+          const vis = getVisibleSlides();
+          dotsPill.replaceChildren();
+          dotBtns = [];
+          const maxDots = 12;
+          if (vis.length <= maxDots) {
+            vis.forEach((_, i) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = `ai-c-dot${i === curVisiblePos ? ' active' : ''}`;
+              b.setAttribute('role', 'tab');
+              b.setAttribute('aria-label', `Trace ${i + 1}`);
+              b.addEventListener('click', () => scrollToVisiblePos(i));
+              dotBtns.push(b);
+              dotsPill.appendChild(b);
+            });
+          }
+          counterEl = document.createElement('span');
+          counterEl.className = 'ai-c-counter';
+          counterEl.textContent = vis.length ? `${pad2(curVisiblePos + 1)} / ${pad2(vis.length)}` : '00 / 00';
+          dotsPill.appendChild(counterEl);
+          nav.hidden = viewMode === 'trail' || vis.length <= 1;
+        };
+
+        // Click a peeking neighbor slide to bring it into focus
+        slides.forEach((s) => {
+          s.el.addEventListener('click', (ev) => {
+            if (viewMode === 'trail') return;
+            if (s.el.classList.contains('is-active')) return;
+            const vis = getVisibleSlides();
+            const pos = vis.indexOf(s);
+            if (pos >= 0) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              scrollToVisiblePos(pos);
+            }
+          }, true);
+        });
+
+        // Scroll listener to smoothly highlight active slide as user swipes or scrolls
+        let scrollRaf = 0;
+        const syncActiveFromScroll = () => {
+          scrollRaf = 0;
+          if (viewMode === 'trail') return;
+          const vis = getVisibleSlides();
+          if (!vis.length) return;
+          const padL = parseFloat(getComputedStyle(viewport).paddingLeft) || 0;
+          const anchor = viewport.scrollLeft + padL;
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < vis.length; i++) {
+            const dist = Math.abs(vis[i].el.offsetLeft - anchor);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = i;
+            }
+          }
+          if (bestIdx !== curVisiblePos) setActiveVisiblePos(bestIdx);
+        };
+        viewport.addEventListener('scroll', () => {
+          if (!scrollRaf) scrollRaf = requestAnimationFrame(syncActiveFromScroll);
+        }, { passive: true });
+
+        // Mouse drag-to-slide for effortless desktop horizontal swiping
+        let dragState = null;
+        let lastDragAt = 0;
+        viewport.addEventListener('pointerdown', (ev) => {
+          if (viewMode === 'trail' || ev.pointerType === 'touch' || ev.button !== 0) return;
+          if (ev.target.closest?.('button, input, textarea, a, .note')) return;
+          dragState = { id: ev.pointerId, x0: ev.clientX, scroll0: viewport.scrollLeft, moved: false };
+        });
+        viewport.addEventListener('pointermove', (ev) => {
+          if (!dragState || ev.pointerId !== dragState.id) return;
+          const dx = ev.clientX - dragState.x0;
+          if (!dragState.moved && Math.abs(dx) > 6) {
+            dragState.moved = true;
+            viewport.classList.add('is-dragging');
+          }
+          if (dragState.moved) {
+            viewport.scrollLeft = dragState.scroll0 - dx;
+          }
+        });
+        const finishDrag = (ev) => {
+          if (!dragState || ev.pointerId !== dragState.id) return;
+          const wasMoved = dragState.moved;
+          const dx = ev.clientX - dragState.x0;
+          dragState = null;
+          viewport.classList.remove('is-dragging');
+          if (wasMoved) {
+            lastDragAt = performance.now();
+            const vis = getVisibleSlides();
+            if (Math.abs(dx) > 48) {
+              scrollToVisiblePos(curVisiblePos + (dx < 0 ? 1 : -1));
+            } else {
+              syncActiveFromScroll();
+              if (vis.length) scrollToVisiblePos(curVisiblePos);
+            }
+          }
+        };
+        viewport.addEventListener('pointerup', finishDrag);
+        viewport.addEventListener('pointercancel', finishDrag);
+        viewport.addEventListener('click', (ev) => {
+          if (performance.now() - lastDragAt < 250) {
+            ev.stopImmediatePropagation();
+            ev.preventDefault();
+          }
+        }, true);
+
+        // Smooth wheel translation: vertical mouse wheel glides horizontally unless inside a scrollable trace body
+        viewport.addEventListener('wheel', (ev) => {
+          if (viewMode === 'trail') return;
+          const traceEl = ev.target.closest?.('.trace.mini');
+          if (traceEl && traceEl.scrollHeight > traceEl.clientHeight + 4) {
+            const atTop = traceEl.scrollTop <= 0 && ev.deltaY < 0;
+            const atBot = traceEl.scrollTop + traceEl.clientHeight >= traceEl.scrollHeight - 1 && ev.deltaY > 0;
+            if (!atTop && !atBot) return;
+          }
+          if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && Math.abs(ev.deltaY) > 2) {
+            ev.preventDefault();
+            viewport.scrollLeft += ev.deltaY;
+          }
+        }, { passive: false });
+
+        prevBtn.addEventListener('click', () => scrollToVisiblePos(curVisiblePos - 1));
+        nextBtn.addEventListener('click', () => scrollToVisiblePos(curVisiblePos + 1));
+
+        modeBtn.addEventListener('click', () => {
+          viewMode = viewMode === 'carousel' ? 'trail' : 'carousel';
+          syncModeBtn();
+          const hasQ = Boolean(searchQuery.trim());
+          slides.forEach((s) => {
+            if (s.cut) s.cut.classList.toggle('ai-filtered-out', hasQ && viewMode === 'trail');
+          });
+          if (viewMode === 'carousel') {
+            nav.hidden = getVisibleSlides().length <= 1;
+            requestAnimationFrame(() => scrollToVisiblePos(curVisiblePos, true));
+          } else {
+            nav.hidden = true;
+          }
+        });
+
         const applyFilter = (raw) => {
           searchQuery = String(raw || '');
           const q = searchQuery.trim().toLowerCase();
           searchLabel.classList.toggle('has-q', Boolean(q));
           searchClr.hidden = !q;
           let visibleCount = 0;
-          items.forEach((it) => {
-            const hit = !q || it.textContent.toLowerCase().includes(q);
-            it.classList.toggle('ai-filtered-out', !hit);
+          slides.forEach((s) => {
+            const text = `${s.item.textContent} ${s.cut ? s.cut.textContent : ''}`.toLowerCase();
+            const hit = !q || text.includes(q);
+            s.el.classList.toggle('ai-filtered-out', !hit);
+            if (s.cut) s.cut.classList.toggle('ai-filtered-out', Boolean(q) && viewMode === 'trail');
             if (hit) visibleCount++;
-            const next = it.nextElementSibling;
-            if (next && next.classList.contains('cut')) {
-              next.classList.toggle('ai-filtered-out', Boolean(q));
-            }
           });
-          if (!isPrint && visibleCount === 0) {
+          if (visibleCount === 0) {
             emptyEl.hidden = false;
+            stage.hidden = true;
             emptyEl.querySelector('.empty-msg').innerHTML = q
               ? `No traces match “${q.replace(/[<>&]/g, '')}” in this trail.<small>Search across your whole cosmos instead.</small>`
               : `No traces in this trail yet.<small>Drift to add moments, or search your cosmos.</small>`;
           } else {
             emptyEl.hidden = true;
+            stage.hidden = false;
+            rebuildDots();
+            const editingSlide = slides.find((s) => s.cut?.querySelector('#cutEd'));
+            const desiredOrig = editingSlide ? editingSlide.idx : (savedSlideByTrail.get(activeIdx) ?? 0);
+            const vis = getVisibleSlides();
+            const matchPos = Math.max(0, vis.findIndex((s) => s.idx === desiredOrig));
+            setActiveVisiblePos(matchPos);
+            if (viewMode === 'carousel') {
+              requestAnimationFrame(() => scrollToVisiblePos(matchPos, true));
+            }
           }
         };
 
@@ -2033,7 +1909,7 @@
             applyFilter('');
             searchInp.blur();
           } else if (ev.key === 'Enter' && searchInp.value.trim()) {
-            const anyShown = items.some((it) => !it.classList.contains('ai-filtered-out'));
+            const anyShown = getVisibleSlides().length > 0;
             if (!anyShown) triggerCosmosSearch(shead);
           }
         });
@@ -2043,310 +1919,22 @@
           searchInp.focus();
         });
 
-        if (isPrint && printEl) {
-          body.appendChild(printEl);
-        } else if (stripwrap) {
-          items.forEach((it) => {
-            const mvUp = it.querySelector('[data-mv][data-d="-1"]');
-            const mvDn = it.querySelector('[data-mv][data-d="1"]');
-            if (mvUp) mvUp.textContent = '↑';
-            if (mvDn) mvDn.textContent = '↓';
-            // Keep vertical list clean: turn off broken horizontal drag inside vertical flow
-            it.setAttribute('draggable', 'false');
-          });
-          cuts.forEach((c) => {
-            const addBtn = c.querySelector('.add');
-            if (addBtn) addBtn.textContent = '+ Write cut';
-          });
-          body.appendChild(stripwrap);
-        }
-        body.appendChild(emptyEl);
+        // Expose slide navigation for document-level ArrowLeft / ArrowRight keys
+        deck.__aiStepSlide = (delta) => {
+          if (viewMode !== 'carousel') return false;
+          if (getVisibleSlides().length <= 1) return false;
+          scrollToVisiblePos(curVisiblePos + delta);
+          return true;
+        };
+
+        stage.append(viewport, nav);
+        body.append(stage, emptyEl);
+        sheet.append(head, body);
+        deck.append(tabsBack, glass, rimSvg, frontRow, sheet);
+        seqwrap.replaceChildren(deck);
+
+        syncModeBtn();
         applyFilter(searchQuery);
-
-        // 4. Swipe-Down Pull Handle + Editorial All-Trails Grid Overlay (ASCII Constellation Cards)
-        if (stopGridAsciiLoop) { stopGridAsciiLoop(); stopGridAsciiLoop = null; }
-
-        const pullBtn = document.createElement('button');
-        pullBtn.type = 'button';
-        pullBtn.className = 'ai-f-pull';
-        pullBtn.title = 'Swipe down or click to view all trails';
-        pullBtn.setAttribute('aria-label', 'Show all trails grid');
-        pullBtn.innerHTML = '<span class="ai-f-pull-bar" aria-hidden="true"></span><span class="ai-f-pull-hint" aria-hidden="true">all trails</span>';
-
-        const gridOverlay = document.createElement('div');
-        gridOverlay.className = 'ai-f-grid-overlay';
-        gridOverlay.setAttribute('role', 'dialog');
-        gridOverlay.setAttribute('aria-label', 'All saved trails');
-        gridOverlay.setAttribute('aria-hidden', 'true');
-
-        const gridEntries = chipEntries.length
-          ? chipEntries
-          : [{ chip: null, origIdx: 0, seq: savedSeqs[0] || { title: trailTitle, items: [] } }];
-
-        gridOverlay.innerHTML = `
-          <div class="ai-f-grid-head">
-            <div class="ai-f-grid-title-wrap">
-              <div class="ai-f-grid-title-row">
-                <h3 class="ai-f-grid-title">All trails</h3>
-                <span class="ai-f-grid-pill"><span class="ai-f-grid-pill-dot" aria-hidden="true"></span>${gridEntries.length} ${gridEntries.length === 1 ? 'trail' : 'trails'} · oldest → newest</span>
-              </div>
-            </div>
-            <div class="ai-f-grid-tools">
-              <label class="ai-f-search ai-f-grid-search">${SEARCH_SVG}<input type="search" placeholder="Filter trails…" autocomplete="off" aria-label="Filter trails" /></label>
-              <button type="button" class="ai-f-btn ai-f-grid-close" aria-label="Close all trails grid"><span>Close</span><kbd>Esc</kbd></button>
-            </div>
-          </div>
-          <div class="ai-gt-horizon-wrap" aria-hidden="true"><canvas class="ai-gt-horizon"></canvas></div>
-          <div class="ai-f-grid-scroll"><div class="ai-f-grid-cards"></div></div>
-          <div class="ai-f-grid-foot">↑ Swipe up or press Esc to return</div>
-        `;
-
-        const gridCardsBox = gridOverlay.querySelector('.ai-f-grid-cards');
-        const gridFilterInp = gridOverlay.querySelector('.ai-f-grid-search input');
-        const gridCloseBtn = gridOverlay.querySelector('.ai-f-grid-close');
-        const gridFoot = gridOverlay.querySelector('.ai-f-grid-foot');
-        const gridScroll = gridOverlay.querySelector('.ai-f-grid-scroll');
-        const horizonCanvas = gridOverlay.querySelector('.ai-gt-horizon');
-        const emptyFilterEl = document.createElement('div');
-        emptyFilterEl.className = 'ai-f-grid-empty';
-        emptyFilterEl.hidden = true;
-        emptyFilterEl.textContent = 'No trails match that filter.';
-
-        const asciiAnimItems = []; // { canvas, model, card, visible }
-        let gridRaf = 0;
-        let lastAsciiFrame = 0;
-        let cardVisObs = null;
-
-        const stopAscii = () => {
-          if (gridRaf) cancelAnimationFrame(gridRaf);
-          gridRaf = 0;
-          if (cardVisObs) { cardVisObs.disconnect(); cardVisObs = null; }
-        };
-        stopGridAsciiLoop = stopAscii;
-
-        const runGridAscii = (now) => {
-          gridRaf = 0;
-          if (!deck.isConnected || !gridOverlay.classList.contains('open') || document.body.dataset.view !== 'trails') {
-            stopAscii();
-            return;
-          }
-          if (!document.hidden && now - lastAsciiFrame >= 50) { // ~20fps smooth ASCII motion
-            lastAsciiFrame = now;
-            const tSec = now * 0.001;
-            if (horizonCanvas) drawHorizonAscii(horizonCanvas, tSec);
-            for (const item of asciiAnimItems) {
-              if (item.card.hidden || !item.visible) continue;
-              item.model.energy += (item.model.targetEnergy - item.model.energy) * 0.16;
-              drawTrailAsciiCard(item.canvas, item.model, tSec);
-            }
-          }
-          gridRaf = requestAnimationFrame(runGridAscii);
-        };
-
-        const startAscii = () => {
-          if (!gridOverlay.classList.contains('open')) return;
-          if (!cardVisObs && typeof IntersectionObserver !== 'undefined') {
-            cardVisObs = new IntersectionObserver((entries) => {
-              for (const entry of entries) {
-                const hit = asciiAnimItems.find((x) => x.card === entry.target);
-                if (hit) hit.visible = entry.isIntersecting;
-              }
-            }, { root: gridScroll, rootMargin: '80px 0px' });
-            for (const item of asciiAnimItems) cardVisObs.observe(item.card);
-          }
-          if (!gridRaf) {
-            lastAsciiFrame = 0;
-            gridRaf = requestAnimationFrame(runGridAscii);
-          }
-        };
-
-        const isGridOpen = () => gridOverlay.classList.contains('open');
-        const setGridOpen = (open) => {
-          const on = Boolean(open);
-          gridOverlay.classList.toggle('open', on);
-          gridOverlay.setAttribute('aria-hidden', on ? 'false' : 'true');
-          if (on) {
-            requestAnimationFrame(startAscii);
-          } else {
-            stopAscii();
-            if (gridFilterInp) {
-              gridFilterInp.value = '';
-              cardEls.forEach((c) => { c.hidden = false; });
-              emptyFilterEl.hidden = true;
-            }
-          }
-        };
-
-        const cardEls = gridEntries.map(({ chip, origIdx, seq }, orderIdx) => {
-          const isAct = origIdx === activeIdx;
-          const card = document.createElement('button');
-          card.type = 'button';
-          card.className = `ai-f-grid-card${isAct ? ' active' : ''}`;
-          card.style.setProperty('--stagger', `${Math.min(orderIdx, 10) * 26}ms`);
-
-          const titleStr = (chip?.textContent || seq?.title || trailTitle).trim();
-          const itemCount = Array.isArray(seq?.items) ? seq.items.length : (isAct ? traceCount : 0);
-          const cutCount = Array.isArray(seq?.cuts) ? seq.cuts.filter((c) => c && c.t && c.t.trim()).length : 0;
-          const snippet = previewSnippetForSeq(seq);
-          const countLine = cutCount > 0
-            ? `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'} · ${cutCount} ${cutCount === 1 ? 'cut' : 'cuts'}`
-            : `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}`;
-
-          const model = buildTrailAsciiModel(titleStr, seq, orderIdx, isAct);
-          const waysSummary = model.dirList.slice(0, 6).map((d) => WAY_GLYPH[d]).join(' ');
-
-          const top = document.createElement('div');
-          top.className = 'ai-f-grid-card-top';
-          top.innerHTML = `<span class="ai-f-grid-idx">${String(orderIdx + 1).padStart(2, '0')}</span><span class="ai-f-grid-badge">${isAct ? '<span class="ai-f-grid-card-dot" aria-hidden="true"></span>Open' : `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}`}</span>`;
-
-          const stage = document.createElement('div');
-          stage.className = 'ai-gt-stage';
-          stage.setAttribute('aria-hidden', 'true');
-          const cv = document.createElement('canvas');
-          cv.className = 'ai-gt-ascii';
-          stage.appendChild(cv);
-          asciiAnimItems.push({ canvas: cv, model, card, visible: true });
-
-          const cardBody = document.createElement('div');
-          cardBody.className = 'ai-f-grid-card-body';
-          const ttl = document.createElement('div');
-          ttl.className = 'ai-f-grid-card-title';
-          ttl.textContent = titleStr;
-          const snip = document.createElement('div');
-          snip.className = `ai-f-grid-card-snippet${snippet ? '' : ' is-empty'}`;
-          snip.textContent = snippet || 'No traces saved yet — drift to grow this constellation.';
-          cardBody.append(ttl, snip);
-
-          const foot = document.createElement('div');
-          foot.className = 'ai-f-grid-card-foot';
-          foot.innerHTML = `<span class="ai-f-grid-card-ways">${waysSummary || countLine}</span><span class="ai-f-grid-card-open">${isAct ? 'Viewing' : 'Open →'}</span>`;
-
-          card.append(top, stage, cardBody, foot);
-          card.dataset.search = `${titleStr} ${snippet}`.toLowerCase();
-
-          card.addEventListener('pointerenter', () => { model.targetEnergy = 1; });
-          card.addEventListener('pointermove', (ev) => {
-            const rect = card.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-              model.mx = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-              model.my = ((ev.clientY - rect.top) / rect.height) * 2 - 1;
-            }
-          });
-          card.addEventListener('pointerleave', () => {
-            model.targetEnergy = isAct ? 0.65 : 0;
-            model.mx = 0;
-            model.my = 0;
-          });
-          card.addEventListener('click', () => {
-            setGridOpen(false);
-            if (!isAct && chip) chip.click();
-          });
-          return card;
-        });
-        gridCardsBox.append(...cardEls, emptyFilterEl);
-
-        gridFilterInp?.addEventListener('input', () => {
-          const q = gridFilterInp.value.trim().toLowerCase();
-          let shownCount = 0;
-          cardEls.forEach((c) => {
-            const hide = Boolean(q && !c.dataset.search.includes(q));
-            c.hidden = hide;
-            if (!hide) shownCount++;
-          });
-          emptyFilterEl.hidden = shownCount > 0;
-        });
-        gridFilterInp?.addEventListener('keydown', (ev) => {
-          ev.stopPropagation();
-          if (ev.key === 'Escape') setGridOpen(false);
-        });
-        gridCloseBtn?.addEventListener('click', () => setGridOpen(false));
-        gridFoot?.addEventListener('click', () => setGridOpen(false));
-        pullBtn.addEventListener('click', () => setGridOpen(true));
-
-        // Swipe-down gesture on BOTH mobile (touch) and web (mouse drag & trackpad overscroll)
-        let pullDrag = null;
-        let lastPullFiredAt = 0;
-        const canStartPull = (ev) => {
-          if (isGridOpen()) return false;
-          if (ev.target.closest?.('input, textarea, .ai-f-search, .ai-f-btn, .mini-btn')) return false;
-          const onTopZone = Boolean(ev.target.closest?.('.ai-f-pull, .ai-f-head, .ai-f-tabs-back, .ai-f-tab-row'));
-          if (onTopZone) return true;
-          // Inside body: allow touch pull-down when scrolled to very top
-          return ev.pointerType === 'touch' && body.scrollTop <= 2;
-        };
-
-        deck.addEventListener('click', (ev) => {
-          if (performance.now() - lastPullFiredAt < 350) {
-            ev.stopImmediatePropagation();
-            ev.preventDefault();
-          }
-        }, true);
-
-        deck.addEventListener('pointerdown', (ev) => {
-          if (ev.button !== 0 || !canStartPull(ev)) return;
-          pullDrag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, touch: ev.pointerType === 'touch', fired: false };
-        });
-        deck.addEventListener('pointermove', (ev) => {
-          if (!pullDrag || ev.pointerId !== pullDrag.id || pullDrag.fired) return;
-          const dx = ev.clientX - pullDrag.x;
-          const dy = ev.clientY - pullDrag.y;
-          const thresh = pullDrag.touch ? 44 : 36;
-          if (dy > thresh && dy > Math.abs(dx) * 1.15) {
-            if (!pullDrag.touch || body.scrollTop <= 2 || ev.target.closest?.('.ai-f-pull, .ai-f-head, .ai-f-tabs-back, .ai-f-tab-row')) {
-              pullDrag.fired = true;
-              lastPullFiredAt = performance.now();
-              setGridOpen(true);
-            }
-          }
-        });
-        const endPull = (ev) => { if (pullDrag && ev.pointerId === pullDrag.id) pullDrag = null; };
-        deck.addEventListener('pointerup', endPull);
-        deck.addEventListener('pointercancel', endPull);
-
-        // Web trackpad two-finger swipe down (wheel deltaY < 0 at top of body or over header/tabs)
-        let wheelOverscroll = 0;
-        let wheelResetT = 0;
-        deck.addEventListener('wheel', (ev) => {
-          if (isGridOpen()) return;
-          const inBackTabs = Boolean(ev.target.closest?.('.ai-f-tabs-back'));
-          if (inBackTabs && tabsBack.scrollTop > 2) { wheelOverscroll = 0; return; }
-          const onHeaderOrTabs = Boolean(ev.target.closest?.('.ai-f-pull, .ai-f-head, .ai-f-tabs-back, .ai-f-tab-row'));
-          if (ev.deltaY < 0 && (onHeaderOrTabs || body.scrollTop <= 1)) {
-            wheelOverscroll += -ev.deltaY;
-            clearTimeout(wheelResetT);
-            wheelResetT = setTimeout(() => { wheelOverscroll = 0; }, 280);
-            if (wheelOverscroll >= 72) {
-              wheelOverscroll = 0;
-              setGridOpen(true);
-            }
-          } else {
-            wheelOverscroll = 0;
-          }
-        }, { passive: true });
-
-        // Swipe UP inside grid overlay to dismiss smoothly (mobile & web)
-        let gridSwipe = null;
-        gridOverlay.addEventListener('pointerdown', (ev) => {
-          if (!isGridOpen() || ev.button !== 0 || ev.target.closest?.('input, button')) return;
-          gridSwipe = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
-        });
-        gridOverlay.addEventListener('pointermove', (ev) => {
-          if (!gridSwipe || ev.pointerId !== gridSwipe.id) return;
-          const dx = ev.clientX - gridSwipe.x;
-          const dy = ev.clientY - gridSwipe.y;
-          const atBottom = !gridScroll || (gridScroll.scrollTop + gridScroll.clientHeight >= gridScroll.scrollHeight - 4);
-          if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.15 && (atBottom || ev.target.closest?.('.ai-f-grid-head, .ai-f-grid-foot'))) {
-            gridSwipe = null;
-            setGridOpen(false);
-          }
-        });
-        const endGridSwipe = (ev) => { if (gridSwipe && ev.pointerId === gridSwipe.id) gridSwipe = null; };
-        gridOverlay.addEventListener('pointerup', endGridSwipe);
-        gridOverlay.addEventListener('pointercancel', endGridSwipe);
-
-        sheet.append(pullBtn, head, body);
-        deck.append(tabsBack, glass, rimSvg, frontRow, sheet, gridOverlay);
-        wrapper.replaceChildren(deck);
 
         let lastPackedW = 0;
         let hasInitialPack = false;
@@ -2396,28 +1984,30 @@
       return true;
     };
 
-    // Capture '/' shortcut cleanly to focus inline search, and Escape to close All-Trails Grid
+    // Keyboard shortcuts: '/' focuses search, ArrowLeft/ArrowRight slide the carousel
     document.addEventListener('keydown', (ev) => {
       if (document.body.dataset.view !== 'trails') return;
+      const target = ev.composedPath ? ev.composedPath()[0] : ev.target;
+      if (target?.matches?.('input, textarea')) return;
       const root = document.getElementById('trails')?.shadowRoot;
-      if (ev.key === 'Escape') {
-        const ov = root?.querySelector('.ai-f-grid-overlay.open');
-        if (ov) {
+      if (!root) return;
+
+      if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        const deck = root.querySelector('.ai-f-deck');
+        if (deck?.__aiStepSlide?.(ev.key === 'ArrowRight' ? 1 : -1)) {
           ev.preventDefault();
-          ov.classList.remove('open');
-          ov.setAttribute('aria-hidden', 'true');
-          if (stopGridAsciiLoop) stopGridAsciiLoop();
+          ev.stopImmediatePropagation();
         }
         return;
       }
-      if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      const target = ev.composedPath ? ev.composedPath()[0] : ev.target;
-      if (target?.matches?.('input, textarea')) return;
-      const inp = root?.getElementById('aiTrailSearch');
-      if (inp) {
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-        inp.focus();
+
+      if (ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        const inp = root.getElementById('aiTrailSearch');
+        if (inp) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          inp.focus();
+        }
       }
     }, true);
 
@@ -2426,10 +2016,7 @@
         if (attach()) clearInterval(retry);
       }, 120);
     }
-    new MutationObserver(() => {
-      if (document.body.dataset.view !== 'trails' && stopGridAsciiLoop) stopGridAsciiLoop();
-      attach();
-    }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    new MutationObserver(() => attach()).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTrailsFolderUI);

@@ -46,84 +46,101 @@ header .extras,
   filter: none !important;
 }
 
-/* ── Proper Liquid Glass Bottom Bar & Glassy UI Throughout ── */
+/* ── Apple Liquid Glass Bottom Bar & Refractive Glassy UI Throughout ── */
 .glass,
 .dock .ways,
 .dock .keep {
-  -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
-  backdrop-filter: blur(26px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.08) !important;
+  backdrop-filter: blur(28px) saturate(200%) brightness(1.08) !important;
   background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.13) 0%,
-    rgba(255, 255, 255, 0.045) 45%,
-    rgba(10, 10, 18, 0.44) 100%
+    180deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.065) 42%,
+    rgba(16, 18, 28, 0.34) 76%,
+    rgba(255, 255, 255, 0.11) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 36px rgba(0, 0, 0, 0.56) !important;
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.44),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.22),
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.16),
+    inset -1px 0 1.5px rgba(255, 255, 255, 0.14),
+    0 16px 40px rgba(0, 0, 0, 0.52) !important;
 }
 
 .dock .ways {
-  padding: 5px 10px !important;
-  gap: 2px;
+  padding: 5px 6px !important;
+  gap: 3px;
 }
 
 .dock .ways button {
   position: relative;
+  border-radius: 999px !important;
   background: transparent !important;
-  border: 0 !important;
+  border: 1px solid transparent !important;
   box-shadow: none !important;
-  opacity: 0.45 !important;
+  opacity: 0.54 !important;
   color: var(--retina, #f5f2ec) !important;
-  transition: opacity .22s ease !important;
+  transition: opacity .22s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease !important;
 }
 
 .dock .ways button:hover,
 .dock .ways button:focus-visible {
-  background: transparent !important;
-  box-shadow: none !important;
-  opacity: 0.82 !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18) !important;
+  opacity: 0.9 !important;
 }
 
 .dock .ways button[aria-current="page"] {
-  background: transparent !important;
-  box-shadow: none !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.075) 55%,
+    rgba(255, 255, 255, 0.12) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
+    0 4px 14px rgba(0, 0, 0, 0.24) !important;
   opacity: 1 !important;
   color: var(--retina, #f5f2ec) !important;
 }
 
-/* Bottom Keep button — pure neutral liquid glass, zero color glow */
+/* Bottom Keep button — plump refractive circular Liquid Glass */
 .dock .keep {
   width: 64px !important;
   height: 64px !important;
   border-radius: 50% !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.13) 0%,
-    rgba(255, 255, 255, 0.045) 45%,
-    rgba(10, 10, 18, 0.44) 100%
+  border-color: rgba(255, 255, 255, 0.26) !important;
+  background: radial-gradient(
+    120% 100% at 50% 0%,
+    rgba(255, 255, 255, 0.21) 0%,
+    rgba(255, 255, 255, 0.06) 48%,
+    rgba(16, 18, 28, 0.36) 80%,
+    rgba(255, 255, 255, 0.14) 100%
   ) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 36px rgba(0, 0, 0, 0.56) !important;
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.48),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.18),
+    0 16px 40px rgba(0, 0, 0, 0.54) !important;
 }
 .dock .keep:hover,
 .dock .keep[aria-current] {
-  border-color: rgba(255, 255, 255, 0.32) !important;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.17) 0%,
-    rgba(255, 255, 255, 0.06) 45%,
-    rgba(10, 10, 18, 0.44) 100%
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  background: radial-gradient(
+    120% 100% at 50% 0%,
+    rgba(255, 255, 255, 0.27) 0%,
+    rgba(255, 255, 255, 0.09) 48%,
+    rgba(18, 20, 32, 0.34) 80%,
+    rgba(255, 255, 255, 0.18) 100%
   ) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 36px rgba(0, 0, 0, 0.56) !important;
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.56),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.28),
+    0 18px 44px rgba(0, 0, 0, 0.58) !important;
 }
 
 /* Glassy UI throughout (Open panel, Why panel, Keep inputs, Trails, Cards) */
@@ -132,22 +149,28 @@ header .extras,
 #arrive textarea,
 #arrive input,
 #about textarea {
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(12, 12, 20, 0.58)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.11), rgba(14, 16, 26, 0.48)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.3),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
+    0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
 #about,
 #why-panel {
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  backdrop-filter: blur(24px) saturate(170%);
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(10, 10, 18, 0.62)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  border-radius: 18px !important;
+  -webkit-backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
+  backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.14) 0%, rgba(16, 18, 30, 0.52) 60%, rgba(255, 255, 255, 0.08) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 22px !important;
   padding: 20px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 18px 44px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.4),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
+    0 20px 48px rgba(0, 0, 0, 0.56);
 }
 
 /* ── Remove Hover Pill from Top UI ── */
@@ -320,7 +343,7 @@ body[data-view="cosmos"] #cosmos-head {
 body[data-view="cosmos"] #ai-cosmos-rail {
   display: block;
 }
-/* Unified 2-pass SVG silhouette behind rail + liquid neck + morphing panel (zero internal seams) */
+/* Unified 2-pass SVG silhouette behind rail + liquid neck + morphing panel (Liquid Glass, zero internal seams) */
 .ai-rail-shell {
   position: absolute;
   top: 0;
@@ -328,16 +351,16 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   overflow: visible;
   pointer-events: none;
   z-index: 0;
-  filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.58));
 }
 .ai-rail-shell .shell-rim * {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.16);
-  stroke-width: 2;
+  stroke: url(#ai-rail-glass-rim);
+  stroke-width: 2.2;
   stroke-linejoin: round;
 }
 .ai-rail-shell .shell-body * {
-  fill: rgba(12, 13, 19, 0.94);
+  fill: url(#ai-rail-glass-fill);
   stroke: none;
 }
 .ai-rail-pill {
@@ -355,6 +378,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   pointer-events: auto;
   z-index: 2;
 }
+/* Active Cosmos rail indicator — Meadow Flower Pink (#F07BB4) in Liquid Glass */
 .ai-rail-thumb {
   position: absolute;
   top: 12px;
@@ -362,9 +386,12 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 224, 184, 0.36) 0%, rgba(242, 166, 90, 0.24) 55%, rgba(90, 166, 242, 0.14) 100%);
-  border: 1px solid rgba(242, 166, 90, 0.46);
-  box-shadow: inset 0 1px 1px rgba(255, 244, 226, 0.36), 0 0 20px rgba(242, 166, 90, 0.38);
+  background: radial-gradient(circle at 35% 25%, rgba(255, 224, 240, 0.44) 0%, rgba(240, 123, 180, 0.34) 55%, rgba(240, 123, 180, 0.16) 100%);
+  border: 1px solid rgba(240, 123, 180, 0.62);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 236, 246, 0.54),
+    inset 0 -1px 1.5px rgba(240, 123, 180, 0.32),
+    0 0 22px rgba(240, 123, 180, 0.42);
   pointer-events: none;
   z-index: 0;
   will-change: transform;
@@ -377,7 +404,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: rgba(232, 228, 220, 0.56);
+  color: rgba(240, 236, 244, 0.62);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -386,10 +413,11 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 }
 .ai-rail-btn:hover,
 .ai-rail-btn.active {
-  color: #fff6ea;
+  color: #fff4fa;
 }
 .ai-rail-btn.active svg {
-  filter: drop-shadow(0 0 6px rgba(242, 166, 90, 0.6));
+  color: #ffd0e8;
+  filter: drop-shadow(0 0 7px rgba(240, 123, 180, 0.72));
 }
 .ai-rail-btn:active {
   transform: scale(0.9);
@@ -401,8 +429,8 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   width: 5.5px;
   height: 5.5px;
   border-radius: 50%;
-  background: #f2a65a;
-  box-shadow: 0 0 8px rgba(242, 166, 90, 0.95);
+  background: #F07BB4;
+  box-shadow: 0 0 8px rgba(240, 123, 180, 0.95);
   opacity: 0;
   transform: scale(0.4);
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -467,7 +495,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   flex-direction: column;
   gap: 2px;
 }
-/* Fluid sliding pill highlight behind hovered menu option (matches reference) */
+/* Fluid sliding pill highlight behind hovered menu option (Liquid Glass) */
 .ai-opt-pill {
   position: absolute;
   left: 0;
@@ -475,9 +503,9 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   top: 0;
   height: 36px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.06) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(240, 123, 180, 0.12) 60%, rgba(255, 255, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), inset 0 -1px 1px rgba(255, 255, 255, 0.1);
   pointer-events: none;
   opacity: 0;
   transition:
@@ -497,7 +525,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: rgba(236, 231, 223, 0.72);
+  color: rgba(236, 231, 223, 0.76);
   font: 400 13.5px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
   text-align: left;
   cursor: pointer;
@@ -505,7 +533,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 }
 .ai-rail-opt svg {
   flex: none;
-  opacity: 0.62;
+  opacity: 0.66;
   transition: opacity 0.16s ease, color 0.16s ease, filter 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ai-rail-opt:hover {
@@ -513,8 +541,8 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 }
 .ai-rail-opt:hover svg {
   opacity: 1;
-  color: #f2a65a;
-  filter: drop-shadow(0 0 6px rgba(242, 166, 90, 0.55));
+  color: #F07BB4;
+  filter: drop-shadow(0 0 6px rgba(240, 123, 180, 0.62));
   transform: scale(1.08);
 }
 .ai-rail-opt.selected {
@@ -523,8 +551,8 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 }
 .ai-rail-opt.selected svg {
   opacity: 1;
-  color: #f2a65a;
-  filter: drop-shadow(0 0 6px rgba(242, 166, 90, 0.6));
+  color: #F07BB4;
+  filter: drop-shadow(0 0 6px rgba(240, 123, 180, 0.7));
 }
 .ai-rail-opt.selected::after {
   content: "";
@@ -532,10 +560,10 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f2a65a;
-  box-shadow: 0 0 8px rgba(242, 166, 90, 0.9);
+  background: #F07BB4;
+  box-shadow: 0 0 8px rgba(240, 123, 180, 0.95);
 }
-/* Custom sleek range slider */
+/* Custom sleek range slider — Meadow Flower Pink */
 .ai-rail-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -546,36 +574,37 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   cursor: pointer;
 }
 .ai-rail-slider::-webkit-slider-runnable-track {
-  height: 2px;
+  height: 2.5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(242, 166, 90, 0.45), rgba(255, 255, 255, 0.24), rgba(90, 166, 242, 0.45));
+  background: linear-gradient(90deg, rgba(240, 123, 180, 0.62), rgba(255, 255, 255, 0.28), rgba(240, 123, 180, 0.85));
 }
 .ai-rail-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -6px;
+  width: 15px;
+  height: 15px;
+  margin-top: -6.5px;
   border-radius: 50%;
-  background: #fff6ea;
-  box-shadow: 0 0 12px rgba(242, 166, 90, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #ffd8ec 55%, #F07BB4 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 14px rgba(240, 123, 180, 0.8), 0 2px 6px rgba(0, 0, 0, 0.45);
   transition: transform 0.15s ease;
 }
 .ai-rail-slider::-webkit-slider-thumb:hover {
   transform: scale(1.2);
 }
 .ai-rail-slider::-moz-range-track {
-  height: 2px;
+  height: 2.5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(242, 166, 90, 0.45), rgba(255, 255, 255, 0.24), rgba(90, 166, 242, 0.45));
+  background: linear-gradient(90deg, rgba(240, 123, 180, 0.62), rgba(255, 255, 255, 0.28), rgba(240, 123, 180, 0.85));
 }
 .ai-rail-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: 50%;
-  background: #fff6ea;
-  box-shadow: 0 0 12px rgba(242, 166, 90, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #ffd8ec 55%, #F07BB4 100%);
+  box-shadow: 0 0 14px rgba(240, 123, 180, 0.8), 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 .ai-rail-stops {
   display: grid;
@@ -583,23 +612,25 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   gap: 4px;
 }
 .ai-rail-stops button {
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
-  color: rgba(236, 231, 223, 0.58);
+  color: rgba(236, 231, 223, 0.62);
   font: 400 12.5px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
   padding: 7px 4px;
   border-radius: 999px;
   text-align: center;
   cursor: pointer;
-  transition: color 0.16s ease, background 0.18s ease;
+  transition: color 0.16s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .ai-rail-stops button:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
 }
 .ai-rail-stops button.selected {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.14);
+  color: #fff4fa;
+  background: linear-gradient(180deg, rgba(240, 123, 180, 0.34) 0%, rgba(240, 123, 180, 0.16) 100%);
+  border-color: rgba(240, 123, 180, 0.54);
+  box-shadow: inset 0 1px 1px rgba(255, 232, 244, 0.4), 0 0 12px rgba(240, 123, 180, 0.22);
   font-weight: 500;
 }
 .ai-rail-search-row {
@@ -609,22 +640,23 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   padding: 0 12px;
   height: 38px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24);
   transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.2s ease;
 }
 .ai-rail-search-row:focus-within {
-  border-color: rgba(242, 166, 90, 0.52);
-  background: rgba(255, 255, 255, 0.085);
-  box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.12);
+  border-color: rgba(240, 123, 180, 0.65);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 1px rgba(255, 232, 244, 0.3), 0 0 0 3px rgba(240, 123, 180, 0.18);
 }
 .ai-rail-search-row svg {
   flex: none;
-  opacity: 0.62;
+  opacity: 0.65;
 }
 .ai-rail-search-row:focus-within svg {
   opacity: 1;
-  color: #f2a65a;
+  color: #F07BB4;
 }
 .ai-rail-search-row input {
   flex: 1;
@@ -655,7 +687,7 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 }
 .ai-rail-reset-note {
   font-size: 12.5px;
-  color: rgba(236, 231, 223, 0.68);
+  color: rgba(236, 231, 223, 0.72);
   margin: 0 6px 10px;
   line-height: 1.42;
 }
@@ -663,16 +695,17 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   width: 100%;
   padding: 9px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(242, 166, 90, 0.34);
-  background: linear-gradient(135deg, rgba(242, 166, 90, 0.18), rgba(90, 166, 242, 0.12));
-  color: #fff6ea;
+  border: 1px solid rgba(240, 123, 180, 0.52);
+  background: linear-gradient(180deg, rgba(240, 123, 180, 0.3) 0%, rgba(240, 123, 180, 0.14) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 232, 244, 0.42), inset 0 -1px 1px rgba(240, 123, 180, 0.24);
+  color: #fff4fa;
   font: 500 13px/1.2 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
 .ai-rail-reset-btn:hover {
-  background: linear-gradient(135deg, rgba(242, 166, 90, 0.28), rgba(90, 166, 242, 0.20));
-  border-color: rgba(242, 166, 90, 0.56);
+  background: linear-gradient(180deg, rgba(240, 123, 180, 0.4) 0%, rgba(240, 123, 180, 0.22) 100%);
+  border-color: rgba(240, 123, 180, 0.72);
 }
 .ai-rail-reset-btn:active {
   transform: scale(0.97);
@@ -1834,31 +1867,40 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 }
 #keeping textarea#thought,
 #arrive textarea#seed {
-  min-height: 58px !important;
-  height: 58px;
-  padding: 16px 22px !important;
+  min-height: 60px !important;
+  height: 60px;
+  padding: 17px 24px !important;
   resize: none !important;
   overflow-y: hidden;
-  border-radius: 14px !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 26px !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
   line-height: 1.48 !important;
-  background: linear-gradient(155deg, rgba(24, 25, 36, 0.82) 0%, rgba(11, 12, 20, 0.86) 55%, rgba(9, 10, 16, 0.90) 100%) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(28, 30, 44, 0.56) 38%,
+    rgba(12, 14, 24, 0.72) 78%,
+    rgba(255, 255, 255, 0.08) 100%
+  ) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 14px 38px rgba(0, 0, 0, 0.42) !important;
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.14),
+    0 16px 42px rgba(0, 0, 0, 0.48) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   transition: border-color 0.24s ease, box-shadow 0.24s ease !important;
 }
 #keeping textarea#thought:focus,
 #arrive textarea#seed:focus {
-  border-color: rgba(242, 166, 90, 0.44) !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 212, 158, 0.22),
-    inset 2px 0 8px -2px rgba(90, 166, 242, 0.45),
-    inset -2px 0 8px -2px rgba(242, 166, 90, 0.45),
-    0 16px 42px rgba(0, 0, 0, 0.5),
-    0 0 24px rgba(242, 166, 90, 0.1) !important;
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.48),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
+    inset 2px 0 8px -2px rgba(90, 166, 242, 0.38),
+    inset -2px 0 8px -2px rgba(240, 123, 180, 0.38),
+    0 18px 46px rgba(0, 0, 0, 0.54),
+    0 0 26px rgba(255, 255, 255, 0.08) !important;
 }
 
 /* Inline ghost-tag ("Specify?") tracking right beside typed text with zero lag or overlap */
@@ -1884,8 +1926,8 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 }
 .keep-type-trigger {
   appearance: none;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(36, 38, 52, 0.28) 55%, rgba(16, 17, 26, 0.44) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(36, 38, 52, 0.34) 55%, rgba(255, 255, 255, 0.1) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 999px;
   padding: 5px 11px 5px 9px;
   display: inline-flex;
@@ -1893,11 +1935,11 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   gap: 6px;
   font: 400 12px/1 var(--ui, system-ui, sans-serif);
   letter-spacing: 0.02em;
-  color: rgba(238, 234, 226, 0.78);
+  color: rgba(244, 240, 236, 0.88);
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 18px rgba(0, 0, 0, 0.32);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
-  backdrop-filter: blur(18px) saturate(155%);
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.44), inset 0 -1px 1.5px rgba(255, 255, 255, 0.18), 0 6px 18px rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
   transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 .keep-dot {
@@ -1945,12 +1987,12 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   top: calc(100% + 8px);
   min-width: 240px;
   padding: 7px;
-  border-radius: 18px;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(34, 36, 50, 0.36) 46%, rgba(14, 15, 24, 0.58) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  -webkit-backdrop-filter: blur(26px) saturate(165%);
-  backdrop-filter: blur(26px) saturate(165%);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(30, 34, 48, 0.46) 46%, rgba(14, 16, 26, 0.62) 84%, rgba(255, 255, 255, 0.1) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.56), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42), inset 0 -1.5px 2px rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  backdrop-filter: blur(28px) saturate(195%);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -2017,7 +2059,7 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   color: #ffbe78;
 }
 
-/* Tactile Afterimage chromatic-edge glass pill for "Keep" / "Resynthesize" / "Done" / "Keep it" */
+/* Tactile Liquid Glass pill for "Keep" / "Resynthesize" / "Done" / "Keep it" */
 #keeping #keep-button,
 #keeping #done,
 #arrive #seed-form button[type="submit"],
@@ -2026,37 +2068,47 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 24px !important;
+  padding: 11px 26px !important;
   border-radius: 999px !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  background: linear-gradient(135deg, rgba(242, 166, 90, 0.16) 0%, rgba(16, 17, 26, 0.88) 52%, rgba(90, 166, 242, 0.16) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(20, 22, 34, 0.52) 78%,
+    rgba(255, 255, 255, 0.14) 100%
+  ) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  color: #fff4e2 !important;
-  font: 400 13.5px/1 var(--ui, "Familjen Grotesk", system-ui, sans-serif) !important;
-  letter-spacing: 0.03em;
+  color: #ffffff !important;
+  font: 500 13.5px/1 var(--ui, "Familjen Grotesk", system-ui, sans-serif) !important;
+  letter-spacing: 0.02em;
   text-decoration: none !important;
   cursor: pointer;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 2px 0 6px -2px rgba(90, 166, 242, 0.42),
-    inset -2px 0 6px -2px rgba(242, 166, 90, 0.42),
-    0 10px 26px rgba(0, 0, 0, 0.42);
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.52),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.26),
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.18),
+    0 12px 30px rgba(0, 0, 0, 0.44);
   transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease !important;
 }
 #keeping #keep-button:hover,
 #keeping #done:hover,
 #arrive #seed-form button[type="submit"]:hover,
 #arrive #seed-next:hover {
-  border-color: rgba(242, 166, 90, 0.52) !important;
-  background: linear-gradient(135deg, rgba(242, 166, 90, 0.22) 0%, rgba(18, 19, 30, 0.78) 50%, rgba(90, 166, 242, 0.18) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.12) 44%,
+    rgba(24, 26, 40, 0.5) 78%,
+    rgba(255, 255, 255, 0.19) 100%
+  ) !important;
   transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 212, 158, 0.3),
-    inset 2px 0 8px -2px rgba(90, 166, 242, 0.58),
-    inset -2px 0 8px -2px rgba(242, 166, 90, 0.58),
-    0 12px 30px rgba(0, 0, 0, 0.5),
-    0 0 20px rgba(242, 166, 90, 0.16);
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.62),
+    inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.32),
+    0 14px 34px rgba(0, 0, 0, 0.52);
 }
 #keeping #keep-button:active,
 #keeping #done:active,
@@ -2110,10 +2162,10 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
     flex: 1 1 auto !important;
   }
   #keeping:has(#result:not([hidden])) #keep-form textarea#thought {
-    min-height: 50px !important;
-    padding: 13px 20px !important;
+    min-height: 52px !important;
+    padding: 13px 22px !important;
     font-size: 16.5px !important;
-    border-radius: 12px !important;
+    border-radius: 24px !important;
   }
   #keeping:has(#result:not([hidden])) #keep-form .say {
     margin-top: 0 !important;

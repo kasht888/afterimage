@@ -169,9 +169,10 @@ void main() {
     vec3 col = uGrass * (0.07 + 0.16 * F.z) + uTips * 0.05 * F.z;
     // The far field fades out before the horizon, where the dusk band takes over.
     col *= exp(-w / 70.0) * (0.75 + 0.5 * vnoise(vW.xz * 1.7));
+    if (max(col.r, max(col.g, col.b)) < 0.014) discard;
     o0 = vec4(min(col * uGain, vec3(1.0)), 1.0);
-    // Grain runs up the screen: distant grass reads as upright strokes.
-    o1 = vec4(0.0, 0.5, logDepth(w), 1.0 / 8.0);
+    // Grain runs up the screen: distant grass reads as upright strokes (part 0 = ground, never silhouette-edged).
+    o1 = vec4(0.0, 0.5, logDepth(w), 0.0);
 }`,ve=`#version 300 es
 precision highp float;
 layout(location = 1) in vec4 iA;
@@ -429,8 +430,8 @@ void main() {
         float r = L * 1.3 + (hs - 0.5) * 0.3;
         g = r < 0.3 ? 15 : (h2 < 0.45 ? 16 : (h2 < 0.75 ? 17 : 19));
         br = L * 1.1 + 0.08;
-    } else if (sil) {
-        // A blade against the sky (or the horizon line): stroke along the edge.
+    } else if (sil && part > 0.5 && L > 0.03) {
+        // A blade against the sky: stroke along the edge (never the flat ground horizon).
         g = lineG(atan(gy, gx) + PI * 0.5, inner > 0.6);
         br = L * 0.95 + 0.06;
     } else {
