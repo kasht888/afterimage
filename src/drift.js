@@ -366,6 +366,7 @@ Rules:
       models: (prefetch ? llm.resolvePrefetchModels?.(model) : llm.resolveFastDriftModels?.(model)) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
       ground: false,
+      lowPriority: prefetch,
       system,
       user,
       schema: EXPAND_SCHEMA,

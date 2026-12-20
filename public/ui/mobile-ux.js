@@ -395,6 +395,12 @@
         drag.sp += (target - drag.sp) * (1 - Math.exp(-dt / 30));
         render(drag.dir, drag.sp, 0, drag.v);
 
+        // Emit mobile peek intent once per gesture so Smart 2-Turns-Ahead warms this direction's next turn
+        if (valid && drag.sp >= 0.14 && !drag.peekEmitted) {
+          drag.peekEmitted = true;
+          try { window.dispatchEvent(new CustomEvent('ai:peek', { detail: { dir: drag.dir } })); } catch {}
+        }
+
         // Pure distance-based progression (0 -> 1 strictly tracks how far the finger swiped)
         const valid = shown === drag.dir;
         const START_P = 0.12;
@@ -440,7 +446,7 @@
       const fr = fovea()?.getBoundingClientRect();
       const scrolled = document.getElementById('trace')?.scrollTop || 0;
       at = el && fr ? { el, top: r.top + scrolled, left: fr.left, width: fr.width } : null;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, dir: null, p: 0, sp: 0, v: 0, lastP: 0, lastT: e.timeStamp, lock: 0, locked: false, lockedAt: 0, rafT: 0 };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, dir: null, p: 0, sp: 0, v: 0, lastP: 0, lastT: e.timeStamp, lock: 0, locked: false, lockedAt: 0, peekEmitted: false, rafT: 0 };
       document.body.classList.add('ai-dragging');
     }, true);
 

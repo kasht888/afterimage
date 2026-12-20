@@ -1,19 +1,26 @@
 // Live-server companion + interactive visual upgrades:
-// 1) Stateless node_snapshot on Drift/Stranger calls + /api/event direction logging + 1-ahead prefetch
+// 1) Stateless node_snapshot on Drift/Stranger calls + /api/event direction logging + Smart 2-turns-ahead prefetch
 // 2) Gradual Cosmos zoom slider + automatic non-intersecting greyed-out text phase-in
 // 3) Mouse-reactive ASCII glow behind Keeps with brighter central core
 (() => {
+  const DIRS = ['deeper', 'closer', 'kin', 'stranger'];
   const nodeCache = new Map();
-  const prefetchInflight = new Map(); // node_id -> Promise<json | null>
+  const prefetchInflight = new Map(); // node_id -> { promise, controller, depth, branchDir }
   const prefetchDone = new Map();     // node_id -> json
-  const prefetchQueue = [];           // { nid, trail, far, epoch }
-  const PREFETCH_CONCURRENCY = 2;
-  const PREFETCH_CACHE_MAX = 120;
+  const prefetchQueue = [];           // { nid, trail, far, epoch, tier, depth, branchDir }
+  const PREFETCH_CONCURRENCY = 3;
+  const PREFETCH_CACHE_MAX = 180;
   let prefetchActive = 0;
   let prefetchEpoch = 0;
   let prefetchTimer = 0;
+  let liveApiInflight = 0;
   let hasScheduledPrefetch = false;
   let currentTrail = [];
+  let prevNodeId = '';
+  let lastMoveDir = '';
+  let moveStreak = 0;
+  let activeIntent = null; // { parentId, dir, nid, trail }
+  let momentumTarget = null; // { parentId, dir, nid, trail, full4 }
 
   const rememberNodes = (map) => {
     if (!map || typeof map !== 'object') return;
@@ -51,11 +58,24 @@
 
   const getFar = () => Number(document.querySelector('[name=far]:checked')?.value || 2);
 
+  function enqueueDepth2Children(parentNid, parentTrail, branchDir, onlyDirs = DIRS) {
+    const node = getNode(parentNid);
+    if (!node?.n) return;
+    const far = getFar();
+    for (const d of onlyDirs) {
+      const childId = node.n[d];
+      if (!childId) continue;
+      enqueuePrefetchOne(childId, [...parentTrail, childId], far, { tier: 2, depth: 2, branchDir });
+    }
+  }
+
   function rememberPrefetchResult(nid, j) {
     if (!j || !j.node) return;
     if (j.nodes) rememberNodes(j.nodes);
     if (nodeCache.has(nid)) {
       Object.assign(nodeCache.get(nid), { n: j.node.n, r: j.node.r, x_open: false });
+    } else {
+      nodeCache.set(nid, { n: j.node.n, r: j.node.r, x_open: false });
     }
     prefetchDone.delete(nid);
     prefetchDone.set(nid, j);
@@ -67,22 +87,63 @@
     if (typeof window.__AI_MERGE_PREFETCH === 'function') {
       try { window.__AI_MERGE_PREFETCH(nid, j.node, j.nodes || {}); } catch {}
     }
+
+    // Smart Depth-2 Cascade: if this depth-1 node was the user's hovered/peeked intent OR momentum branch,
+    // immediately warm its children while the user is still reading!
+    const curId = window.__AI_CUR;
+    if (activeIntent && activeIntent.nid === nid && activeIntent.parentId === curId) {
+      enqueueDepth2Children(nid, activeIntent.trail, activeIntent.dir, DIRS);
+    }
+    if (momentumTarget && momentumTarget.nid === nid && momentumTarget.parentId === curId) {
+      const dirs = momentumTarget.full4 ? DIRS : [momentumTarget.dir];
+      enqueueDepth2Children(nid, momentumTarget.trail, momentumTarget.dir, dirs);
+    }
+  }
+
+  function abortStalePrefetches(keepSet = new Set(), { onlyDepth2 = true, onlyBranchDir = '' } = {}) {
+    for (let i = prefetchQueue.length - 1; i >= 0; i--) {
+      const q = prefetchQueue[i];
+      if (onlyBranchDir && q.branchDir !== onlyBranchDir) continue;
+      if (onlyDepth2 && q.depth < 2) continue;
+      if (!keepSet.has(q.nid)) prefetchQueue.splice(i, 1);
+    }
+    for (const [nid, rec] of prefetchInflight.entries()) {
+      if (onlyBranchDir && rec.branchDir !== onlyBranchDir) continue;
+      if (onlyDepth2 && rec.depth < 2) continue;
+      if (!keepSet.has(nid)) {
+        try { rec.controller?.abort(); } catch {}
+      }
+    }
   }
 
   function resetPrefetchState() {
     prefetchEpoch++;
     clearTimeout(prefetchTimer);
+    activeIntent = null;
+    momentumTarget = null;
+    prevNodeId = '';
+    lastMoveDir = '';
+    moveStreak = 0;
+    abortStalePrefetches(new Set(), { onlyDepth2: false });
     prefetchQueue.length = 0;
     prefetchDone.clear();
     nodeCache.clear();
   }
 
   function drainPrefetchQueue() {
+    // Pause background prefetches while any live user action (Keep / Drift / Stranger / Feedback) is in flight
+    if (liveApiInflight > 0) return;
     while (prefetchActive < PREFETCH_CONCURRENCY && prefetchQueue.length > 0) {
-      const item = prefetchQueue.shift();
+      if (liveApiInflight > 0) return;
+      // Pick highest priority (lowest tier: 0 urgent depth-1 -> 1 normal depth-1 -> 2 smart depth-2)
+      let bestIdx = 0;
+      for (let i = 1; i < prefetchQueue.length; i++) {
+        if (prefetchQueue[i].tier < prefetchQueue[bestIdx].tier) bestIdx = i;
+      }
+      const [item] = prefetchQueue.splice(bestIdx, 1);
       if (!item) continue;
       if (item.epoch !== prefetchEpoch) continue;
-      const { nid, trail, far } = item;
+      const { nid, trail, far, depth, branchDir } = item;
       const nb = getNode(nid);
       if (!nb || !nb.x_open) continue;
       if (prefetchDone.has(nid)) {
@@ -92,9 +153,11 @@
       if (prefetchInflight.has(nid)) continue;
 
       prefetchActive++;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const p = origFetch('/api/drift/expand', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller?.signal,
         body: JSON.stringify({
           node_id: nid,
           node_snapshot: snapOf(nid),
@@ -115,37 +178,54 @@
         })
         .catch(() => null)
         .finally(() => {
-          prefetchInflight.delete(nid);
+          if (prefetchInflight.get(nid)?.controller === controller) {
+            prefetchInflight.delete(nid);
+          }
           prefetchActive = Math.max(0, prefetchActive - 1);
           drainPrefetchQueue();
         });
-      prefetchInflight.set(nid, p);
+      prefetchInflight.set(nid, { promise: p, controller, depth, branchDir });
     }
   }
 
-  function enqueuePrefetchOne(nid, trail, far, priority = false) {
+  function enqueuePrefetchOne(nid, trail, far, opts = {}) {
     if (!nid) return;
+    const priority = typeof opts === 'boolean' ? opts : Boolean(opts.priority);
+    const depth = typeof opts === 'object' && opts.depth ? opts.depth : 1;
+    const tier = typeof opts === 'object' && Number.isFinite(opts.tier) ? opts.tier : (priority ? 0 : depth >= 2 ? 2 : 1);
+    const branchDir = typeof opts === 'object' ? (opts.branchDir || '') : '';
+
     const nb = getNode(nid);
-    if (!nb || !nb.x_open) return;
+    if (!nb) return;
+    if (!nb.x_open) {
+      // Already hydrated — still allow depth-1 intent/momentum hooks to cascade to depth-2
+      if (depth === 1 && activeIntent?.nid === nid && activeIntent.parentId === window.__AI_CUR) {
+        enqueueDepth2Children(nid, activeIntent.trail, activeIntent.dir, DIRS);
+      }
+      if (depth === 1 && momentumTarget?.nid === nid && momentumTarget.parentId === window.__AI_CUR) {
+        enqueueDepth2Children(nid, momentumTarget.trail, momentumTarget.dir, momentumTarget.full4 ? DIRS : [momentumTarget.dir]);
+      }
+      return;
+    }
     if (prefetchDone.has(nid)) {
       rememberPrefetchResult(nid, prefetchDone.get(nid));
       return;
     }
-    if (prefetchInflight.has(nid)) return;
+    if (prefetchInflight.has(nid)) {
+      // Upgrade an in-flight depth-2 request to depth-1 if the user moved closer to it so it won't be aborted!
+      const rec = prefetchInflight.get(nid);
+      if (rec && depth < rec.depth) rec.depth = depth;
+      return;
+    }
 
     const idx = prefetchQueue.findIndex((x) => x.nid === nid);
     if (idx >= 0) {
-      if (priority && idx > 0) {
-        const [hit] = prefetchQueue.splice(idx, 1);
-        hit.epoch = prefetchEpoch;
-        prefetchQueue.unshift(hit);
-      } else {
-        prefetchQueue[idx].epoch = prefetchEpoch;
-      }
+      prefetchQueue[idx].epoch = prefetchEpoch;
+      prefetchQueue[idx].tier = Math.min(prefetchQueue[idx].tier, tier);
+      prefetchQueue[idx].depth = Math.min(prefetchQueue[idx].depth, depth);
+      if (branchDir) prefetchQueue[idx].branchDir = branchDir;
     } else {
-      const entry = { nid, trail, far, epoch: prefetchEpoch };
-      if (priority) prefetchQueue.unshift(entry);
-      else prefetchQueue.push(entry);
+      prefetchQueue.push({ nid, trail, far, epoch: prefetchEpoch, tier, depth, branchDir });
     }
     drainPrefetchQueue();
   }
@@ -157,44 +237,118 @@
     prefetchEpoch++;
     const myEpoch = prefetchEpoch;
     const baseTrail = Array.isArray(trail) && trail.length ? trail : [parentId];
+    activeIntent = null;
+    momentumTarget = null;
+
+    // Abort stale depth-2 prefetches from previous node that are NOT the new node or its immediate neighbours
+    const parentNow = getNode(parentId);
+    const keepSet = new Set([parentId, ...Object.values(parentNow?.n || {}).filter(Boolean)]);
+    abortStalePrefetches(keepSet, { onlyDepth2: true });
+
     const run = () => {
       if (myEpoch !== prefetchEpoch) return;
       const parent = getNode(parentId);
       if (!parent?.n) return;
       const far = getFar();
-      for (const dir of ['deeper', 'closer', 'kin', 'stranger']) {
-        const nid = parent.n[dir];
-        if (!nid) continue;
-        enqueuePrefetchOne(nid, [...baseTrail, nid], far, false);
+
+      // If user arrived via a direction (e.g. Deeper or Kin), prioritize straight-line momentum first!
+      const orderedDirs = lastMoveDir && DIRS.includes(lastMoveDir)
+        ? [lastMoveDir, ...DIRS.filter((d) => d !== lastMoveDir)]
+        : DIRS;
+
+      if (lastMoveDir && parent.n[lastMoveDir]) {
+        const mNid = parent.n[lastMoveDir];
+        momentumTarget = {
+          parentId,
+          dir: lastMoveDir,
+          nid: mNid,
+          trail: [...baseTrail, mNid],
+          full4: moveStreak >= 2,
+        };
       }
+
+      orderedDirs.forEach((dir, i) => {
+        const nid = parent.n[dir];
+        if (!nid) return;
+        const isMomentum = i === 0 && dir === lastMoveDir;
+        enqueuePrefetchOne(nid, [...baseTrail, nid], far, {
+          tier: isMomentum ? 0 : 1,
+          depth: 1,
+          branchDir: dir,
+        });
+      });
     };
     if (delayMs <= 0) run();
     else prefetchTimer = setTimeout(run, delayMs);
   }
 
-  // Trigger 1-ahead prefetch on EVERY Drift arrival (boot, Cosmos/Trails jump, keyboard, or instant prefetched step!)
-  window.addEventListener('ai:node', (ev) => {
-    const id = ev?.detail?.id;
-    const trail = Array.isArray(ev?.detail?.trail) && ev.detail.trail.length ? ev.detail.trail : (id ? [id] : []);
-    currentTrail = trail;
-    if (id) prefetchNeighbours(id, trail, 140);
-  });
-
-  // Hover/focus boost: move the hovered direction to the front of the prefetch queue immediately
-  const boostHoveredNeighbour = (ev) => {
-    const nb = ev.target?.closest?.('.neighbour[data-dir]');
-    if (!nb) return;
-    const dir = nb.getAttribute('data-dir');
+  // Smart Depth-2 Intent: triggered immediately on desktop hover/focus OR mobile swipe peek
+  function boostDirectionIntent(dir) {
+    if (!DIRS.includes(dir)) return;
     const curId = window.__AI_CUR;
-    if (!curId || !dir) return;
+    if (!curId) return;
     const parent = getNode(curId);
     const nid = parent?.n?.[dir];
     if (!nid) return;
+    if (activeIntent && activeIntent.parentId === curId && activeIntent.dir === dir && activeIntent.nid === nid) {
+      return;
+    }
     const baseTrail = currentTrail.length ? currentTrail : [curId];
-    enqueuePrefetchOne(nid, [...baseTrail, nid], getFar(), true);
+    const nextTrail = [...baseTrail, nid];
+    activeIntent = { parentId: curId, dir, nid, trail: nextTrail };
+
+    const target = getNode(nid);
+    if (target && !target.x_open && target.n) {
+      // Depth-1 already hydrated -> immediately warm all 4 Depth-2 grandchildren!
+      enqueueDepth2Children(nid, nextTrail, dir, DIRS);
+    } else {
+      // Promote Depth-1 to urgent tier 0; rememberPrefetchResult will cascade its 4 children the instant it resolves!
+      enqueuePrefetchOne(nid, nextTrail, getFar(), { tier: 0, depth: 1, branchDir: dir });
+    }
+  }
+
+  // Trigger smart prefetch on EVERY Drift arrival & detect directional momentum streak
+  window.addEventListener('ai:node', (ev) => {
+    const id = ev?.detail?.id;
+    const trail = Array.isArray(ev?.detail?.trail) && ev.detail.trail.length ? ev.detail.trail : (id ? [id] : []);
+    if (id && prevNodeId && prevNodeId !== id) {
+      const prev = getNode(prevNodeId);
+      const arrivedDir = DIRS.find((d) => prev?.n?.[d] === id) || '';
+      if (arrivedDir) {
+        moveStreak = arrivedDir === lastMoveDir ? moveStreak + 1 : 1;
+        lastMoveDir = arrivedDir;
+      } else {
+        moveStreak = 0;
+        lastMoveDir = '';
+      }
+    }
+    if (id) prevNodeId = id;
+    currentTrail = trail;
+    if (id) prefetchNeighbours(id, trail, 110);
+  });
+
+  // Desktop hover / keyboard focus -> Smart 2-turns-ahead intent boost
+  const boostHoveredNeighbour = (ev) => {
+    const nb = ev.target?.closest?.('.neighbour[data-dir]');
+    if (!nb) return;
+    boostDirectionIntent(nb.getAttribute('data-dir'));
   };
   document.addEventListener('pointerenter', boostHoveredNeighbour, true);
   document.addEventListener('focusin', boostHoveredNeighbour, true);
+
+  // Mobile swipe peek -> Smart 2-turns-ahead intent boost the instant user starts dragging toward a direction
+  window.addEventListener('ai:peek', (ev) => {
+    const dir = ev?.detail?.dir;
+    if (dir) boostDirectionIntent(dir);
+  });
+
+  // Changing Stranger "How far" dial cancels stale Stranger depth-2 prefetches immediately
+  document.addEventListener('change', (ev) => {
+    if (ev.target?.matches?.('[name="far"]')) {
+      abortStalePrefetches(new Set(), { onlyDepth2: true, onlyBranchDir: 'stranger' });
+      if (activeIntent?.dir === 'stranger') activeIntent = null;
+    }
+  }, true);
 
   let selectedKeepForm = '';
 
@@ -208,7 +362,7 @@
     const pathOnly = url.split('?')[0];
     const method = String(init?.method || 'GET').toUpperCase();
     const isApiPost = method === 'POST' && typeof init?.body === 'string'
-      && /\/api\/(keeps|drift\/expand|drift\/stranger)$/.test(pathOnly);
+      && /\/api\/(keeps|drift\/expand|drift\/stranger|feedback)$/.test(pathOnly);
     const isStateGet = method === 'GET' && /\/api\/state$/.test(pathOnly);
     const isAuthPost = method === 'POST' && /\/api\/auth\/(login|signup|logout)$/.test(pathOnly);
 
@@ -231,8 +385,10 @@
     // Deduplicate real /api/drift/expand clicks against completed or in-flight prefetches!
     if (/\/api\/drift\/expand$/.test(pathOnly) && parsedBody?.node_id && !parsedBody.prefetch) {
       const nid = String(parsedBody.node_id);
-      // User just navigated to `nid`: cancel stale queued prefetches from the previous node immediately
+      // User just navigated to `nid`: cancel stale depth-2 prefetches from previous node immediately
       prefetchEpoch++;
+      const keepSet = new Set([nid, ...Object.values(getNode(nid)?.n || {}).filter(Boolean)]);
+      abortStalePrefetches(keepSet, { onlyDepth2: true });
       if (parsedBody.force) {
         prefetchDone.delete(nid);
       } else {
@@ -242,8 +398,9 @@
           setTimeout(() => prefetchNeighbours(nid, trail, 30), 0);
           return jsonResponse(cached);
         }
-        if (prefetchInflight.has(nid)) {
-          const j = await prefetchInflight.get(nid);
+        const inflightRec = prefetchInflight.get(nid);
+        if (inflightRec?.promise) {
+          const j = await inflightRec.promise;
           if (j?.node) {
             const trail = Array.isArray(parsedBody.trail) ? parsedBody.trail : [nid];
             setTimeout(() => prefetchNeighbours(nid, trail, 30), 0);
@@ -257,7 +414,17 @@
       }
     }
 
-    const res = await origFetch(input, nextInit);
+    const isLiveUserAction = isApiPost && !parsedBody?.prefetch;
+    if (isLiveUserAction) liveApiInflight++;
+    let res;
+    try {
+      res = await origFetch(input, nextInit);
+    } finally {
+      if (isLiveUserAction) {
+        liveApiInflight = Math.max(0, liveApiInflight - 1);
+        if (liveApiInflight === 0) setTimeout(drainPrefetchQueue, 40);
+      }
+    }
 
     if (isAuthPost && res.ok) {
       resetPrefetchState();
@@ -278,7 +445,7 @@
         if (j?.stranger_id && j?.node) {
           nodeCache.set(j.stranger_id, j.node);
           const baseTrail = Array.isArray(parsedBody?.trail) ? parsedBody.trail : (window.__AI_CUR ? [window.__AI_CUR] : []);
-          setTimeout(() => enqueuePrefetchOne(j.stranger_id, [...baseTrail, j.stranger_id], getFar(), true), 80);
+          setTimeout(() => enqueuePrefetchOne(j.stranger_id, [...baseTrail, j.stranger_id], getFar(), { tier: 0, depth: 1, branchDir: 'stranger' }), 80);
         }
         if (j?.keep?.keep_id) {
           selectedKeepForm = '';

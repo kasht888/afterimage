@@ -164,6 +164,7 @@ export function createLLMClient(rootDir) {
   const windows = new Map(); // poolId -> slots[]
   const waiters = new Set();
   const cooldownUntil = new Map();
+  let liveInFlight = 0;
   const memCache = new Map(); // fast RAM LRU cache (zero disk I/O)
   const MEM_CACHE_MAX = 400;
   const putMem = (k, v) => {
@@ -300,12 +301,14 @@ export function createLLMClient(rootDir) {
     return slots;
   }
 
-  function fits(m, estIn, maxOut, now) {
+  function fits(m, estIn, maxOut, now, lowPriority = false) {
     const slots = pruneAndCount(m, now);
     if (!slots.length) return { ok: true, wait: 0, load: 0 };
     const usedTotal = slots.reduce((a, x) => a + x.tokens, 0);
     const usedOut = slots.reduce((a, x) => a + x.outTokens, 0);
-    const rpmCap = isVertexEntry(m) ? Math.max(60, Math.floor(cfg.rpm * 0.9)) : isCerebrasEntry(m) ? 28 : isGroqEntry(m) ? 26 : Math.max(1, Math.floor(cfg.rpm * 0.9));
+    const baseRpm = isVertexEntry(m) ? Math.max(60, Math.floor(cfg.rpm * 0.9)) : isCerebrasEntry(m) ? 28 : isGroqEntry(m) ? 26 : Math.max(1, Math.floor(cfg.rpm * 0.9));
+    // Reserve ~28% RPM headroom for live user clicks so background prefetches never cause 429s
+    const rpmCap = lowPriority ? Math.max(1, Math.floor(baseRpm * 0.72)) : baseRpm;
     const tpmCap = isVertexEntry(m) ? Math.max(800000, Math.floor(cfg.tpm * 0.85)) : isCerebrasEntry(m) ? 55000 : isGroqEntry(m) ? 6800 : Math.floor(cfg.tpm * 0.85);
     const otpmLimit = isQwen38(rawModel(m)) ? cfg.otpm : 0;
     const okRpm = slots.length < rpmCap;
@@ -320,8 +323,13 @@ export function createLLMClient(rootDir) {
   }
 
   /** Non-blocking least-loaded slot reservation across all candidate models. */
-  async function acquireSlot(estIn, maxTokens, candidates) {
+  async function acquireSlot(estIn, maxTokens, candidates, lowPriority = false) {
     for (;;) {
+      // Yield politely when a live user action (Keep / Drift / Stranger) is waiting for capacity
+      if (lowPriority && liveInFlight > 0) {
+        await Promise.race([sleep(280), new Promise((r) => waiters.add(r))]);
+        continue;
+      }
       const now = Date.now();
       let soonest = 8000;
       const open = available(candidates, now);
@@ -334,7 +342,7 @@ export function createLLMClient(rootDir) {
       let best = null;
       for (const m of open) {
         const maxOut = outFor(m, maxTokens);
-        const f = fits(m, estIn, maxOut, now);
+        const f = fits(m, estIn, maxOut, now, lowPriority);
         if (f.ok) {
           if (!best || f.load < best.load) best = { model: m, maxOut, load: f.load };
         } else {
@@ -352,9 +360,9 @@ export function createLLMClient(rootDir) {
     }
   }
 
-  async function callOnce({ candidates, system, user, schemaName, schema, maxTokens, effort, temp, strict = false, ground = false }) {
+  async function callOnce({ candidates, system, user, schemaName, schema, maxTokens, effort, temp, strict = false, ground = false, lowPriority = false }) {
     const estIn = Math.ceil((system.length + user.length) / 4);
-    const slot = await acquireSlot(estIn, maxTokens, candidates);
+    const slot = await acquireSlot(estIn, maxTokens, candidates, lowPriority);
     const poolId = slot.model;
     const model = rawModel(poolId);
     const useVertex = isVertexEntry(poolId);
@@ -509,7 +517,7 @@ export function createLLMClient(rootDir) {
     }
   }
 
-  async function askJSON({ task, system, user, schema, maxTokens = 650, effort = cfg.reasoning, temperature = 0.5, models, skipCache = false, ground = false }) {
+  async function askJSON({ task, system, user, schema, maxTokens = 650, effort = cfg.reasoning, temperature = 0.5, models, skipCache = false, ground = false, lowPriority = false }) {
     const prefer = models && models.length ? models : defaultPool;
     const cacheKeyFor = (model) => createHash('sha256')
       .update(JSON.stringify({ model, baseUrl: cfg.baseUrl, task, system, user, schema, temperature }))
@@ -535,47 +543,56 @@ export function createLLMClient(rootDir) {
     let curTemp = temperature;
     let curMax = maxTokens;
     let curGround = ground;
+    if (!lowPriority) liveInFlight++;
 
-    for (let attempt = 0; ; attempt++) {
-      const soonestOpen = Math.min(...prefer.map((m) => cooldownUntil.get(m) || 0));
-      if (soonestOpen > Date.now() + 70000) {
-        const mins = Math.ceil((soonestOpen - Date.now()) / 60000);
-        throw Object.assign(new Error(`All configured models are rate-limited right now. Try again in about ${mins} min.`), { status: 429 });
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const soonestOpen = Math.min(...prefer.map((m) => cooldownUntil.get(m) || 0));
+        if (soonestOpen > Date.now() + 70000) {
+          const mins = Math.ceil((soonestOpen - Date.now()) / 60000);
+          throw Object.assign(new Error(`All configured models are rate-limited right now. Try again in about ${mins} min.`), { status: 429 });
+        }
+        try {
+          const res = await callOnce({
+            candidates: prefer, system, user, schemaName: task, schema,
+            maxTokens: curMax, effort: curEffort, temp: curTemp, strict: false, ground: curGround, lowPriority,
+          });
+          validateSchema(schema, res.data);
+          if (cfg.cache) {
+            const key = cacheKeyFor(res.model);
+            putMem(key, res.data);
+            mkdirSync(cacheDir, { recursive: true });
+            writeFileSync(cacheFileFor(key), JSON.stringify(res.data), 'utf8');
+          }
+          return { data: res.data, cached: false, model: res.model, usage: res.usage };
+        } catch (e) {
+          const truncated = (e.status === 400 && /max completion tokens reached|truncated/i.test(e.message)) || /MAX_TOKENS/i.test(e.message || '');
+          const badJson = (e.status === 400 && /generat\w* JSON|json_validate|expected schema/i.test(e.message)) || e instanceof SyntaxError;
+          const schemaMismatch = /:\s*(expected|missing|unexpected|not in enum)/i.test(e.message);
+          const toolUnsupported = curGround && e.status === 400 && /tool|search|mime_type|grounding/i.test(e.message || '');
+          const notFound = e.status === 404;
+          const rateLimit = e.status === 429 || e.status === 503;
+          const timeout = /timeout|aborted/i.test(e.message || '') || e.name === 'TimeoutError';
+
+          if (toolUnsupported) { curGround = false; continue; }
+          if ((rateLimit || timeout || notFound) && e.model) {
+            const isDaily = e.status === 429 && (/per day|PerDay|TPD|RPD|exceeded your current quota/i.test(e.message) || (e.retryAfter || 0) > 65);
+            const waitMs = notFound ? 30 * 60 * 1000 : (e.status === 503 || timeout) ? 15000 : Math.max(isDaily ? 10 * 60 * 1000 : 3000, (e.retryAfter || 5) * 1000);
+            cooldownUntil.set(e.model, Date.now() + waitMs);
+          }
+          const maxAttempts = lowPriority ? 1 : 4;
+          if (attempt >= maxAttempts || (!truncated && !badJson && !schemaMismatch && !rateLimit && !timeout && !notFound)) throw e;
+          if (rateLimit && prefer.every((m) => (cooldownUntil.get(m) || 0) > Date.now() + 70000)) throw e;
+          if (truncated || badJson || schemaMismatch) {
+            curMax = Math.max(curMax, 1250);
+            curTemp = 0.4;
+          }
+        }
       }
-      try {
-        const res = await callOnce({
-          candidates: prefer, system, user, schemaName: task, schema,
-          maxTokens: curMax, effort: curEffort, temp: curTemp, strict: false, ground: curGround,
-        });
-        validateSchema(schema, res.data);
-        if (cfg.cache) {
-          const key = cacheKeyFor(res.model);
-          putMem(key, res.data);
-          mkdirSync(cacheDir, { recursive: true });
-          writeFileSync(cacheFileFor(key), JSON.stringify(res.data), 'utf8');
-        }
-        return { data: res.data, cached: false, model: res.model, usage: res.usage };
-      } catch (e) {
-        const truncated = (e.status === 400 && /max completion tokens reached|truncated/i.test(e.message)) || /MAX_TOKENS/i.test(e.message || '');
-        const badJson = (e.status === 400 && /generat\w* JSON|json_validate|expected schema/i.test(e.message)) || e instanceof SyntaxError;
-        const schemaMismatch = /:\s*(expected|missing|unexpected|not in enum)/i.test(e.message);
-        const toolUnsupported = curGround && e.status === 400 && /tool|search|mime_type|grounding/i.test(e.message || '');
-        const notFound = e.status === 404;
-        const rateLimit = e.status === 429 || e.status === 503;
-        const timeout = /timeout|aborted/i.test(e.message || '') || e.name === 'TimeoutError';
-
-        if (toolUnsupported) { curGround = false; continue; }
-        if ((rateLimit || timeout || notFound) && e.model) {
-          const isDaily = e.status === 429 && (/per day|PerDay|TPD|RPD|exceeded your current quota/i.test(e.message) || (e.retryAfter || 0) > 65);
-          const waitMs = notFound ? 30 * 60 * 1000 : (e.status === 503 || timeout) ? 15000 : Math.max(isDaily ? 10 * 60 * 1000 : 3000, (e.retryAfter || 5) * 1000);
-          cooldownUntil.set(e.model, Date.now() + waitMs);
-        }
-        if (attempt >= 4 || (!truncated && !badJson && !schemaMismatch && !rateLimit && !timeout && !notFound)) throw e;
-        if (rateLimit && prefer.every((m) => (cooldownUntil.get(m) || 0) > Date.now() + 70000)) throw e;
-        if (truncated || badJson || schemaMismatch) {
-          curMax = Math.max(curMax, 1250);
-          curTemp = 0.4;
-        }
+    } finally {
+      if (!lowPriority) {
+        liveInFlight = Math.max(0, liveInFlight - 1);
+        notifyWaiters();
       }
     }
   }
