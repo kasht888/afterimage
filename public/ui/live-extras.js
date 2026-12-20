@@ -391,6 +391,8 @@
       abortStalePrefetches(keepSet, { onlyDepth2: true });
       if (parsedBody.force) {
         prefetchDone.delete(nid);
+        // Cancel any stale prefetches for the old neighbours being replaced
+        abortStalePrefetches(new Set([nid]), { onlyDepth2: false });
       } else {
         if (prefetchDone.has(nid)) {
           const cached = prefetchDone.get(nid);

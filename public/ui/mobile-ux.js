@@ -395,27 +395,28 @@
         drag.sp += (target - drag.sp) * (1 - Math.exp(-dt / 30));
         render(drag.dir, drag.sp, 0, drag.v);
 
+        // Pure distance-based progression (0 -> 1 strictly tracks how far the finger swiped)
+        const valid = shown === drag.dir;
+
         // Emit mobile peek intent once per gesture so Smart 2-Turns-Ahead warms this direction's next turn
         if (valid && drag.sp >= 0.14 && !drag.peekEmitted) {
           drag.peekEmitted = true;
           try { window.dispatchEvent(new CustomEvent('ai:peek', { detail: { dir: drag.dir } })); } catch {}
         }
 
-        // Pure distance-based progression (0 -> 1 strictly tracks how far the finger swiped)
-        const valid = shown === drag.dir;
-        const START_P = 0.12;
-        const LOCK_P = 0.95;
+        const START_P = 0.10;
+        const LOCK_P = 0.85;
         const prog = valid
           ? Math.min(1, Math.max(0, (drag.sp - START_P) / (LOCK_P - START_P)))
           : 0;
         drag.lock = prog;
-        if (valid && prog >= 0.995) {
+        if (valid && prog >= 0.99) {
           if (!drag.locked) {
             drag.locked = true;
             drag.lockedAt = now;
             if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
           }
-        } else if (drag.locked && prog < 0.86) {
+        } else if (drag.locked && prog < 0.82) {
           drag.locked = false;
           drag.lockedAt = 0;
         }
@@ -480,7 +481,7 @@
       stopLoop();
       if (!d.dir || d.moved < 14) { updateLockHUD(null, 0, 0, false); return; }
       swiped = e.timeStamp;
-      if (d.locked || d.lock >= 0.98) {
+      if (d.locked || d.lock >= 0.95 || (shown === d.dir && d.p >= 0.90)) {
         commit(d.dir, d.sp || d.p);
       } else {
         updateLockHUD(null, 0, 0, false);

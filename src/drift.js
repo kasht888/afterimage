@@ -263,13 +263,34 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     return { path, dirs, cameFrom, streak, parentId };
   }
 
-  function buildAvoidList(doc, T, path, node) {
+  function nodeSourceOf(n) {
+    if (!n) return '';
+    return String(n.meta?.source || n.src?.[0] || n.film || n.slug || n.stamp?.[0] || '').trim();
+  }
+
+  function formatAvoidEntry(n) {
+    if (!n) return '';
+    const title = clip(n.title || '', 52);
+    const src = clip(nodeSourceOf(n), 56);
+    if (title && src && norm(src) !== norm(title) && norm(src) !== 'principle') {
+      return `${title} [${src}]`;
+    }
+    return title || src;
+  }
+
+  function buildAvoidList(doc, T, path, node, rejected = []) {
     const userKeepTitles = doc.ledger.map((k) => clip(k.raw_keep, 48));
+    const rejectedEntries = (Array.isArray(rejected) ? rejected : []).map((r) => {
+      const t = clip(r?.title || '', 52);
+      const s = clip(r?.source || '', 56);
+      return t && s && norm(s) !== norm(t) ? `${t} [${s}]` : (t || s);
+    });
     return [...new Set([
-      ...path.map((pid) => T[pid]?.title),
-      ...Object.values(node.n || {}).map((nid) => T[nid]?.title),
+      ...path.map((pid) => formatAvoidEntry(T[pid])),
+      ...Object.values(node.n || {}).map((nid) => formatAvoidEntry(T[nid])),
+      ...rejectedEntries,
       ...userKeepTitles,
-    ].filter(Boolean))].slice(-28);
+    ].filter(Boolean))].slice(-40);
   }
 
   async function expand({ node_id, node_snapshot = null, trail = [], far = 2, convert = false, force = false, model = '', prefetch = false, feedback_entry = null }) {
@@ -318,7 +339,25 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     const parent = parentId ? T[parentId] : null;
     const pathTitles = path.map((pid) => `${T[pid].title}${T[pid].meta?.lens ? ` (${T[pid].meta.lens})` : ''}`);
     const usedDomains = [...new Set(path.map((pid) => T[pid].meta?.domain).filter(Boolean))];
-    const avoid = buildAvoidList(doc, T, path, node);
+    const prevLink = driftStore.read().links?.[id] || null;
+    const prevRejected = Array.isArray(prevLink?.rejected) ? prevLink.rejected : [];
+    const curShownByLens = [];
+    for (const l of LENSES) {
+      const cnid = node.n?.[l];
+      const cn = cnid ? T[cnid] : null;
+      if (cn) {
+        curShownByLens.push({
+          lens: l,
+          title: clip(cn.title || '', 60),
+          source: clip(nodeSourceOf(cn), 64),
+          snippet: clip(cn.meta?.text || cn.lit || cn.say || cn.body || '', 80),
+        });
+      }
+    }
+    const allRejected = force
+      ? [...prevRejected, ...curShownByLens].slice(-24)
+      : prevRejected;
+    const avoid = buildAvoidList(doc, T, path, node, allRejected);
 
     const skills = loadSkills(rootDir);
     const deeperToneNote = cameFrom === 'deeper'
@@ -341,13 +380,16 @@ WRITING STYLE (Direct, unpretentious, human):
 
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
     const feedbackCtx = feedbackStore?.buildPromptContext?.(id, feedbackEntry) || '';
+    const refreshBlock = force && allRejected.length
+      ? `\n\nREFRESH OVERRIDE (CRITICAL): The user explicitly hit REFRESH to see COMPLETELY NEW options. Every single direction — especially CLOSER — MUST pick a TOTALLY DIFFERENT real cultural work, creator, director, author, song, book, artwork, or historical event than anything in REJECTED PREVIOUS OPTIONS below. DO NOT rephrase, rewrite, or pick another scene/line from the same work, author, film, or example! Switch to a genuinely different medium, era, and creator.\nREJECTED PREVIOUS OPTIONS (BANNED works & examples): ${JSON.stringify(allRejected.slice(-16))}`
+      : '';
     const user = `ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
 CURRENT: ${JSON.stringify({ title: node.title, text: currentText, src: node.src?.[0] || node.film || node.slug || '', via: meta.lens || 'keep', base: meta.base || rootKeep?.base_proposition || '', feeling: meta.feeling || rootKeep?.feeling_tension || '' })}
 ARRIVAL: ${cameFrom ? `${cameFrom.toUpperCase()} from "${clip(parent?.title || '', 40)}"` : 'direct'}.
 RULE: ${continuationRule(cameFrom, streak)}
 ${strangerDialRule(far)}
 PATH: ${JSON.stringify(pathTitles.slice(-6))} | USED DOMAINS: ${JSON.stringify(usedDomains.slice(-6))}
-AVOID TITLES (never repeat any of these or any user keep): ${JSON.stringify(avoid)}${feedbackCtx ? `\n\n${feedbackCtx}` : ''}
+AVOID WORKS & TITLES (never repeat or rephrase any of these works/sources/titles or any user keep): ${JSON.stringify(avoid)}${refreshBlock}${feedbackCtx ? `\n\n${feedbackCtx}` : ''}
 
 Rules:
 - title: 3-7 words naming the real idea/work itself (must NOT be identical to text); text: 1-2 crisp sentences (<=30 words) showing the actual scene/passage/dialogue/concept; source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") or "Principle" — NEVER invent a fake work; why: <=18 words; image_query: 3-5 concrete visual words naming the exact work/scene/object to photograph.
@@ -362,7 +404,7 @@ Rules:
       task: 'afterimage_drift_expand_deep_v7',
       maxTokens: 620,
       effort: prefetch ? 'minimal' : 'low',
-      temperature: 0.58,
+      temperature: force ? 0.88 : 0.58,
       models: (prefetch ? llm.resolvePrefetchModels?.(model) : llm.resolveFastDriftModels?.(model)) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
       ground: false,
@@ -406,7 +448,14 @@ Rules:
     const p = writeQueue.then(() => {
       const data = driftStore.read();
       Object.assign(data.nodes, newNodes);
-      data.links[id] = { n, r, at: new Date().toISOString(), came_from: cameFrom, reading };
+      data.links[id] = {
+        n,
+        r,
+        at: new Date().toISOString(),
+        came_from: cameFrom,
+        reading,
+        rejected: allRejected.slice(-24),
+      };
       driftStore.write(data);
     });
     writeQueue = p.catch((e) => console.error(e));
@@ -435,7 +484,13 @@ Rules:
     const meta = node.meta || {};
     const rootKeep = doc.ledger.find((k) => k.keep_id === (meta.root || id)) || doc.ledger[doc.ledger.length - 1] || null;
     const { path } = arrival(T, trail, id);
-    const avoid = buildAvoidList(doc, T, path, node);
+    const prevLink = driftStore.read().links?.[id] || null;
+    const prevRejected = Array.isArray(prevLink?.rejected) ? prevLink.rejected : [];
+    const curStranger = node.n?.stranger ? T[node.n.stranger] : null;
+    const allRejected = curStranger
+      ? [...prevRejected, { lens: 'stranger', title: clip(curStranger.title || '', 60), source: clip(nodeSourceOf(curStranger), 64) }].slice(-24)
+      : prevRejected;
+    const avoid = buildAvoidList(doc, T, path, node, allRejected);
     const skills = loadSkills(rootDir);
 
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
@@ -460,7 +515,7 @@ Rules:
       task: 'afterimage_stranger_dial_v5',
       maxTokens: 260,
       effort: llm.config.reasoning || 'minimal',
-      temperature: 0.58,
+      temperature: 0.78,
       models: llm.resolveFastDriftModels?.(model) || (QUALITY.length ? QUALITY : undefined),
       skipCache: true,
       ground: false,
@@ -495,6 +550,7 @@ Rules:
         ...existing,
         n: { ...(existing.n || {}), stranger: nid },
         r: { ...(existing.r || {}), stranger: reasonText },
+        rejected: allRejected.slice(-24),
         far,
         at: new Date().toISOString(),
       };
