@@ -2338,13 +2338,28 @@
       const off = parseInt(cv.dataset.offset, 10) || 0;
       const cw = cv.width / 2;
       const ch = cv.height / 2;
-      const frame = DNA_FRAMES[(tick + off) % DNA_FRAMES.length];
+      const idx = (tick + off) % DNA_FRAMES.length;
+      const prevIdx = (idx + DNA_FRAMES.length - 1) % DNA_FRAMES.length;
+      const frame = DNA_FRAMES[idx];
+      const prevFrame = DNA_FRAMES[prevIdx];
 
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.clearRect(0, 0, cw, ch);
-      ctx.fillStyle = '#f5f2ec';
 
       const pitch = dot + gap;
+      // Subtle phosphor persistence from previous frame eliminates harsh binary strobing/flicker
+      ctx.fillStyle = 'rgba(245, 242, 236, 0.24)';
+      for (let r = 0; r < ROWS; r++) {
+        const line = prevFrame[r];
+        const py = r * pitch;
+        for (let c = 0; c < COLS; c++) {
+          if (line.charCodeAt(c) === 35 && frame[r].charCodeAt(c) !== 35) {
+            ctx.fillRect(c * pitch, py, dot, dot);
+          }
+        }
+      }
+
+      ctx.fillStyle = '#f5f2ec';
       for (let r = 0; r < ROWS; r++) {
         const line = frame[r];
         const py = r * pitch;
@@ -2359,111 +2374,164 @@
     window.__AI_DNA = { make: makeDnaCanvas, draw: drawDnaCanvas, FRAMES: DNA_FRAMES };
 
     let tick = 0;
+    let syncingDna = false;
+    let dnaRaf = 0;
+    let lastTickAt = 0;
 
-    function syncAllDnaInstances() {
-      // 1. Drift 4 Directions (.neighbour.loading .title)
-      const loadingNbs = document.querySelectorAll('.neighbour.loading');
-      let nbIdx = 0;
-      for (const nb of loadingNbs) {
-        const el = nb.querySelector('.title');
-        if (!el) continue;
-        let cv = el.querySelector('canvas.ai-dna-canvas');
-        if (!cv) {
-          el.textContent = '';
-          cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (nbIdx * 3) % 12 });
-          el.appendChild(cv);
+    function syncAllDnaInstances(paintOnly = false) {
+      if (syncingDna) return;
+      syncingDna = true;
+      try {
+        if (!paintOnly) {
+          // 1. Drift 4 Directions (.neighbour.loading .title)
+          const loadingNbs = document.querySelectorAll('.neighbour.loading');
+          let nbIdx = 0;
+          for (const nb of loadingNbs) {
+            const el = nb.querySelector('.title');
+            if (!el) continue;
+            let cv = el.querySelector('canvas.ai-dna-canvas');
+            if (!cv) {
+              el.textContent = '';
+              cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (nbIdx * 3) % 12 });
+              el.appendChild(cv);
+            }
+            nbIdx++;
+          }
+
+          // 2. Keep Synthesis 2 metadata rows (#found li:nth-child(-n+2) span, #seed-steps li span) -> pixel DNA loader
+          const keepBtn = document.getElementById('keep-button');
+          const preview = document.getElementById('preview');
+          const keepingEl = document.getElementById('keeping');
+          const resultHidden = Boolean(document.getElementById('result')?.hidden);
+          const isReadingPreview = Boolean(preview && !resultHidden && /reading/i.test(preview.querySelector('.form')?.textContent || ''));
+
+          const stepSpans = document.querySelectorAll('#found li:nth-child(-n+2) span, #seed-steps li span');
+          let rowIdx = 0;
+          let anyKeepDna = isReadingPreview;
+          for (const sp of stepSpans) {
+            let cv = sp.querySelector('canvas.ai-dna-canvas');
+            const txt = sp.textContent.trim();
+            const isPending = !cv && (txt === '…' || txt === '...' || txt === 'Synthesising…' || (txt === '' && isReadingPreview));
+            if (isPending) {
+              sp.textContent = '';
+              cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (rowIdx * 3) % 12 });
+              sp.appendChild(cv);
+            }
+            if (cv) anyKeepDna = true;
+            rowIdx++;
+          }
+
+          // 3. Keep Button (#keep-button): clean text only, never inject DNA animation into Keep/Resynthesize
+          if (keepBtn) {
+            const btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
+            if (btnCv) btnCv.remove();
+          }
+
+          // 4. Keep Preview darkroom card (#preview) DNA ONLY while developing ("Reading…")
+          if (preview && !resultHidden) {
+            let prevWrap = preview.querySelector('.ai-preview-dna');
+            if (isReadingPreview && !prevWrap) {
+              prevWrap = document.createElement('div');
+              prevWrap.className = 'ai-preview-dna';
+              prevWrap.appendChild(makeDnaCanvas({ dot: 3, gap: 3, offset: 0 }));
+              preview.appendChild(prevWrap);
+            } else if (!isReadingPreview && prevWrap) {
+              prevWrap.remove();
+            }
+          }
+          if (keepingEl) {
+            keepingEl.classList.toggle('ai-keep-loading', anyKeepDna && !resultHidden);
+          }
+
+          // 5. Drift #hint inline DNA while expanding/loading
+          const hintEl = document.getElementById('hint');
+          if (hintEl) {
+            const busy = /(expanding|listening|synthesi|finding|loading)/i.test(hintEl.textContent || '');
+            let hCv = hintEl.querySelector('canvas.ai-dna-canvas');
+            if (busy && !hCv) {
+              hCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 4 });
+              hCv.classList.add('ai-dna-inline');
+              hintEl.prepend(hCv);
+            } else if (!busy && hCv) {
+              hCv.remove();
+            }
+          }
+
+          // 6. Auth submit & Feedback refine status inline DNA
+          const authSubmit = document.getElementById('ai-auth-submit');
+          if (authSubmit) {
+            let aCv = authSubmit.querySelector('canvas.ai-dna-canvas');
+            if (authSubmit.disabled && !aCv) {
+              aCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 2 });
+              aCv.classList.add('ai-dna-inline');
+              authSubmit.prepend(aCv);
+            } else if (!authSubmit.disabled && aCv) {
+              aCv.remove();
+            }
+          }
+          const fbStatus = document.querySelector('.ai-fb-status');
+          if (fbStatus) {
+            const fbBusy = /refining|updating|saving/i.test(fbStatus.textContent || '');
+            let fCv = fbStatus.querySelector('canvas.ai-dna-canvas');
+            if (fbBusy && !fCv) {
+              fCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 6 });
+              fCv.classList.add('ai-dna-inline');
+              fbStatus.prepend(fCv);
+            } else if (!fbBusy && fCv) {
+              fCv.remove();
+            }
+          }
+
+          // 7. Brand Toast (#ai-toast) live DNA icon when open
+          const toast = document.getElementById('ai-toast');
+          if (toast && toast.dataset.open === 'true' && !toast.querySelector('canvas.ai-dna-canvas')) {
+            const tCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
+            tCv.classList.add('ai-dna-inline');
+            toast.prepend(tCv);
+          }
         }
-        nbIdx++;
-      }
 
-      // 2. Keep Synthesis 2 metadata rows (#found li:nth-child(-n+2) span, #seed-steps li span) -> pixel DNA loader
-      const stepSpans = document.querySelectorAll('#found li:nth-child(-n+2) span, #seed-steps li span');
-      let rowIdx = 0;
-      for (const sp of stepSpans) {
-        let cv = sp.querySelector('canvas.ai-dna-canvas');
-        const txt = sp.textContent.trim();
-        const isPending = !cv && (txt === '…' || txt === '...' || txt === '' || txt === 'Synthesising…');
-        if (isPending) {
-          sp.textContent = '';
-          cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (rowIdx * 3) % 12 });
-          sp.appendChild(cv);
-        }
-        rowIdx++;
+        // Paint every live DNA canvas with exact synchronized frame
+        const all = document.querySelectorAll('canvas.ai-dna-canvas');
+        for (const cv of all) drawDnaCanvas(cv, tick);
+      } finally {
+        syncingDna = false;
       }
-
-      // 3. Keep Button (#keep-button): clean text only, never inject DNA animation into Keep/Resynthesize
-      const keepBtn = document.getElementById('keep-button');
-      if (keepBtn) {
-        const btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
-        if (btnCv) btnCv.remove();
-      }
-
-      // 4. Keep Preview darkroom card (#preview) DNA while developing ("READING…")
-      const preview = document.getElementById('preview');
-      if (preview && !document.getElementById('result')?.hidden) {
-        const isReading = Boolean(keepBtn?.disabled) || /reading/i.test(preview.querySelector('.form')?.textContent || '');
-        let prevWrap = preview.querySelector('.ai-preview-dna');
-        if (isReading && !prevWrap) {
-          prevWrap = document.createElement('div');
-          prevWrap.className = 'ai-preview-dna';
-          prevWrap.appendChild(makeDnaCanvas({ dot: 3, gap: 3, offset: 0 }));
-          preview.appendChild(prevWrap);
-        } else if (!isReading && prevWrap) {
-          prevWrap.remove();
-        }
-      }
-
-      // 5. Drift #hint inline DNA while expanding/loading
-      const hintEl = document.getElementById('hint');
-      if (hintEl) {
-        const busy = /(expanding|listening|synthesi|finding|loading)/i.test(hintEl.textContent || '');
-        let hCv = hintEl.querySelector('canvas.ai-dna-canvas');
-        if (busy && !hCv) {
-          hCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 4 });
-          hCv.classList.add('ai-dna-inline');
-          hintEl.prepend(hCv);
-        } else if (!busy && hCv) {
-          hCv.remove();
-        }
-      }
-
-      // 6. Auth submit & Feedback refine status inline DNA
-      const authSubmit = document.getElementById('ai-auth-submit');
-      if (authSubmit) {
-        let aCv = authSubmit.querySelector('canvas.ai-dna-canvas');
-        if (authSubmit.disabled && !aCv) {
-          aCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 2 });
-          aCv.classList.add('ai-dna-inline');
-          authSubmit.prepend(aCv);
-        } else if (!authSubmit.disabled && aCv) {
-          aCv.remove();
-        }
-      }
-      const fbStatus = document.querySelector('.ai-fb-status');
-      if (fbStatus) {
-        const fbBusy = /refining|updating|saving/i.test(fbStatus.textContent || '');
-        let fCv = fbStatus.querySelector('canvas.ai-dna-canvas');
-        if (fbBusy && !fCv) {
-          fCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 6 });
-          fCv.classList.add('ai-dna-inline');
-          fbStatus.prepend(fCv);
-        } else if (!fbBusy && fCv) {
-          fCv.remove();
-        }
-      }
-
-      // 7. Brand Toast (#ai-toast) live DNA icon when open
-      const toast = document.getElementById('ai-toast');
-      if (toast && toast.dataset.open === 'true' && !toast.querySelector('canvas.ai-dna-canvas')) {
-        const tCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
-        tCv.classList.add('ai-dna-inline');
-        toast.prepend(tCv);
-      }
-
-      // Paint every live DNA canvas with exact frame
-      const all = document.querySelectorAll('canvas.ai-dna-canvas');
-      for (const cv of all) drawDnaCanvas(cv, tick);
     }
+
+    const fastCheck = () => {
+      if (document.querySelector('canvas.ai-dna-canvas, .neighbour.loading')) return true;
+      const kb = document.getElementById('keep-button');
+      if (kb?.disabled) return true;
+      const res = document.getElementById('result');
+      if (res && !res.hidden && /reading/i.test(document.getElementById('preview')?.querySelector('.form')?.textContent || '')) return true;
+      const toast = document.getElementById('ai-toast');
+      if (toast?.dataset?.open === 'true') return true;
+      const au = document.getElementById('ai-auth-submit');
+      if (au?.disabled) return true;
+      return false;
+    };
+
+    const runDnaLoop = (now) => {
+      dnaRaf = 0;
+      if (document.hidden || !fastCheck()) return;
+      if (!lastTickAt) lastTickAt = now;
+      // Steady vsync-aligned 92ms cadence eliminates uneven setInterval frame-drop flicker
+      if (now - lastTickAt >= 92) {
+        lastTickAt = now - ((now - lastTickAt) % 92);
+        tick = (tick + 1) % DNA_FRAMES.length;
+        syncAllDnaInstances(false);
+      }
+      dnaRaf = requestAnimationFrame(runDnaLoop);
+    };
+
+    const kickDna = () => {
+      syncAllDnaInstances(false);
+      if (!dnaRaf && !document.hidden && fastCheck()) {
+        lastTickAt = performance.now();
+        dnaRaf = requestAnimationFrame(runDnaLoop);
+      }
+    };
 
     // Observe class changes on .neighbour (never subtree, zero recursion)
     const obs = new MutationObserver((muts) => {
@@ -2478,30 +2546,30 @@
           setTimeout(() => nb.classList.remove('ai-settled'), 280);
         }
       }
-      if (needPaint) syncAllDnaInstances();
+      if (needPaint) kickDna();
     });
     document.querySelectorAll('.neighbour').forEach((nb) => {
       obs.observe(nb, { attributes: true, attributeFilter: ['class'] });
     });
 
-    // Exact 80ms/frame cadence matching pin.mp4 — idle fast-path when nothing is loading (0% CPU at rest)
-    const fastCheck = () => {
-      if (document.querySelector('canvas.ai-dna-canvas, .neighbour.loading')) return true;
-      const kb = document.getElementById('keep-button');
-      if (kb?.disabled) return true;
-      const res = document.getElementById('result');
-      if (res && !res.hidden) return true;
-      const toast = document.getElementById('ai-toast');
-      if (toast?.dataset?.open === 'true') return true;
-      const au = document.getElementById('ai-auth-submit');
-      if (au?.disabled) return true;
-      return false;
-    };
+    // Immediately swap Keep's #found / #preview / #seed-steps before first paint (zero text flash!)
+    const keepObs = new MutationObserver(() => {
+      if (!syncingDna) kickDna();
+    });
+    for (const id of ['found', 'preview', 'seed-steps', 'hint', 'ai-toast']) {
+      const el = document.getElementById(id);
+      if (el) keepObs.observe(el, { childList: true, attributes: true, attributeFilter: ['data-open', 'hidden'] });
+    }
+    const resultBox = document.getElementById('result');
+    if (resultBox) keepObs.observe(resultBox, { attributes: true, attributeFilter: ['hidden'] });
+    const keepBtnEl = document.getElementById('keep-button');
+    if (keepBtnEl) keepObs.observe(keepBtnEl, { attributes: true, attributeFilter: ['disabled'] });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && fastCheck()) kickDna(); });
+
+    // Light 350ms safety wake-up in case a dynamically inserted control (auth/feedback) starts loading
     setInterval(() => {
-      if (document.hidden || !fastCheck()) return;
-      tick = (tick + 1) % DNA_FRAMES.length;
-      syncAllDnaInstances();
-    }, 80);
+      if (!document.hidden && !dnaRaf && fastCheck()) kickDna();
+    }, 350);
   }
 
   /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */
@@ -3921,7 +3989,12 @@
       const refBtn = document.getElementById('refresh-all');
       const shareBtn = document.getElementById('ai-share-btn');
       if (seqBtn) { seqBtn.title = 'Add to trail  [T]'; seqBtn.dataset.tip = 'Add to trail  [T]'; }
-      if (readBtn) { readBtn.title = 'Read more  [Q]'; readBtn.dataset.tip = 'Read more  [Q]'; }
+      if (readBtn) {
+        const curTip = (readBtn.title || readBtn.dataset.tip || '').replace(/\s*\[Q\]$/, '').trim();
+        const label = curTip && curTip !== 'Read more' ? `${curTip}  [Q]` : 'Read more  [Q]';
+        readBtn.title = label;
+        readBtn.dataset.tip = label;
+      }
       if (refBtn) { refBtn.title = 'Refresh all  [R]'; refBtn.dataset.tip = 'Refresh all  [R]'; }
       if (shareBtn) { shareBtn.title = 'Share  [Z]'; shareBtn.dataset.tip = 'Share  [Z]'; }
       // Style shadow DOM .toast inside #old-overlays in Afterimage amber/sky brand palette too

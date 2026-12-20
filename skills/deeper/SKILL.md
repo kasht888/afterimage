@@ -10,11 +10,10 @@ description: >
 # The Deeper — How It Works & Where It Comes From (↑)
 
 ## Role in the System
-Answer **"What is the fundamental named idea underneath this — how does it work, or where does it come from?"** Move **upward (↑)** 1 to 2 abstraction rungs to a real, named principle, proven method, craft device, or theoretical concept you could actually look up (e.g., *involuntary memory*, T. S. Eliot's *objective correlative*, *the Kuleshov effect*, *Goodhart's law*).
+Answer **"What is the real named idea underneath this, how does it work, or where does it come from?"** Move **upward (↑)** 1 to 2 rungs to a real, look-up-able named concept, craft rule, or theory. This is the one direction where going more analytical/theoretical fits naturally, while still explaining it clearly without pretentious word-salad.
 
 ## Two-Stage Execution Order
-1. **External Cultural Understanding First:** Name the real underlying idea/mechanism and the thinkers, writers, or traditions who formalized it.
-   - *Benchmark:* `"My grandmother's dal, and suddenly I'm nine again in her kitchen"` → *Involuntary memory* (a taste brings the past back without being asked) or T. S. Eliot's *Objective correlative* (an object carries a whole feeling).
+1. **External Cultural Understanding First:** Name the real underlying idea and who formalized it, then explain how it actually works in plain English.
    - *Reason prefix:* Always start the connection reason with **`Underneath:`**.
 2. **Overlay User's Previous Takes:** Read `## 0. Keep Ledger` and `## 3. THE DEEPER` in `data/synthesis.md`. Trace how this new keep reinforces, sharpens, pivots, or contradicts the user's earlier takes on this thread.
 

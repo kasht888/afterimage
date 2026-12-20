@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { searchWebArticle } from './webSearch.js';
 
 const UA = 'AfterImageNeo/1.0 (local prototype; Wikimedia REST image lookup)';
 
@@ -35,14 +36,23 @@ async function fetchJSON(url, timeoutMs = 2600) {
   return res.json();
 }
 
-const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about', 'film', 'movie', 'book', 'novel', 'poem', 'song', 'scene', 'story', 'work']);
+const decodeHtml = (s) => String(s || '')
+  .replace(/<[^>]+>/g, '')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#039;/g, "'").replace(/&nbsp;/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about', 'film', 'movie', 'book', 'novel', 'poem', 'song', 'scene', 'story', 'work', 'how', 'why', 'what', 'when', 'where', 'your', 'our', 'their', 'not', 'but']);
 const tokens = (s) => [...new Set(String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w.length >= 3 && !STOP.has(w)))];
 const titleMatches = (query, pageTitle) => {
   const qt = tokens(query);
   const pt = tokens(pageTitle);
   if (!qt.length || !pt.length) return false;
   const overlap = qt.filter((w) => pt.includes(w)).length;
-  return overlap >= Math.min(2, pt.length) || (pt.length === 1 && overlap === 1);
+  const need = Math.min(2, qt.length, pt.length);
+  return overlap >= need && (overlap / Math.min(qt.length, pt.length) >= 0.5 || overlap >= 2);
 };
 
 async function searchWikipediaImage(query) {
@@ -154,14 +164,85 @@ export function createMediaFetcher(rootDir) {
   const srcMem = new Map();
   const srcInflight = new Map();
 
-  async function searchOpenAlex(query) {
-    const u = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=3&select=title,doi,open_access,primary_location`;
+  const SKIP_HOST = /(^|\.)(wikipedia\.org|arxiv\.org|doi\.org|pubmed\.|ncbi\.nlm\.|springer\.|sciencedirect\.|wiley\.|researchgate\.|academia\.edu|jstor\.org\/stable|pdf$)/i;
+
+  async function searchHackerNews(query) {
+    const u = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(query)}&tags=story&hitsPerPage=6`;
     const json = await fetchJSON(u, 2200);
-    const works = (json?.results || []).filter((w) => w.title && titleMatches(query, w.title));
-    for (const w of works) {
-      const url = w.open_access?.oa_url || w.primary_location?.landing_page_url || w.doi;
-      if (url && /^https?:\/\//i.test(url) && !/wikipedia\.org/i.test(url)) {
-        return { url, label: `Read paper · ${String(w.title).slice(0, 48)}` };
+    const hits = (json?.hits || []).filter((h) => h.title && titleMatches(query, h.title));
+    // Prefer real essays/blogs/magazine articles linked from HN, or active HN discussion threads
+    for (const h of hits) {
+      const title = decodeHtml(h.title).slice(0, 52);
+      if (h.url && /^https?:\/\//i.test(h.url) && !/\.pdf(\?|$)/i.test(h.url)) {
+        try {
+          const host = new URL(h.url).hostname.replace(/^www\./, '');
+          if (!SKIP_HOST.test(host)) {
+            return { url: h.url, label: `${host} · ${title}` };
+          }
+        } catch {}
+      }
+      if (h.objectID && (Number(h.num_comments) || 0) >= 8) {
+        return {
+          url: `https://news.ycombinator.com/item?id=${h.objectID}`,
+          label: `Hacker News thread · ${title}`,
+        };
+      }
+    }
+    return null;
+  }
+
+  async function searchMagazineWP(siteName, endpoint, query) {
+    const u = `${endpoint}?search=${encodeURIComponent(query)}&per_page=3&_fields=title,link`;
+    const json = await fetchJSON(u, 2200);
+    if (!Array.isArray(json)) return null;
+    for (const post of json) {
+      const title = decodeHtml(post?.title?.rendered || '');
+      const url = post?.link;
+      if (url && title && titleMatches(query, title)) {
+        return { url, label: `${siteName} · ${title.slice(0, 46)}` };
+      }
+    }
+    return null;
+  }
+
+  async function searchArena(query) {
+    const u = `https://api.are.na/v2/search?q=${encodeURIComponent(query)}&per=4`;
+    const json = await fetchJSON(u, 2200);
+    for (const b of (json?.blocks || [])) {
+      const bUrl = b?.source?.url;
+      const title = decodeHtml(b?.title || b?.generated_title || '');
+      if (bUrl && /^https?:\/\//i.test(bUrl) && !/\.pdf(\?|$)/i.test(bUrl) && titleMatches(query, `${title} ${bUrl}`)) {
+        try {
+          const host = new URL(bUrl).hostname.replace(/^www\./, '');
+          if (!SKIP_HOST.test(host)) return { url: bUrl, label: `${host} · ${(title || query).slice(0, 46)}` };
+        } catch {}
+      }
+    }
+    for (const ch of (json?.channels || [])) {
+      const slug = ch?.slug;
+      const userSlug = ch?.user?.slug;
+      const title = decodeHtml(ch?.title || '');
+      if (slug && userSlug && title && titleMatches(query, title)) {
+        return {
+          url: `https://www.are.na/${encodeURIComponent(userSlug)}/${encodeURIComponent(slug)}`,
+          label: `Are.na channel · ${title.slice(0, 46)}`,
+        };
+      }
+    }
+    return null;
+  }
+
+  async function searchArchive(query) {
+    const u = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl[]=identifier&fl[]=title&fl[]=mediatype&rows=4&output=json`;
+    const json = await fetchJSON(u, 2200);
+    const docs = json?.response?.docs || [];
+    for (const d of docs) {
+      const title = decodeHtml(Array.isArray(d.title) ? d.title[0] : d.title);
+      if (d.identifier && title && titleMatches(query, title)) {
+        return {
+          url: `https://archive.org/details/${encodeURIComponent(d.identifier)}`,
+          label: `Internet Archive · ${title.slice(0, 46)}`,
+        };
       }
     }
     return null;
@@ -175,8 +256,21 @@ export function createMediaFetcher(rootDir) {
       const d = docs[0];
       return {
         url: `https://openlibrary.org${d.key}`,
-        label: `Read work · ${String(d.title).slice(0, 48)}`,
+        label: `Open Library · ${String(d.title).slice(0, 46)}`,
       };
+    }
+    return null;
+  }
+
+  async function searchOpenAlex(query) {
+    const u = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=3&select=title,doi,open_access,primary_location`;
+    const json = await fetchJSON(u, 2200);
+    const works = (json?.results || []).filter((w) => w.title && titleMatches(query, w.title));
+    for (const w of works) {
+      const url = w.open_access?.oa_url || w.primary_location?.landing_page_url || w.doi;
+      if (url && /^https?:\/\//i.test(url) && !/wikipedia\.org/i.test(url)) {
+        return { url, label: `Read essay/paper · ${String(w.title).slice(0, 44)}` };
+      }
     }
     return null;
   }
@@ -185,36 +279,59 @@ export function createMediaFetcher(rootDir) {
     const queries = candidateQueries(title, source);
     if (!queries.length) return { url: null, label: '' };
     const f = String(form || '').toLowerCase();
-    const key = createHash('sha256').update(`src2|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
+    const key = createHash('sha256').update(`src3|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
     if (srcMem.has(key)) return srcMem.get(key);
     if (srcInflight.has(key)) return srcInflight.get(key);
 
     const job = (async () => {
-      // Run OpenAlex and Open Library in parallel (max ~2.2s instead of sequential 18s!)
       const q0 = queries[0];
-      const [oaRes, olRes] = await Promise.allSettled([searchOpenAlex(q0), searchOpenLibrary(q0)]);
-      const hit = (oaRes.status === 'fulfilled' && oaRes.value)
-        || (olRes.status === 'fulfilled' && olRes.value);
+      const qAlt = queries[1] || q0;
+      const isFilmish = f === 'scene' || f === 'dialogue' || /\b(film|movie|dir\.|cinema|episode|series)\b/i.test(`${source} ${title}`);
+
+      // Fan out in parallel across real magazines, essays, indie blogs, threads & curated directories
+      const tasks = [
+        searchWebArticle(q0, f).then((r) => (r ? { url: r.url, label: `${r.host} · ${r.title.slice(0, 46)}` } : null)),
+        searchMagazineWP('The Marginalian', 'https://www.themarginalian.org/wp-json/wp/v2/posts', q0),
+        searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0),
+        searchMagazineWP('Lit Hub', 'https://lithub.com/wp-json/wp/v2/posts', q0),
+        searchHackerNews(q0),
+        searchArena(qAlt),
+        searchArchive(q0),
+        searchOpenLibrary(q0),
+        ...(f === 'concept' ? [searchOpenAlex(q0)] : []),
+      ];
+
+      const settled = await Promise.allSettled(tasks);
+      const val = (idx) => (settled[idx]?.status === 'fulfilled' ? settled[idx].value : null);
+
+      // Priority: live web article/blog/magazine -> curated cultural magazines -> HN blogs/threads -> Are.na -> Archive/OpenLibrary -> (concepts only) OpenAlex
+      const hit = val(0) || val(1) || val(2) || val(3) || val(4) || val(5) || val(6) || val(7) || val(8);
       if (hit) {
         lruSet(srcMem, key, hit);
         return hit;
       }
 
+      // Curated directory fallbacks (NEVER raw Google Search or Google Scholar)
       let fallback;
-      if (f === 'concept') {
+      if (isFilmish) {
         fallback = {
-          url: `https://scholar.google.com/scholar?q=${encodeURIComponent(q0)}`,
-          label: `Read deeper · ${q0.slice(0, 40)}`,
+          url: `https://letterboxd.com/search/${encodeURIComponent(q0)}/`,
+          label: `Explore on Letterboxd · ${q0.slice(0, 38)}`,
         };
-      } else if (f === 'scene' || f === 'dialogue') {
+      } else if (f === 'concept') {
         fallback = {
-          url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} film analysis OR essay -site:wikipedia.org`)}`,
-          label: `Read essay · ${q0.slice(0, 40)}`,
+          url: `https://aeon.co/search?q=${encodeURIComponent(q0)}`,
+          label: `Read essays on Aeon · ${q0.slice(0, 38)}`,
+        };
+      } else if (f === 'moment') {
+        fallback = {
+          url: `https://www.are.na/search/${encodeURIComponent(q0)}`,
+          label: `Explore on Are.na · ${q0.slice(0, 38)}`,
         };
       } else {
         fallback = {
-          url: `https://www.google.com/search?q=${encodeURIComponent(`${q0} essay OR criticism OR article -site:wikipedia.org`)}`,
-          label: `Read article · ${q0.slice(0, 40)}`,
+          url: `https://substack.com/search/${encodeURIComponent(q0)}`,
+          label: `Read essays & blogs on Substack · ${q0.slice(0, 36)}`,
         };
       }
       lruSet(srcMem, key, fallback);

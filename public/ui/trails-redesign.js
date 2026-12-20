@@ -24,11 +24,11 @@
       height: 0 !important;
     }
 
-    /* ── Centered Container ── */
+    /* ── Centered Container (Expanded spacious viewport footprint) ── */
     .seqwrap, .ai-print-shell {
       -webkit-mask-image: none !important;
       mask-image: none !important;
-      width: min(920px, 100%) !important;
+      width: min(1360px, 100%) !important;
       height: 100% !important;
       max-height: 100% !important;
       margin: 0 auto !important;
@@ -142,7 +142,7 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      max-height: 36%;
+      max-height: 38%;
       overflow-y: auto;
       overflow-x: hidden;
       padding: 0 0 8px 0;
@@ -194,6 +194,9 @@
       z-index: 3;
       pointer-events: none;
     }
+    .ai-f-tab-row.front.no-active {
+      padding: 0 6px;
+    }
     .ai-f-tab-row.front .ai-f-tab {
       pointer-events: auto;
     }
@@ -206,10 +209,10 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      max-width: min(230px, 48%);
+      max-width: min(210px, 46%);
       height: 32px;
       margin-top: 6px;
-      padding: 0 16px;
+      padding: 0 15px;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-bottom: 0;
       border-top-left-radius: 12px;
@@ -226,7 +229,7 @@
       text-overflow: ellipsis;
       cursor: pointer;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .ai-f-tab-row.back .ai-f-tab {
       height: 30px;
@@ -234,6 +237,20 @@
       margin-bottom: 6px;
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.036) 0%, rgba(11, 12, 19, 0.66) 100%);
       color: rgba(236, 231, 223, 0.46);
+    }
+    /* Upper-row active tab stays in its permanent oldest->newest slot (never autosorts!) */
+    .ai-f-tab-row.back .ai-f-tab.active {
+      height: 32px;
+      margin-top: 0;
+      margin-bottom: 6px;
+      z-index: 6;
+      border: 1px solid rgba(242, 166, 90, 0.52);
+      border-bottom: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(24, 25, 38, 0.88) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px rgba(242, 166, 90, 0.16);
+      color: var(--retina, #ECE7DF);
+      font-weight: 500;
+      cursor: default;
     }
     .ai-f-tab-row.front .ai-f-tab:not(.active) {
       height: 34px;
@@ -249,8 +266,8 @@
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(20, 21, 32, 0.72) 100%);
       border-color: rgba(255, 255, 255, 0.16);
     }
-    /* Active tab stays in its EXACT X slot and fuses transparently onto .ai-f-glass */
-    .ai-f-tab.active {
+    /* Front-row active tab stays in its EXACT X slot and fuses transparently onto .ai-f-glass */
+    .ai-f-tab-row.front .ai-f-tab.active {
       height: 40px;
       margin-top: 0;
       border: 0;
@@ -288,13 +305,196 @@
       overflow: hidden;
     }
 
+    /* ── Swipe-Down Pull Handle & Full All-Trails Grid Overlay ── */
+    .ai-f-pull {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 8px 0 2px;
+      background: transparent;
+      border: 0;
+      cursor: grab;
+      touch-action: none;
+    }
+    .ai-f-pull:active { cursor: grabbing; }
+    .ai-f-pull-bar {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      transition: width 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+    .ai-f-pull:hover .ai-f-pull-bar {
+      width: 56px;
+      background: rgba(242, 166, 90, 0.65);
+    }
+
+    .ai-f-grid-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(165deg, rgba(22, 23, 34, 0.92) 0%, rgba(9, 10, 17, 0.96) 100%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(28px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 60px rgba(0, 0, 0, 0.62);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-28px) scale(0.985);
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+    }
+    .ai-f-grid-overlay.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+    }
+    .ai-f-grid-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      padding: 18px 26px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+    }
+    .ai-f-grid-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+    }
+    .ai-f-grid-title {
+      font-family: var(--f-display, "Imbue", Georgia, serif);
+      font-weight: 260;
+      font-size: clamp(28px, 3vw, 38px);
+      line-height: 1;
+      color: var(--retina, #ECE7DF);
+      margin: 0;
+    }
+    .ai-f-grid-sub {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 12px;
+      color: var(--faint, #85829A);
+      white-space: nowrap;
+    }
+    .ai-f-grid-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ai-f-grid-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 20px 26px 28px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ai-f-grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .ai-f-grid-card {
+      appearance: none;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 8px;
+      padding: 16px 18px 15px;
+      min-height: 128px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.052) 0%, rgba(14, 15, 24, 0.42) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      color: var(--retina, #ECE7DF);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ai-f-grid-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.24);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.09) 0%, rgba(18, 19, 32, 0.56) 100%);
+    }
+    .ai-f-grid-card.active {
+      border-color: rgba(242, 166, 90, 0.55);
+      background: linear-gradient(145deg, rgba(242, 166, 90, 0.12) 0%, rgba(20, 21, 34, 0.65) 55%, rgba(90, 166, 242, 0.1) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 24px rgba(242, 166, 90, 0.12);
+    }
+    .ai-f-grid-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--faint, #85829A);
+    }
+    .ai-f-grid-card-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ember, #F2A65A);
+      box-shadow: 0 0 8px rgba(242, 166, 90, 0.9);
+    }
+    .ai-f-grid-card-title {
+      font-family: var(--f-display, "Imbue", Georgia, serif);
+      font-weight: 260;
+      font-size: 25px;
+      line-height: 1.04;
+      color: var(--retina, #ECE7DF);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ai-f-grid-card-snippet {
+      font-family: var(--f-read, "Literata", Georgia, serif);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--murmur, #A8A5B4);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: auto;
+    }
+    .ai-f-grid-card-meta {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 11.5px;
+      color: var(--faint, #85829A);
+    }
+    .ai-f-grid-foot {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 11.5px;
+      color: var(--faint, #85829A);
+      cursor: pointer;
+    }
+
     .ai-f-head {
       flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px 20px;
-      padding: 22px 28px 16px;
+      padding: 10px 28px 14px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.075);
     }
     .ai-f-head-left {
@@ -504,7 +704,7 @@
       padding: 0 !important;
       margin: 0 auto !important;
       width: 100% !important;
-      max-width: 680px !important;
+      max-width: 960px !important;
       min-height: 0 !important;
     }
     .strip::before {
@@ -580,7 +780,7 @@
       line-height: 1.56 !important;
       color: var(--retina, #ECE7DF) !important;
       margin: 0 !important;
-      max-width: 62ch !important;
+      max-width: 74ch !important;
     }
     .sitem .trace.mini.aph .lit {
       font-family: var(--f-display, "Imbue", Georgia, serif) !important;
@@ -789,7 +989,7 @@
     .print {
       padding: 0 !important;
       margin: 0 auto !important;
-      max-width: 680px !important;
+      max-width: 960px !important;
       width: 100% !important;
       background: transparent !important;
       border: 0 !important;
@@ -863,13 +1063,32 @@
       .ai-f-tab-row.back::before { bottom: -7px; height: 14px; }
       .ai-f-tab { height: 30px; margin-top: 6px; padding: 0 12px; font-size: 12px; max-width: 48%; }
       .ai-f-tab-row.back .ai-f-tab { height: 27px; margin-bottom: 5px; }
+      .ai-f-tab-row.back .ai-f-tab.active { height: 29px; margin-bottom: 5px; }
       .ai-f-tab-row.front .ai-f-tab:not(.active) { height: 32px; margin-top: 6px; }
-      .ai-f-tab.active { height: 38px; }
+      .ai-f-tab-row.front .ai-f-tab.active { height: 38px; }
       .ai-f-head {
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
-        padding: 16px 16px 13px;
+        padding: 8px 14px 12px;
+      }
+      .ai-f-grid-head {
+        padding: 14px 14px 12px;
+        flex-wrap: wrap;
+      }
+      .ai-f-grid-scroll {
+        padding: 14px 14px 20px;
+      }
+      .ai-f-grid-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .ai-f-grid-card {
+        padding: 12px 13px;
+        min-height: 112px;
+      }
+      .ai-f-grid-card-title {
+        font-size: 21px;
       }
       .ai-f-title { font-size: clamp(28px, 7.2vw, 34px); }
       .ai-f-actions {
@@ -926,7 +1145,8 @@
     const f = (n) => n.toFixed(1);
 
     if (!Number.isFinite(rawL) || !Number.isFinite(rawR) || rawR <= 20 || rawL >= W - 20) {
-      return `M 0 ${f(sheetTop + SR)} Q 0 ${f(sheetTop)} ${f(SR)} ${f(sheetTop)} L ${f(W - SR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + SR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
+      const topR = Math.min(12, SR);
+      return `M 0 ${f(sheetTop + topR)} Q 0 ${f(sheetTop)} ${f(topR)} ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
     const x0 = Math.max(0, Math.min(W - 36, rawL));
@@ -1020,13 +1240,12 @@
       rimPath.setAttribute('d', d);
     };
 
-    // Pack tab buttons into fixed natural rows that fit deckWidth with zero horizontal sliding.
-    // The row containing the active tab stays pinned in frontRow touching the sheet,
-    // while back rows stack inside tabsBack (behind .ai-f-glass) in natural order.
-    const layoutStackedRows = (deck, tabsBack, frontRow, allTabs, activeIdx, scrollBackToBottom) => {
-      const W = Math.max(240, Math.round(deck.clientWidth) || 920);
+    // Pack tab buttons in STRICT oldest -> newest order across fixed natural rows.
+    // NEVER autosort or swap rows when clicking any tab: oldest stays top-left, newest stays bottom-right.
+    const layoutStackedRows = (deck, tabsBack, frontRow, allTabs, activeTabEl, scrollBackToActive) => {
+      const W = Math.max(240, Math.round(deck.clientWidth) || 1200);
       const gap = 4;
-      // Reserve 26px per row: 12px for back-row side padding (6px × 2) + 14px so whichever
+      // Reserve 26px per row: 12px for side padding (6px × 2) + 14px so whichever
       // tab becomes active (adding .tab-dot + font-weight: 500) never shifts rows or clips.
       const usableW = Math.max(180, W - 26);
 
@@ -1055,10 +1274,9 @@
       });
       if (cur.length) rows.push(cur);
 
-      // Move ONLY the active tab's row to the front edge; keep back rows in natural order above it
-      const activeRowIdx = Math.max(0, rows.findIndex((r) => r.some((x) => x.idx === activeIdx)));
-      const backRows = rows.filter((_, i) => i !== activeRowIdx);
-      const activeRow = rows[activeRowIdx] || [];
+      // Strictly preserve chronological order: rows[0..n-2] stay above in tabsBack, rows[n-1] stays in frontRow
+      const backRows = rows.slice(0, -1);
+      const bottomRow = rows[rows.length - 1] || [];
 
       const backFrag = document.createDocumentFragment();
       backRows.forEach((rowItems, i) => {
@@ -1070,13 +1288,42 @@
       });
       tabsBack.replaceChildren(backFrag);
       tabsBack.hidden = backRows.length === 0;
-      if (scrollBackToBottom && !tabsBack.hidden) {
-        tabsBack.scrollTop = tabsBack.scrollHeight;
-      }
 
       const frontFrag = document.createDocumentFragment();
-      activeRow.forEach(({ tab }) => frontFrag.appendChild(tab));
+      bottomRow.forEach(({ tab }) => frontFrag.appendChild(tab));
       frontRow.replaceChildren(frontFrag);
+      const hasActiveInFront = Boolean(activeTabEl && activeTabEl.parentElement === frontRow);
+      frontRow.classList.toggle('no-active', !hasActiveInFront);
+
+      if (scrollBackToActive && !tabsBack.hidden) {
+        if (activeTabEl && tabsBack.contains(activeTabEl)) {
+          activeTabEl.scrollIntoView({ block: 'nearest' });
+        } else {
+          tabsBack.scrollTop = tabsBack.scrollHeight;
+        }
+      }
+    };
+
+    // Read saved trails metadata from localStorage + window.__AI.T for rich All-Trails Grid previews
+    const readSavedTrailsMeta = () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem('afterimage.sequences') || 'null');
+        if (Array.isArray(raw) && raw.length) return raw;
+      } catch {}
+      return Array.isArray(window.__AI?.SEQ) ? window.__AI.SEQ : [];
+    };
+
+    const previewSnippetForSeq = (seq) => {
+      const T = window.__AI?.T || {};
+      const items = Array.isArray(seq?.items) ? seq.items : [];
+      for (const id of items) {
+        const node = T[id];
+        if (!node) continue;
+        const txt = node.lit || node.say || node.body || (Array.isArray(node.lines) ? node.lines.map((l) => l[1] || l[0]).join(' ') : '') || node.title || '';
+        const clean = String(txt).replace(/\s+/g, ' ').trim();
+        if (clean) return clean.length > 110 ? `${clean.slice(0, 108)}…` : clean;
+      }
+      return '';
     };
 
     const enhance = () => {
@@ -1157,11 +1404,23 @@
         frontRow.setAttribute('role', 'tablist');
         frontRow.setAttribute('aria-label', 'Saved trails');
 
+        // Strict oldest -> newest chronological order (never autosorts on click!)
+        const savedSeqs = readSavedTrailsMeta();
+        const chipEntries = nativeChips.map((chip, origIdx) => {
+          const seq = savedSeqs[origIdx];
+          const ts = Number.isFinite(Number(seq?.created)) ? Number(seq.created) : origIdx;
+          return { chip, origIdx, ts, seq };
+        });
+        const allHaveTimestamps = chipEntries.length > 1 && chipEntries.every((c) => Number.isFinite(Number(c.seq?.created)));
+        if (allHaveTimestamps) {
+          chipEntries.sort((a, b) => (a.ts - b.ts) || (a.origIdx - b.origIdx));
+        }
+
         const allTabs = [];
         let activeTabEl = null;
-        if (nativeChips.length > 0) {
-          nativeChips.forEach((chip, idx) => {
-            const isAct = idx === activeIdx;
+        if (chipEntries.length > 0) {
+          chipEntries.forEach(({ chip, origIdx }) => {
+            const isAct = origIdx === activeIdx;
             const tab = document.createElement('button');
             tab.type = 'button';
             tab.setAttribute('role', 'tab');
@@ -1327,8 +1586,190 @@
         body.appendChild(emptyEl);
         applyFilter(searchQuery);
 
-        sheet.append(head, body);
-        deck.append(tabsBack, glass, rimSvg, frontRow, sheet);
+        // 4. Swipe-Down Pull Handle + Full All-Trails Grid Overlay (Mobile & Web)
+        const pullBtn = document.createElement('button');
+        pullBtn.type = 'button';
+        pullBtn.className = 'ai-f-pull';
+        pullBtn.title = 'Swipe down or click to view all trails';
+        pullBtn.setAttribute('aria-label', 'Show all trails grid');
+        pullBtn.innerHTML = '<span class="ai-f-pull-bar" aria-hidden="true"></span>';
+
+        const gridOverlay = document.createElement('div');
+        gridOverlay.className = 'ai-f-grid-overlay';
+        gridOverlay.setAttribute('role', 'dialog');
+        gridOverlay.setAttribute('aria-label', 'All saved trails');
+        gridOverlay.setAttribute('aria-hidden', 'true');
+
+        const gridEntries = chipEntries.length
+          ? chipEntries
+          : [{ chip: null, origIdx: 0, seq: savedSeqs[0] || { title: trailTitle, items: [] } }];
+
+        gridOverlay.innerHTML = `
+          <div class="ai-f-grid-head">
+            <div class="ai-f-grid-title-wrap">
+              <h3 class="ai-f-grid-title">All trails</h3>
+              <span class="ai-f-grid-sub">${gridEntries.length} ${gridEntries.length === 1 ? 'trail' : 'trails'} · oldest to newest</span>
+            </div>
+            <div class="ai-f-grid-tools">
+              <label class="ai-f-search ai-f-grid-search">${SEARCH_SVG}<input type="search" placeholder="Filter trails…" autocomplete="off" aria-label="Filter trails" /></label>
+              <button type="button" class="ai-f-btn ai-f-grid-close" aria-label="Close all trails grid">Close</button>
+            </div>
+          </div>
+          <div class="ai-f-grid-scroll"><div class="ai-f-grid-cards"></div></div>
+          <div class="ai-f-grid-foot">Swipe up or press Esc to return</div>
+        `;
+
+        const gridCardsBox = gridOverlay.querySelector('.ai-f-grid-cards');
+        const gridFilterInp = gridOverlay.querySelector('.ai-f-grid-search input');
+        const gridCloseBtn = gridOverlay.querySelector('.ai-f-grid-close');
+        const gridFoot = gridOverlay.querySelector('.ai-f-grid-foot');
+        const gridScroll = gridOverlay.querySelector('.ai-f-grid-scroll');
+
+        const isGridOpen = () => gridOverlay.classList.contains('open');
+        const setGridOpen = (open) => {
+          const on = Boolean(open);
+          gridOverlay.classList.toggle('open', on);
+          gridOverlay.setAttribute('aria-hidden', on ? 'false' : 'true');
+          if (!on && gridFilterInp) {
+            gridFilterInp.value = '';
+            gridCardsBox.querySelectorAll('.ai-f-grid-card').forEach((c) => { c.hidden = false; });
+          }
+        };
+
+        const cardEls = gridEntries.map(({ chip, origIdx, seq }, orderIdx) => {
+          const isAct = origIdx === activeIdx;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `ai-f-grid-card${isAct ? ' active' : ''}`;
+          const titleStr = (chip?.textContent || seq?.title || trailTitle).trim();
+          const itemCount = Array.isArray(seq?.items) ? seq.items.length : (isAct ? traceCount : 0);
+          const cutCount = Array.isArray(seq?.cuts) ? seq.cuts.filter((c) => c && c.t && c.t.trim()).length : 0;
+          const snippet = previewSnippetForSeq(seq);
+          const countLine = cutCount > 0
+            ? `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'} · ${cutCount} ${cutCount === 1 ? 'cut' : 'cuts'}`
+            : `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}`;
+
+          const top = document.createElement('div');
+          top.className = 'ai-f-grid-card-top';
+          top.innerHTML = `<span>${String(orderIdx + 1).padStart(2, '0')}</span>${isAct ? '<span class="ai-f-grid-card-dot" aria-hidden="true"></span>' : ''}`;
+          const ttl = document.createElement('div');
+          ttl.className = 'ai-f-grid-card-title';
+          ttl.textContent = titleStr;
+          const meta = document.createElement('div');
+          meta.className = 'ai-f-grid-card-meta';
+          meta.textContent = countLine;
+
+          card.append(top, ttl, meta);
+          if (snippet) {
+            const snip = document.createElement('div');
+            snip.className = 'ai-f-grid-card-snippet';
+            snip.textContent = snippet;
+            card.appendChild(snip);
+          }
+          card.dataset.search = `${titleStr} ${snippet}`.toLowerCase();
+          card.addEventListener('click', () => {
+            setGridOpen(false);
+            if (!isAct && chip) chip.click();
+          });
+          return card;
+        });
+        gridCardsBox.append(...cardEls);
+
+        gridFilterInp?.addEventListener('input', () => {
+          const q = gridFilterInp.value.trim().toLowerCase();
+          cardEls.forEach((c) => { c.hidden = Boolean(q && !c.dataset.search.includes(q)); });
+        });
+        gridFilterInp?.addEventListener('keydown', (ev) => {
+          ev.stopPropagation();
+          if (ev.key === 'Escape') setGridOpen(false);
+        });
+        gridCloseBtn?.addEventListener('click', () => setGridOpen(false));
+        gridFoot?.addEventListener('click', () => setGridOpen(false));
+        pullBtn.addEventListener('click', () => setGridOpen(true));
+
+        // Swipe-down gesture on BOTH mobile (touch) and web (mouse drag & trackpad overscroll)
+        let pullDrag = null;
+        let lastPullFiredAt = 0;
+        const canStartPull = (ev) => {
+          if (isGridOpen()) return false;
+          if (ev.target.closest?.('input, textarea, .ai-f-search, .ai-f-btn, .mini-btn')) return false;
+          const onTopZone = Boolean(ev.target.closest?.('.ai-f-pull, .ai-f-head, .ai-f-tabs-back, .ai-f-tab-row'));
+          if (onTopZone) return true;
+          // Inside body: allow touch pull-down when scrolled to very top
+          return ev.pointerType === 'touch' && body.scrollTop <= 2;
+        };
+
+        deck.addEventListener('click', (ev) => {
+          if (performance.now() - lastPullFiredAt < 350) {
+            ev.stopImmediatePropagation();
+            ev.preventDefault();
+          }
+        }, true);
+
+        deck.addEventListener('pointerdown', (ev) => {
+          if (ev.button !== 0 || !canStartPull(ev)) return;
+          pullDrag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, touch: ev.pointerType === 'touch', fired: false };
+        });
+        deck.addEventListener('pointermove', (ev) => {
+          if (!pullDrag || ev.pointerId !== pullDrag.id || pullDrag.fired) return;
+          const dx = ev.clientX - pullDrag.x;
+          const dy = ev.clientY - pullDrag.y;
+          const thresh = pullDrag.touch ? 44 : 36;
+          if (dy > thresh && dy > Math.abs(dx) * 1.15) {
+            if (!pullDrag.touch || body.scrollTop <= 2 || ev.target.closest?.('.ai-f-pull, .ai-f-head, .ai-f-tabs-back, .ai-f-tab-row')) {
+              pullDrag.fired = true;
+              lastPullFiredAt = performance.now();
+              setGridOpen(true);
+            }
+          }
+        });
+        const endPull = (ev) => { if (pullDrag && ev.pointerId === pullDrag.id) pullDrag = null; };
+        deck.addEventListener('pointerup', endPull);
+        deck.addEventListener('pointercancel', endPull);
+
+        // Web trackpad two-finger swipe down (wheel deltaY < 0 at top of body or over header/tabs)
+        let wheelOverscroll = 0;
+        let wheelResetT = 0;
+        deck.addEventListener('wheel', (ev) => {
+          if (isGridOpen()) return;
+          const inBackTabs = Boolean(ev.target.closest?.('.ai-f-tabs-back'));
+          if (inBackTabs && tabsBack.scrollTop > 2) { wheelOverscroll = 0; return; }
+          const onHeaderOrTabs = Boolean(ev.target.closest?.('.ai-f-pull, .ai-f-head, .ai-f-tabs-back, .ai-f-tab-row'));
+          if (ev.deltaY < 0 && (onHeaderOrTabs || body.scrollTop <= 1)) {
+            wheelOverscroll += -ev.deltaY;
+            clearTimeout(wheelResetT);
+            wheelResetT = setTimeout(() => { wheelOverscroll = 0; }, 280);
+            if (wheelOverscroll >= 72) {
+              wheelOverscroll = 0;
+              setGridOpen(true);
+            }
+          } else {
+            wheelOverscroll = 0;
+          }
+        }, { passive: true });
+
+        // Swipe UP inside grid overlay to dismiss smoothly (mobile & web)
+        let gridSwipe = null;
+        gridOverlay.addEventListener('pointerdown', (ev) => {
+          if (!isGridOpen() || ev.button !== 0 || ev.target.closest?.('input, button')) return;
+          gridSwipe = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+        });
+        gridOverlay.addEventListener('pointermove', (ev) => {
+          if (!gridSwipe || ev.pointerId !== gridSwipe.id) return;
+          const dx = ev.clientX - gridSwipe.x;
+          const dy = ev.clientY - gridSwipe.y;
+          const atBottom = !gridScroll || (gridScroll.scrollTop + gridScroll.clientHeight >= gridScroll.scrollHeight - 4);
+          if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.15 && (atBottom || ev.target.closest?.('.ai-f-grid-head, .ai-f-grid-foot'))) {
+            gridSwipe = null;
+            setGridOpen(false);
+          }
+        });
+        const endGridSwipe = (ev) => { if (gridSwipe && ev.pointerId === gridSwipe.id) gridSwipe = null; };
+        gridOverlay.addEventListener('pointerup', endGridSwipe);
+        gridOverlay.addEventListener('pointercancel', endGridSwipe);
+
+        sheet.append(pullBtn, head, body);
+        deck.append(tabsBack, glass, rimSvg, frontRow, sheet, gridOverlay);
         wrapper.replaceChildren(deck);
 
         let lastPackedW = 0;
@@ -1339,7 +1780,7 @@
             const shouldScroll = !hasInitialPack;
             lastPackedW = curW;
             hasInitialPack = true;
-            layoutStackedRows(deck, tabsBack, frontRow, allTabs, activeIdx, shouldScroll);
+            layoutStackedRows(deck, tabsBack, frontRow, allTabs, activeTabEl, shouldScroll);
           } else if (!hasInitialPack && !frontRow.childElementCount && !tabsBack.childElementCount) {
             allTabs.forEach((tab) => frontRow.appendChild(tab));
           }
@@ -1379,13 +1820,23 @@
       return true;
     };
 
-    // Capture '/' shortcut cleanly to focus our visible inline search input inside Trails
+    // Capture '/' shortcut cleanly to focus inline search, and Escape to close All-Trails Grid
     document.addEventListener('keydown', (ev) => {
       if (document.body.dataset.view !== 'trails') return;
+      const root = document.getElementById('trails')?.shadowRoot;
+      if (ev.key === 'Escape') {
+        const ov = root?.querySelector('.ai-f-grid-overlay.open');
+        if (ov) {
+          ev.preventDefault();
+          ov.classList.remove('open');
+          ov.setAttribute('aria-hidden', 'true');
+        }
+        return;
+      }
       if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
       const target = ev.composedPath ? ev.composedPath()[0] : ev.target;
       if (target?.matches?.('input, textarea')) return;
-      const inp = document.getElementById('trails')?.shadowRoot?.getElementById('aiTrailSearch');
+      const inp = root?.getElementById('aiTrailSearch');
       if (inp) {
         ev.preventDefault();
         ev.stopImmediatePropagation();

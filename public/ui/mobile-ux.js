@@ -125,14 +125,14 @@
         return;
       }
       const tone = TONE[dir] || '#f3f1ec';
-      const fillAmt = Math.min(1, Math.max(0, locked ? 1 : pull * 0.35 + lock * 0.72));
+      const prog = Math.min(1, Math.max(0, locked ? 1 : lock));
       lockBar.dataset.dir = dir;
       lockBar.style.setProperty('--tone', tone);
-      lockBar.style.setProperty('--fill', fillAmt.toFixed(3));
+      lockBar.style.setProperty('--fill', prog.toFixed(3));
       lockBar.classList.add('on');
       lockBar.classList.toggle('locked', !!locked);
 
-      // Position circular space timer cleanly near the active direction
+      // Position circular space progress indicator cleanly near the active direction
       const pos = dir === 'deeper'
         ? { left: '50%', top: '146px' }
         : dir === 'closer'
@@ -143,11 +143,10 @@
       spaceTimer.style.left = pos.left;
       spaceTimer.style.top = pos.top;
       spaceTimer.style.setProperty('--tone', tone);
-      const showTimer = pull >= 0.28 || lock > 0.02;
+      const showTimer = pull >= 0.14 || prog > 0.02;
       spaceTimer.classList.toggle('on', showTimer);
       spaceTimer.classList.toggle('locked', !!locked);
 
-      const prog = Math.min(1, Math.max(0, locked ? 1 : lock));
       orbitArc.style.strokeDashoffset = (CIRC * (1 - prog)).toFixed(2);
       const ang = -Math.PI / 2 + prog * Math.PI * 2;
       orbitDot.setAttribute('x', (23 + R * Math.cos(ang) - 1.5).toFixed(1));
@@ -393,23 +392,26 @@
       drag.rafT = now;
       if (drag.dir) {
         const target = drag.p > 2 ? 2 + (drag.p - 2) * 0.22 : Math.max(drag.p, -0.14);
-        drag.sp += (target - drag.sp) * (1 - Math.exp(-dt / 34));
+        drag.sp += (target - drag.sp) * (1 - Math.exp(-dt / 30));
         render(drag.dir, drag.sp, 0, drag.v);
 
-        // Hold-to-lock-in: charges circular space timer when peeking past threshold
+        // Pure distance-based progression (0 -> 1 strictly tracks how far the finger swiped)
         const valid = shown === drag.dir;
-        if (valid && drag.sp >= 0.42) {
-          const boost = 1 + Math.max(0, drag.sp - 0.85) * 0.95;
-          drag.lock = Math.min(1, drag.lock + (dt / 620) * boost);
-          if (drag.lock >= 1 && !drag.locked) {
+        const START_P = 0.12;
+        const LOCK_P = 0.95;
+        const prog = valid
+          ? Math.min(1, Math.max(0, (drag.sp - START_P) / (LOCK_P - START_P)))
+          : 0;
+        drag.lock = prog;
+        if (valid && prog >= 0.995) {
+          if (!drag.locked) {
             drag.locked = true;
             drag.lockedAt = now;
             if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
           }
-        } else if (!drag.locked || drag.sp < 0.34) {
+        } else if (drag.locked && prog < 0.86) {
           drag.locked = false;
           drag.lockedAt = 0;
-          drag.lock = Math.max(0, drag.lock - dt / 240);
         }
 
         updateLockHUD(valid ? drag.dir : null, drag.sp, drag.lock, drag.locked);
@@ -447,26 +449,19 @@
       e.stopImmediatePropagation();
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
-      drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
-      if (drag.moved < 8) return;
-      let dir = way(dx, dy);
-      let p = Math.max(Math.abs(dx), Math.abs(dy)) / unit();
-      if (drag.dir && dir !== drag.dir) {
-        if (p < 0.25) {
-          const [ax, ay] = AX[drag.dir];
-          dir = drag.dir;
-          p = (dx * ax + dy * ay) / unit();
-        } else {
-          drag.lock = 0;
-          drag.locked = false;
-          drag.lockedAt = 0;
-        }
+      const dist = Math.hypot(dx, dy);
+      drag.moved = Math.max(drag.moved, dist);
+      // Lock strictly to one direction after a clean 14px deadzone so diagonal drift never causes misswipes
+      if (!drag.dir) {
+        if (dist < 14) return;
+        drag.dir = way(dx, dy);
       }
+      const [ax, ay] = AX[drag.dir];
+      const p = (dx * ax + dy * ay) / unit();
       const dt = Math.max(1, e.timeStamp - drag.lastT);
-      drag.v = dir === drag.dir ? 0.6 * drag.v + 0.4 * ((p - drag.lastP) / dt) : 0;
+      drag.v = 0.6 * drag.v + 0.4 * ((p - drag.lastP) / dt);
       drag.lastP = p;
       drag.lastT = e.timeStamp;
-      drag.dir = dir;
       drag.p = p;
       if (!rafId) rafId = requestAnimationFrame(smoothLoop);
     }, true);
@@ -477,13 +472,13 @@
       const d = drag;
       drag = null;
       stopLoop();
-      if (d.moved < 8) { updateLockHUD(null, 0, 0, false); return; }
+      if (!d.dir || d.moved < 14) { updateLockHUD(null, 0, 0, false); return; }
       swiped = e.timeStamp;
-      if (d.locked || d.lock >= 0.96) {
+      if (d.locked || d.lock >= 0.98) {
         commit(d.dir, d.sp || d.p);
       } else {
         updateLockHUD(null, 0, 0, false);
-        render(d.dir, 0, Math.round(360 + Math.min(d.sp || d.p, 1) * 140));
+        render(d.dir, 0, Math.round(320 + Math.min(Math.max(0, d.sp || d.p), 1) * 140));
       }
     }, true);
 

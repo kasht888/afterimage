@@ -18,8 +18,10 @@ header .extras,
     top: -12px !important;
   }
   #trails {
-    top: 68px !important;
-    bottom: 98px !important;
+    top: 56px !important;
+    bottom: 90px !important;
+    left: 24px !important;
+    right: 24px !important;
   }
 }
 
@@ -2249,9 +2251,27 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   image-rendering: crisp-edges;
   filter: none !important;
   flex: none;
+  transform: translateZ(0);
 }
 .ai-dna-inline {
   margin-right: 9px;
+}
+/* Stabilize Keep loading rows across desktop & mobile — kill staggered blur/scale flicker */
+#keeping.ai-keep-loading #preview,
+#keeping.ai-keep-loading #found li,
+#keeping.ai-keep-loading #found li::before,
+#keeping #found li:has(.ai-dna-canvas),
+#keeping #found li:has(.ai-dna-canvas)::before {
+  animation: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+#keeping #found span {
+  display: block !important;
+  min-height: 22px;
+  overflow: visible !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
 }
 /* Hide the 4 direction rows (Deeper, Closer, Kin, Stranger) across all viewport sizes in Keep synthesis */
 #keeping #found li:nth-child(n + 3) {

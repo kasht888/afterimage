@@ -14,13 +14,14 @@ const arr = (items) => ({ type: 'array', items });
 
 const cleanAbstractEyes = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',').trim();
 
-const ABSTRACT_EYES_VOICE = `WRITING STYLE (Abstract Eyes / Akshat):
-- Tone: Direct and unpretentious. Say the thing plainly, without dressing it up.
-- Voice: Casual and exploratory. Read like someone thinking out loud with a clear point of view, not like a press release or essay.
-- Avoid: Hyped, salesy, academic, or corporate language. No buzzwords, no "elevate", "unlock", "game-changing", "delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism".
-- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or break the sentence into two shorter ones instead.
-- Editing approach: Light touch. Natural, grounded phrasing with contractions; never over-polished or stiff.
-- Image prompts/queries: English only, plain concrete visual words, never mention audio.`;
+const ABSTRACT_EYES_VOICE = `WRITING STYLE (Direct, grounded, human — NEVER pseudo-intellectual AI):
+- Tone: Direct, blunt, unpretentious, conversational. Say what you actually mean in plain everyday English, like a smart friend talking out loud — not an essayist, critic, or textbook trying to sound deep.
+- Register rule: Keep Keep essence, Closer, Kin, and Stranger completely direct, concrete, and non-academic. ONLY the Deeper direction may step into formal/theoretical named concepts, and even Deeper must explain the idea cleanly in plain words.
+- Strictly ban pseudo-intellectual AI phrasing & buzzwords: NEVER use "quietly", "liminal", "dissonance", "fracture", "performative", "existential", "architecture of", "choreography of", "curated", "ephemeral", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "delve", "tapestry", "underscores", "highlights", "reveals", "evokes", "elevate", "unlock", "game-changing", "serves as", "in essence", "mirroring", "echoes the", "tension between", "not just X, but Y".
+- Example BAD: "Both capture the quiet dissonance of performing belonging inside a space that has moved on."
+- Example GOOD: "Both catch that weird moment when everyone else moved on and you're still acting like nothing changed."
+- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or two short sentences. Use natural contractions ("don't", "can't", "it's", "you're").
+- Image queries: English only, concrete visual words, never mention audio.`;
 const ALTITUDES = ['concrete', 'mixed', 'abstract'];
 const KEEP_FORMS = ['passage', 'scene', 'dialogue', 'moment', 'concept'];
 const REF_MEDIUMS = ['video_game', 'film', 'tv', 'anime', 'book', 'poem', 'song', 'play', 'speech', 'personal_moment', 'original_thought', 'unknown'];
@@ -230,10 +231,10 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 
     // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + Deeper 4-Lens Synthesis -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_deep_v7',
+      task: 'afterimage_stage1_deep_v8',
       maxTokens: 640,
       effort: 'low',
-      temperature: 0.45,
+      temperature: 0.5,
       models: chosenModels,
       ground: true,
       system: `After Image 4-lens synthesizer. External cultural works ONLY (never echo user keeps).
@@ -242,11 +243,11 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-DEPTH & ANTI-CLICHÉ RULES:
-- Go ONE LAYER BENEATH the literal nouns: never match "train" to another train or "rain" to another rain scene. Diagnose the hidden psychological contradiction, power dynamic, or quiet structural tension underneath.
-- REJECT first-association clichés (avoid lazy defaults like 1984, The Great Gatsby, The Matrix, Fight Club, Romeo & Juliet, Sisyphus, Hamlet) unless uncannily exact. Reach for specific, arresting scenes across world cinema, literature, essays, video games, music, architecture, history, and philosophy.
-- DEEPER must name a real, specific, look-up-able concept/paradox/phenomenon (never generic abstract phrases).
-- CLOSER & KIN must point to a SPECIFIC moment or scene inside a real work, not just a vague title.
+GROUNDEDNESS & ANTI-CLICHÉ RULES:
+- Go underneath the literal nouns: don't match "train" to another train or "rain" to another rain scene. Point to what's actually going on beneath it in plain words.
+- HARD BAN ON OVERUSED DEFAULTS: NEVER output Blade Runner, Blade Runner 2049, The Matrix, 1984, The Great Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Romeo & Juliet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman (unless the user literally typed them). Pull widely from magazines, essays, indie/world/modern films, TV episodes, songs, albums, books, blogs, games, comedy, architecture, design, sports, and real history.
+- DEEPER is the only analytical/theoretical rung: name a real look-up-able concept or craft rule, explained simply.
+- CLOSER, KIN, STRANGER must be concrete, grounded, everyday, specific scenes/moments/articles/works, explained directly without sounding academic.
 - DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original, never fabricate).
 ${ABSTRACT_EYES_VOICE}`,
       user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${preferredForm ? ` | USER_LABELED_FORM: "${preferredForm}" (use "${preferredForm}" as keep_form and frame synthesis accordingly)` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}

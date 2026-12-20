@@ -15,8 +15,7 @@ Surface the **nearest neighbour**: a real work or idea that carries the **same f
 1. **External Cultural Resonance First:**
    - Scrub all surface topic nouns from the keep (e.g., remove *dal, grandmother, kitchen*).
    - Express the emotional core as a **felt tension** (`[State A] against/under [Force B]`).
-   - Surface 1–2 external cultural touchstones (films, poems, songs, paintings, essays, documented moments) that reach that exact same feeling through a **different device or domain**.
-   - *Benchmark:* `"My grandmother's dal, and suddenly I'm nine again in her kitchen"` → the final reel scene in *Cinema Paradiso* (1988) — same childhood return, through film instead of food.
+   - Surface 1–2 external cultural touchstones (essays, magazine pieces, films, TV scenes, poems, songs, paintings, games, or documented moments) that hit that exact same feeling through a **different device or domain**. Explain the link directly in everyday language (never pretentious or academic).
    - *Reason prefix:* Always start the connection reason with **`Both:`** (comparing the two directly).
 2. **Overlay User's Previous Takes:** Read `## 1. THE KIN` and `## 0. Keep Ledger` in `data/synthesis.md`. Find earlier keeps whose `feeling_tension` belongs in the same constellation.
 

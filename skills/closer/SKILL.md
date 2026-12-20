@@ -12,8 +12,7 @@ description: >
 Bring ideas **down to earth (↓)**. Surface a **specific, real work** (one scene, passage, picture, song, or documented moment) where the **exact same feeling is created with the exact same technique/device** — the kind of reference a creator would actually keep and use.
 
 ## Two-Stage Execution Order
-1. **External Real-World Grounding First:** Identify 1–2 vivid, specific, verifiable real examples (a named scene, passage, painting, song, or documented event) matching BOTH the feeling AND the technique/craft device.
-   - *Benchmark:* `"My grandmother's dal, and suddenly I'm nine again in her kitchen"` → Anton Ego's first bite in *Ratatouille* (2007) — same nostalgia, made the exact same way through a single taste.
+1. **External Real-World Grounding First:** Identify 1–2 vivid, specific, real examples (an essay, article, scene, passage, painting, song, or documented moment) matching BOTH the feeling AND the craft move/technique. Keep the explanation plain, direct, and non-academic.
    - *Reason prefix:* Always start the connection reason with **`An instance:`**.
    - *Altitude Check:* If the incoming keep is already concrete (`altitude: concrete`, `is_real_example: true`), recognize what concrete specimen the keep itself is in `self_specimen_note`, and pair it with another real-world specimen using the same technique.
 2. **Overlay User's Previous Takes:** Read `## 4. THE CLOSER` and `## 0. Keep Ledger` in `data/synthesis.md`. Check whether an earlier concrete keep illustrates this abstract keep, OR this new concrete keep grounds an earlier abstract keep in `Needs Grounding`.

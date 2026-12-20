@@ -108,7 +108,7 @@
   body #keeping #found li { padding-left: 26px !important; }
   body #keeping #found li::before { top: -18px !important; left: -20px !important; }
   body #cosmos-head { top: 96px; }
-  body #trails { inset: 64px 12px 104px; }
+  body #trails { inset: 54px 8px 86px !important; }
 }
 @media (max-width: 640px) {
   body #drift .neighbour .go :is(.title, .meta) { display: none !important; }

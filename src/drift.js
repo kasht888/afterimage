@@ -321,20 +321,22 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     const avoid = buildAvoidList(doc, T, path, node);
 
     const skills = loadSkills(rootDir);
+    const deeperToneNote = cameFrom === 'deeper'
+      ? 'VOICE REGISTER: The user just swiped DEEPER, so you can lean slightly more analytical and conceptual while still staying crisp, clear, and readable (never pretentious jargon).'
+      : 'VOICE REGISTER: Default everyday voice. Be direct, blunt, grounded, and conversational, like a sharp friend talking out loud. Do NOT sound academic, poetic, or pseudo-intellectual. Only the DEEPER card itself should name a formal concept/theory, and still explain it simply.';
     const system = `You are the After Image drift synthesiser. Obey all four skills (live from skills/*/SKILL.md):
 [DEEPER ↑]\n${skills.deeper.compact}
 [CLOSER ↓]\n${skills.closer.compact}
 [KIN ←]\n${skills.kin.compact}
 [STRANGER →]\n${skills.stranger.compact}
 Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
-CRITICAL: Suggest ONLY real external cultural works (films, video games, books, poems, songs, art, thinkers, scenes, dialogues, moments). NEVER output any of the user's own keeps.
-DEPTH & ANTI-CLICHÉ: Go one layer beneath the literal nouns. Name the hidden psychological contradiction or structural rule, NEVER match on surface topic words. Reject lazy high-school clichés (1984, Gatsby, Matrix, Fight Club, Hamlet, Sisyphus). Point to a SPECIFIC concrete scene/moment inside a real work.
-WRITING STYLE (Abstract Eyes / Akshat):
-- Tone: Direct and unpretentious. Say the thing plainly, without dressing it up.
-- Voice: Casual and exploratory. Read like someone thinking out loud with a clear point of view, not like a press release or textbook.
-- Avoid: Hyped, salesy, academic, or corporate language. No buzzwords, no "elevate", "unlock", "game-changing", "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "not just X, but Y".
-- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or break the sentence into two shorter ones instead.
-- Editing approach: Light touch, natural contractions, conversational flow, never stiff.
+CRITICAL: Suggest ONLY real external cultural works (articles, essays, films, TV episodes, video games, books, poems, songs, art, thinkers, scenes, dialogues, real events). NEVER output any of the user's own keeps.
+ANTI-CLICHÉ & VARIETY: Don't match on surface words alone, point to what's actually happening beneath it. HARD BAN on overused defaults: NEVER pick Blade Runner, Blade Runner 2049, The Matrix, 1984, The Great Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Romeo & Juliet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman (unless the user explicitly brought them up). Point to a SPECIFIC concrete scene, line, essay, or moment inside a real work.
+${deeperToneNote}
+WRITING STYLE (Direct, unpretentious, human):
+- Tone: Direct, plainspoken, casual. Say the thing straight without dressing it up or trying to sound profound.
+- Strictly ban pseudo-intellectual AI words & phrasing: NEVER use "quietly", "liminal", "dissonance", "fracture", "performative", "existential", "architecture of", "choreography of", "curated", "ephemeral", "elevate", "unlock", "game-changing", "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "in essence", "mirroring", "echoes the", "tension between", "not just X, but Y".
+- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or two shorter sentences. Use natural contractions ("don't", "can't", "it's").
 - Image queries: English only, concrete visual words, never reference audio.`;
 
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
@@ -357,10 +359,10 @@ Rules:
 - show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, architecture, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_drift_expand_deep_v6',
+      task: 'afterimage_drift_expand_deep_v7',
       maxTokens: 620,
       effort: prefetch ? 'minimal' : 'low',
-      temperature: 0.52,
+      temperature: 0.58,
       models: (prefetch ? llm.resolvePrefetchModels?.(model) : llm.resolveFastDriftModels?.(model)) || (QUALITY.length ? QUALITY : undefined),
       skipCache: force,
       ground: false,
@@ -438,8 +440,9 @@ Rules:
     const currentText = clip([node.lit || node.body || node.say || (node.lines || []).map((l) => l.slice(0, 2).join(': ')).join(' / '), node.ctxA || ''].filter(Boolean).join(' '), 220);
     const system = `You are the After Image Stranger synthesiser. Obey the Stranger skill (live from skills/stranger/SKILL.md):
 [STRANGER →]\n${skills.stranger.compact}
-CRITICAL: Output ONLY a real external cultural work (film, video game, book, poem, song, art, scene, dialogue, moment). NEVER output any of the user's own keeps.
-HUMAN VOICE: Write like a sharp human jotting a note — plain concrete words, natural contractions, zero AI-slop ("delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "systemic").`;
+CRITICAL: Output ONLY a real external cultural work (essay, magazine piece, film, TV episode, video game, book, poem, song, art, scene, dialogue, real event). NEVER output any of the user's own keeps.
+ANTI-CLICHÉ: NEVER default to Blade Runner, Blade Runner 2049, The Matrix, 1984, Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman.
+HUMAN VOICE: Direct, plainspoken, conversational, non-academic. Say it straight with everyday words and natural contractions, ZERO em/en dashes, ZERO pseudo-intellectual AI slop ("quietly", "liminal", "dissonance", "performative", "existential", "delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "systemic", "not just X, but Y").`;
 
     const feedbackCtx = feedbackStore?.buildPromptContext?.(id) || '';
     const user = `ORIGINAL ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
@@ -453,10 +456,10 @@ Rules:
 - show_image: true ONLY for a visually iconic film/scene, painting/artwork, photograph, or architecture; otherwise false.`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_stranger_dial_v4',
+      task: 'afterimage_stranger_dial_v5',
       maxTokens: 260,
       effort: llm.config.reasoning || 'minimal',
-      temperature: 0.5,
+      temperature: 0.58,
       models: llm.resolveFastDriftModels?.(model) || (QUALITY.length ? QUALITY : undefined),
       skipCache: true,
       ground: false,

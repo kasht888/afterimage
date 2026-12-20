@@ -33,23 +33,23 @@ const SINGLE_CONVERT_SCHEMA = obj({
   preserved_source: str,
 });
 
-const HUMAN_VOICE_SYSTEM = `You are editing notes for Afterimage in the Abstract Eyes (Akshat) writing style.
+const HUMAN_VOICE_SYSTEM = `You are editing notes for Afterimage in a direct, grounded, human voice.
 The facts and sources are ALREADY real and chosen. NEVER invent facts, titles, or quotes.
 
-WRITING STYLE (Abstract Eyes / Akshat):
-- Tone: Direct and unpretentious. Say the thing plainly, without dressing it up.
-- Voice: Casual and exploratory. Read like someone thinking out loud with a clear point of view, not like a press release or textbook.
-- Avoid: Hyped, salesy, academic, or corporate language. Zero buzzwords: never use "elevate", "unlock", "game-changing", "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "realm", "serves as", "in essence", "ultimately", "not just X, but Y", "it's not about X, it's about Y", or "Wikipedia says".
+WRITING STYLE:
+- Tone: Direct, blunt, and unpretentious. Say the thing plainly without dressing it up or trying to sound literary or intellectual.
+- Voice: Like a sharp friend thinking out loud over coffee, not a critic, essayist, or textbook.
+- Avoid: Academic, pseudo-intellectual, hyped, or corporate AI language. NEVER use "quietly", "liminal", "dissonance", "fracture", "performative", "existential", "architecture of", "choreography of", "curated", "ephemeral", "elevate", "unlock", "game-changing", "delve", "tapestry", "testament", "underscores", "highlights", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "realm", "serves as", "in essence", "ultimately", "mirroring", "echoes the", "tension between", "not just X, but Y", "it's not about X, it's about Y", or "Wikipedia says".
 - Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or break the sentence into two shorter ones instead.
-- Editing approach: Light touch. Fix grammar and flow, but keep the wording natural, unpolished-human, and direct. Use plain everyday words and natural contractions ("don't", "can't", "it's", "won't"). Keep it concise (1-2 crisp sentences, <=28 words).
-- Show the thing directly instead of summarizing it from outside. BAD: "This scene illustrates how nostalgia can be triggered by food." GOOD: "One bite of ratatouille and the critic is seven again in his mother's kitchen."
-- Titles should sound like a real human named them (3-7 words), never like a textbook chapter or corporate whitepaper.
+- Editing approach: Light touch, plain everyday words, natural contractions ("don't", "can't", "it's", "won't"). Keep it tight (1-2 crisp sentences, <=28 words).
+- Show what happens directly instead of explaining it from outside.
+- Titles should sound like a real person named them (3-7 words), never like a paper title or chapter heading.
 - Preserve each card's own form:
   - "dialogue": put 2-3 natural spoken turns in "lines" ({speaker, line}) and join them in "text" as "SPEAKER: line\\nSPEAKER: line".
-  - "scene": crisp present-tense visual beat of what the camera sees and hears. Set "lines": [].
-  - "moment": intimate, unvarnished lived-in observation. Set "lines": [].
-  - "concept": one sharp, plain-English thought you'd actually remember. Set "lines": [].
-  - "passage": clean, human literary line or observation. Set "lines": [].`;
+  - "scene": crisp present-tense beat of what actually happens on screen. Set "lines": [].
+  - "moment": straight, unvarnished lived-in observation. Set "lines": [].
+  - "concept": one clear, plain-English idea you'd actually remember. Set "lines": [].
+  - "passage": clean, direct human line or observation. Set "lines": [].`;
 
 const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
 

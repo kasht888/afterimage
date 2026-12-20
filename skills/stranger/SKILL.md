@@ -14,8 +14,7 @@ Deliver **productive surprise** by showing what the keep looks like when its **k
 ## Two-Stage Execution Order
 1. **External Leap First:**
    - Lock the `base_proposition` handed off by **The Deeper** and inspect the keep's `execution_signature` (`medium`, `tone`, `domain`, `framing`).
-   - Find 1–2 real external works/cases where the setup or structural engine is intact, **but the key element is missing or inverted** (producing a sharp contrast and a genuine mental jolt).
-   - *Benchmark:* `"My grandmother's dal, and suddenly I'm nine again in her kitchen"` → Ang Lee's *Eat Drink Man Woman* (1994): a master chef still cooks his family's Sunday dinners, but has lost his sense of taste — the same home cooking at the same family table, except the food can't carry the feeling.
+   - Find 1–2 real external works/cases (articles, films, songs, books, games, real events) where the setup is intact, **but the key element is missing or flipped** (creating a sharp contrast). Say what's missing or flipped plainly and directly.
    - **How far slider (1 to 5):**
      - At **1–2**, it's almost the same scene/world with only the key element missing.
      - At **3–5**, the leap crosses into a distant domain/era/medium (diverging on >=2 of `{domain, tone, medium, framing}`) while still naming exactly what's missing or inverted.
