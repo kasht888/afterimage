@@ -4418,21 +4418,27 @@
           </linearGradient>
           <linearGradient id="ai-rail-glass-rim" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="rgba(255,255,255,0.52)"/>
-            <stop offset="22%" stop-color="rgba(255,255,255,0.16)"/>
-            <stop offset="78%" stop-color="rgba(255,255,255,0.14)"/>
+            <stop offset="22%" stop-color="rgba(255,255,255,0.18)"/>
+            <stop offset="78%" stop-color="rgba(255,255,255,0.15)"/>
             <stop offset="100%" stop-color="rgba(255,255,255,0.44)"/>
           </linearGradient>
+          <g id="ai-rail-union">
+            <rect class="s-rail" x="0" y="0" width="54" height="246" rx="27"/>
+            <path class="s-neck" d=""/>
+            <rect class="s-panel" x="68" y="0" width="0" height="0" rx="22"/>
+          </g>
+          <mask id="ai-rail-body-mask" maskUnits="userSpaceOnUse" x="-40" y="-80" width="460" height="460">
+            <use href="#ai-rail-union" fill="#fff"/>
+          </mask>
+          <mask id="ai-rail-rim-mask" maskUnits="userSpaceOnUse" x="-40" y="-80" width="460" height="460">
+            <rect x="-40" y="-80" width="460" height="460" fill="#fff"/>
+            <use href="#ai-rail-union" fill="#000"/>
+          </mask>
         </defs>
-        <g class="shell-rim">
-          <rect class="s-rail" x="0" y="0" width="54" height="246" rx="27"/>
-          <path class="s-neck" d=""/>
-          <rect class="s-panel" x="68" y="0" width="0" height="0" rx="22"/>
+        <g class="shell-rim" mask="url(#ai-rail-rim-mask)">
+          <use href="#ai-rail-union"/>
         </g>
-        <g class="shell-body">
-          <rect class="s-rail" x="0" y="0" width="54" height="246" rx="27"/>
-          <path class="s-neck" d=""/>
-          <rect class="s-panel" x="68" y="0" width="0" height="0" rx="22"/>
-        </g>
+        <rect class="shell-body-rect" x="-40" y="-80" width="460" height="460" mask="url(#ai-rail-body-mask)"/>
       </svg>
       <div class="ai-rail-pill" role="tablist" aria-orientation="vertical">
         <div class="ai-rail-thumb" aria-hidden="true"></div>
@@ -4465,10 +4471,9 @@
     const thumb = rail.querySelector('.ai-rail-thumb');
     const btns = [...rail.querySelectorAll('.ai-rail-btn')];
     const pop = rail.querySelector('.ai-rail-pop');
-    const sRails = [...rail.querySelectorAll('.s-rail')];
-    const sNeckRim = rail.querySelector('.shell-rim .s-neck');
-    const sNeckBody = rail.querySelector('.shell-body .s-neck');
-    const sPanels = [...rail.querySelectorAll('.s-panel')];
+    const sRails = [...rail.querySelectorAll('#ai-rail-union .s-rail')];
+    const sNeck = rail.querySelector('#ai-rail-union .s-neck');
+    const sPanels = [...rail.querySelectorAll('#ai-rail-union .s-panel')];
 
     const PX = {
       all: '<svg viewBox="0 0 13 13" width="15" height="15" fill="currentColor" shape-rendering="crispEdges"><path d="M6 1h1v2H6zM5 3h3v2H5zM1 6h11v1H1zM3 5h7v3H3zM5 8h3v2H5zM6 10h1v2H6z"/></svg>',
@@ -4514,8 +4519,7 @@
       const op = S.open;
       if (op < 0.008) {
         for (const el of sPanels) { el.setAttribute('width', '0'); el.setAttribute('height', '0'); }
-        if (sNeckRim) sNeckRim.setAttribute('d', '');
-        if (sNeckBody) sNeckBody.setAttribute('d', '');
+        if (sNeck) sNeck.setAttribute('d', '');
         pop.style.opacity = '0';
         pop.style.transform = `translate3d(-14px, ${S.pY.toFixed(1)}px, 0) scale(0.94)`;
         return;
@@ -4553,13 +4557,10 @@
       const rxBot = railX(ybOut);
 
       if (px > rw - 1) {
-        const rimD = `M ${rxTop.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} M ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rxBot.toFixed(1)} ${ybOut.toFixed(1)}`;
         const bodyD = `M ${(rxTop - 6).toFixed(1)} ${ytOut.toFixed(1)} L ${rxTop.toFixed(1)} ${ytOut.toFixed(1)} C ${rw.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${yTop.toFixed(1)} ${px.toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 4).toFixed(1)} ${ytOut.toFixed(1)} L ${(px + 4).toFixed(1)} ${ybOut.toFixed(1)} L ${px.toFixed(1)} ${ybOut.toFixed(1)} C ${px.toFixed(1)} ${yBot.toFixed(1)} ${rw.toFixed(1)} ${yBot.toFixed(1)} ${rxBot.toFixed(1)} ${ybOut.toFixed(1)} L ${(rxBot - 6).toFixed(1)} ${ybOut.toFixed(1)} Z`;
-        if (sNeckRim) sNeckRim.setAttribute('d', rimD);
-        if (sNeckBody) sNeckBody.setAttribute('d', bodyD);
+        if (sNeck) sNeck.setAttribute('d', bodyD);
       } else {
-        if (sNeckRim) sNeckRim.setAttribute('d', '');
-        if (sNeckBody) sNeckBody.setAttribute('d', '');
+        if (sNeck) sNeck.setAttribute('d', '');
       }
 
       pop.style.left = `${(rw + gap).toFixed(1)}px`;

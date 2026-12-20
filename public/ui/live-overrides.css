@@ -353,13 +353,14 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   z-index: 0;
   filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.58));
 }
+.ai-rail-shell .shell-rim,
 .ai-rail-shell .shell-rim * {
   fill: none;
   stroke: url(#ai-rail-glass-rim);
-  stroke-width: 2.2;
+  stroke-width: 2.4;
   stroke-linejoin: round;
 }
-.ai-rail-shell .shell-body * {
+.ai-rail-shell .shell-body-rect {
   fill: url(#ai-rail-glass-fill);
   stroke: none;
 }
