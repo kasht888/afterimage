@@ -4687,31 +4687,44 @@
           syncDots();
         });
       } else if (tab === 'distance') {
-        const val = st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0;
+        const val = typeof st.zoom === 'number' && Number.isFinite(st.zoom)
+          ? Math.max(0, Math.min(2, st.zoom))
+          : (st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0);
+        const fmtMag = (v) => {
+          const m = Math.pow(4, Math.max(0, Math.min(2, v)));
+          return m >= 10 ? `${Math.round(m)}×` : `${m.toFixed(1)}×`;
+        };
         pop.innerHTML = `<div class="ai-rail-pop-inner">
-          <p class="ai-rail-title">Distance</p>
-          <input class="ai-rail-slider" type="range" min="0" max="2" step="0.01" value="${val}" aria-label="Distance" />
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <p class="ai-rail-title" style="margin:0;">Distance</p>
+            <span class="ai-rail-zoom-mag" style="font:500 11px/1 ui-monospace,'SF Mono',Menlo,monospace;color:rgba(242,166,90,0.86);letter-spacing:0.04em;">${fmtMag(val)}</span>
+          </div>
+          <input class="ai-rail-slider" type="range" min="0" max="2" step="0.005" value="${val.toFixed(3)}" aria-label="Distance" />
           <div class="ai-rail-stops">
-            <button type="button" data-d="regions" data-v="0" class="${st.distance === 'regions' ? 'selected' : ''}">Regions</button>
+            <button type="button" data-d="regions" data-v="0" class="${st.distance === 'regions' ? 'selected' : ''}">Far</button>
             <button type="button" data-d="titles" data-v="1" class="${st.distance === 'titles' ? 'selected' : ''}">Titles</button>
             <button type="button" data-d="words" data-v="2" class="${st.distance === 'words' ? 'selected' : ''}">Words</button>
           </div>
         </div>`;
         const slider = pop.querySelector('.ai-rail-slider');
+        const magEl = pop.querySelector('.ai-rail-zoom-mag');
         const stops = [...pop.querySelectorAll('.ai-rail-stops button')];
-        const updateStops = (d) => stops.forEach((b) => b.classList.toggle('selected', b.dataset.d === d));
+        const updateStops = (d, v) => {
+          stops.forEach((b) => b.classList.toggle('selected', b.dataset.d === d));
+          if (magEl && typeof v === 'number') magEl.textContent = fmtMag(v);
+        };
         slider.addEventListener('input', () => {
           const v = parseFloat(slider.value) || 0;
-          const d = v < 0.35 ? 'regions' : v < 1.25 ? 'titles' : 'words';
+          const d = v < 0.65 ? 'regions' : v < 1.4 ? 'titles' : 'words';
           window.__AI_COSMOS?.setDistance(d, v);
-          updateStops(d);
+          updateStops(d, v);
           syncDots();
         });
         stops.forEach((b) => b.addEventListener('click', () => {
           const v = parseFloat(b.dataset.v);
-          slider.value = String(v);
+          slider.value = v.toFixed(3);
           window.__AI_COSMOS?.setDistance(b.dataset.d, v);
-          updateStops(b.dataset.d);
+          updateStops(b.dataset.d, v);
           syncDots();
         }));
       } else if (tab === 'show') {
@@ -4832,6 +4845,22 @@
         closePop();
       }
     }, true);
+
+    window.addEventListener('ai:cosmos-zoom', (ev) => {
+      const z = ev?.detail?.zoom;
+      const d = ev?.detail?.distance;
+      if (openTab === 'distance' && typeof z === 'number') {
+        const slider = pop.querySelector('.ai-rail-slider');
+        const magEl = pop.querySelector('.ai-rail-zoom-mag');
+        if (slider && !slider.matches(':active')) slider.value = z.toFixed(3);
+        if (magEl) {
+          const m = Math.pow(4, Math.max(0, Math.min(2, z)));
+          magEl.textContent = m >= 10 ? `${Math.round(m)}×` : `${m.toFixed(1)}×`;
+        }
+        if (d) pop.querySelectorAll('.ai-rail-stops button').forEach((b) => b.classList.toggle('selected', b.dataset.d === d));
+      }
+      syncDots();
+    });
 
     new MutationObserver(() => {
       syncDots();

@@ -305,14 +305,16 @@
       overflow: hidden;
     }
 
-    /* ── Swipe-Down Pull Handle & Full All-Trails Grid Overlay ── */
+    /* ── Swipe-Down Pull Handle & Editorial All-Trails Grid Overlay (ASCII Constellation Cards) ── */
     .ai-f-pull {
       flex: none;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 4px;
       width: 100%;
-      padding: 8px 0 2px;
+      padding: 10px 0 4px;
       background: transparent;
       border: 0;
       cursor: grab;
@@ -320,15 +322,27 @@
     }
     .ai-f-pull:active { cursor: grabbing; }
     .ai-f-pull-bar {
-      width: 40px;
+      width: 44px;
       height: 4px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18);
-      transition: width 0.2s ease, background 0.2s ease, transform 0.2s ease;
+      background: rgba(255, 255, 255, 0.2);
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+    .ai-f-pull-hint {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(168, 165, 180, 0.42);
+      transition: color 0.2s ease, transform 0.2s ease;
     }
     .ai-f-pull:hover .ai-f-pull-bar {
-      width: 56px;
-      background: rgba(242, 166, 90, 0.65);
+      width: 64px;
+      background: linear-gradient(90deg, rgba(111, 195, 217, 0.78), rgba(242, 166, 90, 0.85));
+    }
+    .ai-f-pull:hover .ai-f-pull-hint {
+      color: rgba(236, 231, 223, 0.82);
+      transform: translateY(1px);
     }
 
     .ai-f-grid-overlay {
@@ -337,18 +351,21 @@
       z-index: 20;
       display: flex;
       flex-direction: column;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: linear-gradient(165deg, rgba(22, 23, 34, 0.92) 0%, rgba(9, 10, 17, 0.96) 100%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      backdrop-filter: blur(28px) saturate(180%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 60px rgba(0, 0, 0, 0.62);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background:
+        radial-gradient(640px 260px at 14% 0%, rgba(90, 166, 242, 0.09), transparent 72%),
+        radial-gradient(640px 260px at 86% 0%, rgba(242, 166, 90, 0.085), transparent 72%),
+        linear-gradient(170deg, rgba(17, 18, 28, 0.94) 0%, rgba(8, 9, 16, 0.97) 100%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      backdrop-filter: blur(32px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 28px 80px rgba(0, 0, 0, 0.68);
       overflow: hidden;
       opacity: 0;
-      transform: translateY(-28px) scale(0.985);
+      transform: translateY(-24px) scale(0.985);
       pointer-events: none;
       visibility: hidden;
-      transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+      transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
     }
     .ai-f-grid-overlay.open {
       opacity: 1;
@@ -361,98 +378,231 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px 16px;
-      padding: 18px 26px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+      gap: 16px 24px;
+      padding: 26px 36px 18px;
     }
     .ai-f-grid-title-wrap {
       display: flex;
-      align-items: baseline;
-      gap: 12px;
+      flex-direction: column;
+      gap: 6px;
       min-width: 0;
+    }
+    .ai-f-grid-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
     }
     .ai-f-grid-title {
       font-family: var(--f-display, "Imbue", Georgia, serif);
-      font-weight: 260;
-      font-size: clamp(28px, 3vw, 38px);
-      line-height: 1;
+      font-weight: 240;
+      font-variation-settings: "opsz" 100;
+      font-size: clamp(34px, 3.6vw, 48px);
+      line-height: 0.94;
+      letter-spacing: -0.02em;
       color: var(--retina, #ECE7DF);
       margin: 0;
     }
-    .ai-f-grid-sub {
-      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
-      font-size: 12px;
-      color: var(--faint, #85829A);
+    .ai-f-grid-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--murmur, #A8A5B4);
       white-space: nowrap;
+    }
+    .ai-f-grid-pill-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ember, #F2A65A);
+      box-shadow: 0 0 8px rgba(242, 166, 90, 0.85);
     }
     .ai-f-grid-tools {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      flex: none;
+    }
+    .ai-f-grid-search {
+      width: 210px;
+    }
+    .ai-f-grid-search:focus-within {
+      width: 248px;
+    }
+    .ai-f-grid-close {
+      gap: 7px;
+      padding: 0 15px;
+    }
+    .ai-f-grid-close kbd {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 10px;
+      color: var(--faint, #85829A);
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .ai-gt-horizon-wrap {
+      flex: none;
+      width: 100%;
+      height: 20px;
+      padding: 0 36px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+    }
+    .ai-gt-horizon {
+      display: block;
+      width: 100%;
+      height: 18px;
     }
     .ai-f-grid-scroll {
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 20px 26px 28px;
+      padding: 28px 36px 40px;
       -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
     }
     .ai-f-grid-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 22px;
+    }
+    .ai-f-grid-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 20px;
+      font-family: var(--f-read, "Literata", Georgia, serif);
+      font-size: 15px;
+      color: var(--faint, #85829A);
     }
     .ai-f-grid-card {
       appearance: none;
       position: relative;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: stretch;
       text-align: left;
-      gap: 8px;
-      padding: 16px 18px 15px;
-      min-height: 128px;
-      border-radius: 15px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.052) 0%, rgba(14, 15, 24, 0.42) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      gap: 14px;
+      padding: 20px 22px 18px;
+      min-height: 236px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      background: linear-gradient(162deg, rgba(255, 255, 255, 0.044) 0%, rgba(12, 13, 22, 0.56) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.24);
       color: var(--retina, #ECE7DF);
       cursor: pointer;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      opacity: 0;
+      transform: translateY(14px);
+      transition:
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+        border-color 0.22s ease,
+        background 0.22s ease,
+        box-shadow 0.24s ease;
     }
-    .ai-f-grid-card:hover {
-      transform: translateY(-2px);
+    .ai-f-grid-overlay.open .ai-f-grid-card {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .ai-f-grid-overlay.open .ai-f-grid-card:hover {
+      transition-delay: 0ms;
+      transform: translateY(-3px);
       border-color: rgba(255, 255, 255, 0.24);
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.09) 0%, rgba(18, 19, 32, 0.56) 100%);
+      background: linear-gradient(155deg, rgba(111, 195, 217, 0.07) 0%, rgba(22, 23, 36, 0.7) 52%, rgba(242, 166, 90, 0.07) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 14px 36px rgba(0, 0, 0, 0.42);
     }
     .ai-f-grid-card.active {
-      border-color: rgba(242, 166, 90, 0.55);
-      background: linear-gradient(145deg, rgba(242, 166, 90, 0.12) 0%, rgba(20, 21, 34, 0.65) 55%, rgba(90, 166, 242, 0.1) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 24px rgba(242, 166, 90, 0.12);
+      border-color: rgba(242, 166, 90, 0.52);
+      background: linear-gradient(148deg, rgba(242, 166, 90, 0.11) 0%, rgba(18, 19, 32, 0.74) 55%, rgba(90, 166, 242, 0.09) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 224, 180, 0.22), 0 0 32px rgba(242, 166, 90, 0.12);
     }
     .ai-f-grid-card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       width: 100%;
-      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
-      font-size: 11px;
-      letter-spacing: 0.06em;
+    }
+    .ai-f-grid-idx {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
       color: var(--faint, #85829A);
     }
+    .ai-f-grid-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--faint, #85829A);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .ai-f-grid-card.active .ai-f-grid-badge {
+      color: #ffd8a8;
+      border-color: rgba(242, 166, 90, 0.42);
+      background: rgba(242, 166, 90, 0.14);
+    }
     .ai-f-grid-card-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: var(--ember, #F2A65A);
-      box-shadow: 0 0 8px rgba(242, 166, 90, 0.9);
+      box-shadow: 0 0 8px rgba(242, 166, 90, 0.95);
+    }
+    .ai-gt-stage {
+      position: relative;
+      width: 100%;
+      height: 82px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.065);
+      background: linear-gradient(180deg, rgba(6, 7, 13, 0.74) 0%, rgba(10, 11, 20, 0.56) 100%);
+      overflow: hidden;
+      flex: none;
+      transition: border-color 0.22s ease;
+    }
+    .ai-f-grid-card:hover .ai-gt-stage {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .ai-f-grid-card.active .ai-gt-stage {
+      border-color: rgba(242, 166, 90, 0.24);
+    }
+    .ai-gt-ascii {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .ai-f-grid-card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1 1 auto;
+      min-height: 0;
     }
     .ai-f-grid-card-title {
       font-family: var(--f-display, "Imbue", Georgia, serif);
       font-weight: 260;
-      font-size: 25px;
-      line-height: 1.04;
+      font-variation-settings: "opsz" 88;
+      font-size: 28px;
+      line-height: 1.02;
+      letter-spacing: -0.01em;
       color: var(--retina, #ECE7DF);
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -461,31 +611,74 @@
     }
     .ai-f-grid-card-snippet {
       font-family: var(--f-read, "Literata", Georgia, serif);
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: var(--murmur, #A8A5B4);
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(206, 202, 214, 0.72);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      margin-top: auto;
     }
-    .ai-f-grid-card-meta {
+    .ai-f-grid-card-snippet.is-empty {
+      color: rgba(133, 130, 154, 0.55);
+      font-style: italic;
+    }
+    .ai-f-grid-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.065);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--faint, #85829A);
+    }
+    .ai-f-grid-card-ways {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: rgba(168, 165, 180, 0.55);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ai-f-grid-card-open {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(242, 166, 90, 0.88);
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      flex: none;
+    }
+    .ai-f-grid-card:hover .ai-f-grid-card-open,
+    .ai-f-grid-card.active .ai-f-grid-card-open {
+      opacity: 1;
+      transform: translateX(0);
     }
     .ai-f-grid-foot {
       flex: none;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px 0 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
-      font-size: 11.5px;
-      color: var(--faint, #85829A);
+      gap: 8px;
+      padding: 11px 24px 13px;
+      border-top: 1px solid rgba(255, 255, 255, 0.065);
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(168, 165, 180, 0.58);
       cursor: pointer;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+    .ai-f-grid-foot:hover {
+      color: var(--retina, #ECE7DF);
+      background: rgba(255, 255, 255, 0.03);
     }
 
     .ai-f-head {
@@ -1073,22 +1266,44 @@
         padding: 8px 14px 12px;
       }
       .ai-f-grid-head {
-        padding: 14px 14px 12px;
-        flex-wrap: wrap;
+        padding: 18px 16px 12px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .ai-f-grid-tools {
+        width: 100%;
+      }
+      .ai-f-grid-search,
+      .ai-f-grid-search:focus-within {
+        flex: 1 1 auto;
+        width: auto;
+      }
+      .ai-f-grid-close kbd { display: none; }
+      .ai-gt-horizon-wrap {
+        padding: 0 16px;
       }
       .ai-f-grid-scroll {
-        padding: 14px 14px 20px;
+        padding: 16px 16px 28px;
       }
       .ai-f-grid-cards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 14px;
       }
       .ai-f-grid-card {
-        padding: 12px 13px;
-        min-height: 112px;
+        padding: 16px 16px 14px;
+        min-height: 204px;
+        gap: 11px;
+      }
+      .ai-gt-stage {
+        height: 68px;
       }
       .ai-f-grid-card-title {
-        font-size: 21px;
+        font-size: 24px;
+      }
+      .ai-f-grid-card-open {
+        opacity: 0.75;
+        transform: none;
       }
       .ai-f-title { font-size: clamp(28px, 7.2vw, 34px); }
       .ai-f-actions {
@@ -1202,6 +1417,268 @@
     let lastActiveIdx = -1;
     let lastView = '';
     let resizeObs = null;
+    let stopGridAsciiLoop = null;
+
+    // Deterministic seeded PRNG for per-trail ASCII constellation maps
+    const hashStr = (str) => {
+      let h = 2166136261 >>> 0;
+      const s = String(str || 'trail');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h >>> 0;
+    };
+    const makeRng = (seed) => {
+      let x = (seed || 1337) >>> 0;
+      return () => {
+        x = (x + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(x ^ (x >>> 15), 1 | x);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    };
+
+    const WAY_GLYPH = { deeper: '↑', closer: '↓', kin: '←', stranger: '→' };
+    const WAY_COLOR = {
+      deeper: '#D1AE6D',
+      closer: '#D16D6D',
+      kin: '#6FC3D9',
+      stranger: '#ECE7DF',
+    };
+
+    // Build a unique deterministic ASCII constellation model for each trail card
+    const buildTrailAsciiModel = (titleStr, seq, orderIdx, isAct) => {
+      const items = Array.isArray(seq?.items) ? seq.items : [];
+      const waysMap = (seq?.ways && typeof seq.ways === 'object') ? seq.ways : {};
+      const dirList = items.slice(1).map((id) => waysMap[id]).filter((d) => WAY_GLYPH[d]);
+      const seed = hashStr(`${titleStr}|${items.join(',')}|${orderIdx}`);
+      const rng = makeRng(seed);
+      const isEmpty = items.length === 0;
+      const nodeCount = isEmpty ? 1 : Math.min(7, Math.max(2, items.length));
+
+      // Normalized waypoint coordinates (u in [0.10..0.90], v in [0.22..0.78]) shaped by real drift directions
+      const pts = [];
+      if (isEmpty) {
+        pts.push({ u: 0.5, v: 0.5, dir: '', glyph: '✦', col: '#F2A65A' });
+      } else {
+        let curV = 0.52 + (rng() - 0.5) * 0.24;
+        for (let i = 0; i < nodeCount; i++) {
+          const dir = dirList[i - 1] || '';
+          if (i > 0) {
+            if (dir === 'deeper') curV -= 0.18 + rng() * 0.1;
+            else if (dir === 'closer') curV += 0.18 + rng() * 0.1;
+            else if (dir === 'stranger') curV += (rng() > 0.5 ? 1 : -1) * (0.22 + rng() * 0.12);
+            else curV += (rng() - 0.5) * 0.24;
+            curV = Math.max(0.2, Math.min(0.8, curV));
+          }
+          const u = nodeCount === 1 ? 0.5 : 0.1 + (i / (nodeCount - 1)) * 0.8;
+          const glyph = i === 0 ? '◈' : (i === nodeCount - 1 ? '✦' : (dir === 'stranger' ? '✧' : '◉'));
+          const col = i === 0 ? '#F2A65A' : (WAY_COLOR[dir] || (i % 2 === 0 ? '#6FC3D9' : '#ECE7DF'));
+          pts.push({ u, v: curV, dir, glyph, col });
+        }
+      }
+
+      // Deterministic background ASCII dust field
+      const dust = [];
+      const dustChars = ['.', '·', '˚', ':'];
+      for (let i = 0; i < 26; i++) {
+        dust.push({
+          u: 0.04 + rng() * 0.92,
+          v: 0.12 + rng() * 0.76,
+          ch: dustChars[Math.floor(rng() * dustChars.length)],
+          phase: rng() * Math.PI * 2,
+          speed: 0.6 + rng() * 1.1,
+        });
+      }
+
+      return { pts, dust, isEmpty, isAct, dirList, phase0: rng() * 10, energy: isAct ? 0.65 : 0, targetEnergy: isAct ? 0.65 : 0, mx: 0, my: 0 };
+    };
+
+    const drawTrailAsciiCard = (canvas, model, tSec) => {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w < 40 || h < 24) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const pw = Math.round(w * dpr);
+      const ph = Math.round(h * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const cw = 8.4;
+      const ch = 12.5;
+      const cols = Math.max(12, Math.floor((w - 12) / cw));
+      const rows = Math.max(4, Math.floor((h - 8) / ch));
+      const ox = (w - cols * cw) * 0.5;
+      const oy = (h - rows * ch) * 0.5;
+
+      ctx.font = '500 10.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const E = model.energy;
+      const pxShift = model.mx * 4.5 * E;
+      const pyShift = model.my * 2.5 * E;
+
+      // 1. Twinkling ASCII micro-dust
+      for (const d of model.dust) {
+        const tw = 0.5 + 0.5 * Math.sin(tSec * d.speed + d.phase);
+        const alpha = (0.1 + tw * 0.18) * (1 + E * 0.55);
+        const x = ox + d.u * cols * cw - pxShift * 0.45;
+        const y = oy + d.v * rows * ch - pyShift * 0.45;
+        ctx.fillStyle = `rgba(176, 174, 194, ${Math.min(0.55, alpha).toFixed(2)})`;
+        ctx.fillText(d.ch, x, y);
+      }
+
+      if (model.isEmpty) {
+        // Calm breathing origin star with subtle expanding ASCII ripple
+        const cx = Math.floor(cols * 0.5);
+        const cy = Math.floor(rows * 0.5);
+        const wave = (tSec * (0.75 + E * 0.65) + model.phase0) % 1;
+        const r = 1.5 + wave * (Math.min(cols * 0.36, 9));
+        const ringAlpha = (1 - wave) * (0.28 + E * 0.38);
+        const ringGlyph = wave < 0.35 ? '+' : (wave < 0.7 ? '·' : '.');
+        ctx.fillStyle = `rgba(111, 195, 217, ${ringAlpha.toFixed(2)})`;
+        for (let a = 0; a < 10; a++) {
+          const ang = (a / 10) * Math.PI * 2 + tSec * 0.25;
+          const rx = ox + (cx + Math.cos(ang) * r) * cw + pxShift;
+          const ry = oy + (cy + Math.sin(ang) * r * 0.42) * ch + pyShift;
+          ctx.fillText(ringGlyph, rx, ry);
+        }
+        const coreGlyph = Math.sin(tSec * 2.2 + model.phase0) > 0.25 ? '✦' : '◈';
+        ctx.fillStyle = `rgba(242, 166, 90, ${(0.68 + E * 0.32).toFixed(2)})`;
+        ctx.fillText(coreGlyph, ox + cx * cw + pxShift, oy + cy * ch + pyShift);
+        return;
+      }
+
+      // Convert waypoints into crisp integer grid coordinates
+      const gPts = model.pts.map((p) => ({
+        ...p,
+        gx: Math.max(1, Math.min(cols - 2, Math.round(p.u * (cols - 1)))),
+        gy: Math.max(1, Math.min(rows - 2, Math.round(p.v * (rows - 1)))),
+      }));
+
+      // Travelling afterimage signal along the constellation path
+      const segCount = Math.max(1, gPts.length - 1);
+      const speed = 0.55 + E * 0.85;
+      const pulseF = ((tSec * speed + model.phase0) % (segCount + 0.9));
+
+      // 2. Connect consecutive trace waypoints with directional ASCII filaments
+      for (let s = 0; s < gPts.length - 1; s++) {
+        const a = gPts[s];
+        const b = gPts[s + 1];
+        const steps = Math.max(Math.abs(b.gx - a.gx), Math.abs(b.gy - a.gy), 1);
+        for (let k = 1; k < steps; k++) {
+          const frac = k / steps;
+          const xCell = Math.round(a.gx + (b.gx - a.gx) * frac);
+          const yCell = Math.round(a.gy + (b.gy - a.gy) * frac);
+          const segPos = s + frac;
+          const distToPulse = Math.abs(pulseF - segPos);
+          const hot = Math.max(0, 1 - distToPulse / 0.65);
+
+          const dx = b.gx - a.gx;
+          const dy = b.gy - a.gy;
+          let chSym = '─';
+          if (Math.abs(dy) < 0.45) chSym = hot > 0.35 ? '─' : '┄';
+          else if (Math.abs(dx) < 0.45) chSym = '│';
+          else if ((dx > 0 && dy > 0) || (dx < 0 && dy < 0)) chSym = hot > 0.25 ? '╲' : '·';
+          else chSym = hot > 0.25 ? '╱' : '·';
+
+          const sx = ox + xCell * cw + pxShift;
+          const sy = oy + yCell * ch + pyShift;
+          if (hot > 0.15) {
+            const blendAmber = Math.min(1, hot * (0.65 + E * 0.5));
+            ctx.fillStyle = blendAmber > 0.55
+              ? `rgba(242, 166, 90, ${(0.38 + hot * 0.6).toFixed(2)})`
+              : `rgba(111, 195, 217, ${(0.34 + hot * 0.56).toFixed(2)})`;
+          } else {
+            ctx.fillStyle = `rgba(168, 165, 180, ${(0.24 + E * 0.18).toFixed(2)})`;
+          }
+          ctx.fillText(chSym, sx, sy);
+        }
+      }
+
+      // 3. Draw luminous ASCII trace waypoints (nodes)
+      for (let i = 0; i < gPts.length; i++) {
+        const p = gPts[i];
+        const dist = Math.abs(pulseF - i);
+        const hot = Math.max(0, 1 - dist / 0.55);
+        const sx = ox + p.gx * cw + pxShift;
+        const sy = oy + p.gy * ch + pyShift;
+
+        if (hot > 0.2 || (model.isAct && i === 0)) {
+          ctx.save();
+          ctx.shadowColor = hot > 0.4 ? 'rgba(242, 166, 90, 0.85)' : 'rgba(111, 195, 217, 0.65)';
+          ctx.shadowBlur = 7 + hot * 7;
+          ctx.fillStyle = hot > 0.5 ? '#FFF4E2' : p.col;
+          ctx.fillText(hot > 0.65 ? '✦' : p.glyph, sx, sy);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = p.col;
+          ctx.globalAlpha = 0.68 + E * 0.28;
+          ctx.fillText(p.glyph, sx, sy);
+          ctx.globalAlpha = 1;
+        }
+      }
+    };
+
+    // Single-line breathing ASCII constellation horizon beneath the All Trails header
+    const drawHorizonAscii = (canvas, tSec) => {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w < 60 || h < 10) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const pw = Math.round(w * dpr);
+      const ph = Math.round(h * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const step = 11;
+      const cols = Math.max(12, Math.floor(w / step));
+      const ox = (w - cols * step) * 0.5 + step * 0.5;
+      const cy = h * 0.5;
+      const p1 = ((tSec * 0.14) % 1) * cols;
+      const p2 = ((1 - (tSec * 0.1) % 1)) * cols;
+
+      ctx.font = '500 10px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let c = 0; c < cols; c++) {
+        const d1 = Math.min(Math.abs(c - p1), cols - Math.abs(c - p1));
+        const d2 = Math.min(Math.abs(c - p2), cols - Math.abs(c - p2));
+        const h1 = Math.max(0, 1 - d1 / 6.5);
+        const h2 = Math.max(0, 1 - d2 / 6.5);
+        const peak = Math.max(h1, h2);
+        let ch = c % 4 === 0 ? '·' : (c % 2 === 0 ? '┄' : ' ');
+        if (peak > 0.82) ch = '✦';
+        else if (peak > 0.52) ch = '◈';
+        else if (peak > 0.22) ch = '─';
+        if (ch === ' ') continue;
+
+        if (h1 >= h2 && h1 > 0.16) {
+          ctx.fillStyle = `rgba(242, 166, 90, ${(0.18 + h1 * 0.72).toFixed(2)})`;
+        } else if (h2 > 0.16) {
+          ctx.fillStyle = `rgba(111, 195, 217, ${(0.18 + h2 * 0.68).toFixed(2)})`;
+        } else {
+          ctx.fillStyle = 'rgba(168, 165, 180, 0.2)';
+        }
+        ctx.fillText(ch, ox + c * step, cy);
+      }
+    };
 
     const triggerShare = (shead) => {
       const inner = shead?.querySelector('#sShare');
@@ -1586,13 +2063,15 @@
         body.appendChild(emptyEl);
         applyFilter(searchQuery);
 
-        // 4. Swipe-Down Pull Handle + Full All-Trails Grid Overlay (Mobile & Web)
+        // 4. Swipe-Down Pull Handle + Editorial All-Trails Grid Overlay (ASCII Constellation Cards)
+        if (stopGridAsciiLoop) { stopGridAsciiLoop(); stopGridAsciiLoop = null; }
+
         const pullBtn = document.createElement('button');
         pullBtn.type = 'button';
         pullBtn.className = 'ai-f-pull';
         pullBtn.title = 'Swipe down or click to view all trails';
         pullBtn.setAttribute('aria-label', 'Show all trails grid');
-        pullBtn.innerHTML = '<span class="ai-f-pull-bar" aria-hidden="true"></span>';
+        pullBtn.innerHTML = '<span class="ai-f-pull-bar" aria-hidden="true"></span><span class="ai-f-pull-hint" aria-hidden="true">all trails</span>';
 
         const gridOverlay = document.createElement('div');
         gridOverlay.className = 'ai-f-grid-overlay';
@@ -1607,16 +2086,19 @@
         gridOverlay.innerHTML = `
           <div class="ai-f-grid-head">
             <div class="ai-f-grid-title-wrap">
-              <h3 class="ai-f-grid-title">All trails</h3>
-              <span class="ai-f-grid-sub">${gridEntries.length} ${gridEntries.length === 1 ? 'trail' : 'trails'} · oldest to newest</span>
+              <div class="ai-f-grid-title-row">
+                <h3 class="ai-f-grid-title">All trails</h3>
+                <span class="ai-f-grid-pill"><span class="ai-f-grid-pill-dot" aria-hidden="true"></span>${gridEntries.length} ${gridEntries.length === 1 ? 'trail' : 'trails'} · oldest → newest</span>
+              </div>
             </div>
             <div class="ai-f-grid-tools">
               <label class="ai-f-search ai-f-grid-search">${SEARCH_SVG}<input type="search" placeholder="Filter trails…" autocomplete="off" aria-label="Filter trails" /></label>
-              <button type="button" class="ai-f-btn ai-f-grid-close" aria-label="Close all trails grid">Close</button>
+              <button type="button" class="ai-f-btn ai-f-grid-close" aria-label="Close all trails grid"><span>Close</span><kbd>Esc</kbd></button>
             </div>
           </div>
+          <div class="ai-gt-horizon-wrap" aria-hidden="true"><canvas class="ai-gt-horizon"></canvas></div>
           <div class="ai-f-grid-scroll"><div class="ai-f-grid-cards"></div></div>
-          <div class="ai-f-grid-foot">Swipe up or press Esc to return</div>
+          <div class="ai-f-grid-foot">↑ Swipe up or press Esc to return</div>
         `;
 
         const gridCardsBox = gridOverlay.querySelector('.ai-f-grid-cards');
@@ -1624,15 +2106,74 @@
         const gridCloseBtn = gridOverlay.querySelector('.ai-f-grid-close');
         const gridFoot = gridOverlay.querySelector('.ai-f-grid-foot');
         const gridScroll = gridOverlay.querySelector('.ai-f-grid-scroll');
+        const horizonCanvas = gridOverlay.querySelector('.ai-gt-horizon');
+        const emptyFilterEl = document.createElement('div');
+        emptyFilterEl.className = 'ai-f-grid-empty';
+        emptyFilterEl.hidden = true;
+        emptyFilterEl.textContent = 'No trails match that filter.';
+
+        const asciiAnimItems = []; // { canvas, model, card, visible }
+        let gridRaf = 0;
+        let lastAsciiFrame = 0;
+        let cardVisObs = null;
+
+        const stopAscii = () => {
+          if (gridRaf) cancelAnimationFrame(gridRaf);
+          gridRaf = 0;
+          if (cardVisObs) { cardVisObs.disconnect(); cardVisObs = null; }
+        };
+        stopGridAsciiLoop = stopAscii;
+
+        const runGridAscii = (now) => {
+          gridRaf = 0;
+          if (!deck.isConnected || !gridOverlay.classList.contains('open') || document.body.dataset.view !== 'trails') {
+            stopAscii();
+            return;
+          }
+          if (!document.hidden && now - lastAsciiFrame >= 50) { // ~20fps smooth ASCII motion
+            lastAsciiFrame = now;
+            const tSec = now * 0.001;
+            if (horizonCanvas) drawHorizonAscii(horizonCanvas, tSec);
+            for (const item of asciiAnimItems) {
+              if (item.card.hidden || !item.visible) continue;
+              item.model.energy += (item.model.targetEnergy - item.model.energy) * 0.16;
+              drawTrailAsciiCard(item.canvas, item.model, tSec);
+            }
+          }
+          gridRaf = requestAnimationFrame(runGridAscii);
+        };
+
+        const startAscii = () => {
+          if (!gridOverlay.classList.contains('open')) return;
+          if (!cardVisObs && typeof IntersectionObserver !== 'undefined') {
+            cardVisObs = new IntersectionObserver((entries) => {
+              for (const entry of entries) {
+                const hit = asciiAnimItems.find((x) => x.card === entry.target);
+                if (hit) hit.visible = entry.isIntersecting;
+              }
+            }, { root: gridScroll, rootMargin: '80px 0px' });
+            for (const item of asciiAnimItems) cardVisObs.observe(item.card);
+          }
+          if (!gridRaf) {
+            lastAsciiFrame = 0;
+            gridRaf = requestAnimationFrame(runGridAscii);
+          }
+        };
 
         const isGridOpen = () => gridOverlay.classList.contains('open');
         const setGridOpen = (open) => {
           const on = Boolean(open);
           gridOverlay.classList.toggle('open', on);
           gridOverlay.setAttribute('aria-hidden', on ? 'false' : 'true');
-          if (!on && gridFilterInp) {
-            gridFilterInp.value = '';
-            gridCardsBox.querySelectorAll('.ai-f-grid-card').forEach((c) => { c.hidden = false; });
+          if (on) {
+            requestAnimationFrame(startAscii);
+          } else {
+            stopAscii();
+            if (gridFilterInp) {
+              gridFilterInp.value = '';
+              cardEls.forEach((c) => { c.hidden = false; });
+              emptyFilterEl.hidden = true;
+            }
           }
         };
 
@@ -1641,6 +2182,8 @@
           const card = document.createElement('button');
           card.type = 'button';
           card.className = `ai-f-grid-card${isAct ? ' active' : ''}`;
+          card.style.setProperty('--stagger', `${Math.min(orderIdx, 10) * 26}ms`);
+
           const titleStr = (chip?.textContent || seq?.title || trailTitle).trim();
           const itemCount = Array.isArray(seq?.items) ? seq.items.length : (isAct ? traceCount : 0);
           const cutCount = Array.isArray(seq?.cuts) ? seq.cuts.filter((c) => c && c.t && c.t.trim()).length : 0;
@@ -1649,35 +2192,68 @@
             ? `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'} · ${cutCount} ${cutCount === 1 ? 'cut' : 'cuts'}`
             : `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}`;
 
+          const model = buildTrailAsciiModel(titleStr, seq, orderIdx, isAct);
+          const waysSummary = model.dirList.slice(0, 6).map((d) => WAY_GLYPH[d]).join(' ');
+
           const top = document.createElement('div');
           top.className = 'ai-f-grid-card-top';
-          top.innerHTML = `<span>${String(orderIdx + 1).padStart(2, '0')}</span>${isAct ? '<span class="ai-f-grid-card-dot" aria-hidden="true"></span>' : ''}`;
+          top.innerHTML = `<span class="ai-f-grid-idx">${String(orderIdx + 1).padStart(2, '0')}</span><span class="ai-f-grid-badge">${isAct ? '<span class="ai-f-grid-card-dot" aria-hidden="true"></span>Open' : `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}`}</span>`;
+
+          const stage = document.createElement('div');
+          stage.className = 'ai-gt-stage';
+          stage.setAttribute('aria-hidden', 'true');
+          const cv = document.createElement('canvas');
+          cv.className = 'ai-gt-ascii';
+          stage.appendChild(cv);
+          asciiAnimItems.push({ canvas: cv, model, card, visible: true });
+
+          const cardBody = document.createElement('div');
+          cardBody.className = 'ai-f-grid-card-body';
           const ttl = document.createElement('div');
           ttl.className = 'ai-f-grid-card-title';
           ttl.textContent = titleStr;
-          const meta = document.createElement('div');
-          meta.className = 'ai-f-grid-card-meta';
-          meta.textContent = countLine;
+          const snip = document.createElement('div');
+          snip.className = `ai-f-grid-card-snippet${snippet ? '' : ' is-empty'}`;
+          snip.textContent = snippet || 'No traces saved yet — drift to grow this constellation.';
+          cardBody.append(ttl, snip);
 
-          card.append(top, ttl, meta);
-          if (snippet) {
-            const snip = document.createElement('div');
-            snip.className = 'ai-f-grid-card-snippet';
-            snip.textContent = snippet;
-            card.appendChild(snip);
-          }
+          const foot = document.createElement('div');
+          foot.className = 'ai-f-grid-card-foot';
+          foot.innerHTML = `<span class="ai-f-grid-card-ways">${waysSummary || countLine}</span><span class="ai-f-grid-card-open">${isAct ? 'Viewing' : 'Open →'}</span>`;
+
+          card.append(top, stage, cardBody, foot);
           card.dataset.search = `${titleStr} ${snippet}`.toLowerCase();
+
+          card.addEventListener('pointerenter', () => { model.targetEnergy = 1; });
+          card.addEventListener('pointermove', (ev) => {
+            const rect = card.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+              model.mx = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+              model.my = ((ev.clientY - rect.top) / rect.height) * 2 - 1;
+            }
+          });
+          card.addEventListener('pointerleave', () => {
+            model.targetEnergy = isAct ? 0.65 : 0;
+            model.mx = 0;
+            model.my = 0;
+          });
           card.addEventListener('click', () => {
             setGridOpen(false);
             if (!isAct && chip) chip.click();
           });
           return card;
         });
-        gridCardsBox.append(...cardEls);
+        gridCardsBox.append(...cardEls, emptyFilterEl);
 
         gridFilterInp?.addEventListener('input', () => {
           const q = gridFilterInp.value.trim().toLowerCase();
-          cardEls.forEach((c) => { c.hidden = Boolean(q && !c.dataset.search.includes(q)); });
+          let shownCount = 0;
+          cardEls.forEach((c) => {
+            const hide = Boolean(q && !c.dataset.search.includes(q));
+            c.hidden = hide;
+            if (!hide) shownCount++;
+          });
+          emptyFilterEl.hidden = shownCount > 0;
         });
         gridFilterInp?.addEventListener('keydown', (ev) => {
           ev.stopPropagation();
@@ -1830,6 +2406,7 @@
           ev.preventDefault();
           ov.classList.remove('open');
           ov.setAttribute('aria-hidden', 'true');
+          if (stopGridAsciiLoop) stopGridAsciiLoop();
         }
         return;
       }
@@ -1849,7 +2426,10 @@
         if (attach()) clearInterval(retry);
       }, 120);
     }
-    new MutationObserver(attach).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    new MutationObserver(() => {
+      if (document.body.dataset.view !== 'trails' && stopGridAsciiLoop) stopGridAsciiLoop();
+      attach();
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTrailsFolderUI);
