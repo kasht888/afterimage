@@ -709,16 +709,11 @@
           <div class="auth-row"><button type="submit" class="auth-submit" id="ai-auth-submit">Log in</button><button type="button" class="auth-close">Back</button></div>
         </form>
         <form id="ai-verify-form" class="auth-verify-form" hidden novalidate>
-          <p class="auth-verify-copy" id="ai-verify-copy">Enter the 6-digit code sent to your email.</p>
-          <div class="auth-verify-dev" id="ai-verify-dev" hidden></div>
-          <div class="auth-field">
-            <label for="ai-verify-code">Verification code</label>
-            <input id="ai-verify-code" class="auth-input auth-code-input" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required />
-          </div>
+          <p class="auth-verify-copy" id="ai-verify-copy">We sent a verification link to your email. Click the link in your inbox, then tap below.</p>
           <div class="auth-err" id="ai-verify-err" role="alert"></div>
           <div class="auth-row">
-            <button type="submit" class="auth-submit" id="ai-verify-submit">Verify & enter</button>
-            <button type="button" class="auth-resend" id="ai-verify-resend">Resend code</button>
+            <button type="submit" class="auth-submit" id="ai-verify-submit">I’ve verified — enter</button>
+            <button type="button" class="auth-resend" id="ai-verify-resend">Resend email</button>
             <button type="button" class="auth-close" id="ai-verify-back">Back</button>
           </div>
         </form>
@@ -1762,8 +1757,6 @@
 		};
 		const verifyForm = backdrop.querySelector("#ai-verify-form");
 		const verifyCopy = backdrop.querySelector("#ai-verify-copy");
-		const verifyDev = backdrop.querySelector("#ai-verify-dev");
-		const verifyCodeIn = backdrop.querySelector("#ai-verify-code");
 		const verifyErr = backdrop.querySelector("#ai-verify-err");
 		const verifySubmit = backdrop.querySelector("#ai-verify-submit");
 		const verifyResend = backdrop.querySelector("#ai-verify-resend");
@@ -1781,7 +1774,7 @@
 				if (left <= 0) {
 					clearInterval(resendCooldownTimer);
 					verifyResend.disabled = false;
-					verifyResend.textContent = "Resend code";
+					verifyResend.textContent = "Resend email";
 				} else {
 					verifyResend.textContent = `Resend (${left}s)`;
 				}
@@ -1800,14 +1793,11 @@
 			if (sw) sw.hidden = false;
 			form.hidden = false;
 			verifyErr.textContent = "";
-			verifyDev.hidden = true;
-			verifyCodeIn.value = "";
-			const codeField = verifyCodeIn.closest(".auth-field");
-			if (codeField) codeField.hidden = false;
-			verifySubmit.textContent = "Verify & enter";
+			verifySubmit.disabled = false;
+			verifySubmit.textContent = "I’ve verified — enter";
 		};
 
-		const showVerifyStep = ({ email, masked_email, dev_code, delivery, firebaseLink = false }) => {
+		const showVerifyStep = ({ email, masked_email, delivery, firebaseLink = true }) => {
 			pendingVerifyEmail = email || "";
 			backdrop.dataset.step = "verify";
 			form.hidden = true;
@@ -1817,26 +1807,10 @@
 			if (sw) sw.hidden = true;
 			verifyForm.hidden = false;
 			verifyErr.textContent = "";
-			verifyCodeIn.value = "";
-			const codeField = verifyCodeIn.closest(".auth-field");
-			if (firebaseLink) {
-				if (codeField) codeField.hidden = true;
-				verifyCopy.textContent = `We sent a verification email to ${masked_email || email}. Click the link in your inbox, then tap below.`;
-				verifySubmit.textContent = "I’ve verified — enter";
-				verifyDev.hidden = true;
-			} else {
-				if (codeField) codeField.hidden = false;
-				verifyCopy.textContent = `Enter the 6-digit code sent to ${masked_email || email}.`;
-				verifySubmit.textContent = "Verify & enter";
-				if (dev_code) {
-					verifyDev.hidden = false;
-					verifyDev.textContent = `Email sender not configured yet · dev code: ${dev_code}`;
-				} else {
-					verifyDev.hidden = true;
-				}
-			}
+			verifyCopy.textContent = `We sent a verification link to ${masked_email || email}. Click the link in your inbox (check Spam too), then tap below.`;
+			verifySubmit.disabled = false;
+			verifySubmit.textContent = "I’ve verified — enter";
 			if (delivery || firebaseLink) startResendCooldown(45);
-			if (!firebaseLink) setTimeout(() => verifyCodeIn.focus(), 40);
 		};
 
 		tabs.forEach((t) => t.addEventListener("click", hideVerifyStep));
@@ -1849,7 +1823,7 @@
 				verifyResend.textContent = "Sending…";
 				try {
 					const { authMod } = await loadFirebaseAuth();
-					await authMod.sendEmailVerification(fbPendingEmailUser);
+					await authMod.sendEmailVerification(fbPendingEmailUser, { url: window.location.origin });
 					startResendCooldown(45);
 				} catch (e) {
 					verifyErr.textContent = e?.message?.replace(/^Firebase:\s*/i, "") || "Could not resend email.";
@@ -1870,20 +1844,16 @@
 				});
 				const data = await res.json().catch(() => ({}));
 				if (!res.ok) {
-					verifyErr.textContent = data.error || "Could not resend code.";
+					verifyErr.textContent = data.error || "Could not resend email.";
 					verifyResend.disabled = false;
-					verifyResend.textContent = "Resend code";
+					verifyResend.textContent = "Resend email";
 					return;
-				}
-				if (data.dev_code) {
-					verifyDev.hidden = false;
-					verifyDev.textContent = `Email sender not configured yet · dev code: ${data.dev_code}`;
 				}
 				startResendCooldown(45);
 			} catch {
 				verifyErr.textContent = "Network error. Try again.";
 				verifyResend.disabled = false;
-				verifyResend.textContent = "Resend code";
+				verifyResend.textContent = "Resend email";
 			}
 		});
 
@@ -1913,35 +1883,7 @@
 				}
 				return;
 			}
-			const code = verifyCodeIn.value.replace(/\D+/g, "");
-			if (code.length !== 6) {
-				verifyErr.textContent = "Enter the 6-digit verification code.";
-				return;
-			}
-			verifySubmit.disabled = true;
-			verifySubmit.textContent = "Verifying…";
-			try {
-				const res = await origFetch("/api/auth/verify", {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ email: pendingVerifyEmail, code }),
-				});
-				const data = await res.json().catch(() => ({}));
-				if (!res.ok) {
-					verifyErr.textContent = data.error || "Verification failed.";
-					verifySubmit.disabled = false;
-					verifySubmit.textContent = "Verify & enter";
-					return;
-				}
-				if (data?.user?.avatar && AV()?.isValidCode(data.user.avatar)) {
-					AV().setStoredCode(data.user.avatar);
-				}
-				window.location.reload();
-			} catch {
-				verifyErr.textContent = "Network error. Try again.";
-				verifySubmit.disabled = false;
-				verifySubmit.textContent = "Verify & enter";
-			}
+			verifyErr.textContent = "Open the verification link in your email inbox to finish signing in.";
 		});
 
 		form.addEventListener("submit", async (e) => {
@@ -1981,7 +1923,7 @@
 						const { fbAuth, authMod } = await loadFirebaseAuth();
 						if (mode === "signup") {
 							const cred = await authMod.createUserWithEmailAndPassword(fbAuth, email, password);
-							await authMod.sendEmailVerification(cred.user);
+							await authMod.sendEmailVerification(cred.user, { url: window.location.origin });
 							fbPendingEmailUser = cred.user;
 							fbPendingUsername = username;
 							submitBtn.disabled = false;
