@@ -95,22 +95,12 @@ header .extras,
 }
 
 .dock .ways {
-  padding: 6px !important;
-  gap: 4px;
+  padding: 5px 6px !important;
+  gap: 3px;
 }
 
 .dock .ways button {
   position: relative;
-  width: 56px !important;
-  height: 48px !important;
-  min-width: 56px !important;
-  padding: 0 !important;
-  gap: 0 !important;
-  font-size: 0 !important;
-  line-height: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
   border-radius: 999px !important;
   background: transparent !important;
   border: 1px solid transparent !important;
@@ -121,7 +111,6 @@ header .extras,
 }
 .dock .ways button svg {
   display: block;
-  margin: 0 !important;
 }
 
 .dock .ways button:hover,

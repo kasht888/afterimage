@@ -5,6 +5,9 @@
   body header .controls { flex: none; gap: 6px; align-items: center; }
   body header .extras { gap: 6px !important; }
   body header .auth-bar { margin-left: 4px !important; gap: 6px !important; }
+  body .dock .ways { padding: 6px !important; gap: 4px !important; }
+  body .dock .ways button { width: 54px !important; height: 46px !important; min-width: 54px !important; padding: 0 !important; gap: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+  body .dock .ways button .dock-lbl { display: none !important; }
   body header #ai-top-share,
   body #ai-share-btn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
   body .dial legend { display: none; }
