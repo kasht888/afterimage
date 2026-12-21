@@ -17,6 +17,24 @@
       box-sizing: border-box;
       scrollbar-width: none !important;
       -ms-overflow-style: none !important;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, textarea, [contenteditable="true"] {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      -webkit-touch-callout: default !important;
+    }
+    ::selection {
+      background: transparent;
+      color: inherit;
+    }
+    input::selection,
+    textarea::selection {
+      background: rgba(255, 255, 255, 0.18);
+      color: inherit;
     }
     *::-webkit-scrollbar {
       display: none !important;
