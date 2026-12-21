@@ -2712,7 +2712,7 @@ body::-webkit-scrollbar,
 
 /* ── Designer One-Sided ASCII Dossier Share Card (from 1812bd5) ── */
 .hfb-string, .hfb-clip, .hfb-wire-svg { display: none !important; }
-.hfb-backdrop { background: rgb(6 7 11 / .25); backdrop-filter: none; -webkit-backdrop-filter: none; transition: opacity .35s ease; }
+.hfb-backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; transition: opacity .35s ease; }
 body:has(#ai-holo-share[data-open="true"]) > :not(#space, #ai-ambient-bg, .glow, #ai-holo-share, script) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s ease !important; }
 body > header { transition: opacity .4s ease; }
 .hfb-backdrop[data-open="true"] .hfb-stage { animation: hfb-rise .65s cubic-bezier(.16, 1, .3, 1) .3s both; }

@@ -811,7 +811,7 @@
 				alpha: 1,
 				bounce: true,
 				speed: .42,
-				phone: { fitW: 1.25, heart: [.4, .42], at: [.64, .75], alpha: 1.6 }
+				phone: { fitW: 2, heart: [.4, .42], at: [.55, .76], alpha: 1.4 }
 			},
 			{
 				name: "tiger",
@@ -821,7 +821,7 @@
 				own: .85,
 				alpha: 1.5,
 				bounce: false,
-				phone: { fitW: 1.3, heart: [.5, .5], at: [.5, .76], alpha: 2.4 }
+				phone: { fitW: 2, heart: [.62, .75], at: [.5, 1], alpha: 2 }
 			},
 			{
 				name: "clouds",
@@ -831,7 +831,7 @@
 				alpha: 1.25,
 				bounce: true,
 				ramp: " .·:*oO0@@",
-				phone: { fitW: 1.5, heart: [.5, .5], at: [.5, .74], alpha: 2 }
+				phone: { fitW: 0, at: null, align: [.5, .5], heart: [.5, .5], alpha: 1.5 }
 			},
 			{
 				name: "koi",
@@ -841,7 +841,7 @@
 				alpha: 1.15,
 				bounce: false,
 				speed: .55,
-				phone: { fitW: 1.4, heart: [.5, .5], at: [.5, .74], alpha: 1.9 }
+				phone: { turn: true, fitW: 1, heart: [.5, .5], at: [.5, .5], alpha: 1.5 }
 			}
 		];
 		const loginPhone = matchMedia("(max-width: 640px)");
@@ -898,13 +898,17 @@
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			ctx.clearRect(0, 0, w, h);
 			const sc = loginPhone.matches && scene.phone ? { ...scene, ...scene.phone } : scene;
-			const ch = sc.fitW ? w * sc.fitW / (film.cols * .6) : sc.at ? h * sc.height / film.rows : Math.max(h / film.rows, w / (film.cols * .6));
+			const [W, H] = sc.turn ? [h, w] : [w, h];
+			const toScreen = (x, y) => sc.turn ? [w - y, x] : [x, y];
+			if (sc.turn) ctx.setTransform(0, ratio, -ratio, 0, w * ratio, 0);
+			const ch = sc.fitW ? W * sc.fitW / (film.cols * .6) : sc.at ? H * sc.height / film.rows : Math.max(H / film.rows, W / (film.cols * .6));
 			const cw = ch * .6;
 			const [gw, gh] = [film.cols * cw, film.rows * ch];
-			const [gx, gy] = sc.at ? [w * sc.at[0] - gw * sc.heart[0], h * sc.at[1] - gh * sc.heart[1]] : [(w - gw) * sc.align[0], (h - gh) * sc.align[1]];
+			const [gx, gy] = sc.at ? [W * sc.at[0] - gw * sc.heart[0], H * sc.at[1] - gh * sc.heart[1]] : [(W - gw) * sc.align[0], (H - gh) * sc.align[1]];
+			const [hx, hy] = toScreen(gx + gw * sc.heart[0], gy + gh * sc.heart[1]);
 			flowerAt = {
-				x: gx + gw * sc.heart[0],
-				y: gy + gh * sc.heart[1],
+				x: hx,
+				y: hy,
 				r: gh * .12
 			};
 			ctx.font = `${ch.toFixed(2)}px ui-monospace, Menlo, monospace`;
@@ -936,8 +940,9 @@
 					const v = cells[r * film.cols + c];
 					if (!v) continue;
 					const [x, y] = [gx + c * cw, gy + r * ch];
-					if (x > w || x < -cw) continue;
-					if (holes.length && holes.some((o) => Math.hypot(x - o.x, y - o.y) < o.r * (1 - (now - o.at) / HOLE))) continue;
+					if (x > W || x < -cw) continue;
+					const [sx, sy] = toScreen(x, y);
+					if (holes.length && holes.some((o) => Math.hypot(sx - o.x, sy - o.y) < o.r * (1 - (now - o.at) / HOLE))) continue;
 					const light = ((v & 15) + .5) / 10 * (.85 + Math.random() * .3);
 					const ramp = scene.ramp || FLOWER_RAMP;
 					const glyph = ramp[Math.min(ramp.length - 1, Math.max(1, Math.floor(light * ramp.length)))];
@@ -949,7 +954,7 @@
 					const tone = (n, e) => Math.round(n * (1 - blue) + e * blue);
 					ctx.fillStyle = `rgba(${tone(R, 200)}, ${tone(G, 192)}, ${tone(B, 255)}, ${((.12 + light * (.6 + pulse * .3)) * sc.alpha).toFixed(3)})`;
 					ctx.fillText(glyph, x, y);
-					if ((v & 15) >= 4 && x > 0 && x < w - cw && y > 0 && y < h - ch) lit.push(x + cw / 2, y + ch / 2);
+					if ((v & 15) >= 4 && x > 0 && x < W - cw && y > 0 && y < H - ch) lit.push(...toScreen(x + cw / 2, y + ch / 2));
 				}
 			}
 		};
