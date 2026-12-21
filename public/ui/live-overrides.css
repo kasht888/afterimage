@@ -1872,6 +1872,13 @@ body:has(.auth-backdrop[data-open="true"]) :is(header, .trail) { visibility: hid
   color: var(--retina, #f5f2ec) !important;
   -webkit-text-fill-color: var(--retina, #f5f2ec) !important;
 }
+.auth-backdrop .auth-input:-webkit-autofill,
+.auth-backdrop .auth-input:-webkit-autofill:hover,
+.auth-backdrop .auth-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #09090e inset !important;
+  -webkit-text-fill-color: var(--retina, #f5f2ec) !important;
+  transition: background-color 99999s ease-in-out 0s !important;
+}
 .auth-backdrop .auth-field[hidden],
 .auth-backdrop .auth-phone-form[hidden],
 .auth-backdrop .auth-verify-form[hidden],
