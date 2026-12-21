@@ -5501,8 +5501,86 @@
     setTimeout(() => { if (!lastBtn) sync(true); }, 120);
   }
 
+  function initCosmosUnlockGate() {
+    const DRIFT_REQ = 10;
+    const TRAIL_REQ = 3;
+    const STORAGE_KEY = 'afterimage.driftMoves';
+    let overlay = document.getElementById('ai-cosmos-lock');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'ai-cosmos-lock';
+      overlay.setAttribute('role', 'status');
+      overlay.setAttribute('aria-live', 'polite');
+      overlay.innerHTML = `
+        <div class="ai-cl-card">
+          <div class="ai-cl-star" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 14.3 9.7 21.5 12l-7.2 2.3L12 21.5l-2.3-7.2L2.5 12l7.2-2.3L12 2.5Z"/></svg>
+          </div>
+          <p class="ai-cl-msg">Cosmos will unlock after you do 10 drifts or save 3 trails.</p>
+          <div class="ai-cl-stats"><span id="ai-cl-drifts">0 / 10 drifts</span><span>·</span><span id="ai-cl-trails">0 / 3 trails</span></div>
+          <div class="ai-cl-bar"><i id="ai-cl-fill"></i></div>
+          <button type="button" class="ai-cl-cta" id="ai-cl-go">Start drifting</button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector('#ai-cl-go')?.addEventListener('click', () => {
+        const hasNodes = Object.keys(window.__AI?.T || {}).length > 0;
+        const targetBtn = document.querySelector(hasNodes ? '.dock [data-view="drift"]' : '.dock [data-view="keep"]');
+        targetBtn?.click();
+      });
+    }
+
+    const getCounts = () => {
+      let trails = 0;
+      try {
+        const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+        if (Array.isArray(seqs)) {
+          trails = seqs.filter((s) => Array.isArray(s?.items) && s.items.length > 0).length;
+        }
+      } catch {}
+      let storedDrifts = 0;
+      try { storedDrifts = Math.max(0, Number(localStorage.getItem(STORAGE_KEY) || 0) || 0); } catch {}
+      const traceCount = Object.keys(window.__AI?.T || {}).length;
+      const drifts = Math.max(storedDrifts, traceCount > 1 ? traceCount - 1 : 0);
+      return { drifts, trails };
+    };
+
+    const syncLock = () => {
+      const { drifts, trails } = getCounts();
+      const locked = drifts < DRIFT_REQ && trails < TRAIL_REQ;
+      document.body.classList.toggle('ai-cosmos-locked', locked);
+      const dEl = overlay.querySelector('#ai-cl-drifts');
+      const tEl = overlay.querySelector('#ai-cl-trails');
+      const fEl = overlay.querySelector('#ai-cl-fill');
+      if (dEl) dEl.textContent = `${Math.min(drifts, DRIFT_REQ)} / ${DRIFT_REQ} drifts`;
+      if (tEl) tEl.textContent = `${Math.min(trails, TRAIL_REQ)} / ${TRAIL_REQ} trails`;
+      if (fEl) {
+        const pct = Math.min(100, Math.round(Math.max(drifts / DRIFT_REQ, trails / TRAIL_REQ) * 100));
+        fEl.style.width = `${pct}%`;
+      }
+    };
+
+    let lastSeenNode = '';
+    window.addEventListener('ai:node', (ev) => {
+      const nid = ev?.detail?.id || '';
+      if (nid && lastSeenNode && nid !== lastSeenNode) {
+        try {
+          const cur = Math.max(0, Number(localStorage.getItem(STORAGE_KEY) || 0) || 0);
+          localStorage.setItem(STORAGE_KEY, String(cur + 1));
+        } catch {}
+      }
+      if (nid) lastSeenNode = nid;
+      syncLock();
+    });
+
+    window.addEventListener('storage', syncLock);
+    new MutationObserver(syncLock).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    syncLock();
+  }
+
   function boot() {
     initDockSlider();
+    initCosmosUnlockGate();
     initSkipIntroToKeep();
     initCosmosSearchIcon();
     initInteractiveMeadowGrass();

@@ -3110,3 +3110,116 @@ body > header { transition: opacity .4s ease; }
 .fovea > .hint { position: relative; }
 .fovea > .hint::after { content: ""; position: absolute; left: -6px; top: -2px; width: 24px; height: 24px; border-radius: 50%; pointer-events: none; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--ghost) 28%, transparent), color-mix(in srgb, var(--ghost) 8%, transparent) 55%, transparent); opacity: .7; transition: opacity .25s; }
 .fovea > .hint.lit::after { opacity: 1; }
+
+
+/* ── Cosmos Unlock Overlay (Shown until 10 drifts or 3 saved trails) ── */
+#ai-cosmos-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: auto;
+  background: radial-gradient(circle at 50% 48%, rgba(8, 10, 18, 0.42) 0%, rgba(5, 6, 11, 0.78) 100%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+body[data-view="cosmos"].ai-cosmos-locked #ai-cosmos-lock {
+  display: flex;
+}
+body[data-view="cosmos"].ai-cosmos-locked .cosmos-hint,
+body[data-view="cosmos"].ai-cosmos-locked #ai-cosmos-rail {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.ai-cl-card {
+  width: min(420px, 92vw);
+  padding: 30px 28px 26px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(28, 32, 48, 0.44) 36%,
+    rgba(12, 14, 24, 0.68) 82%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  -webkit-backdrop-filter: blur(30px) saturate(195%);
+  backdrop-filter: blur(30px) saturate(195%);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.46),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.2),
+    0 24px 64px rgba(0, 0, 0, 0.62);
+  text-align: center;
+  color: var(--retina, #f5f2ec);
+}
+.ai-cl-star {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.36);
+}
+.ai-cl-msg {
+  margin: 0 0 18px;
+  font: 400 18px/1.45 var(--reading, Georgia, serif);
+  color: #f6f3ec;
+}
+.ai-cl-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font: 500 12px/1 var(--ui, system-ui, sans-serif);
+  letter-spacing: 0.04em;
+  color: rgba(226, 224, 238, 0.64);
+  font-variant-numeric: tabular-nums;
+}
+.ai-cl-bar {
+  width: 100%;
+  height: 5px;
+  margin-bottom: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.ai-cl-bar > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0%, #ffffff 100%);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ai-cl-cta {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 55%, rgba(255, 255, 255, 0.16) 100%);
+  color: #ffffff;
+  font: 500 13.5px/1 var(--ui, system-ui, sans-serif);
+  cursor: pointer;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), 0 8px 22px rgba(0, 0, 0, 0.34);
+  transition: transform 0.15s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.ai-cl-cta:hover {
+  border-color: rgba(255, 255, 255, 0.52);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.2) 100%);
+}
+.ai-cl-cta:active {
+  transform: scale(0.96);
+}
