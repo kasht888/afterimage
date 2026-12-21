@@ -361,19 +361,26 @@
     return { cells: N, rgba: rgba, lit: lit };
   }
 
-  function spriteSVG(sp, size, ground) {
-    var N = sp.cells, groups = {}, k, x, y;
+  function spriteSVG(sp, size, ground, opts) {
+    opts = opts || {};
+    var N = sp.cells, groups = {}, k, x, y, isLed = Boolean(opts.led);
     for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
       k = (y * N + x) * 4;
       if (!sp.rgba[k + 3]) continue;
       var key = hex([sp.rgba[k] / 255, sp.rgba[k + 1] / 255, sp.rgba[k + 2] / 255]);
       (groups[key] = groups[key] || []).push(x, y);
     }
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + N + ' ' + N + '" width="' + size + '" height="' + size + '" shape-rendering="crispEdges">';
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + N + ' ' + N + '" width="' + size + '" height="' + size + '" shape-rendering="' + (isLed ? 'geometricPrecision' : 'crispEdges') + '">';
     if (ground) s += '<rect width="' + N + '" height="' + N + '" fill="' + ground + '"/>';
     for (var c in groups) {
       var d = '', g = groups[c];
-      for (var i = 0; i < g.length; i += 2) d += 'M' + g[i] + ' ' + g[i + 1] + 'h1v1h-1z';
+      if (isLed) {
+        for (var i = 0; i < g.length; i += 2) {
+          d += 'M' + (g[i] + 0.12) + ' ' + (g[i + 1] + 0.5) + 'a0.38 0.38 0 1 0 0.76 0a0.38 0.38 0 1 0 -0.76 0';
+        }
+      } else {
+        for (var j = 0; j < g.length; j += 2) d += 'M' + g[j] + ' ' + g[j + 1] + 'h1v1h-1z';
+      }
       s += '<path fill="' + c + '" d="' + d + '"/>';
     }
     return s + '</svg>';
@@ -540,7 +547,7 @@
     ['mood', MOODS.map(function (m) { return m[0]; })],
     ['outline', ['1', '0']],
   ];
-  var DEFAULT = { shape: 'blob', colour: '#F2A65A', eyes: 'capsule', mouth: 'none', top: 'antenna', faceX: 'none', look: 'pixel', cells: 64, ground: 'matrix', outline: true, mood: 'idle' };
+  var DEFAULT = { shape: 'blob', colour: '#F2A65A', eyes: 'capsule', mouth: 'none', top: 'antenna', faceX: 'none', look: 'led', cells: 64, ground: 'matrix', outline: false, mood: 'idle' };
   var CODE_RE = /^pb1\.([0-9a-z]{6,})\.([0-9a-f]{6})$/i;
   var SWATCH_HEX = ['#F4F1EA', '#B9774B', '#E5484D', '#FF6B4A', '#F2A65A', '#FFD23F', '#6FD08C', '#2DB5A8', '#5AA6F2', '#3D6BFF', '#8C6CF0', '#FF8FB1'];
 
@@ -576,9 +583,10 @@
       mouth: Math.random() < 0.55 ? 'none' : pick(MOUTHS)[0],
       top: Math.random() < 0.4 ? 'none' : pick(TOPS)[0],
       faceX: Math.random() < 0.65 ? 'none' : pick(FACES)[0],
-      look: 'pixel',
-      cells: 32,
-      ground: 'none',
+      look: 'led',
+      cells: 48,
+      ground: 'matrix',
+      outline: false,
     }));
   }
 
@@ -587,16 +595,16 @@
     opts = opts || {};
     var safeCode = isValidCode(code) ? String(code).trim() : encode(DEFAULT);
     var sz = size || 64;
-    var key = safeCode + '|' + sz + '|' + (opts.withGround ? 1 : 0);
+    var key = safeCode + '|' + sz + '|' + (opts.withGround ? 1 : 0) + '|led';
     if (svgCache.has(key)) return svgCache.get(key);
     var st = decode(safeCode) || DEFAULT;
-    var cells = Math.min(36, Math.max(24, st.cells || 32));
-    var out = sprite(st, { cells: cells, look: st.look === 'led' ? 'dither' : st.look, card: 0.92, outline: st.outline });
+    var cells = Math.min(32, Math.max(20, st.cells || 32));
+    var out = sprite(st, { cells: cells, look: 'led', card: 0.92, outline: false });
     var g = null;
     if (opts.withGround) {
-      g = st.look === 'paper' ? PAPER.ground : st.ground === 'night' ? '#0D0D13' : st.ground === 'tint' ? hex(mix(rgb(st.colour), [0, 0, 0], 0.82)) : null;
+      g = st.ground === 'night' ? '#0D0D13' : st.ground === 'tint' ? hex(mix(rgb(st.colour), [0, 0, 0], 0.82)) : null;
     }
-    var svg = spriteSVG(out, sz, g);
+    var svg = spriteSVG(out, sz, g, { led: true });
     svgCache.set(key, svg);
     if (svgCache.size > 80) svgCache.delete(svgCache.keys().next().value);
     return svg;
@@ -672,7 +680,7 @@
     var code = isValidCode(opts.code) ? opts.code : getStoredCode();
     activeSaveCb = typeof opts.onSave === 'function' ? opts.onSave : null;
     var frame = modal.querySelector('iframe');
-    frame.src = '/bot-studio.html?embedded=1&code=' + encodeURIComponent(code);
+    frame.src = '/bot-studio.html?embedded=1&v=2&code=' + encodeURIComponent(code);
     modal.dataset.open = 'true';
     modal.setAttribute('aria-hidden', 'false');
   }

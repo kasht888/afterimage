@@ -1651,9 +1651,9 @@
 				trigger.setAttribute("aria-haspopup", "menu");
 				trigger.setAttribute("aria-expanded", "false");
 				trigger.setAttribute("aria-label", `@${currentUser.username}`);
-				trigger.innerHTML = `<span class="auth-user"></span><span class="auth-avatar-slot auth-avatar-circle" data-size="36"></span>`;
+				trigger.innerHTML = `<span class="auth-user"></span><span class="auth-avatar-slot auth-avatar-circle" data-size="46"></span>`;
 				trigger.querySelector(".auth-user").textContent = "@" + currentUser.username;
-				paintAvatarSlot(trigger.querySelector(".auth-avatar-slot"), activeAvatarCode, 36);
+				paintAvatarSlot(trigger.querySelector(".auth-avatar-slot"), activeAvatarCode, 46);
 
 				const menu = document.createElement("div");
 				menu.className = "auth-profile-menu";
