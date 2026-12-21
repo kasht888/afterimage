@@ -470,16 +470,16 @@
       transform: translateY(-1px) scale(0.97);
     }
 
-    /* 3D Layered Liquid Glass Windows Folder Icon */
+    /* 3D Layered Liquid Glass Journal / Diary Notebook Icon */
     .ai-win-icon {
       position: relative;
-      width: 132px;
-      height: 104px;
+      width: 102px;
+      height: 126px;
       flex: none;
-      perspective: 600px;
+      perspective: 680px;
     }
 
-    /* Back plate with classic Windows top-left folder tab */
+    /* Back cover of the journal */
     .ai-win-back {
       position: absolute;
       inset: 0;
@@ -490,79 +490,163 @@
       width: 100%;
       height: 100%;
       overflow: visible;
-      filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.45));
+      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.52));
     }
 
-    /* Inner frosted preview sheets peeking out of the folder */
+    /* Fanned translucent journal pages peeking along the right edge */
     .ai-win-sheet {
       position: absolute;
       left: 16px;
-      right: 16px;
-      top: 19px;
-      height: 54px;
-      border-radius: 9px;
+      right: 2px;
+      top: 6px;
+      bottom: 6px;
+      border-radius: 3px 10px 10px 3px;
       border: 1px solid rgba(255, 255, 255, 0.24);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 100%);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      background:
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.08) 0px,
+          rgba(255, 255, 255, 0.08) 1px,
+          transparent 1px,
+          transparent 9px
+        ),
+        linear-gradient(90deg, rgba(220, 224, 238, 0.14) 0%, rgba(255, 252, 245, 0.26) 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42);
+      transform-origin: left center;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
     }
     .ai-win-sheet.s1 {
-      transform: translateY(0) rotate(-1.6deg);
+      right: 0px;
+      top: 8px;
+      bottom: 8px;
       opacity: 0.72;
+      transform: translateX(0) rotate(0deg);
     }
     .ai-win-sheet.s2 {
-      left: 12px;
-      right: 12px;
-      top: 23px;
-      transform: translateY(0) rotate(1.1deg);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.09) 100%);
+      right: 3px;
+      top: 5px;
+      bottom: 5px;
+      opacity: 0.9;
+      transform: translateX(0) rotate(0deg);
     }
     .ai-win-folder:hover .ai-win-sheet.s1 {
-      transform: translateY(-9px) rotate(-3.5deg);
+      transform: translateX(4px) rotate(1.6deg);
     }
     .ai-win-folder:hover .ai-win-sheet.s2 {
-      transform: translateY(-6px) rotate(2.4deg);
+      transform: translateX(2px) rotate(-0.8deg);
     }
 
-    /* Front Translucent Liquid Glass Flap */
+    /* Front Translucent Liquid Glass Journal Cover */
     .ai-win-front {
       position: absolute;
       left: 0;
-      right: 0;
+      right: 7px;
+      top: 0;
       bottom: 0;
-      height: 74px;
-      border-radius: 16px;
+      border-radius: 5px 13px 13px 5px;
       border: 1px solid rgba(255, 255, 255, 0.34);
       background: linear-gradient(
-        170deg,
+        158deg,
         rgba(255, 255, 255, 0.24) 0%,
-        rgba(255, 255, 255, 0.09) 42%,
-        rgba(22, 26, 40, 0.42) 78%,
-        rgba(255, 255, 255, 0.16) 100%
+        rgba(255, 255, 255, 0.085) 40%,
+        rgba(20, 24, 38, 0.48) 78%,
+        rgba(255, 255, 255, 0.15) 100%
       );
       -webkit-backdrop-filter: blur(18px) saturate(190%);
       backdrop-filter: blur(18px) saturate(190%);
       box-shadow:
         inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56),
-        inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
-        inset 1px 0 1.5px rgba(255, 255, 255, 0.2),
-        0 10px 26px rgba(0, 0, 0, 0.38);
-      transform-origin: bottom center;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.22),
+        inset 2px 0 2px rgba(255, 255, 255, 0.28),
+        0 10px 26px rgba(0, 0, 0, 0.4);
+      transform-origin: left center;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
       display: flex;
-      align-items: flex-end;
+      flex-direction: column;
       justify-content: space-between;
-      padding: 10px 12px;
+      padding: 12px 12px 10px 20px;
+      overflow: hidden;
       pointer-events: none;
     }
+    /* Bound notebook spine crease on the left */
+    .ai-book-spine {
+      position: absolute;
+      left: 11px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0%, rgba(255, 255, 255, 0.34) 100%);
+      pointer-events: none;
+    }
+    /* Classic diary vertical elastic closure strap on the right */
+    .ai-book-band {
+      position: absolute;
+      right: 11px;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(12, 14, 22, 0.34) 50%,
+        rgba(255, 255, 255, 0.14) 100%
+      );
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      border-right: 1px solid rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
+    /* Minimal ribbon bookmark peeking from top */
+    .ai-book-ribbon {
+      position: absolute;
+      top: -1px;
+      right: 22px;
+      width: 11px;
+      height: 20px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.16) 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+      pointer-events: none;
+    }
+    /* Embossed journal cover label plaque */
+    .ai-book-plaque {
+      width: 42px;
+      height: 22px;
+      margin-top: 16px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 7px;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+    .ai-book-plaque::before,
+    .ai-book-plaque::after {
+      content: '';
+      display: block;
+      height: 1.5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.36);
+    }
+    .ai-book-plaque::after {
+      width: 64%;
+      opacity: 0.65;
+    }
+    .ai-book-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-right: 10px;
+    }
     .ai-win-folder:hover .ai-win-front {
-      transform: rotateX(-14deg) translateY(1px);
-      border-color: rgba(255, 255, 255, 0.5);
+      transform: rotateY(-17deg);
+      border-color: rgba(255, 255, 255, 0.52);
       box-shadow:
-        inset 0 1.5px 2px rgba(255, 255, 255, 0.66),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.68),
         inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.3),
-        0 14px 32px rgba(0, 0, 0, 0.46);
+        8px 14px 32px rgba(0, 0, 0, 0.48);
     }
     .ai-win-folder.active .ai-win-front {
       border-color: rgba(255, 255, 255, 0.56);
@@ -1543,12 +1627,12 @@
         gap: 18px 12px;
       }
       .ai-win-icon {
-        width: 112px;
-        height: 88px;
+        width: 88px;
+        height: 108px;
       }
       .ai-win-front {
-        height: 62px;
-        border-radius: 14px;
+        border-radius: 4px 11px 11px 4px;
+        padding: 10px 10px 8px 18px;
       }
       .ai-win-name {
         font-size: 13px;
@@ -1561,21 +1645,21 @@
   const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M19 6l-1 13.5A1.5 1.5 0 0 1 16.5 21h-9A1.5 1.5 0 0 1 6 19.5L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
   const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
-  const FOLDERS_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h3.2l1.4 1.6H16A1.5 1.5 0 0 1 17.5 7.1v7.4A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5V5.5Z"/></svg>';
-  const WIN_BACK_SVG = `<svg viewBox="0 0 132 104" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  const FOLDERS_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M5 2.75h9.5A1.75 1.75 0 0 1 16.25 4.5v11a1.75 1.75 0 0 1-1.75 1.75H5a1.25 1.25 0 0 1-1.25-1.25V4A1.25 1.25 0 0 1 5 2.75Z"/><path d="M7.25 2.75v14.5"/><path d="M11.5 2.75v4.5l1.5-1.1 1.5 1.1v-4.5"/></svg>';
+  const WIN_BACK_SVG = `<svg viewBox="0 0 102 126" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-      <linearGradient id="ai-wf-back" x1="0" y1="0" x2="132" y2="104" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
-        <stop offset="45%" stop-color="rgba(42,46,66,0.52)"/>
-        <stop offset="100%" stop-color="rgba(16,18,30,0.68)"/>
+      <linearGradient id="ai-wf-back" x1="0" y1="0" x2="102" y2="126" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.2)"/>
+        <stop offset="48%" stop-color="rgba(34,38,56,0.58)"/>
+        <stop offset="100%" stop-color="rgba(12,14,24,0.78)"/>
       </linearGradient>
-      <linearGradient id="ai-wf-rim" x1="0" y1="0" x2="0" y2="104" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.56)"/>
-        <stop offset="40%" stop-color="rgba(255,255,255,0.18)"/>
-        <stop offset="100%" stop-color="rgba(255,255,255,0.34)"/>
+      <linearGradient id="ai-wf-rim" x1="0" y1="0" x2="0" y2="126" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.48)"/>
+        <stop offset="45%" stop-color="rgba(255,255,255,0.16)"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0.3)"/>
       </linearGradient>
     </defs>
-    <path d="M12 4 H44 C49 4 52 7 55 11 L59 16 C61 18 64 19 67 19 H118 C125.7 19 131 24.3 131 32 V90 C131 97.7 125.7 103 118 103 H14 C6.3 103 1 97.7 1 90 V15 C1 8.4 5.8 4 12 4 Z" fill="url(#ai-wf-back)" stroke="url(#ai-wf-rim)" stroke-width="1.2"/>
+    <path d="M8 2 H88 C94.6 2 100 7.4 100 14 V112 C100 118.6 94.6 124 88 124 H8 C4.7 124 2 121.3 2 118 V8 C2 4.7 4.7 2 8 2 Z" fill="url(#ai-wf-back)" stroke="url(#ai-wf-rim)" stroke-width="1.2"/>
   </svg>`;
 
   function buildFolderPath(W, H, yBase, sheetTop, rawL, rawR) {
@@ -1885,8 +1969,14 @@
               <div class="ai-win-sheet s1"></div>
               <div class="ai-win-sheet s2"></div>
               <div class="ai-win-front">
-                <span class="ai-win-badge">${padCount}</span>
-                ${isAct ? '<span class="ai-win-open-dot"></span>' : ''}
+                <span class="ai-book-spine"></span>
+                <span class="ai-book-ribbon"></span>
+                <span class="ai-book-band"></span>
+                <span class="ai-book-plaque"></span>
+                <span class="ai-book-foot">
+                  <span class="ai-win-badge">${padCount}</span>
+                  ${isAct ? '<span class="ai-win-open-dot"></span>' : ''}
+                </span>
               </div>
             </div>
             <div class="ai-win-name"></div>
