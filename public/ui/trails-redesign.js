@@ -108,13 +108,30 @@
       border-color: rgba(255, 255, 255, 0.48) !important;
     }
 
+    /* ── Top Floating Action Bar (Search · Suggest · View as a trail · Share · Delete) ── */
+    .ai-f-top-actions {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+      padding: 0 0 12px;
+      position: relative;
+      z-index: 6;
+    }
+    .ai-f-top-actions.is-hidden {
+      display: none !important;
+    }
+
     /* ── Unified Single-Piece Liquid Glass Folder Deck ── */
     .ai-f-deck {
       position: relative;
+      flex: 1 1 auto;
       display: flex;
       flex-direction: column;
       width: 100%;
-      height: 100%;
       min-height: 0;
       isolation: isolate;
     }
@@ -694,21 +711,23 @@
       margin-top: -6px;
     }
 
-    /* ── Open Trail Header ── */
+    /* ── Open Trail Header (Clean Editorial Title + Meta) ── */
     .ai-f-head {
       flex: none;
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
-      gap: 12px 20px;
-      padding: 16px 28px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 8px 18px;
+      padding: 14px 28px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
     }
     .ai-f-head-left {
       min-width: 0;
+      flex: 1 1 auto;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 18px;
     }
     .ai-f-title {
       font-family: var(--f-display, "Imbue", Georgia, serif);
@@ -1622,6 +1641,15 @@
       .ai-f-winhead {
         padding: 14px 16px 12px;
       }
+      .ai-f-top-actions {
+        padding: 0 0 8px;
+        gap: 6px;
+      }
+      .ai-f-top-actions .ai-f-actions {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+      }
       .ai-f-winscroll {
         padding: 18px 14px 28px;
       }
@@ -2007,6 +2035,7 @@
             haptic('mid');
             foldersView = false;
             deck.classList.remove('is-folders-view');
+            seqwrap.querySelector('.ai-f-top-actions')?.classList.remove('is-hidden');
             foldersBtn.classList.remove('is-on');
             foldersBtn.setAttribute('aria-pressed', 'false');
             if (!isAct && chip) {
@@ -2048,6 +2077,9 @@
         metaEl.className = 'ai-f-meta';
         metaEl.textContent = metaText;
         headLeft.append(shead, h2, metaEl);
+
+        const topActions = document.createElement('div');
+        topActions.className = `ai-f-top-actions${foldersView ? ' is-hidden' : ''}`;
 
         const actions = document.createElement('div');
         actions.className = 'ai-f-actions';
@@ -2107,7 +2139,8 @@
         actions.appendChild(searchLabel);
         if (traceCount >= 2) actions.appendChild(suggestBtn);
         actions.append(modeBtn, shareBtn, deleteBtn);
-        head.append(headLeft, actions);
+        topActions.appendChild(actions);
+        head.append(headLeft);
 
         // 4. Body Content: Horizontal Sliding Carousel Stage (morphs into Vertical Trail in is-trail-mode)
         const body = document.createElement('div');
@@ -2432,6 +2465,7 @@
           haptic('mid');
           foldersView = next;
           deck.classList.toggle('is-folders-view', foldersView);
+          topActions.classList.toggle('is-hidden', foldersView);
           foldersBtn.classList.toggle('is-on', foldersView);
           foldersBtn.setAttribute('aria-pressed', foldersView ? 'true' : 'false');
           paintNow();
@@ -2535,7 +2569,7 @@
         body.append(stage, emptyEl);
         sheet.append(head, body);
         deck.append(topbar, glass, rimSvg, sheet, winView);
-        seqwrap.replaceChildren(deck);
+        seqwrap.replaceChildren(topActions, deck);
 
         syncModeBtn();
         applyFilter(searchQuery);
