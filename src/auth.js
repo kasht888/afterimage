@@ -325,6 +325,14 @@ export function createAuthManager(rootDir) {
 
   async function loginWithFirebase(req, idToken, { avatar = null, username = '' } = {}) {
     const info = await verifyFirebaseIdToken(idToken);
+    if (info.provider === 'password' && !info.email_verified) {
+      throw Object.assign(new Error('Please verify your email before logging in.'), {
+        status: 403,
+        requires_verification: true,
+        email: info.email,
+        masked_email: maskEmail(info.email),
+      });
+    }
     const safeAvatar = cleanAvatar(avatar);
     let rec = db.findUserByFirebaseUid(info.firebase_uid);
     if (!rec && info.email) rec = db.findUserByEmail(info.email);
@@ -388,7 +396,7 @@ export function createAuthManager(rootDir) {
   return {
     dbEngine: db.engine,
     mailProvider: mailer.provider,
-    firebaseConfig: getFirebasePublicConfig,
+    firebaseConfig: () => ({ ...getFirebasePublicConfig(), hasMailer: mailer.provider !== 'none' }),
     getUser,
     signup,
     login,

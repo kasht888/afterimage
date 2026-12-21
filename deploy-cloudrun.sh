@@ -42,6 +42,11 @@ fi
 if [ -n "${FIREBASE_APP_ID:-}" ]; then
   ENV_VARS="${ENV_VARS}@FIREBASE_APP_ID=${FIREBASE_APP_ID}"
 fi
+for K in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS MAIL_FROM RESEND_API_KEY; do
+  if [ -n "${!K:-}" ]; then
+    ENV_VARS="${ENV_VARS}@${K}=${!K}"
+  fi
+done
 
 gcloud run deploy afterimage \
   --source . \

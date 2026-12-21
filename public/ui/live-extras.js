@@ -1739,6 +1739,8 @@
 
 		const hideVerifyStep = () => {
 			pendingVerifyEmail = "";
+			fbPendingEmailUser = null;
+			fbPendingUsername = "";
 			backdrop.dataset.step = "auth";
 			verifyForm.hidden = true;
 			const pf = backdrop.querySelector("#ai-phone-form");
@@ -1749,9 +1751,12 @@
 			verifyErr.textContent = "";
 			verifyDev.hidden = true;
 			verifyCodeIn.value = "";
+			const codeField = verifyCodeIn.closest(".auth-field");
+			if (codeField) codeField.hidden = false;
+			verifySubmit.textContent = "Verify & enter";
 		};
 
-		const showVerifyStep = ({ email, masked_email, dev_code, delivery }) => {
+		const showVerifyStep = ({ email, masked_email, dev_code, delivery, firebaseLink = false }) => {
 			pendingVerifyEmail = email || "";
 			backdrop.dataset.step = "verify";
 			form.hidden = true;
@@ -1762,21 +1767,46 @@
 			verifyForm.hidden = false;
 			verifyErr.textContent = "";
 			verifyCodeIn.value = "";
-			verifyCopy.textContent = `Enter the 6-digit code sent to ${masked_email || email}.`;
-			if (dev_code) {
-				verifyDev.hidden = false;
-				verifyDev.textContent = `Email sender not configured yet · dev code: ${dev_code}`;
-			} else {
+			const codeField = verifyCodeIn.closest(".auth-field");
+			if (firebaseLink) {
+				if (codeField) codeField.hidden = true;
+				verifyCopy.textContent = `We sent a verification email to ${masked_email || email}. Click the link in your inbox, then tap below.`;
+				verifySubmit.textContent = "I’ve verified — enter";
 				verifyDev.hidden = true;
+			} else {
+				if (codeField) codeField.hidden = false;
+				verifyCopy.textContent = `Enter the 6-digit code sent to ${masked_email || email}.`;
+				verifySubmit.textContent = "Verify & enter";
+				if (dev_code) {
+					verifyDev.hidden = false;
+					verifyDev.textContent = `Email sender not configured yet · dev code: ${dev_code}`;
+				} else {
+					verifyDev.hidden = true;
+				}
 			}
-			if (delivery) startResendCooldown(45);
-			setTimeout(() => verifyCodeIn.focus(), 40);
+			if (delivery || firebaseLink) startResendCooldown(45);
+			if (!firebaseLink) setTimeout(() => verifyCodeIn.focus(), 40);
 		};
 
 		tabs.forEach((t) => t.addEventListener("click", hideVerifyStep));
 		verifyBack.addEventListener("click", hideVerifyStep);
 
 		verifyResend.addEventListener("click", async () => {
+			if (fbPendingEmailUser) {
+				verifyErr.textContent = "";
+				verifyResend.disabled = true;
+				verifyResend.textContent = "Sending…";
+				try {
+					const { authMod } = await loadFirebaseAuth();
+					await authMod.sendEmailVerification(fbPendingEmailUser);
+					startResendCooldown(45);
+				} catch (e) {
+					verifyErr.textContent = e?.message?.replace(/^Firebase:\s*/i, "") || "Could not resend email.";
+					verifyResend.disabled = false;
+					verifyResend.textContent = "Resend email";
+				}
+				return;
+			}
 			if (!pendingVerifyEmail) return;
 			verifyErr.textContent = "";
 			verifyResend.disabled = true;
@@ -1809,6 +1839,29 @@
 		verifyForm.addEventListener("submit", async (e) => {
 			e.preventDefault();
 			verifyErr.textContent = "";
+			if (fbPendingEmailUser) {
+				verifySubmit.disabled = true;
+				verifySubmit.textContent = "Checking…";
+				try {
+					await fbPendingEmailUser.reload();
+					if (!fbPendingEmailUser.emailVerified) {
+						verifyErr.textContent = "Not verified yet — click the link in your email inbox (check Spam too), then try again.";
+						verifySubmit.disabled = false;
+						verifySubmit.textContent = "I’ve verified — enter";
+						return;
+					}
+					const ok = await exchangeFirebaseUser(fbPendingEmailUser, verifyErr, fbPendingUsername);
+					if (!ok) {
+						verifySubmit.disabled = false;
+						verifySubmit.textContent = "I’ve verified — enter";
+					}
+				} catch (err) {
+					verifyErr.textContent = err?.message?.replace(/^Firebase:\s*/i, "") || "Could not check verification.";
+					verifySubmit.disabled = false;
+					verifySubmit.textContent = "I’ve verified — enter";
+				}
+				return;
+			}
 			const code = verifyCodeIn.value.replace(/\D+/g, "");
 			if (code.length !== 6) {
 				verifyErr.textContent = "Enter the 6-digit verification code.";
@@ -1868,6 +1921,48 @@
 			submitBtn.disabled = true;
 			submitBtn.textContent = mode === "login" ? "Signing in…" : "Creating account…";
 			try {
+				// If Firebase is enabled and no custom SMTP/Resend mailer is configured,
+				// use Firebase Email/Password so verification emails send automatically (no company Gmail needed!)
+				const fbCfg = await getFirebaseCfg().catch(() => ({ enabled: false, hasMailer: false }));
+				const useFbEmail = Boolean(fbCfg?.enabled && !fbCfg?.hasMailer) && (mode === "signup" || username.includes("@"));
+				if (useFbEmail) {
+					try {
+						const { fbAuth, authMod } = await loadFirebaseAuth();
+						if (mode === "signup") {
+							const cred = await authMod.createUserWithEmailAndPassword(fbAuth, email, password);
+							await authMod.sendEmailVerification(cred.user);
+							fbPendingEmailUser = cred.user;
+							fbPendingUsername = username;
+							submitBtn.disabled = false;
+							submitBtn.textContent = "Create account";
+							showVerifyStep({ email, masked_email: email, firebaseLink: true });
+							return;
+						} else {
+							const cred = await authMod.signInWithEmailAndPassword(fbAuth, username, password);
+							if (!cred.user.emailVerified) {
+								fbPendingEmailUser = cred.user;
+								fbPendingUsername = "";
+								submitBtn.disabled = false;
+								submitBtn.textContent = "Log in";
+								showVerifyStep({ email: cred.user.email || username, masked_email: cred.user.email || username, firebaseLink: true });
+								return;
+							}
+							await exchangeFirebaseUser(cred.user, errEl);
+							return;
+						}
+					} catch (fbErr) {
+						// If logging in fails with user-not-found on Firebase, fall through to legacy local DB login
+						if (mode === "login" && (fbErr?.code === "auth/user-not-found" || fbErr?.code === "auth/invalid-credential")) {
+							// fall through to /api/auth/login below
+						} else {
+							errEl.textContent = fbErr?.message?.replace(/^Firebase:\s*/i, "") || "Email sign-in failed.";
+							submitBtn.disabled = false;
+							submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
+							return;
+						}
+					}
+				}
+
 				const res = await origFetch(mode === "login" ? "/api/auth/login" : "/api/auth/signup", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
@@ -1921,14 +2016,23 @@
 		const recaptchaBox = backdrop.querySelector("#ai-recaptcha-container");
 
 		let fbSdkPromise = null;
+		let fbConfigCache = null;
 		let fbConfirmation = null;
 		let fbRecaptcha = null;
+		let fbPendingEmailUser = null;
+		let fbPendingUsername = "";
+
+		const getFirebaseCfg = async () => {
+			if (fbConfigCache) return fbConfigCache;
+			const cfgRes = await origFetch("/api/auth/firebase-config");
+			fbConfigCache = await cfgRes.json().catch(() => ({ enabled: false, hasMailer: false }));
+			return fbConfigCache;
+		};
 
 		const loadFirebaseAuth = async () => {
 			if (fbSdkPromise) return fbSdkPromise;
 			fbSdkPromise = (async () => {
-				const cfgRes = await origFetch("/api/auth/firebase-config");
-				const cfgJson = await cfgRes.json().catch(() => ({}));
+				const cfgJson = await getFirebaseCfg();
 				if (!cfgJson?.enabled || !cfgJson?.config) {
 					fbSdkPromise = null;
 					throw new Error("Firebase Auth not configured yet. Set FIREBASE_API_KEY & FIREBASE_PROJECT_ID.");
@@ -1944,14 +2048,15 @@
 			return fbSdkPromise;
 		};
 
-		const exchangeFirebaseUser = async (fbUser, targetErrEl) => {
-			const idToken = await fbUser.getIdToken();
+		const exchangeFirebaseUser = async (fbUser, targetErrEl, chosenUsername = "") => {
+			const idToken = await fbUser.getIdToken(true);
 			const res = await origFetch("/api/auth/firebase", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
 					idToken,
 					avatar: activeAvatarCode || null,
+					...(chosenUsername ? { username: chosenUsername } : {}),
 				}),
 			});
 			const data = await res.json().catch(() => ({}));
@@ -1967,8 +2072,7 @@
 		};
 
 		// Handle Google redirect sign-in completion if returning from a mobile redirect
-		origFetch("/api/auth/firebase-config")
-			.then((r) => (r.ok ? r.json() : null))
+		getFirebaseCfg()
 			.then(async (cfg) => {
 				if (!cfg?.enabled) return;
 				const { fbAuth, authMod } = await loadFirebaseAuth();
