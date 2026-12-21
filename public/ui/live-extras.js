@@ -1664,6 +1664,7 @@
 					<button type="button" class="auth-pm-item" role="menuitem" data-act="shuffle">Shuffle character</button>
 					<div class="auth-pm-sep"></div>
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="logout">Log out</button>
+					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="delete-account" style="opacity:0.74;font-size:12px;">Delete account</button>
 				`;
 				menu.querySelector(".auth-pm-name").textContent = "@" + currentUser.username;
 				paintAvatarSlot(menu.querySelector(".auth-avatar-slot"), activeAvatarCode, 52);
@@ -1702,6 +1703,31 @@
 							await authMod.signOut(fbAuth);
 						} catch {}
 						try { await origFetch("/api/auth/logout", { method: "POST" }); } catch {}
+						window.location.reload();
+					} else if (act === "delete-account") {
+						const ok = window.confirm(`Permanently delete @${currentUser.username} and all your saved keeps, drifts, and account data? This cannot be undone.`);
+						if (!ok) return;
+						btn.disabled = true;
+						try {
+							const res = await origFetch("/api/auth/delete-account", { method: "POST" });
+							if (!res.ok) {
+								const d = await res.json().catch(() => ({}));
+								window.alert(d.error || "Could not delete account.");
+								btn.disabled = false;
+								return;
+							}
+						} catch {
+							window.alert("Network error. Please try again.");
+							btn.disabled = false;
+							return;
+						}
+						try {
+							const { fbAuth, authMod } = await loadFirebaseAuth();
+							if (fbAuth.currentUser) {
+								await fbAuth.currentUser.delete().catch(() => authMod.signOut(fbAuth));
+							}
+						} catch {}
+						try { localStorage.removeItem("afterimage.sequences"); } catch {}
 						window.location.reload();
 					}
 				});

@@ -1,4 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { rmSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 import { createAuthDB } from './db.js';
 import { getFirebasePublicConfig, verifyFirebaseIdToken } from './firebaseAuth.js';
 import { createMailer } from './mailer.js';
@@ -393,6 +395,34 @@ export function createAuthManager(rootDir) {
     };
   }
 
+  function deleteAccount(req) {
+    const { uid, adm } = readSessionParts(req);
+    if (!uid) throw Object.assign(new Error('Sign in to delete your account.'), { status: 401 });
+    const existing = db.findUserByUid(uid);
+    if (!existing) throw Object.assign(new Error('Account not found.'), { status: 404 });
+
+    db.deleteUser(uid);
+
+    // Wipe user's persisted session directory (keeps, drifts, feedback)
+    const rawDataDir = (process.env.DATA_DIR || '').trim();
+    const dataDir = rawDataDir
+      ? (isAbsolute(rawDataDir) ? rawDataDir : join(rootDir, rawDataDir))
+      : join(rootDir, 'data');
+    try {
+      rmSync(join(dataDir, 'sessions', `u_${uid}`), { recursive: true, force: true });
+    } catch (e) {
+      console.warn('[auth] session cleanup warning:', e.message);
+    }
+
+    const freshGuestSid = randomBytes(12).toString('hex');
+    return {
+      ok: true,
+      deleted_uid: uid,
+      username: existing.username,
+      setCookie: buildSessionCookie(req, { sid: freshGuestSid, adm, uid: null }),
+    };
+  }
+
   return {
     dbEngine: db.engine,
     mailProvider: mailer.provider,
@@ -405,6 +435,7 @@ export function createAuthManager(rootDir) {
     verifyLinkToken,
     resendVerification,
     logout,
+    deleteAccount,
     setAvatar,
   };
 }

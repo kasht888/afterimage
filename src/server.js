@@ -285,6 +285,12 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, { ok: true }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
     }
 
+    if ((req.method === 'POST' && path === '/api/auth/delete-account') || (req.method === 'DELETE' && path === '/api/auth/account')) {
+      const out = auth.deleteAccount(req);
+      eventLog.record({ type: 'delete_account', sid: `u_${out.deleted_uid}`, username: out.username, ...reqMeta(req) });
+      return send(req, res, 200, { ok: true }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
+    }
+
     if (req.method === 'GET' && path === '/api/models') {
       return send(req, res, 200, { models: llm.listModels() });
     }

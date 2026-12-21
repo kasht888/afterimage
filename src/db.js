@@ -125,6 +125,7 @@ function createSqliteBackend(db, filePath) {
     verifyUser: db.prepare('UPDATE users SET email_verified = 1, verified_at = ? WHERE uid = ?'),
     setAvatar: db.prepare('UPDATE users SET avatar = ? WHERE uid = ?'),
     touchLogin: db.prepare('UPDATE users SET last_login_at = ? WHERE uid = ?'),
+    deleteUser: db.prepare('DELETE FROM users WHERE uid = ?'),
     countUsers: db.prepare('SELECT COUNT(*) AS n FROM users'),
     invalidatePending: db.prepare('UPDATE email_verifications SET used_at = ? WHERE uid = ? AND used_at IS NULL'),
     insertVerif: db.prepare(`
@@ -185,6 +186,10 @@ function createSqliteBackend(db, filePath) {
     },
     touchLastLogin(uid, at = new Date().toISOString()) {
       stmts.touchLogin.run(at, uid);
+    },
+    deleteUser(uid) {
+      const info = stmts.deleteUser.run(String(uid || ''));
+      return Number(info?.changes || 0) > 0;
     },
     countUsers: () => Number(stmts.countUsers.get()?.n || 0),
     createVerification({ id, uid, email, code_hash, link_hash, expires_at, created_at = Date.now() }) {
@@ -320,6 +325,15 @@ function createJsonBackend(filePath) {
       if (!db.users[uid]) return;
       db.users[uid].last_login_at = at;
       save(db);
+    },
+    deleteUser(uid) {
+      const db = load();
+      const k = String(uid || '');
+      if (!db.users[k]) return false;
+      delete db.users[k];
+      db.verifications = db.verifications.filter((v) => v.uid !== k);
+      save(db);
+      return true;
     },
     countUsers: () => Object.keys(load().users).length,
     createVerification({ id, uid, email, code_hash, link_hash, expires_at, created_at = Date.now() }) {
