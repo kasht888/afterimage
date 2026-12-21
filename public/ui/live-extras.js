@@ -4491,8 +4491,9 @@
     // 60fps fluid spring state for thumb + panel + seamless liquid neck
     const S = {
       open: 0, tOpen: 0,
-      thumbY: 0, tThumbY: 0,
-      neckY: 27, tNeckY: 27,
+      thumbX: 6, tThumbX: 6,
+      thumbY: 12, tThumbY: 12,
+      neckY: 33, tNeckY: 33,
       pY: 0, tPY: 0,
       pW: 232, tPW: 232,
       pH: 120, tPH: 120,
@@ -4514,7 +4515,7 @@
         el.setAttribute('rx', rr.toFixed(1));
       }
 
-      thumb.style.transform = `translate3d(0, ${S.thumbY.toFixed(2)}px, 0)`;
+      thumb.style.transform = `translate3d(${S.thumbX.toFixed(2)}px, ${S.thumbY.toFixed(2)}px, 0)`;
 
       const op = S.open;
       if (op < 0.008) {
@@ -4576,6 +4577,7 @@
       const kMed = 1 - Math.exp(-dt * 15);
 
       S.open += (S.tOpen - S.open) * kMed;
+      S.thumbX += (S.tThumbX - S.thumbX) * kFast;
       S.thumbY += (S.tThumbY - S.thumbY) * kFast;
       S.neckY += (S.tNeckY - S.neckY) * kFast;
       S.pY += (S.tPY - S.pY) * kMed;
@@ -4584,10 +4586,10 @@
 
       drawShell();
 
-      const err = Math.abs(S.tOpen - S.open) * 60 + Math.abs(S.tThumbY - S.thumbY) + Math.abs(S.tNeckY - S.neckY) + Math.abs(S.tPY - S.pY) + Math.abs(S.tPW - S.pW) + Math.abs(S.tPH - S.pH);
+      const err = Math.abs(S.tOpen - S.open) * 60 + Math.abs(S.tThumbX - S.thumbX) + Math.abs(S.tThumbY - S.thumbY) + Math.abs(S.tNeckY - S.neckY) + Math.abs(S.tPY - S.pY) + Math.abs(S.tPW - S.pW) + Math.abs(S.tPH - S.pH);
       if (err > 0.25) S.raf = requestAnimationFrame(tick);
       else {
-        S.open = S.tOpen; S.thumbY = S.tThumbY; S.neckY = S.tNeckY;
+        S.open = S.tOpen; S.thumbX = S.tThumbX; S.thumbY = S.tThumbY; S.neckY = S.tNeckY;
         S.pY = S.tPY; S.pW = S.tPW; S.pH = S.tPH;
         drawShell();
       }
@@ -4604,11 +4606,22 @@
       const idx = Math.max(0, btns.findIndex((b) => b.dataset.tab === tab));
       const btn = btns[idx];
       btns.forEach((b) => b.classList.toggle('active', b === btn));
+      const btnW = btn?.offsetWidth || 42;
       const btnH = btn?.offsetHeight || 42;
+      const thumbW = thumb.offsetWidth || btnW;
+      const thumbH = thumb.offsetHeight || btnH;
       const gap = parseFloat(getComputedStyle(pill).gap) || 6;
-      const pad = parseFloat(getComputedStyle(pill).paddingTop) || 12;
-      S.tThumbY = idx * (btnH + gap);
-      S.tNeckY = pad + S.tThumbY + btnH * 0.5;
+      const padT = parseFloat(getComputedStyle(pill).paddingTop) || 12;
+      const padL = parseFloat(getComputedStyle(pill).paddingLeft) || 6;
+      const bx = btn && btn.offsetWidth ? btn.offsetLeft : padL;
+      const by = btn && btn.offsetHeight ? btn.offsetTop : (padT + idx * (btnH + gap));
+      S.tThumbX = bx + (btnW - thumbW) * 0.5;
+      S.tThumbY = by + (btnH - thumbH) * 0.5;
+      S.tNeckY = by + btnH * 0.5;
+      if (S.open < 0.01 && !S.raf) {
+        S.thumbX = S.tThumbX;
+        S.thumbY = S.tThumbY;
+      }
 
       const rh = pill.offsetHeight || 258;
       const pw = Math.max(226, pop.offsetWidth || 236);

@@ -177,7 +177,7 @@ function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain,
   const angle = (h % 360) * Math.PI / 180;
   const x = Math.round(Math.min(92, Math.max(8, L.spot[0] + Math.cos(angle) * 10)));
   const y = Math.round(Math.min(90, Math.max(10, L.spot[1] + Math.sin(angle) * 9)));
-  const srcLabel = item.source || '';
+  const srcLabel = cleanAbstractEyes(item.source || '') || cardTitle;
   const metaSub = `${L.arrow} ${L.label} of “${clip(node.title, 32)}”`;
 
   const traceNode = {
@@ -190,7 +190,7 @@ function buildTraceNode({ lens, item, convCard, id, node, base, feeling, domain,
     x,
     y,
     res: '',
-    title: clip(cardTitle, 48),
+    title: clip(cardTitle, 64),
     n: {},
     r: {},
     x_open: true,
@@ -369,8 +369,9 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
 [KIN ←]\n${skills.kin.compact}
 [STRANGER →]\n${skills.stranger.compact}
 Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
-CRITICAL: Suggest ONLY real external cultural works (articles, essays, films, TV episodes, video games, books, poems, songs, art, thinkers, scenes, dialogues, real events). NEVER output any of the user's own keeps.
-ANTI-CLICHÉ & VARIETY: Don't match on surface words alone, point to what's actually happening beneath it. HARD BAN on overused defaults: NEVER pick Blade Runner, Blade Runner 2049, The Matrix, 1984, The Great Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Romeo & Juliet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman (unless the user explicitly brought them up). Point to a SPECIFIC concrete scene, line, essay, or moment inside a real work.
+CRITICAL: Suggest ONLY real external cultural works (books, essays, magazine articles, poems, songs/albums, paintings/artworks, photography, architecture, design, thinkers/concepts, real historical events, video games, and occasionally films/TV). NEVER output any of the user's own keeps.
+MEDIUM DIVERSITY (STRICT): Use AT MOST ONE film or TV show across all 4 directions! The other 3 directions MUST come from varied non-film media (literature/books/essays, music/songs/albums, visual art/photography/architecture, history/science/psychology, articles, or games). Do NOT default to movies.
+ANTI-CLICHÉ & CONCRETE DETAIL: Don't match on surface words alone, point to what's actually happening beneath it. HARD BAN on overused defaults: NEVER pick Blade Runner, Blade Runner 2049, The Matrix, 1984, The Great Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Romeo & Juliet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman (unless the user explicitly brought them up). ALWAYS name the exact work title, creator, and year, and describe the specific moment, line, chapter, lyric, brushwork, or event in real concrete detail.
 ${deeperToneNote}
 WRITING STYLE (Direct, unpretentious, human):
 - Tone: Direct, plainspoken, casual. Say the thing straight without dressing it up or trying to sound profound.
@@ -392,17 +393,20 @@ PATH: ${JSON.stringify(pathTitles.slice(-6))} | USED DOMAINS: ${JSON.stringify(u
 AVOID WORKS & TITLES (never repeat or rephrase any of these works/sources/titles or any user keep): ${JSON.stringify(avoid)}${refreshBlock}${feedbackCtx ? `\n\n${feedbackCtx}` : ''}
 
 Rules:
-- title: 3-7 words naming the real idea/work itself (must NOT be identical to text); text: 1-2 crisp sentences (<=30 words) showing the actual scene/passage/dialogue/concept; source: real attribution ("Author, Work (year)" / "Film (dir, year)" / "Event, year") or "Principle" — NEVER invent a fake work; why: <=18 words; image_query: 3-5 concrete visual words naming the exact work/scene/object to photograph.
-- form (for ALL 4 directions — deeper, closer, kin, stranger): pick the best native form ("passage" | "scene" | "dialogue" | "moment" | "concept") and actively vary forms across the 4 directions so they feel rich and distinct (mix concept, scene, dialogue, moment, and passage naturally — if "dialogue", format text as 2 short lines separated by " | " like "SPEAKER: line | SPEAKER2: line").
-- DEEPER: real named concept/mechanism you could look up (never vague words like "memory" or "time") + own noun-scrubbed base_proposition; why MUST start with "Underneath:".
-- CLOSER: specific real scene/passage/song/artwork creating the SAME feeling with the SAME technique/device, ZERO hypotheticals; why MUST start with "An instance:".
+- title: 3-8 words ALWAYS naming the real work/piece/concept title itself (e.g. "Invisible Cities, Marco Polo's Bridge" or "Nighthawks, the Diner Without a Door" — NEVER a vague title that omits the work's name, and must NOT be identical to text).
+- text: 2-3 concrete, detailed sentences (35-65 words) giving the actual quote, lyric, specific chapter/moment, visual detail, or real event so the reader immediately gets the substance and context (never a vague 1-line stub).
+- source: MANDATORY full attribution with title, creator, and year ("Author, Book/Essay Title (Year)" / "Artist, Artwork Title (Year)" / "Musician, Song Title (Year)" / "Director, Film Title (Year)" / "Thinker, Concept Name (Year)") — NEVER leave blank, NEVER write generic words like "Scene" or "Book", NEVER invent a fake work.
+- why: <=22 words explaining the exact link cleanly; image_query: 3-5 concrete visual words naming the exact work/scene/object to photograph.
+- form (for ALL 4 directions — deeper, closer, kin, stranger): pick the best native form ("passage" | "scene" | "dialogue" | "moment" | "concept") and actively vary forms across the 4 directions (use "scene" at most ONCE; mix passage, moment, concept, and dialogue naturally — if "dialogue", format text as 2-3 real lines separated by " | " like "SPEAKER: line | SPEAKER2: line").
+- DEEPER: real named concept/principle/thinker you could look up (never vague words like "memory" or "time") + own noun-scrubbed base_proposition; why MUST start with "Underneath:".
+- CLOSER: specific real passage, song, artwork, essay, historical moment, or scene creating the SAME feeling with the SAME technique/device, ZERO hypotheticals; why MUST start with "An instance:".
 - KIN: nearest neighbour reaching the SAME feeling/topic through a DIFFERENT device/angle (distinct from Closer), topic-scrubbed "[State A] against/under [Force B]", NO lazy adjectives; why MUST start with "Both:".
 - STRANGER: obey the HOW FAR dial strictly — everything matches EXCEPT the key element (name what is missing or flipped); list flipped axes in divergent_axes; why MUST start with "A leap:".
-- show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic films/scenes, paintings/artworks, photography, architecture, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
+- show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic paintings/artworks, photography, architecture, films/scenes, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_drift_expand_deep_v7',
-      maxTokens: 620,
+      task: 'afterimage_drift_expand_deep_v8',
+      maxTokens: 920,
       effort: prefetch ? 'minimal' : 'low',
       temperature: force ? 0.88 : 0.58,
       models: (prefetch ? llm.resolvePrefetchModels?.(model) : llm.resolveFastDriftModels?.(model)) || (QUALITY.length ? QUALITY : undefined),

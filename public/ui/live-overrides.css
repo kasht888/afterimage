@@ -6,8 +6,11 @@
 }
 
 /* ── Hide header extras (First run / Guide / Why?) & top-left logo only (keep "afterimage" text) ── */
+/* Also keep Share strictly inside individual trails on the Trails page (hide global/drift Share) */
 header .extras,
-.brand .brand-px {
+.brand .brand-px,
+#ai-top-share,
+#ai-share-btn {
   display: none !important;
 }
 
@@ -382,10 +385,11 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 /* Active Cosmos rail indicator — Meadow Flower Pink (#F07BB4) in Liquid Glass */
 .ai-rail-thumb {
   position: absolute;
-  top: 12px;
-  left: 6px;
+  top: 0;
+  left: 0;
   width: 42px;
   height: 42px;
+  box-sizing: border-box;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 25%, rgba(255, 224, 240, 0.44) 0%, rgba(240, 123, 180, 0.34) 55%, rgba(240, 123, 180, 0.16) 100%);
   border: 1px solid rgba(240, 123, 180, 0.62);
@@ -402,15 +406,24 @@ body[data-view="cosmos"] #ai-cosmos-rail {
   z-index: 1;
   width: 42px;
   height: 42px;
+  box-sizing: border-box;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: rgba(240, 236, 244, 0.62);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   cursor: pointer;
   padding: 0;
+  margin: 0;
   transition: color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ai-rail-btn svg {
+  display: block;
+  margin: 0;
+  flex: none;
 }
 .ai-rail-btn:hover,
 .ai-rail-btn.active {
@@ -713,9 +726,8 @@ body[data-view="cosmos"] #ai-cosmos-rail {
 }
 @media (max-width: 640px) {
   #ai-cosmos-rail { left: 10px; }
-  .ai-rail-pill { padding: 5px; gap: 4px; }
+  .ai-rail-pill { width: 48px; padding: 8px 5px; gap: 4px; }
   .ai-rail-thumb, .ai-rail-btn { width: 38px; height: 38px; }
-  .ai-rail-thumb { top: 5px; left: 5px; }
   .ai-rail-pop-wrap { padding-left: 12px; }
 }
 /* Dimmed stars stay grayed out */

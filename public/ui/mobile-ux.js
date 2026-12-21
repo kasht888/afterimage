@@ -4,6 +4,35 @@
   const PHONE = matchMedia('(max-width: 640px)');
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 
+  // Tactile haptics for native Capacitor app (iOS/Android) + mobile web/PWA
+  let lastHapticAt = 0;
+  function haptic(kind = 'tick') {
+    if (REDUCE.matches) return;
+    const now = performance.now();
+    if (kind === 'tick' && now - lastHapticAt < 45) return;
+    lastHapticAt = now;
+    try {
+      const cap = window.Capacitor?.Plugins?.Haptics;
+      if (cap) {
+        if (kind === 'lock') { cap.impact?.({ style: 'MEDIUM' }); return; }
+        if (kind === 'commit') { cap.impact?.({ style: 'HEAVY' }); return; }
+        if (kind === 'mid') { cap.impact?.({ style: 'LIGHT' }); return; }
+        if (cap.selectionChanged) { cap.selectionChanged(); return; }
+        cap.impact?.({ style: 'LIGHT' });
+        return;
+      }
+    } catch {}
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        if (kind === 'lock') navigator.vibrate([12, 22, 16]);
+        else if (kind === 'commit') navigator.vibrate(18);
+        else if (kind === 'mid') navigator.vibrate(9);
+        else navigator.vibrate(7);
+      }
+    } catch {}
+  }
+  window.__AI_HAPTIC = haptic;
+
   function initPhoneRead() {
     let reading = null;
     let fling = 0;
@@ -15,7 +44,7 @@
       if (e.pointerType !== 'touch' || !atDrift()) return;
       const box = e.target.closest?.('#trace');
       if (box && box.scrollHeight > box.clientHeight + 8) {
-        reading = { box, id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientY, t: e.timeStamp, v: 0, mode: '?' };
+        reading = { box, id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientY, t: e.timeStamp, v: 0, mode: '?', accScroll: 0 };
       }
     }, true);
 
@@ -32,6 +61,7 @@
           : (box.scrollTop > 2);
         reading.mode = Math.abs(dy) > Math.abs(dx) && canScrollDir ? 'scroll' : 'drift';
         if (reading.mode === 'scroll') {
+          haptic('tick');
           dispatchEvent(new PointerEvent('pointercancel', {
             pointerId: e.pointerId, pointerType: 'touch',
             clientX: reading.x, clientY: reading.y, bubbles: true,
@@ -42,6 +72,11 @@
       e.stopImmediatePropagation();
       const step = e.clientY - reading.last;
       box.scrollTop -= step;
+      reading.accScroll += Math.abs(step);
+      if (reading.accScroll >= 140) {
+        reading.accScroll = 0;
+        haptic('tick');
+      }
       const dt = Math.max(8, e.timeStamp - reading.t);
       reading.v = 0.7 * reading.v + 0.3 * (step / dt);
       reading.last = e.clientY;
@@ -410,11 +445,17 @@
           ? Math.min(1, Math.max(0, (drag.sp - START_P) / (LOCK_P - START_P)))
           : 0;
         drag.lock = prog;
+        if (valid && prog >= 0.5 && !drag.midHaptic) {
+          drag.midHaptic = true;
+          haptic('mid');
+        } else if (prog < 0.35) {
+          drag.midHaptic = false;
+        }
         if (valid && prog >= 0.99) {
           if (!drag.locked) {
             drag.locked = true;
             drag.lockedAt = now;
-            if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+            haptic('lock');
           }
         } else if (drag.locked && prog < 0.82) {
           drag.locked = false;
@@ -447,7 +488,7 @@
       const fr = fovea()?.getBoundingClientRect();
       const scrolled = document.getElementById('trace')?.scrollTop || 0;
       at = el && fr ? { el, top: r.top + scrolled, left: fr.left, width: fr.width } : null;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, dir: null, p: 0, sp: 0, v: 0, lastP: 0, lastT: e.timeStamp, lock: 0, locked: false, lockedAt: 0, peekEmitted: false, rafT: 0 };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, dir: null, p: 0, sp: 0, v: 0, lastP: 0, lastT: e.timeStamp, lock: 0, locked: false, lockedAt: 0, peekEmitted: false, midHaptic: false, rafT: 0 };
       document.body.classList.add('ai-dragging');
     }, true);
 
@@ -462,6 +503,7 @@
       if (!drag.dir) {
         if (dist < 14) return;
         drag.dir = way(dx, dy);
+        haptic('tick');
       }
       const [ax, ay] = AX[drag.dir];
       const p = (dx * ax + dy * ay) / unit();
@@ -482,6 +524,7 @@
       if (!d.dir || d.moved < 14) { updateLockHUD(null, 0, 0, false); return; }
       swiped = e.timeStamp;
       if (d.locked || d.lock >= 0.95 || (shown === d.dir && d.p >= 0.90)) {
+        haptic('commit');
         commit(d.dir, d.sp || d.p);
       } else {
         updateLockHUD(null, 0, 0, false);

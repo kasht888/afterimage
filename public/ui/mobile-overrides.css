@@ -4,7 +4,10 @@
   body #space { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100lvh !important; min-height: 100vh !important; }
   body header .controls { flex: none; gap: 6px; align-items: center; }
   body header .extras { gap: 6px !important; }
-  body header .auth-bar { margin-left: 4px !important; gap: 6px !important; }
+  body header .auth-bar,
+  body header #ai-auth-bar,
+  body header #ai-top-share,
+  body #ai-share-btn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
   body .dial legend { display: none; }
   body .dial {
     position: fixed !important;

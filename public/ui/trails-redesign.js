@@ -1,8 +1,7 @@
-// Afterimage Trails — Liquid Glass Folder Deck + Horizontal Sliding Carousel
-// Multi-row stacked chronological folder tabs (oldest -> newest, never autosorting)
-// fused seamlessly into one continuous Liquid Glass sheet.
-// Default inner view: horizontal sliding card carousel (trace card + cut note underneath, next card peeking).
-// "View as a trail" toggles to the calm vertical trace+cut stack UI.
+// Afterimage Trails — Single-Line Horizontal Trail Slider + Big Glassy Windows-Style Folders + Sliding Carousel
+// Single horizontal scrollable slider of trail tabs with a rightmost button that rearranges all trails
+// into big translucent Liquid Glass folder icons (Windows-folder style).
+// Inside each open trail: horizontal sliding card carousel (default) + "View as a trail" vertical stack + Share.
 (() => {
   const STYLE_ID = 'ai-trails-studio-style';
 
@@ -88,7 +87,7 @@
       box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
     }
     #sTitleIn:focus {
-      border-color: rgba(255, 255, 255, 0.45) !important;
+      border-color: rgba(255, 255, 255, 0.48) !important;
     }
 
     /* ── Unified Single-Piece Liquid Glass Folder Deck ── */
@@ -134,70 +133,42 @@
       overflow: visible;
     }
 
-    /* ── Multi-Row Stacked Folder Tabs (Zero Horizontal Sliding) ── */
-    .ai-f-tabs-back {
+    /* ── Single Horizontal Trail Slider Line + Rightmost Big-Folders Button ── */
+    .ai-f-topbar {
       position: relative;
-      z-index: 0;
-      flex: 0 0 auto;
+      z-index: 4;
+      flex: none;
+      height: 42px;
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      max-height: 36%;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 0 0 8px 0;
-      margin-bottom: -14px;
-      isolation: isolate;
-    }
-    .ai-f-tabs-back[hidden] {
-      display: none !important;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+      padding: 0;
     }
 
-    .ai-f-tab-row {
+    .ai-f-slider {
       position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 42px;
       display: flex;
       flex-wrap: nowrap;
       align-items: flex-end;
-      gap: 4px;
-      padding: 0;
-      width: 100%;
+      gap: 5px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+      padding: 0 8px 0 0;
+      -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
     }
-    .ai-f-tab-row.back {
-      flex: none;
-      height: 36px;
-      margin-bottom: -6px;
-      padding: 0 6px;
-      z-index: 1;
+    .ai-f-deck.is-folders-view .ai-f-slider {
+      opacity: 0.72;
+      transition: opacity 0.2s ease;
     }
-    .ai-f-tab-row.back:last-child {
-      margin-bottom: 0;
-    }
-    .ai-f-tab-row.back::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -8px;
-      height: 16px;
-      border-top-left-radius: 14px;
-      border-top-right-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-bottom: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(14, 16, 26, 0.5) 100%);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .ai-f-tab-row.front {
-      flex: none;
-      height: 40px;
-      z-index: 3;
-      pointer-events: none;
-    }
-    .ai-f-tab-row.front.no-active {
-      padding: 0 6px;
-    }
-    .ai-f-tab-row.front .ai-f-tab {
-      pointer-events: auto;
+    .ai-f-deck.is-folders-view .ai-f-slider:hover {
+      opacity: 1;
     }
 
     .ai-f-tab {
@@ -208,16 +179,16 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      max-width: min(210px, 46%);
-      height: 32px;
-      margin-top: 6px;
-      padding: 0 15px;
+      max-width: 210px;
+      height: 34px;
+      margin-top: 8px;
+      padding: 0 16px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-bottom: 0;
-      border-top-left-radius: 12px;
-      border-top-right-radius: 12px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(16, 18, 28, 0.56) 100%);
-      color: rgba(236, 231, 223, 0.58);
+      border-top-left-radius: 13px;
+      border-top-right-radius: 13px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(16, 18, 28, 0.54) 100%);
+      color: rgba(236, 231, 223, 0.6);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 13px;
       font-weight: 400;
@@ -228,31 +199,7 @@
       text-overflow: ellipsis;
       cursor: pointer;
       box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
-      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .ai-f-tab-row.back .ai-f-tab {
-      height: 30px;
-      margin-top: 0;
-      margin-bottom: 6px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(12, 14, 22, 0.64) 100%);
-      color: rgba(236, 231, 223, 0.5);
-    }
-    .ai-f-tab-row.back .ai-f-tab.active {
-      height: 32px;
-      margin-top: 0;
-      margin-bottom: 6px;
-      z-index: 6;
-      border: 1px solid rgba(255, 255, 255, 0.36);
-      border-bottom: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(28, 30, 44, 0.84) 100%);
-      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.44), 0 0 18px rgba(255, 255, 255, 0.1);
-      color: var(--retina, #ECE7DF);
-      font-weight: 500;
-      cursor: default;
-    }
-    .ai-f-tab-row.front .ai-f-tab:not(.active) {
-      height: 34px;
-      margin-top: 6px;
+      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, height 0.18s ease;
     }
     .ai-f-tab .tab-lbl {
       overflow: hidden;
@@ -261,18 +208,24 @@
     }
     .ai-f-tab:hover:not(.active) {
       color: rgba(255, 255, 255, 0.94);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(24, 26, 38, 0.68) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(24, 26, 38, 0.66) 100%);
       border-color: rgba(255, 255, 255, 0.26);
     }
-    .ai-f-tab-row.front .ai-f-tab.active {
-      height: 40px;
+    /* Active tab fuses seamlessly into the Liquid Glass sheet beneath it */
+    .ai-f-deck:not(.is-folders-view) .ai-f-tab.active {
+      height: 42px;
       margin-top: 0;
       border: 0;
       background: transparent;
       box-shadow: none;
-      color: var(--retina, #ECE7DF);
+      color: #ffffff;
       font-weight: 500;
       cursor: default;
+    }
+    .ai-f-deck.is-folders-view .ai-f-tab.active {
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-weight: 500;
     }
     .ai-f-tab .tab-dot {
       display: none;
@@ -291,6 +244,64 @@
       outline-offset: -3px;
     }
 
+    /* Rightmost Button on the Single Slider Line: Toggle Big Glassy Folders View */
+    .ai-f-folders-btn {
+      flex: none;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 34px;
+      margin-bottom: 5px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.07) 48%,
+        rgba(18, 20, 32, 0.44) 82%,
+        rgba(255, 255, 255, 0.13) 100%
+      );
+      color: rgba(246, 244, 240, 0.92);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 450;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
+        inset 0 -1px 1.5px rgba(255, 255, 255, 0.2),
+        0 6px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ai-f-folders-btn:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.42);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.27) 0%,
+        rgba(255, 255, 255, 0.11) 48%,
+        rgba(22, 24, 38, 0.4) 82%,
+        rgba(255, 255, 255, 0.18) 100%
+      );
+    }
+    .ai-f-folders-btn:active {
+      transform: scale(0.95);
+    }
+    .ai-f-folders-btn.is-on {
+      border-color: rgba(255, 255, 255, 0.48);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.12) 100%);
+      box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56), 0 0 18px rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+    .ai-f-folders-btn svg {
+      display: block;
+      flex: none;
+    }
+
     /* ── Open Folder Sheet Content ── */
     .ai-f-sheet {
       position: relative;
@@ -301,7 +312,245 @@
       flex-direction: column;
       overflow: hidden;
     }
+    .ai-f-deck.is-folders-view .ai-f-sheet {
+      display: none !important;
+    }
 
+    /* ── BIG GLASSY WINDOWS-STYLE FOLDERS VIEW ── */
+    .ai-f-winview {
+      position: relative;
+      z-index: 3;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      animation: aiWinViewIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ai-f-deck.is-folders-view .ai-f-winview {
+      display: flex;
+    }
+    @keyframes aiWinViewIn {
+      from { opacity: 0; transform: scale(0.975) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .ai-f-winhead {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 18px 28px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .ai-f-wintitle-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+    }
+    .ai-f-wintitle {
+      font-family: var(--f-display, "Imbue", Georgia, serif);
+      font-weight: 260;
+      font-variation-settings: "opsz" 100;
+      font-size: clamp(30px, 3.4vw, 42px);
+      line-height: 0.96;
+      letter-spacing: -0.015em;
+      color: var(--retina, #ECE7DF);
+      margin: 0;
+    }
+    .ai-f-wincount {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(196, 194, 210, 0.6);
+    }
+
+    .ai-f-winscroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 28px 30px 38px;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+    }
+
+    .ai-f-wingrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+      gap: 28px 24px;
+      align-items: start;
+      justify-items: center;
+    }
+
+    /* Individual Big Glassy Windows-Style Folder Tile */
+    .ai-win-folder {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 12px 10px 10px;
+      width: 100%;
+      max-width: 196px;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      color: var(--retina, #ECE7DF);
+      text-align: center;
+      transition: background 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ai-win-folder:hover {
+      background: rgba(255, 255, 255, 0.055);
+      transform: translateY(-4px);
+    }
+    .ai-win-folder:active {
+      transform: translateY(-1px) scale(0.97);
+    }
+
+    /* 3D Layered Liquid Glass Windows Folder Icon */
+    .ai-win-icon {
+      position: relative;
+      width: 132px;
+      height: 104px;
+      flex: none;
+      perspective: 600px;
+    }
+
+    /* Back plate with classic Windows top-left folder tab */
+    .ai-win-back {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .ai-win-back svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.45));
+    }
+
+    /* Inner frosted preview sheets peeking out of the folder */
+    .ai-win-sheet {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 19px;
+      height: 54px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .ai-win-sheet.s1 {
+      transform: translateY(0) rotate(-1.6deg);
+      opacity: 0.72;
+    }
+    .ai-win-sheet.s2 {
+      left: 12px;
+      right: 12px;
+      top: 23px;
+      transform: translateY(0) rotate(1.1deg);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.09) 100%);
+    }
+    .ai-win-folder:hover .ai-win-sheet.s1 {
+      transform: translateY(-9px) rotate(-3.5deg);
+    }
+    .ai-win-folder:hover .ai-win-sheet.s2 {
+      transform: translateY(-6px) rotate(2.4deg);
+    }
+
+    /* Front Translucent Liquid Glass Flap */
+    .ai-win-front {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 74px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background: linear-gradient(
+        170deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.09) 42%,
+        rgba(22, 26, 40, 0.42) 78%,
+        rgba(255, 255, 255, 0.16) 100%
+      );
+      -webkit-backdrop-filter: blur(18px) saturate(190%);
+      backdrop-filter: blur(18px) saturate(190%);
+      box-shadow:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
+        inset 1px 0 1.5px rgba(255, 255, 255, 0.2),
+        0 10px 26px rgba(0, 0, 0, 0.38);
+      transform-origin: bottom center;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 10px 12px;
+      pointer-events: none;
+    }
+    .ai-win-folder:hover .ai-win-front {
+      transform: rotateX(-14deg) translateY(1px);
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.66),
+        inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.3),
+        0 14px 32px rgba(0, 0, 0, 0.46);
+    }
+    .ai-win-folder.active .ai-win-front {
+      border-color: rgba(255, 255, 255, 0.56);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.68),
+        inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.32),
+        0 0 26px rgba(255, 255, 255, 0.16),
+        0 12px 30px rgba(0, 0, 0, 0.44);
+    }
+    .ai-win-badge {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .ai-win-open-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+    }
+
+    .ai-win-name {
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.28;
+      color: var(--retina, #ECE7DF);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .ai-win-sub {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: rgba(186, 184, 202, 0.56);
+      margin-top: -6px;
+    }
+
+    /* ── Open Trail Header ── */
     .ai-f-head {
       flex: none;
       display: flex;
@@ -415,7 +664,7 @@
       color: #ffffff;
     }
 
-    /* Liquid Glass Pill Button (matching Apple Liquid Glass reference) */
+    /* Liquid Glass Pill Button */
     .ai-f-btn {
       appearance: none;
       display: inline-flex;
@@ -492,7 +741,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Empty / Search-Miss State */
     .ai-f-empty {
       display: flex;
       flex-direction: column;
@@ -519,15 +767,12 @@
       display: none !important;
     }
 
-    /* Hide native strip wrappers visually when moved into slides */
     .stripwrap.ai-parked {
       display: none !important;
     }
 
     /* =====================================================================
-       MODE A (DEFAULT): HORIZONTAL SLIDING CAROUSEL (Pinterest rhythm, zero cassette!)
-       One primary card in crisp focus, next card peeking cleanly on the right,
-       with the trace's cut note panel tucked right underneath each card.
+       MODE A (DEFAULT): HORIZONTAL SLIDING CAROUSEL
        ===================================================================== */
     .ai-c-stage {
       flex: 1 1 auto;
@@ -597,7 +842,6 @@
       opacity: 0.74;
     }
 
-    /* Slide Header Line (01 / 06 · subtle editorial counter) */
     .ai-c-slide-kicker {
       flex: none;
       display: flex;
@@ -619,7 +863,6 @@
       font-weight: 500;
     }
 
-    /* Main Trace Card inside Carousel Slide (Liquid Glass) */
     .ai-f-sheet:not(.is-trail-mode) .sitem {
       flex: 1 1 auto !important;
       min-height: 0 !important;
@@ -659,7 +902,6 @@
       padding-right: 4px !important;
     }
 
-    /* Cut Note Card tucked neatly underneath the trace card (Pinterest ruled-note rhythm, zero cassette!) */
     .ai-f-sheet:not(.is-trail-mode) .ai-c-note-slot {
       flex: 0 0 auto;
     }
@@ -734,7 +976,6 @@
       align-items: center;
       gap: 10px;
     }
-    /* Circular Apple Liquid Glass Arrow Button (matching Reference 3) */
     .ai-c-arrow {
       appearance: none;
       width: 40px;
@@ -771,7 +1012,6 @@
       cursor: default;
     }
 
-    /* Center Liquid Glass Progress Capsule */
     .ai-c-dots-pill {
       display: inline-flex;
       align-items: center;
@@ -819,7 +1059,7 @@
     }
 
     /* =====================================================================
-       MODE B ("VIEW AS A TRAIL"): CALM VERTICAL TRACE & CUT STACK (Original UI)
+       MODE B ("VIEW AS A TRAIL"): CALM VERTICAL TRACE & CUT STACK
        ===================================================================== */
     .ai-f-sheet.is-trail-mode .ai-f-body {
       overflow-y: auto;
@@ -888,7 +1128,7 @@
       background: linear-gradient(165deg, rgba(255, 255, 255, 0.115) 0%, rgba(16, 18, 30, 0.44) 100%) !important;
     }
 
-    /* ── Shared Native Trace Typography & Controls (Both Carousel & Trail Modes) ── */
+    /* ── Shared Native Trace Typography & Controls ── */
     .tnode {
       display: flex !important;
       align-items: center !important;
@@ -979,7 +1219,6 @@
       margin: 0 !important;
     }
 
-    /* Calm hover-revealed frame actions */
     .sitem .ctrl {
       flex: none !important;
       display: flex !important;
@@ -1154,16 +1393,12 @@
     @media (max-width: 680px) {
       .lbl-full { display: none; }
       .lbl-short { display: inline; }
-      .ai-f-tabs-back { padding-bottom: 7px; margin-bottom: -12px; }
-      .ai-f-tab-row.front { height: 38px; }
-      .ai-f-tab-row.back { height: 32px; margin-bottom: -5px; padding: 0 4px; }
-      .ai-f-tab-row.back:last-child { margin-bottom: 0; }
-      .ai-f-tab-row.back::before { bottom: -7px; height: 14px; }
-      .ai-f-tab { height: 30px; margin-top: 6px; padding: 0 12px; font-size: 12px; max-width: 48%; }
-      .ai-f-tab-row.back .ai-f-tab { height: 27px; margin-bottom: 5px; }
-      .ai-f-tab-row.back .ai-f-tab.active { height: 29px; margin-bottom: 5px; }
-      .ai-f-tab-row.front .ai-f-tab:not(.active) { height: 32px; margin-top: 6px; }
-      .ai-f-tab-row.front .ai-f-tab.active { height: 38px; }
+      .ai-f-topbar { height: 38px; gap: 6px; }
+      .ai-f-slider { height: 38px; gap: 4px; }
+      .ai-f-tab { height: 32px; margin-top: 6px; padding: 0 12px; font-size: 12px; max-width: 164px; }
+      .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 38px; }
+      .ai-f-folders-btn { height: 30px; margin-bottom: 4px; padding: 0 10px; font-size: 11.5px; }
+      .ai-f-folders-lbl { display: none; }
       .ai-f-head {
         flex-direction: column;
         align-items: stretch;
@@ -1231,6 +1466,27 @@
       .ai-f-sheet.is-trail-mode .cut::before {
         left: 8px !important;
       }
+      .ai-f-winhead {
+        padding: 14px 16px 12px;
+      }
+      .ai-f-winscroll {
+        padding: 18px 14px 28px;
+      }
+      .ai-f-wingrid {
+        grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+        gap: 18px 12px;
+      }
+      .ai-win-icon {
+        width: 112px;
+        height: 88px;
+      }
+      .ai-win-front {
+        height: 62px;
+        border-radius: 14px;
+      }
+      .ai-win-name {
+        font-size: 13px;
+      }
     }
   `;
 
@@ -1238,18 +1494,32 @@
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>';
   const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  const FOLDERS_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h3.2l1.4 1.6H16A1.5 1.5 0 0 1 17.5 7.1v7.4A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5V5.5Z"/></svg>';
+  const WIN_BACK_SVG = `<svg viewBox="0 0 132 104" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="ai-wf-back" x1="0" y1="0" x2="132" y2="104" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
+        <stop offset="45%" stop-color="rgba(42,46,66,0.52)"/>
+        <stop offset="100%" stop-color="rgba(16,18,30,0.68)"/>
+      </linearGradient>
+      <linearGradient id="ai-wf-rim" x1="0" y1="0" x2="0" y2="104" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.56)"/>
+        <stop offset="40%" stop-color="rgba(255,255,255,0.18)"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0.34)"/>
+      </linearGradient>
+    </defs>
+    <path d="M12 4 H44 C49 4 52 7 55 11 L59 16 C61 18 64 19 67 19 H118 C125.7 19 131 24.3 131 32 V90 C131 97.7 125.7 103 118 103 H14 C6.3 103 1 97.7 1 90 V15 C1 8.4 5.8 4 12 4 Z" fill="url(#ai-wf-back)" stroke="url(#ai-wf-rim)" stroke-width="1.2"/>
+  </svg>`;
 
-  // Builds the single closed SVG path uniting the active tab (in its exact x0..x1 slot)
-  // with the rounded Liquid Glass folder sheet beneath it.
   function buildFolderPath(W, H, yBase, sheetTop, rawL, rawR) {
     const TH = Math.max(24, sheetTop - yBase);
     const SR = Math.min(20, W * 0.25, Math.max(8, (H - sheetTop) * 0.25));
-    const TR = Math.min(12, TH * 0.45);
+    const TR = Math.min(13, TH * 0.45);
     const FR = 11;
     const f = (n) => n.toFixed(1);
 
     if (!Number.isFinite(rawL) || !Number.isFinite(rawR) || rawR <= 20 || rawL >= W - 20) {
-      const topR = Math.min(14, SR);
+      const topR = Math.min(16, SR);
       return `M 0 ${f(sheetTop + topR)} Q 0 ${f(sheetTop)} ${f(topR)} ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
@@ -1303,10 +1573,13 @@
 
     let enhancing = false;
     let searchQuery = '';
-    let viewMode = 'carousel'; // 'carousel' (default horizontal slider) | 'trail' (vertical trace+cut feed)
+    let viewMode = 'carousel'; // 'carousel' | 'trail'
+    let foldersView = false;   // true = Big Glassy Windows-style Folders grid
     let lastActiveIdx = -1;
     const savedSlideByTrail = new Map();
     let resizeObs = null;
+
+    const haptic = (k = 'tick') => { try { window.__AI_HAPTIC?.(k); } catch {} };
 
     const triggerShare = (shead) => {
       const inner = shead?.querySelector('#sShare');
@@ -1319,19 +1592,24 @@
       if (sBtn) sBtn.click();
     };
 
-    const paintGlassShell = (deck, frontRow, glass, rimSvg, rimPath, activeTab) => {
+    const paintGlassShell = (deck, topbar, slider, glass, rimSvg, rimPath, activeTab) => {
       const W = Math.round(deck.clientWidth);
       const H = Math.round(deck.clientHeight);
       if (W < 40 || H < 80) return;
 
-      const yBase = Math.max(0, Math.round(frontRow.offsetTop));
-      const sheetTop = yBase + (Math.round(frontRow.offsetHeight) || 40);
+      const yBase = 0;
+      const sheetTop = Math.round(topbar.offsetHeight) || 42;
 
       let rawL = NaN;
       let rawR = NaN;
-      if (activeTab && activeTab.parentElement === frontRow) {
-        rawL = activeTab.offsetLeft;
-        rawR = rawL + activeTab.offsetWidth;
+      if (!foldersView && activeTab && slider.contains(activeTab)) {
+        const slW = slider.clientWidth;
+        const relL = activeTab.offsetLeft - slider.scrollLeft;
+        const relR = relL + activeTab.offsetWidth;
+        if (relR > 16 && relL < slW - 16) {
+          rawL = Math.max(0, relL);
+          rawR = Math.min(slW, relR);
+        }
       }
 
       const d = buildFolderPath(W, H, yBase, sheetTop, rawL, rawR);
@@ -1343,65 +1621,6 @@
 
       rimSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       rimPath.setAttribute('d', d);
-    };
-
-    // Pack tab buttons in STRICT oldest -> newest order across fixed natural rows.
-    const layoutStackedRows = (deck, tabsBack, frontRow, allTabs, activeTabEl, scrollBackToActive) => {
-      const W = Math.max(240, Math.round(deck.clientWidth) || 1200);
-      const gap = 4;
-      const usableW = Math.max(180, W - 26);
-
-      const probe = document.createElement('div');
-      probe.className = 'ai-f-tab-row front';
-      probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${W}px;overflow:hidden`;
-      allTabs.forEach((tab) => probe.appendChild(tab));
-      deck.appendChild(probe);
-
-      const widths = allTabs.map((tab) => Math.ceil(tab.offsetWidth) + 2);
-      probe.remove();
-
-      const rows = [];
-      let cur = [];
-      let used = 0;
-      allTabs.forEach((tab, idx) => {
-        const w = widths[idx];
-        if (cur.length > 0 && used + gap + w > usableW) {
-          rows.push(cur);
-          cur = [];
-          used = 0;
-        }
-        cur.push({ tab, idx });
-        used += (cur.length > 1 ? gap : 0) + w;
-      });
-      if (cur.length) rows.push(cur);
-
-      const backRows = rows.slice(0, -1);
-      const bottomRow = rows[rows.length - 1] || [];
-
-      const backFrag = document.createDocumentFragment();
-      backRows.forEach((rowItems, i) => {
-        const rowEl = document.createElement('div');
-        rowEl.className = 'ai-f-tab-row back';
-        rowEl.style.zIndex = String(i + 1);
-        rowItems.forEach(({ tab }) => rowEl.appendChild(tab));
-        backFrag.appendChild(rowEl);
-      });
-      tabsBack.replaceChildren(backFrag);
-      tabsBack.hidden = backRows.length === 0;
-
-      const frontFrag = document.createDocumentFragment();
-      bottomRow.forEach(({ tab }) => frontFrag.appendChild(tab));
-      frontRow.replaceChildren(frontFrag);
-      const hasActiveInFront = Boolean(activeTabEl && activeTabEl.parentElement === frontRow);
-      frontRow.classList.toggle('no-active', !hasActiveInFront);
-
-      if (scrollBackToActive && !tabsBack.hidden) {
-        if (activeTabEl && tabsBack.contains(activeTabEl)) {
-          activeTabEl.scrollIntoView({ block: 'nearest' });
-        } else {
-          tabsBack.scrollTop = tabsBack.scrollHeight;
-        }
-      }
     };
 
     const readSavedTrailsMeta = () => {
@@ -1428,10 +1647,8 @@
           root.appendChild(st);
         }
 
-        // Skip if already enhanced for current render cycle
         if (root.querySelector('.ai-f-deck')) return;
 
-        // If native view somehow entered 'print', seamlessly return to 'strip' so live controls stay mounted
         const printEl = root.querySelector('.print');
         const shead = root.querySelector('.shead');
         if (printEl && shead) {
@@ -1468,7 +1685,7 @@
 
         // Build Unified Liquid Glass Folder Deck
         const deck = document.createElement('div');
-        deck.className = 'ai-f-deck';
+        deck.className = `ai-f-deck${foldersView ? ' is-folders-view' : ''}`;
 
         const glass = document.createElement('div');
         glass.className = 'ai-f-glass';
@@ -1480,17 +1697,14 @@
         rimSvg.innerHTML = `<defs><linearGradient id="ai-f-rim-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(255,255,255,0.48)"/><stop offset="22%" stop-color="rgba(255,255,255,0.18)"/><stop offset="78%" stop-color="rgba(255,255,255,0.14)"/><stop offset="100%" stop-color="rgba(255,255,255,0.38)"/></linearGradient></defs><path fill="none" stroke="url(#ai-f-rim-grad)" stroke-width="1.25"/>`;
         const rimPath = rimSvg.querySelector('path');
 
-        // 1. Multi-Row Stacked Folder Tabs (strict oldest -> newest, never autosorts!)
-        const tabsBack = document.createElement('div');
-        tabsBack.className = 'ai-f-tabs-back';
-        tabsBack.setAttribute('role', 'tablist');
-        tabsBack.setAttribute('aria-label', 'More saved trails');
-        tabsBack.hidden = true;
+        // 1. Single Horizontal Trail Slider Bar + Rightmost Big-Folders Toggle Button
+        const topbar = document.createElement('div');
+        topbar.className = 'ai-f-topbar';
 
-        const frontRow = document.createElement('div');
-        frontRow.className = 'ai-f-tab-row front';
-        frontRow.setAttribute('role', 'tablist');
-        frontRow.setAttribute('aria-label', 'Saved trails');
+        const slider = document.createElement('div');
+        slider.className = 'ai-f-slider';
+        slider.setAttribute('role', 'tablist');
+        slider.setAttribute('aria-label', 'Saved trails');
 
         const savedSeqs = readSavedTrailsMeta();
         const chipEntries = nativeChips.map((chip, origIdx) => {
@@ -1503,7 +1717,6 @@
           chipEntries.sort((a, b) => (a.ts - b.ts) || (a.origIdx - b.origIdx));
         }
 
-        const allTabs = [];
         let activeTabEl = null;
         if (chipEntries.length > 0) {
           chipEntries.forEach(({ chip, origIdx }) => {
@@ -1516,11 +1729,18 @@
             tab.innerHTML = `<span class="tab-dot" aria-hidden="true"></span><span class="tab-lbl"></span>`;
             tab.querySelector('.tab-lbl').textContent = chip.textContent.trim();
             tab.addEventListener('click', () => {
-              if (isAct) return;
-              chip.click();
+              haptic('tick');
+              if (foldersView) {
+                foldersView = false;
+                deck.classList.remove('is-folders-view');
+                foldersBtn.classList.remove('is-on');
+                foldersBtn.setAttribute('aria-pressed', 'false');
+                paintNow();
+              }
+              if (!isAct) chip.click();
             });
             if (isAct) activeTabEl = tab;
-            allTabs.push(tab);
+            slider.appendChild(tab);
           });
         } else {
           const single = document.createElement('button');
@@ -1531,10 +1751,86 @@
           single.innerHTML = `<span class="tab-dot" aria-hidden="true"></span><span class="tab-lbl"></span>`;
           single.querySelector('.tab-lbl').textContent = trailTitle;
           activeTabEl = single;
-          allTabs.push(single);
+          slider.appendChild(single);
         }
 
-        // 2. Open Folder Sheet (Header + Carousel / Trail Body)
+        // Rightmost button on the same single slider line: toggle Big Glassy Folders view
+        const foldersBtn = document.createElement('button');
+        foldersBtn.type = 'button';
+        foldersBtn.className = `ai-f-folders-btn${foldersView ? ' is-on' : ''}`;
+        foldersBtn.setAttribute('aria-pressed', foldersView ? 'true' : 'false');
+        foldersBtn.title = 'View all trails as glassy folders';
+        foldersBtn.innerHTML = `${FOLDERS_SVG}<span class="ai-f-folders-lbl">Folders</span>`;
+
+        topbar.append(slider, foldersBtn);
+
+        // 2. Big Glassy Windows-Style Folders View
+        const winView = document.createElement('div');
+        winView.className = 'ai-f-winview';
+        const folderEntries = chipEntries.length
+          ? chipEntries
+          : [{ chip: null, origIdx: 0, seq: savedSeqs[0] || { title: trailTitle, items: [] } }];
+
+        winView.innerHTML = `
+          <div class="ai-f-winhead">
+            <div class="ai-f-wintitle-wrap">
+              <h2 class="ai-f-wintitle">Trails</h2>
+              <span class="ai-f-wincount">${folderEntries.length} ${folderEntries.length === 1 ? 'folder' : 'folders'}</span>
+            </div>
+            <label class="ai-f-search ai-f-winsearch">${SEARCH_SVG}<input type="search" placeholder="Filter folders…" autocomplete="off" aria-label="Filter folders" /></label>
+          </div>
+          <div class="ai-f-winscroll"><div class="ai-f-wingrid"></div></div>
+        `;
+        const winGrid = winView.querySelector('.ai-f-wingrid');
+        const winFilterInp = winView.querySelector('.ai-f-winsearch input');
+
+        const winCards = folderEntries.map(({ chip, origIdx, seq }) => {
+          const isAct = origIdx === activeIdx;
+          const titleStr = (chip?.textContent || seq?.title || trailTitle).trim();
+          const itemCount = Array.isArray(seq?.items) ? seq.items.length : (isAct ? traceCount : 0);
+          const padCount = String(itemCount).padStart(2, '0');
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `ai-win-folder${isAct ? ' active' : ''}`;
+          btn.dataset.search = titleStr.toLowerCase();
+          btn.innerHTML = `
+            <div class="ai-win-icon" aria-hidden="true">
+              <div class="ai-win-back">${WIN_BACK_SVG}</div>
+              <div class="ai-win-sheet s1"></div>
+              <div class="ai-win-sheet s2"></div>
+              <div class="ai-win-front">
+                <span class="ai-win-badge">${padCount}</span>
+                ${isAct ? '<span class="ai-win-open-dot"></span>' : ''}
+              </div>
+            </div>
+            <div class="ai-win-name"></div>
+            <div class="ai-win-sub">${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}</div>
+          `;
+          btn.querySelector('.ai-win-name').textContent = titleStr;
+          btn.addEventListener('click', () => {
+            haptic('mid');
+            foldersView = false;
+            deck.classList.remove('is-folders-view');
+            foldersBtn.classList.remove('is-on');
+            foldersBtn.setAttribute('aria-pressed', 'false');
+            if (!isAct && chip) {
+              chip.click();
+            } else {
+              paintNow();
+            }
+          });
+          return btn;
+        });
+        winGrid.append(...winCards);
+
+        winFilterInp?.addEventListener('input', () => {
+          const q = winFilterInp.value.trim().toLowerCase();
+          winCards.forEach((c) => { c.hidden = Boolean(q && !c.dataset.search.includes(q)); });
+        });
+        winFilterInp?.addEventListener('keydown', (ev) => ev.stopPropagation());
+
+        // 3. Open Folder Sheet (Header + Carousel / Trail Body)
         const sheet = document.createElement('div');
         sheet.className = `ai-f-sheet${viewMode === 'trail' ? ' is-trail-mode' : ''}`;
 
@@ -1561,7 +1857,6 @@
         const actions = document.createElement('div');
         actions.className = 'ai-f-actions';
 
-        // Inline Search Bar
         const searchLabel = document.createElement('label');
         searchLabel.className = `ai-f-search${searchQuery.trim() ? ' has-q' : ''}`;
         searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search…" autocomplete="off" aria-label="Search traces" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
@@ -1569,14 +1864,12 @@
         const searchClr = searchLabel.querySelector('.ai-f-search-clear');
         searchInp.value = searchQuery;
 
-        // Suggest a cut
         const suggestBtn = document.createElement('button');
         suggestBtn.type = 'button';
         suggestBtn.className = 'ai-f-btn';
         suggestBtn.innerHTML = `<span class="lbl-full">Suggest a cut</span><span class="lbl-short">Suggest</span>`;
         suggestBtn.addEventListener('click', () => shead.querySelector('#sSuggest')?.click());
 
-        // "View as a trail" <-> "Carousel" toggle button
         const modeBtn = document.createElement('button');
         modeBtn.type = 'button';
         modeBtn.className = `ai-f-btn${viewMode === 'trail' ? ' is-active-mode' : ''}`;
@@ -1595,20 +1888,23 @@
           });
         };
 
-        // Share button
+        // Individual trail Share button (ONLY shown inside individual trails on the Trails page)
         const shareBtn = document.createElement('button');
         shareBtn.type = 'button';
         shareBtn.className = 'ai-f-btn accent share-btn';
         shareBtn.setAttribute('aria-label', 'Share trail');
         shareBtn.innerHTML = `${SHARE_SVG}<span class="ai-f-share-lbl">Share</span>`;
-        shareBtn.addEventListener('click', () => triggerShare(shead));
+        shareBtn.addEventListener('click', () => {
+          haptic('tick');
+          triggerShare(shead);
+        });
 
         actions.appendChild(searchLabel);
         if (traceCount >= 2) actions.appendChild(suggestBtn);
         actions.append(modeBtn, shareBtn);
         head.append(headLeft, actions);
 
-        // 3. Body Content: Horizontal Sliding Carousel Stage (morphs into Vertical Trail in is-trail-mode)
+        // 4. Body Content: Horizontal Sliding Carousel Stage (morphs into Vertical Trail in is-trail-mode)
         const body = document.createElement('div');
         body.className = `ai-f-body${shouldAnimateBody ? ' anim-in' : ''}`;
 
@@ -1633,7 +1929,6 @@
         const prevBtn = nav.querySelector('.ai-c-prev');
         const nextBtn = nav.querySelector('.ai-c-next');
 
-        // Build one slide per trace (trace card + its following cut note underneath)
         const slides = [];
         const pad2 = (n) => String(n).padStart(2, '0');
         const totalPad = pad2(items.length);
@@ -1675,7 +1970,6 @@
           viewport.appendChild(slide);
         });
 
-        // Keep empty original stripwrap parked in DOM in case native code queries it
         if (stripwrap) {
           stripwrap.classList.add('ai-parked');
           stage.appendChild(stripwrap);
@@ -1687,7 +1981,6 @@
         emptyEl.innerHTML = `<div class="empty-msg"></div><button type="button" class="ai-f-btn accent empty-act">Search cosmos</button>`;
         emptyEl.querySelector('.empty-act').addEventListener('click', () => triggerCosmosSearch(shead));
 
-        // ── Carousel State, Scroll Sync, Click-to-Focus, Drag, Wheel & Arrows ──
         let curVisiblePos = 0;
         let dotBtns = [];
         let counterEl = null;
@@ -1702,16 +1995,18 @@
           const padL = parseFloat(getComputedStyle(viewport).paddingLeft) || 0;
           const left = Math.max(0, target.offsetLeft - padL);
           viewport.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' });
-          setActiveVisiblePos(clamped);
+          setActiveVisiblePos(clamped, !instant);
         };
 
-        const setActiveVisiblePos = (pos) => {
+        const setActiveVisiblePos = (pos, fireHaptic = false) => {
           const vis = getVisibleSlides();
           if (!vis.length) {
             nav.hidden = true;
             return;
           }
-          curVisiblePos = Math.max(0, Math.min(vis.length - 1, pos));
+          const nextPos = Math.max(0, Math.min(vis.length - 1, pos));
+          if (fireHaptic && nextPos !== curVisiblePos) haptic('tick');
+          curVisiblePos = nextPos;
           savedSlideByTrail.set(activeIdx, vis[curVisiblePos].idx);
           vis.forEach((s, i) => s.el.classList.toggle('is-active', i === curVisiblePos));
           dotBtns.forEach((d, i) => {
@@ -1750,7 +2045,6 @@
           nav.hidden = viewMode === 'trail' || vis.length <= 1;
         };
 
-        // Click a peeking neighbor slide to bring it into focus
         slides.forEach((s) => {
           s.el.addEventListener('click', (ev) => {
             if (viewMode === 'trail') return;
@@ -1765,7 +2059,6 @@
           }, true);
         });
 
-        // Scroll listener to smoothly highlight active slide as user swipes or scrolls
         let scrollRaf = 0;
         const syncActiveFromScroll = () => {
           scrollRaf = 0;
@@ -1783,13 +2076,13 @@
               bestIdx = i;
             }
           }
-          if (bestIdx !== curVisiblePos) setActiveVisiblePos(bestIdx);
+          if (bestIdx !== curVisiblePos) setActiveVisiblePos(bestIdx, true);
         };
         viewport.addEventListener('scroll', () => {
           if (!scrollRaf) scrollRaf = requestAnimationFrame(syncActiveFromScroll);
         }, { passive: true });
 
-        // Mouse drag-to-slide for effortless desktop horizontal swiping
+        // Desktop mouse drag-to-slide
         let dragState = null;
         let lastDragAt = 0;
         viewport.addEventListener('pointerdown', (ev) => {
@@ -1834,7 +2127,6 @@
           }
         }, true);
 
-        // Smooth wheel translation: vertical mouse wheel glides horizontally unless inside a scrollable trace body
         viewport.addEventListener('wheel', (ev) => {
           if (viewMode === 'trail') return;
           const traceEl = ev.target.closest?.('.trace.mini');
@@ -1853,6 +2145,7 @@
         nextBtn.addEventListener('click', () => scrollToVisiblePos(curVisiblePos + 1));
 
         modeBtn.addEventListener('click', () => {
+          haptic('tick');
           viewMode = viewMode === 'carousel' ? 'trail' : 'carousel';
           syncModeBtn();
           const hasQ = Boolean(searchQuery.trim());
@@ -1894,7 +2187,7 @@
             const desiredOrig = editingSlide ? editingSlide.idx : (savedSlideByTrail.get(activeIdx) ?? 0);
             const vis = getVisibleSlides();
             const matchPos = Math.max(0, vis.findIndex((s) => s.idx === desiredOrig));
-            setActiveVisiblePos(matchPos);
+            setActiveVisiblePos(matchPos, false);
             if (viewMode === 'carousel') {
               requestAnimationFrame(() => scrollToVisiblePos(matchPos, true));
             }
@@ -1919,52 +2212,71 @@
           searchInp.focus();
         });
 
-        // Expose slide navigation for document-level ArrowLeft / ArrowRight keys
         deck.__aiStepSlide = (delta) => {
-          if (viewMode !== 'carousel') return false;
+          if (foldersView || viewMode !== 'carousel') return false;
           if (getVisibleSlides().length <= 1) return false;
           scrollToVisiblePos(curVisiblePos + delta);
           return true;
         };
 
+        const paintNow = () => paintGlassShell(deck, topbar, slider, glass, rimSvg, rimPath, activeTabEl);
+
+        foldersBtn.addEventListener('click', () => {
+          haptic('mid');
+          foldersView = !foldersView;
+          deck.classList.toggle('is-folders-view', foldersView);
+          foldersBtn.classList.toggle('is-on', foldersView);
+          foldersBtn.setAttribute('aria-pressed', foldersView ? 'true' : 'false');
+          paintNow();
+        });
+
+        // Smooth wheel horizontal scrolling on the single trail slider line
+        slider.addEventListener('wheel', (ev) => {
+          if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && Math.abs(ev.deltaY) > 1) {
+            ev.preventDefault();
+            slider.scrollLeft += ev.deltaY;
+          }
+        }, { passive: false });
+
+        let sliderPaintRaf = 0;
+        slider.addEventListener('scroll', () => {
+          if (!sliderPaintRaf) {
+            sliderPaintRaf = requestAnimationFrame(() => {
+              sliderPaintRaf = 0;
+              paintNow();
+            });
+          }
+        }, { passive: true });
+
         stage.append(viewport, nav);
         body.append(stage, emptyEl);
         sheet.append(head, body);
-        deck.append(tabsBack, glass, rimSvg, frontRow, sheet);
+        deck.append(topbar, glass, rimSvg, sheet, winView);
         seqwrap.replaceChildren(deck);
 
         syncModeBtn();
         applyFilter(searchQuery);
 
-        let lastPackedW = 0;
-        let hasInitialPack = false;
-        const repackAndPaint = () => {
-          const curW = Math.round(deck.clientWidth);
-          if (curW > 40 && Math.abs(curW - lastPackedW) > 1) {
-            const shouldScroll = !hasInitialPack;
-            lastPackedW = curW;
-            hasInitialPack = true;
-            layoutStackedRows(deck, tabsBack, frontRow, allTabs, activeTabEl, shouldScroll);
-          } else if (!hasInitialPack && !frontRow.childElementCount && !tabsBack.childElementCount) {
-            allTabs.forEach((tab) => frontRow.appendChild(tab));
+        // Center active tab smoothly inside the single horizontal slider on mount
+        const scrollActiveTabIntoView = () => {
+          if (activeTabEl && slider.contains(activeTabEl)) {
+            const targetL = activeTabEl.offsetLeft - (slider.clientWidth - activeTabEl.offsetWidth) * 0.35;
+            slider.scrollLeft = Math.max(0, targetL);
           }
-          paintGlassShell(deck, frontRow, glass, rimSvg, rimPath, activeTabEl);
+          paintNow();
         };
 
-        repackAndPaint();
-        requestAnimationFrame(repackAndPaint);
+        scrollActiveTabIntoView();
+        requestAnimationFrame(scrollActiveTabIntoView);
         if (document.fonts?.ready) {
           document.fonts.ready.then(() => {
-            if (deck.isConnected) {
-              lastPackedW = 0;
-              repackAndPaint();
-            }
+            if (deck.isConnected) paintNow();
           }).catch(() => {});
         }
 
         if (resizeObs) resizeObs.disconnect();
         resizeObs = new ResizeObserver(() => {
-          if (deck.isConnected) repackAndPaint();
+          if (deck.isConnected) paintNow();
         });
         resizeObs.observe(deck);
       } finally {
@@ -1984,13 +2296,18 @@
       return true;
     };
 
-    // Keyboard shortcuts: '/' focuses search, ArrowLeft/ArrowRight slide the carousel
     document.addEventListener('keydown', (ev) => {
       if (document.body.dataset.view !== 'trails') return;
       const target = ev.composedPath ? ev.composedPath()[0] : ev.target;
       if (target?.matches?.('input, textarea')) return;
       const root = document.getElementById('trails')?.shadowRoot;
       if (!root) return;
+
+      if (ev.key === 'Escape' && foldersView) {
+        const btn = root.querySelector('.ai-f-folders-btn');
+        if (btn) { ev.preventDefault(); btn.click(); }
+        return;
+      }
 
       if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
         const deck = root.querySelector('.ai-f-deck');

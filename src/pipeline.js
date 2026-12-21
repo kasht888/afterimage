@@ -231,8 +231,8 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 
     // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + Deeper 4-Lens Synthesis -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_deep_v8',
-      maxTokens: 640,
+      task: 'afterimage_stage1_deep_v9',
+      maxTokens: 920,
       effort: 'low',
       temperature: 0.5,
       models: chosenModels,
@@ -243,21 +243,23 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 [KIN ←] ${skills.kin.compact}
 [STRANGER →] ${skills.stranger.compact}
 
-GROUNDEDNESS & ANTI-CLICHÉ RULES:
+GROUNDEDNESS, MEDIUM DIVERSITY & DETAIL RULES:
 - Go underneath the literal nouns: don't match "train" to another train or "rain" to another rain scene. Point to what's actually going on beneath it in plain words.
-- HARD BAN ON OVERUSED DEFAULTS: NEVER output Blade Runner, Blade Runner 2049, The Matrix, 1984, The Great Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Romeo & Juliet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman (unless the user literally typed them). Pull widely from magazines, essays, indie/world/modern films, TV episodes, songs, albums, books, blogs, games, comedy, architecture, design, sports, and real history.
-- DEEPER is the only analytical/theoretical rung: name a real look-up-able concept or craft rule, explained simply.
-- CLOSER, KIN, STRANGER must be concrete, grounded, everyday, specific scenes/moments/articles/works, explained directly without sounding academic.
+- MEDIUM DIVERSITY (STRICT): Use AT MOST ONE film or TV show across all 4 directions! The other 3 MUST come from varied non-film media: books, essays, magazine articles, poems, songs/albums, paintings/artworks, photography, architecture, design, philosophy/science, games, or real history.
+- ALWAYS GIVE FULL TITLES & CONCRETE DETAIL: Every direction MUST explicitly name the real work's title, creator, and year, and describe the specific passage, lyric, visual detail, or moment in 2 concrete sentences (25-45 words) — never a vague 1-line summary without the work title.
+- HARD BAN ON OVERUSED DEFAULTS: NEVER output Blade Runner, Blade Runner 2049, The Matrix, 1984, The Great Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Romeo & Juliet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman (unless the user literally typed them).
+- DEEPER is the only analytical/theoretical rung: name a real look-up-able concept or craft rule (with thinker/origin), explained simply.
+- CLOSER, KIN, STRANGER must be concrete, grounded, everyday, specific passages/songs/artworks/articles/events/scenes, explained directly without sounding academic.
 - DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original, never fabricate).
 ${ABSTRACT_EYES_VOICE}`,
       user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${preferredForm ? ` | USER_LABELED_FORM: "${preferredForm}" (use "${preferredForm}" as keep_form and frame synthesis accordingly)` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}
-Ultra-crisp JSON:
-- reference_medium, source_attribution ("" if personal/original), essence (<=15 words), image_query (3-5 concrete visual words naming the exact film/work/scene/object to photograph), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
-- deeper: form, thread_title (3-5 words, real named idea), what_this_is_really_about ("Underneath: ...", <=16 words), base_proposition (<=12 words, noun-scrubbed), image_query (3-5 concrete visual words), show_image.
-- closer (same feeling, SAME device): form, specimen (<8 words, real work), proof ("An instance: ...", <=16 words), image_query (3-5 concrete visual words), show_image.
-- kin (same feeling, DIFFERENT device): feeling_tension ("[A] against/under [B]"), form, work (<8 words, real work), why ("Both: ...", <=16 words), image_query (3-5 concrete visual words), show_image.
-- stranger (key element missing/flipped): MUST be a REAL look-up-able work/figure (ZERO hypotheticals), form, execution (<10 words), why_it_surprises ("A leap: ...", <=16 words), divergent_axes (>=2 of domain/tone/medium/framing), image_query (3-5 concrete visual words), show_image.
-Vary "form" across the 4 directions.`,
+Detailed grounded JSON:
+- reference_medium, source_attribution ("" if personal/original), essence (<=18 words), image_query (3-5 concrete visual words naming the exact work/scene/object to photograph), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
+- deeper: form, thread_title (3-6 words, real named concept + thinker if known), what_this_is_really_about ("Underneath: ...", 25-42 words explaining the concept concretely), base_proposition (<=14 words, noun-scrubbed), image_query (3-5 concrete visual words), show_image.
+- closer (same feeling, SAME device): form, specimen (MUST be "Work Title, Creator (Year)"), proof ("An instance: ...", 28-48 words describing the exact specific passage/lyric/moment/detail inside that work), image_query (3-5 concrete visual words), show_image.
+- kin (same feeling, DIFFERENT device): feeling_tension ("[A] against/under [B]"), form, work (MUST be "Work Title, Creator (Year)"), why ("Both: ...", 28-48 words describing the exact moment/detail and how it hits the same feeling differently), image_query (3-5 concrete visual words), show_image.
+- stranger (key element missing/flipped): MUST be a REAL look-up-able work/figure (ZERO hypotheticals), form, execution (MUST be "Work Title, Creator (Year)"), why_it_surprises ("A leap: ...", 28-48 words describing the concrete work/moment and what key element is missing or flipped), divergent_axes (>=2 of domain/tone/medium/framing), image_query (3-5 concrete visual words), show_image.
+Vary "form" across the 4 directions (use "scene" at most ONCE).`,
       schema: STAGE_1_SLIM_SCHEMA,
     });
     const rawS1 = s1Res.data;

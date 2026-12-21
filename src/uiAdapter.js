@@ -254,10 +254,11 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     };
 
     const [clSpec, clProof] = splitPair(pickForKeep(closerBank?.external_examples, [...(closerBank?.user_keeps || []), ...(closerBank?.needs_grounding || [])], 1)[0] || k.essence);
+    const clBody = clProof && clProof !== clSpec ? clProof : (clSpec || k.essence);
     const extCloserId = `ext_${kid}_closer`;
     T[extCloserId] = shapeExt({
       form: 'passage', glow: 'moss', p: 0.72, mine: false, reg: 'faces', x: 74, y: 74, res: '',
-      title: clip(clSpec || 'Real-world specimen', 48),
+      title: clip(clSpec || 'Real-world specimen', 64),
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.closer),
       meta: {
         lens: 'closer', root: kid, parent: kid, depth: 1,
@@ -265,13 +266,14 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
         base: k.base_proposition, feeling: k.feeling_tension, domain: k.execution_signature?.domain || '',
         source: clSpec || '',
       },
-    }, formFlags.closer || 'passage', clSpec || k.essence, clProof && clProof !== clSpec ? clProof : '', '', '');
+    }, formFlags.closer || 'passage', clBody, '', clSpec || '', '');
 
     const [kinWork, kinWhy] = splitPair(pickForKeep(kinConst?.external_touchstones, kinConst?.user_keeps, 1)[0] || k.feeling_tension);
+    const kinBody = kinWhy && kinWhy !== kinWork ? kinWhy : (kinWork || k.feeling_tension);
     const extKinId = `ext_${kid}_kin`;
     T[extKinId] = shapeExt({
       form: 'passage', glow: 'ember', p: 0.72, mine: false, reg: 'senses', x: 26, y: 74, res: '',
-      title: clip(kinWork || 'Cultural touchstone', 48),
+      title: clip(kinWork || 'Cultural touchstone', 64),
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.kin),
       meta: {
         lens: 'kin', root: kid, parent: kid, depth: 1,
@@ -279,7 +281,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
         base: k.base_proposition, feeling: kinConst?.feeling_tension || k.feeling_tension, domain: '',
         source: kinWork || '',
       },
-    }, formFlags.kin || 'passage', kinWork || k.feeling_tension, kinWhy && kinWhy !== kinWork ? kinWhy : '', clip(kinConst?.feeling_tension || '', 42), '');
+    }, formFlags.kin || 'passage', kinBody, '', kinWork || clip(kinConst?.feeling_tension || '', 48), '');
 
     const strangerPair = pickForKeep(strangerBase?.external_executions, strangerBase?.user_collisions, 2);
     const rawExecLine = stripTicks(strangerPair[0] || '');
@@ -287,18 +289,20 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     const [execMeta, execText] = splitPair(rawExecLine.replace(/^Execution:\s*/i, ''));
     const strangerDomain = execMeta.split('|')[0]?.trim() || '';
     const cleanSurprise = rawSurpriseLine.replace(/^\*{0,2}Why It Surprises:\*{0,2}\s*/i, '').trim();
+    const strangerWork = execText || rawExecLine || 'Contrasting work';
+    const strangerBody = cleanSurprise && cleanSurprise !== strangerWork ? cleanSurprise : strangerWork;
     const extStrangerId = `ext_${kid}_stranger`;
     T[extStrangerId] = shapeExt({
       form: 'passage', glow: 'tide', p: 0.72, mine: false, reg: 'slant', x: 76, y: 24, res: '',
-      title: clip(execText || rawExecLine || 'Contrasting execution', 48),
+      title: clip(strangerWork, 64),
       n: {}, r: {}, x_open: true, show_image: Boolean(imgFlags.stranger),
       meta: {
         lens: 'stranger', root: kid, parent: kid, depth: 1,
         why: cleanSurprise || execText,
         base: k.base_proposition, feeling: k.feeling_tension, domain: strangerDomain,
-        source: execText || rawExecLine || '',
+        source: strangerWork,
       },
-    }, formFlags.stranger || 'passage', execText || rawExecLine || k.base_proposition, cleanSurprise && cleanSurprise !== execText ? cleanSurprise : '', clip(execMeta || '', 44), '');
+    }, formFlags.stranger || 'passage', strangerBody, '', strangerWork, '');
 
     // Always point Keep -> Stage 1 external directions so drifting moves forward into fresh external ideas;
     // Stage 2 previous-take echoes overlay cleanly in the reason text without redirecting away from Stage 1.
