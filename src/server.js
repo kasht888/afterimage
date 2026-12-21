@@ -253,6 +253,27 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (req.method === 'GET' && path === '/api/auth/firebase-config') {
+      return send(req, res, 200, auth.firebaseConfig(), 'application/json; charset=utf-8', 'no-store');
+    }
+
+    if (req.method === 'POST' && path === '/api/auth/firebase') {
+      const body = await readJSON(req);
+      const out = await auth.loginWithFirebase(req, body.idToken, {
+        avatar: body.avatar || null,
+        username: body.username || '',
+      });
+      return send(
+        req,
+        res,
+        200,
+        { ok: true, user: { username: out.user.username, email: out.user.email || null, phone: out.user.phone || null, email_verified: Boolean(out.user.email_verified), avatar: out.user.avatar || null } },
+        'application/json; charset=utf-8',
+        'no-store',
+        { 'Set-Cookie': out.setCookie }
+      );
+    }
+
     if (req.method === 'POST' && path === '/api/auth/avatar') {
       const body = await readJSON(req);
       const out = auth.setAvatar(req, body.avatar);

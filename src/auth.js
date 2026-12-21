@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { createAuthDB } from './db.js';
+import { getFirebasePublicConfig, verifyFirebaseIdToken } from './firebaseAuth.js';
 import { createMailer } from './mailer.js';
 
 const USER_RE = /^[a-zA-Z0-9._-]{2,40}$/;
@@ -100,6 +101,7 @@ export function createAuthManager(rootDir) {
     return {
       username: u.username,
       email: u.email || null,
+      phone: u.phone || null,
       email_verified: Boolean(u.email_verified),
       uid: u.uid,
       sid: `u_${u.uid}`,
@@ -306,6 +308,65 @@ export function createAuthManager(rootDir) {
     };
   }
 
+  function pickUniqueUsername(preferred) {
+    const base = String(preferred || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '')
+      .replace(/^[._-]+|[._-]+$/g, '')
+      .slice(0, 24) || 'wanderer';
+    let candidate = base.length >= 2 ? base : `user_${base}`;
+    if (!db.findUserByUsername(candidate)) return candidate;
+    for (let i = 0; i < 12; i++) {
+      const next = `${candidate.slice(0, 20)}_${randomInt(100, 9999)}`;
+      if (!db.findUserByUsername(next)) return next;
+    }
+    return `u_${randomBytes(4).toString('hex')}`;
+  }
+
+  async function loginWithFirebase(req, idToken, { avatar = null, username = '' } = {}) {
+    const info = await verifyFirebaseIdToken(idToken);
+    const safeAvatar = cleanAvatar(avatar);
+    let rec = db.findUserByFirebaseUid(info.firebase_uid);
+    if (!rec && info.email) rec = db.findUserByEmail(info.email);
+    if (!rec && info.phone) rec = db.findUserByPhone(info.phone);
+
+    if (rec) {
+      rec = db.linkFirebaseAccount(rec.uid, { firebase_uid: info.firebase_uid, phone: info.phone }) || rec;
+      if (safeAvatar && !rec.avatar) {
+        rec = db.updateAvatar(rec.uid, safeAvatar) || rec;
+      }
+    } else {
+      const rawHint = username
+        || (info.name ? info.name.split(/\s+/)[0] : '')
+        || (info.email ? info.email.split('@')[0] : '')
+        || (info.phone ? `user${info.phone.replace(/\D+/g, '').slice(-4)}` : 'wanderer');
+      const finalUsername = pickUniqueUsername(rawHint);
+      const uid = randomBytes(8).toString('hex');
+      const nowIso = new Date().toISOString();
+      rec = db.createUser({
+        uid,
+        username: finalUsername,
+        email: info.email,
+        phone: info.phone,
+        firebase_uid: info.firebase_uid,
+        password_hash: hashPassword(randomBytes(24).toString('hex')),
+        avatar: safeAvatar,
+        email_verified: true,
+        verified_at: nowIso,
+        created_at: nowIso,
+      });
+    }
+
+    db.touchLastLogin(rec.uid);
+    const { adm } = readSessionParts(req);
+    const sid = `u_${rec.uid}`;
+    return {
+      ok: true,
+      user: publicUser(rec),
+      setCookie: buildSessionCookie(req, { sid, adm, uid: rec.uid }),
+    };
+  }
+
   function setAvatar(req, avatarCode) {
     const { uid } = readSessionParts(req);
     if (!uid) throw Object.assign(new Error('Sign in to save your avatar.'), { status: 401 });
@@ -327,9 +388,11 @@ export function createAuthManager(rootDir) {
   return {
     dbEngine: db.engine,
     mailProvider: mailer.provider,
+    firebaseConfig: getFirebasePublicConfig,
     getUser,
     signup,
     login,
+    loginWithFirebase,
     verifyCode,
     verifyLinkToken,
     resendVerification,

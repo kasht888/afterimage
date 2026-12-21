@@ -45,6 +45,8 @@ export function createAuthDB(rootDir) {
           username_lower TEXT NOT NULL UNIQUE,
           email TEXT,
           email_lower TEXT UNIQUE,
+          phone TEXT,
+          firebase_uid TEXT UNIQUE,
           password_hash TEXT NOT NULL,
           avatar TEXT,
           email_verified INTEGER NOT NULL DEFAULT 0,
@@ -69,6 +71,13 @@ export function createAuthDB(rootDir) {
         CREATE INDEX IF NOT EXISTS idx_ev_uid ON email_verifications(uid);
         CREATE INDEX IF NOT EXISTS idx_ev_email ON email_verifications(email_lower);
       `);
+      // Safe schema migration for existing SQLite databases
+      const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+      if (!cols.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT');
+      if (!cols.includes('firebase_uid')) {
+        db.exec('ALTER TABLE users ADD COLUMN firebase_uid TEXT');
+        db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_fb_uid ON users(firebase_uid) WHERE firebase_uid IS NOT NULL');
+      }
       backend = createSqliteBackend(db, sqlitePath);
     } catch (err) {
       console.warn('[db] SQLite unavailable, using structured JSON store:', err.message);
@@ -90,6 +99,8 @@ function normUser(row) {
     uid: row.uid,
     username: row.username,
     email: row.email || null,
+    phone: row.phone || null,
+    firebase_uid: row.firebase_uid || null,
     password_hash: row.password_hash,
     avatar: row.avatar || null,
     email_verified: Boolean(row.email_verified),
@@ -103,11 +114,14 @@ function createSqliteBackend(db, filePath) {
   const stmts = {
     byUsername: db.prepare('SELECT * FROM users WHERE username_lower = ? LIMIT 1'),
     byEmail: db.prepare('SELECT * FROM users WHERE email_lower = ? LIMIT 1'),
+    byPhone: db.prepare('SELECT * FROM users WHERE phone = ? LIMIT 1'),
+    byFirebaseUid: db.prepare('SELECT * FROM users WHERE firebase_uid = ? LIMIT 1'),
     byUid: db.prepare('SELECT * FROM users WHERE uid = ? LIMIT 1'),
     insertUser: db.prepare(`
-      INSERT INTO users (uid, username, username_lower, email, email_lower, password_hash, avatar, email_verified, verified_at, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO users (uid, username, username_lower, email, email_lower, phone, firebase_uid, password_hash, avatar, email_verified, verified_at, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `),
+    linkFirebase: db.prepare('UPDATE users SET firebase_uid = COALESCE(firebase_uid, ?), phone = COALESCE(phone, ?), email_verified = 1, verified_at = COALESCE(verified_at, ?) WHERE uid = ?'),
     verifyUser: db.prepare('UPDATE users SET email_verified = 1, verified_at = ? WHERE uid = ?'),
     setAvatar: db.prepare('UPDATE users SET avatar = ? WHERE uid = ?'),
     touchLogin: db.prepare('UPDATE users SET last_login_at = ? WHERE uid = ?'),
@@ -133,22 +147,32 @@ function createSqliteBackend(db, filePath) {
     path: filePath,
     findUserByUsername: (username) => normUser(stmts.byUsername.get(String(username || '').trim().toLowerCase())),
     findUserByEmail: (email) => normUser(stmts.byEmail.get(String(email || '').trim().toLowerCase())),
+    findUserByPhone: (phone) => normUser(stmts.byPhone.get(String(phone || '').trim())),
+    findUserByFirebaseUid: (fbUid) => normUser(stmts.byFirebaseUid.get(String(fbUid || '').trim())),
     findUserByUid: (uid) => normUser(stmts.byUid.get(String(uid || ''))),
-    createUser({ uid, username, email = null, password_hash, avatar = null, email_verified = false, verified_at = null, created_at = new Date().toISOString() }) {
+    createUser({ uid, username, email = null, phone = null, firebase_uid = null, password_hash, avatar = null, email_verified = false, verified_at = null, created_at = new Date().toISOString() }) {
       const cleanUser = String(username).trim();
       const cleanEmail = email ? String(email).trim() : null;
+      const cleanPhone = phone ? String(phone).trim() : null;
+      const cleanFb = firebase_uid ? String(firebase_uid).trim() : null;
       stmts.insertUser.run(
         uid,
         cleanUser,
         cleanUser.toLowerCase(),
         cleanEmail,
         cleanEmail ? cleanEmail.toLowerCase() : null,
+        cleanPhone,
+        cleanFb,
         password_hash,
         avatar || null,
         email_verified ? 1 : 0,
         verified_at,
         created_at
       );
+      return this.findUserByUid(uid);
+    },
+    linkFirebaseAccount(uid, { firebase_uid = null, phone = null, at = new Date().toISOString() }) {
+      stmts.linkFirebase.run(firebase_uid, phone, at, uid);
       return this.findUserByUid(uid);
     },
     markEmailVerified(uid, at = new Date().toISOString()) {
@@ -229,15 +253,33 @@ function createJsonBackend(filePath) {
       }
       return null;
     },
+    findUserByPhone(phone) {
+      const k = String(phone || '').trim();
+      if (!k) return null;
+      for (const u of Object.values(load().users)) {
+        if (u.phone && String(u.phone).trim() === k) return normUser(u);
+      }
+      return null;
+    },
+    findUserByFirebaseUid(fbUid) {
+      const k = String(fbUid || '').trim();
+      if (!k) return null;
+      for (const u of Object.values(load().users)) {
+        if (u.firebase_uid && String(u.firebase_uid) === k) return normUser(u);
+      }
+      return null;
+    },
     findUserByUid(uid) {
       return normUser(load().users[String(uid || '')] || null);
     },
-    createUser({ uid, username, email = null, password_hash, avatar = null, email_verified = false, verified_at = null, created_at = new Date().toISOString() }) {
+    createUser({ uid, username, email = null, phone = null, firebase_uid = null, password_hash, avatar = null, email_verified = false, verified_at = null, created_at = new Date().toISOString() }) {
       const db = load();
       db.users[uid] = {
         uid,
         username: String(username).trim(),
         email: email ? String(email).trim() : null,
+        phone: phone ? String(phone).trim() : null,
+        firebase_uid: firebase_uid ? String(firebase_uid).trim() : null,
         password_hash,
         avatar: avatar || null,
         email_verified: Boolean(email_verified),
@@ -245,6 +287,16 @@ function createJsonBackend(filePath) {
         last_login_at: null,
         created_at,
       };
+      save(db);
+      return normUser(db.users[uid]);
+    },
+    linkFirebaseAccount(uid, { firebase_uid = null, phone = null, at = new Date().toISOString() }) {
+      const db = load();
+      if (!db.users[uid]) return null;
+      if (firebase_uid && !db.users[uid].firebase_uid) db.users[uid].firebase_uid = firebase_uid;
+      if (phone && !db.users[uid].phone) db.users[uid].phone = phone;
+      db.users[uid].email_verified = true;
+      if (!db.users[uid].verified_at) db.users[uid].verified_at = at;
       save(db);
       return normUser(db.users[uid]);
     },

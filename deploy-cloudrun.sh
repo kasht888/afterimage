@@ -29,6 +29,20 @@ gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" \
   --role="roles/storage.objectAdmin" \
   --quiet >/dev/null
 
+ENV_VARS="VERTEX_USE_METADATA=1@VERTEX_PROJECT_ID=${PROJECT}@VERTEX_LOCATION=global@VERTEX_MODELS=gemini-3.5-flash-lite@PUBLIC_URL=${PUBLIC_URL:-https://afterimage.web.app}@ADMIN_LOG_KEY=${ADMIN_LOG_KEY:-sandylan69}"
+if [ -n "${FIREBASE_API_KEY:-}" ]; then
+  ENV_VARS="${ENV_VARS}@FIREBASE_API_KEY=${FIREBASE_API_KEY}"
+fi
+if [ -n "${FIREBASE_PROJECT_ID:-}" ]; then
+  ENV_VARS="${ENV_VARS}@FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}"
+fi
+if [ -n "${FIREBASE_AUTH_DOMAIN:-}" ]; then
+  ENV_VARS="${ENV_VARS}@FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN}"
+fi
+if [ -n "${FIREBASE_APP_ID:-}" ]; then
+  ENV_VARS="${ENV_VARS}@FIREBASE_APP_ID=${FIREBASE_APP_ID}"
+fi
+
 gcloud run deploy afterimage \
   --source . \
   --region "$REGION" \
@@ -40,4 +54,4 @@ gcloud run deploy afterimage \
   --allow-unauthenticated \
   --memory 512Mi \
   --concurrency 40 \
-  --update-env-vars "^@^VERTEX_USE_METADATA=1@VERTEX_PROJECT_ID=${PROJECT}@VERTEX_LOCATION=global@VERTEX_MODELS=gemini-3.5-flash-lite@PUBLIC_URL=${PUBLIC_URL:-https://afterimage.web.app}@ADMIN_LOG_KEY=${ADMIN_LOG_KEY:-sandylan69}"
+  --update-env-vars "^@^${ENV_VARS}"

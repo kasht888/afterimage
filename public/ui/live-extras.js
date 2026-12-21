@@ -675,6 +675,19 @@
           </div>
         </div>
         <p class="auth-sub" id="ai-auth-sub">Sign in to load your saved keeps, drifts, and cosmos.</p>
+        <div class="auth-social-wrap" id="ai-auth-social">
+          <div class="auth-social-row">
+            <button type="button" class="auth-social-btn" id="ai-auth-google">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.2 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12S6.6 21.8 12 21.8c6.9 0 9.6-4.8 9.6-7.3 0-.5-.1-.9-.1-1.3H12Z"/><path fill="#34A853" d="M3.3 7.5 6.5 9.8C7.4 7.7 9.5 6.2 12 6.2c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.2 14.7 2.2 12 2.2 8.2 2.2 4.9 4.4 3.3 7.5Z" opacity=".001"/><path fill="#4285F4" d="M21.6 14.5c0-.5-.1-.9-.1-1.3H12v3.9h5.5c-.3 1.2-1 2.2-2.1 2.9l3.3 2.5c1.9-1.8 2.9-4.4 2.9-8Z"/><path fill="#FBBC05" d="M6 12c0-.7.1-1.4.4-2L3.2 7.5C2.5 8.9 2.2 10.4 2.2 12s.4 3.1 1.1 4.5l3.2-2.5c-.3-.6-.5-1.3-.5-2Z"/><path fill="#34A853" d="M12 21.8c2.7 0 4.9-.9 6.6-2.4l-3.3-2.5c-.9.6-2 1-3.3 1-2.5 0-4.7-1.7-5.5-4l-3.2 2.5C4.9 19.6 8.2 21.8 12 21.8Z"/></svg>
+              <span>Google</span>
+            </button>
+            <button type="button" class="auth-social-btn" id="ai-auth-phone-btn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18h3"/></svg>
+              <span>Phone</span>
+            </button>
+          </div>
+          <div class="auth-divider"><span>or with email</span></div>
+        </div>
         <form id="ai-auth-form" novalidate>
           <div class="auth-field">
             <label for="ai-auth-user" id="ai-auth-user-lbl">Username or email</label>
@@ -707,6 +720,24 @@
             <button type="submit" class="auth-submit" id="ai-verify-submit">Verify & enter</button>
             <button type="button" class="auth-resend" id="ai-verify-resend">Resend code</button>
             <button type="button" class="auth-close" id="ai-verify-back">Back</button>
+          </div>
+        </form>
+        <form id="ai-phone-form" class="auth-phone-form" hidden novalidate>
+          <p class="auth-verify-copy" id="ai-phone-copy">Sign in with your phone number via SMS code.</p>
+          <div class="auth-field" id="ai-phone-num-wrap">
+            <label for="ai-phone-input">Phone number (with country code)</label>
+            <input id="ai-phone-input" class="auth-input" name="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210" maxlength="20" required />
+          </div>
+          <div class="auth-field" id="ai-phone-otp-wrap" hidden>
+            <label for="ai-phone-code">6-digit SMS code</label>
+            <input id="ai-phone-code" class="auth-input auth-code-input" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" />
+          </div>
+          <div id="ai-recaptcha-container"></div>
+          <div class="auth-err" id="ai-phone-err" role="alert"></div>
+          <div class="auth-row">
+            <button type="submit" class="auth-submit" id="ai-phone-submit">Send code</button>
+            <button type="button" class="auth-resend" id="ai-phone-change" hidden>Change number</button>
+            <button type="button" class="auth-close" id="ai-phone-back">Back</button>
           </div>
         </form>
       </div>
@@ -1710,6 +1741,10 @@
 			pendingVerifyEmail = "";
 			backdrop.dataset.step = "auth";
 			verifyForm.hidden = true;
+			const pf = backdrop.querySelector("#ai-phone-form");
+			if (pf) pf.hidden = true;
+			const sw = backdrop.querySelector("#ai-auth-social");
+			if (sw) sw.hidden = false;
 			form.hidden = false;
 			verifyErr.textContent = "";
 			verifyDev.hidden = true;
@@ -1720,6 +1755,10 @@
 			pendingVerifyEmail = email || "";
 			backdrop.dataset.step = "verify";
 			form.hidden = true;
+			const pf = backdrop.querySelector("#ai-phone-form");
+			if (pf) pf.hidden = true;
+			const sw = backdrop.querySelector("#ai-auth-social");
+			if (sw) sw.hidden = true;
 			verifyForm.hidden = false;
 			verifyErr.textContent = "";
 			verifyCodeIn.value = "";
@@ -1865,6 +1904,188 @@
 				submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
 			}
 		});
+		// ── Firebase Authentication (Google Sign-In + Phone SMS OTP) ──
+		const socialWrap = backdrop.querySelector("#ai-auth-social");
+		const googleBtn = backdrop.querySelector("#ai-auth-google");
+		const phoneTriggerBtn = backdrop.querySelector("#ai-auth-phone-btn");
+		const phoneForm = backdrop.querySelector("#ai-phone-form");
+		const phoneCopy = backdrop.querySelector("#ai-phone-copy");
+		const phoneNumWrap = backdrop.querySelector("#ai-phone-num-wrap");
+		const phoneInput = backdrop.querySelector("#ai-phone-input");
+		const phoneOtpWrap = backdrop.querySelector("#ai-phone-otp-wrap");
+		const phoneCodeIn = backdrop.querySelector("#ai-phone-code");
+		const phoneErr = backdrop.querySelector("#ai-phone-err");
+		const phoneSubmit = backdrop.querySelector("#ai-phone-submit");
+		const phoneChange = backdrop.querySelector("#ai-phone-change");
+		const phoneBack = backdrop.querySelector("#ai-phone-back");
+		const recaptchaBox = backdrop.querySelector("#ai-recaptcha-container");
+
+		let fbSdkPromise = null;
+		let fbConfirmation = null;
+		let fbRecaptcha = null;
+
+		const loadFirebaseAuth = async () => {
+			if (fbSdkPromise) return fbSdkPromise;
+			fbSdkPromise = (async () => {
+				const cfgRes = await origFetch("/api/auth/firebase-config");
+				const cfgJson = await cfgRes.json().catch(() => ({}));
+				if (!cfgJson?.enabled || !cfgJson?.config) {
+					fbSdkPromise = null;
+					throw new Error("Firebase Auth not configured yet. Set FIREBASE_API_KEY & FIREBASE_PROJECT_ID.");
+				}
+				const [appMod, authMod] = await Promise.all([
+					import("https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js"),
+					import("https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js"),
+				]);
+				const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfgJson.config);
+				const fbAuth = authMod.getAuth(app);
+				return { fbAuth, authMod };
+			})();
+			return fbSdkPromise;
+		};
+
+		const exchangeFirebaseUser = async (fbUser, targetErrEl) => {
+			const idToken = await fbUser.getIdToken();
+			const res = await origFetch("/api/auth/firebase", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					idToken,
+					avatar: activeAvatarCode || null,
+				}),
+			});
+			const data = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				if (targetErrEl) targetErrEl.textContent = data.error || "Sign-in failed.";
+				return false;
+			}
+			if (data?.user?.avatar && AV()?.isValidCode(data.user.avatar)) {
+				AV().setStoredCode(data.user.avatar);
+			}
+			window.location.reload();
+			return true;
+		};
+
+		// Handle Google redirect sign-in completion if returning from a mobile redirect
+		origFetch("/api/auth/firebase-config")
+			.then((r) => (r.ok ? r.json() : null))
+			.then(async (cfg) => {
+				if (!cfg?.enabled) return;
+				const { fbAuth, authMod } = await loadFirebaseAuth();
+				const redir = await authMod.getRedirectResult(fbAuth).catch(() => null);
+				if (redir?.user) await exchangeFirebaseUser(redir.user, errEl);
+			})
+			.catch(() => {});
+
+		const resetPhoneStep = () => {
+			fbConfirmation = null;
+			phoneErr.textContent = "";
+			phoneNumWrap.hidden = false;
+			phoneOtpWrap.hidden = true;
+			phoneCodeIn.value = "";
+			phoneChange.hidden = true;
+			phoneSubmit.disabled = false;
+			phoneSubmit.textContent = "Send code";
+			phoneCopy.textContent = "Sign in with your phone number via SMS code.";
+		};
+
+		googleBtn?.addEventListener("click", async () => {
+			errEl.textContent = "";
+			googleBtn.disabled = true;
+			const origHtml = googleBtn.innerHTML;
+			googleBtn.querySelector("span").textContent = "Connecting…";
+			try {
+				const { fbAuth, authMod } = await loadFirebaseAuth();
+				const provider = new authMod.GoogleAuthProvider();
+				provider.setCustomParameters({ prompt: "select_account" });
+				try {
+					const cred = await authMod.signInWithPopup(fbAuth, provider);
+					if (cred?.user) await exchangeFirebaseUser(cred.user, errEl);
+				} catch (popErr) {
+					if (popErr?.code === "auth/popup-blocked" || popErr?.code === "auth/operation-not-supported-in-this-environment") {
+						await authMod.signInWithRedirect(fbAuth, provider);
+						return;
+					}
+					throw popErr;
+				}
+			} catch (e) {
+				if (e?.code !== "auth/popup-closed-by-user" && e?.code !== "auth/cancelled-popup-request") {
+					errEl.textContent = e?.message?.replace(/^Firebase:\s*/i, "") || "Google sign-in failed.";
+				}
+			} finally {
+				googleBtn.disabled = false;
+				googleBtn.innerHTML = origHtml;
+			}
+		});
+
+		phoneTriggerBtn?.addEventListener("click", () => {
+			errEl.textContent = "";
+			resetPhoneStep();
+			backdrop.dataset.step = "phone";
+			form.hidden = true;
+			verifyForm.hidden = true;
+			if (socialWrap) socialWrap.hidden = true;
+			phoneForm.hidden = false;
+			setTimeout(() => phoneInput.focus(), 40);
+		});
+
+		phoneBack?.addEventListener("click", () => {
+			resetPhoneStep();
+			hideVerifyStep();
+		});
+
+		phoneChange?.addEventListener("click", () => {
+			resetPhoneStep();
+			setTimeout(() => phoneInput.focus(), 40);
+		});
+
+		phoneForm?.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			phoneErr.textContent = "";
+			try {
+				const { fbAuth, authMod } = await loadFirebaseAuth();
+				if (!fbConfirmation) {
+					let raw = phoneInput.value.replace(/[\s()-]+/g, "").trim();
+					if (/^\d{10}$/.test(raw)) raw = `+91${raw}`;
+					if (!/^\+[1-9]\d{6,14}$/.test(raw)) {
+						phoneErr.textContent = "Enter a valid phone number with country code (e.g. +91 9876543210).";
+						return;
+					}
+					phoneSubmit.disabled = true;
+					phoneSubmit.textContent = "Sending SMS…";
+					if (!fbRecaptcha) {
+						fbRecaptcha = new authMod.RecaptchaVerifier(fbAuth, recaptchaBox, { size: "invisible" });
+					}
+					fbConfirmation = await authMod.signInWithPhoneNumber(fbAuth, raw, fbRecaptcha);
+					phoneNumWrap.hidden = true;
+					phoneOtpWrap.hidden = false;
+					phoneChange.hidden = false;
+					phoneCopy.textContent = `Enter the 6-digit SMS code sent to ${raw}.`;
+					phoneSubmit.disabled = false;
+					phoneSubmit.textContent = "Verify & enter";
+					setTimeout(() => phoneCodeIn.focus(), 40);
+				} else {
+					const code = phoneCodeIn.value.replace(/\D+/g, "");
+					if (code.length !== 6) {
+						phoneErr.textContent = "Enter the 6-digit SMS code.";
+						return;
+					}
+					phoneSubmit.disabled = true;
+					phoneSubmit.textContent = "Verifying…";
+					const cred = await fbConfirmation.confirm(code);
+					if (cred?.user) await exchangeFirebaseUser(cred.user, phoneErr);
+				}
+			} catch (err) {
+				if (fbRecaptcha) {
+					try { fbRecaptcha.clear(); } catch {}
+					fbRecaptcha = null;
+				}
+				phoneErr.textContent = err?.message?.replace(/^Firebase:\s*/i, "") || "Phone verification failed.";
+				phoneSubmit.disabled = false;
+				phoneSubmit.textContent = fbConfirmation ? "Verify & enter" : "Send code";
+			}
+		});
+
 		if (window.__AI && "user" in window.__AI) {
 			renderBar(window.__AI.user);
 		} else {
