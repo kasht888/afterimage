@@ -262,37 +262,41 @@
       outline-offset: -3px;
     }
 
-    /* Rightmost Button on the Single Slider Line: Toggle Big Glassy Folders View */
+    /* Rightmost Button on the Single Slider Line: Toggle Big Glassy Folders View (always visible) */
     .ai-f-folders-btn {
-      flex: none;
+      position: relative;
+      z-index: 8;
+      flex: 0 0 auto;
       appearance: none;
-      display: inline-flex;
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
       align-items: center;
       justify-content: center;
       gap: 7px;
       height: 34px;
       margin-bottom: 5px;
-      padding: 0 13px;
+      padding: 0 14px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.2) 0%,
-        rgba(255, 255, 255, 0.07) 48%,
-        rgba(18, 20, 32, 0.44) 82%,
-        rgba(255, 255, 255, 0.13) 100%
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.08) 48%,
+        rgba(18, 20, 32, 0.48) 82%,
+        rgba(255, 255, 255, 0.14) 100%
       );
-      color: rgba(246, 244, 240, 0.92);
+      color: #ffffff;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
-      font-weight: 450;
+      font-weight: 500;
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
       box-shadow:
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.44),
-        inset 0 -1px 1.5px rgba(255, 255, 255, 0.2),
-        0 6px 18px rgba(0, 0, 0, 0.3);
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.48),
+        inset 0 -1px 1.5px rgba(255, 255, 255, 0.22),
+        0 6px 18px rgba(0, 0, 0, 0.32);
       transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
     .ai-f-folders-btn:hover {
@@ -1415,8 +1419,7 @@
       .ai-f-slider { height: 38px; gap: 4px; }
       .ai-f-tab { height: 32px; margin-top: 6px; padding: 0 12px; font-size: 12px; max-width: 164px; }
       .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 38px; }
-      .ai-f-folders-btn { height: 30px; margin-bottom: 4px; padding: 0 10px; font-size: 11.5px; }
-      .ai-f-folders-lbl { display: none; }
+      .ai-f-folders-btn { height: 32px; margin-bottom: 3px; padding: 0 11px; font-size: 11.5px; gap: 5px; }
       .ai-f-head {
         flex-direction: column;
         align-items: stretch;
@@ -2239,14 +2242,91 @@
 
         const paintNow = () => paintGlassShell(deck, topbar, slider, glass, rimSvg, rimPath, activeTabEl);
 
-        foldersBtn.addEventListener('click', () => {
+        const setFoldersView = (open) => {
+          const next = Boolean(open);
+          if (foldersView === next) return;
           haptic('mid');
-          foldersView = !foldersView;
+          foldersView = next;
           deck.classList.toggle('is-folders-view', foldersView);
           foldersBtn.classList.toggle('is-on', foldersView);
           foldersBtn.setAttribute('aria-pressed', foldersView ? 'true' : 'false');
           paintNow();
+        };
+
+        foldersBtn.addEventListener('click', () => setFoldersView(!foldersView));
+
+        // Swipe down anywhere on the open trail (touch, mouse drag on topbar/header, or trackpad overscroll)
+        // to open the Big Glassy Folders view; swipe up inside Folders view to return.
+        let swipeState = null;
+        let lastSwipeAt = 0;
+        const winScroll = winView.querySelector('.ai-f-winscroll');
+
+        deck.addEventListener('click', (ev) => {
+          if (performance.now() - lastSwipeAt < 320) {
+            ev.stopImmediatePropagation();
+            ev.preventDefault();
+          }
+        }, true);
+
+        deck.addEventListener('pointerdown', (ev) => {
+          if (ev.button !== 0) return;
+          if (ev.target.closest?.('input, textarea, .ai-f-search, .ai-f-btn, .mini-btn, .ai-f-folders-btn')) return;
+          const isTouch = ev.pointerType === 'touch';
+          if (!foldersView) {
+            const onTopZone = Boolean(ev.target.closest?.('.ai-f-topbar, .ai-f-head'));
+            const traceEl = ev.target.closest?.('.trace.mini');
+            const traceAtTop = !traceEl || traceEl.scrollTop <= 2;
+            const bodyAtTop = viewMode !== 'trail' || body.scrollTop <= 2;
+            if (onTopZone || (isTouch && traceAtTop && bodyAtTop)) {
+              swipeState = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, mode: 'open', touch: isTouch, fired: false };
+            }
+          } else {
+            const onHeader = Boolean(ev.target.closest?.('.ai-f-topbar, .ai-f-winhead'));
+            const atBottom = !winScroll || (winScroll.scrollTop + winScroll.clientHeight >= winScroll.scrollHeight - 4);
+            if (onHeader || (isTouch && atBottom)) {
+              swipeState = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, mode: 'close', touch: isTouch, fired: false };
+            }
+          }
         });
+
+        deck.addEventListener('pointermove', (ev) => {
+          if (!swipeState || ev.pointerId !== swipeState.id || swipeState.fired) return;
+          const dx = ev.clientX - swipeState.x;
+          const dy = ev.clientY - swipeState.y;
+          const thresh = swipeState.touch ? 46 : 38;
+          if (swipeState.mode === 'open' && dy > thresh && dy > Math.abs(dx) * 1.2) {
+            swipeState.fired = true;
+            lastSwipeAt = performance.now();
+            setFoldersView(true);
+          } else if (swipeState.mode === 'close' && dy < -thresh && Math.abs(dy) > Math.abs(dx) * 1.2) {
+            swipeState.fired = true;
+            lastSwipeAt = performance.now();
+            setFoldersView(false);
+          }
+        });
+        const endSwipe = (ev) => { if (swipeState && ev.pointerId === swipeState.id) swipeState = null; };
+        deck.addEventListener('pointerup', endSwipe);
+        deck.addEventListener('pointercancel', endSwipe);
+
+        // Trackpad two-finger swipe down on header/topbar (or at top of trail feed) opens Folders view
+        let wheelDownAcc = 0;
+        let wheelDownTimer = 0;
+        deck.addEventListener('wheel', (ev) => {
+          if (foldersView) return;
+          const onHeader = Boolean(ev.target.closest?.('.ai-f-head'));
+          const atTopTrail = viewMode === 'trail' && body.scrollTop <= 1;
+          if (ev.deltaY < 0 && Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && (onHeader || atTopTrail)) {
+            wheelDownAcc += -ev.deltaY;
+            clearTimeout(wheelDownTimer);
+            wheelDownTimer = setTimeout(() => { wheelDownAcc = 0; }, 260);
+            if (wheelDownAcc >= 75) {
+              wheelDownAcc = 0;
+              setFoldersView(true);
+            }
+          } else {
+            wheelDownAcc = 0;
+          }
+        }, { passive: true });
 
         // Smooth wheel horizontal scrolling on the single trail slider line
         slider.addEventListener('wheel', (ev) => {
