@@ -1668,10 +1668,20 @@
 				menu.querySelector(".auth-pm-name").textContent = "@" + currentUser.username;
 				paintAvatarSlot(menu.querySelector(".auth-avatar-slot"), activeAvatarCode, 52);
 
+				let hoverCloseTimer = 0;
 				const setMenuOpen = (open) => {
+					clearTimeout(hoverCloseTimer);
 					wrap.dataset.open = open ? "true" : "false";
 					trigger.setAttribute("aria-expanded", open ? "true" : "false");
 				};
+				wrap.addEventListener("pointerenter", (ev) => {
+					if (ev.pointerType !== "touch") setMenuOpen(true);
+				});
+				wrap.addEventListener("pointerleave", (ev) => {
+					if (ev.pointerType === "touch") return;
+					clearTimeout(hoverCloseTimer);
+					hoverCloseTimer = setTimeout(() => setMenuOpen(false), 180);
+				});
 				trigger.addEventListener("click", (ev) => {
 					ev.stopPropagation();
 					setMenuOpen(wrap.dataset.open !== "true");
@@ -1687,6 +1697,10 @@
 						applyAvatarCode(AV().randomCode(), true);
 					} else if (act === "logout") {
 						btn.disabled = true;
+						try {
+							const { fbAuth, authMod } = await loadFirebaseAuth();
+							await authMod.signOut(fbAuth);
+						} catch {}
 						try { await origFetch("/api/auth/logout", { method: "POST" }); } catch {}
 						window.location.reload();
 					}
