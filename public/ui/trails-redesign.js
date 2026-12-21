@@ -293,11 +293,11 @@
       opacity: 1 !important;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       margin-bottom: 5px;
-      padding: 0 14px;
-      border-radius: 999px;
+      padding: 0;
+      border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.28);
       background: linear-gradient(
         180deg,
@@ -1961,8 +1961,9 @@
         foldersBtn.type = 'button';
         foldersBtn.className = `ai-f-folders-btn${foldersView ? ' is-on' : ''}`;
         foldersBtn.setAttribute('aria-pressed', foldersView ? 'true' : 'false');
-        foldersBtn.title = 'View all trails as glassy folders';
-        foldersBtn.innerHTML = `${FOLDERS_SVG}<span class="ai-f-folders-lbl">Folders</span>`;
+        foldersBtn.title = 'View all trails as journals';
+        foldersBtn.setAttribute('aria-label', 'View all trails as journals');
+        foldersBtn.innerHTML = FOLDERS_SVG;
 
         topbar.append(slider, foldersBtn);
 
