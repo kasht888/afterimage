@@ -1541,7 +1541,7 @@
 
     if (!Number.isFinite(rawL) || !Number.isFinite(rawR) || rawR <= 20 || rawL >= W - 20) {
       const topR = Math.min(16, SR);
-      return `M 0 ${f(sheetTop + topR)} Q 0 ${f(sheetTop)} ${f(topR)} ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
+      return `M 0 ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
     const x0 = Math.max(0, Math.min(W - 36, rawL));
@@ -1552,7 +1552,6 @@
     const flushL = x0 <= 2;
     const flushR = W - x1 <= 2;
     const fL = flushL ? 0 : Math.min(FR, x0 * 0.48);
-    const sL = flushL ? 0 : Math.min(SR, Math.max(0, x0 - fL));
     const fR = flushR ? 0 : Math.min(FR, (W - x1) * 0.48);
     const sR = flushR ? 0 : Math.min(SR, Math.max(0, (W - x1) - fR));
 
@@ -1561,8 +1560,7 @@
       parts.push(`M 0 ${f(yBase + tr)}`);
       parts.push(`Q 0 ${f(yBase)} ${f(tr)} ${f(yBase)}`);
     } else {
-      parts.push(`M 0 ${f(sheetTop + sL)}`);
-      parts.push(`Q 0 ${f(sheetTop)} ${f(sL)} ${f(sheetTop)}`);
+      parts.push(`M 0 ${f(sheetTop)}`);
       parts.push(`L ${f(x0 - fL)} ${f(sheetTop)}`);
       parts.push(`Q ${f(x0)} ${f(sheetTop)} ${f(x0)} ${f(sheetTop - fL)}`);
       parts.push(`L ${f(x0)} ${f(yBase + tr)}`);
