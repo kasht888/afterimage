@@ -1052,6 +1052,17 @@
 		};
 		const openModal = (initialMode = "login") => {
 			setMode(initialMode);
+			submitBtn.disabled = false;
+			if (backdrop.dataset.step && backdrop.dataset.step !== "auth") {
+				backdrop.dataset.step = "auth";
+				const vf = backdrop.querySelector("#ai-verify-form");
+				const pf = backdrop.querySelector("#ai-phone-form");
+				const sw = backdrop.querySelector("#ai-auth-social");
+				if (vf) vf.hidden = true;
+				if (pf) pf.hidden = true;
+				if (sw) sw.hidden = false;
+				form.hidden = false;
+			}
 			backdrop.dataset.open = "true";
 			backdrop.setAttribute("aria-hidden", "false");
 			setTimeout(() => userInput.focus(), 40);
@@ -1987,7 +1998,11 @@
 								showVerifyStep({ email: cred.user.email || username, masked_email: cred.user.email || username, firebaseLink: true });
 								return;
 							}
-							await exchangeFirebaseUser(cred.user, errEl);
+							const ok = await exchangeFirebaseUser(cred.user, errEl);
+							if (!ok) {
+								submitBtn.disabled = false;
+								submitBtn.textContent = mode === "login" ? "Log in" : "Create account";
+							}
 							return;
 						}
 					} catch (fbErr) {

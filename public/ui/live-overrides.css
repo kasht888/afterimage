@@ -773,6 +773,20 @@ body[data-view="cosmos"] .thought.dim {
   filter: grayscale(1) brightness(0.65);
 }
 
+/* Keep top header & Log in / profile avatar always clickable above Drift, Trail, Keep & Trails */
+body > header {
+  z-index: 30 !important;
+}
+body > header .controls,
+body > header .auth-bar,
+body > header .auth-btn,
+body > header .auth-profile-wrap,
+body > header .auth-profile-trigger {
+  position: relative;
+  z-index: 31;
+  pointer-events: auto !important;
+}
+
 /* ── Minimal Top-Right Account Control (No Pill, Pure Opacity) ── */
 .auth-bar {
   display: inline-flex;
