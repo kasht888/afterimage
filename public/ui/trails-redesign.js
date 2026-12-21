@@ -411,6 +411,7 @@
 
     /* Individual Big Glassy Windows-Style Folder Tile */
     .ai-win-folder {
+      position: relative;
       appearance: none;
       border: 0;
       background: transparent;
@@ -430,6 +431,40 @@
     .ai-win-folder:hover {
       background: rgba(255, 255, 255, 0.055);
       transform: translateY(-4px);
+    }
+    .ai-win-del {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 6;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(14, 15, 24, 0.72);
+      color: rgba(236, 231, 223, 0.68);
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+    }
+    .ai-win-folder:hover .ai-win-del,
+    .ai-win-folder:focus-within .ai-win-del {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      .ai-win-del { opacity: 0.78; }
+    }
+    .ai-win-del:hover {
+      color: #ff9f96;
+      border-color: rgba(255, 130, 118, 0.5);
+      background: rgba(255, 90, 76, 0.18);
+      transform: scale(1.06);
+    }
+    .ai-win-del:active {
+      transform: scale(0.92);
     }
     .ai-win-folder:active {
       transform: translateY(-1px) scale(0.97);
@@ -744,6 +779,16 @@
     .ai-f-btn.accent {
       border-color: rgba(255, 255, 255, 0.3);
       color: #ffffff;
+    }
+    .ai-f-btn.del-btn {
+      width: 34px;
+      padding: 0;
+      color: rgba(236, 231, 223, 0.64);
+    }
+    .ai-f-btn.del-btn:hover {
+      color: #ff9f96;
+      border-color: rgba(255, 130, 118, 0.45);
+      background: linear-gradient(180deg, rgba(255, 110, 96, 0.2) 0%, rgba(255, 90, 76, 0.08) 100%);
     }
 
     /* ── Body Container (Switches cleanly between Horizontal Carousel & Vertical Trail) ── */
@@ -1513,6 +1558,7 @@
 
   const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg>';
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>';
+  const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M19 6l-1 13.5A1.5 1.5 0 0 1 16.5 21h-9A1.5 1.5 0 0 1 6 19.5L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
   const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
   const FOLDERS_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h3.2l1.4 1.6H16A1.5 1.5 0 0 1 17.5 7.1v7.4A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5V5.5Z"/></svg>';
@@ -1604,6 +1650,25 @@
       const inner = shead?.querySelector('#sShare');
       if (inner) return inner.click();
       document.getElementById('ai-top-share')?.click();
+    };
+
+    const deleteTrailAt = (idx, title) => {
+      const label = (title || 'this trail').trim();
+      if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
+      haptic('mid');
+      savedSlideByTrail.delete(idx);
+      if (typeof window.__AI_DELETE_TRAIL === 'function') {
+        window.__AI_DELETE_TRAIL(idx);
+        return;
+      }
+      try {
+        const arr = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+        if (Array.isArray(arr) && idx >= 0 && idx < arr.length) {
+          arr.splice(idx, 1);
+          localStorage.setItem('afterimage.sequences', JSON.stringify(arr));
+          window.location.reload();
+        }
+      } catch {}
     };
 
     const triggerCosmosSearch = (shead) => {
@@ -1814,6 +1879,7 @@
           btn.className = `ai-win-folder${isAct ? ' active' : ''}`;
           btn.dataset.search = titleStr.toLowerCase();
           btn.innerHTML = `
+            <span class="ai-win-del" role="button" tabindex="0" aria-label="Delete trail" title="Delete trail">${TRASH_SVG}</span>
             <div class="ai-win-icon" aria-hidden="true">
               <div class="ai-win-back">${WIN_BACK_SVG}</div>
               <div class="ai-win-sheet s1"></div>
@@ -1827,6 +1893,16 @@
             <div class="ai-win-sub">${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}</div>
           `;
           btn.querySelector('.ai-win-name').textContent = titleStr;
+          const delEl = btn.querySelector('.ai-win-del');
+          const onDel = (ev) => {
+            ev.stopPropagation();
+            ev.preventDefault();
+            deleteTrailAt(origIdx, titleStr);
+          };
+          delEl?.addEventListener('click', onDel);
+          delEl?.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') onDel(ev);
+          });
           btn.addEventListener('click', () => {
             haptic('mid');
             foldersView = false;
@@ -1918,9 +1994,19 @@
           triggerShare(shead);
         });
 
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'ai-f-btn del-btn';
+        deleteBtn.setAttribute('aria-label', 'Delete trail');
+        deleteBtn.title = 'Delete trail';
+        deleteBtn.innerHTML = TRASH_SVG;
+        deleteBtn.addEventListener('click', () => {
+          deleteTrailAt(activeIdx, trailTitle);
+        });
+
         actions.appendChild(searchLabel);
         if (traceCount >= 2) actions.appendChild(suggestBtn);
-        actions.append(modeBtn, shareBtn);
+        actions.append(modeBtn, shareBtn, deleteBtn);
         head.append(headLeft, actions);
 
         // 4. Body Content: Horizontal Sliding Carousel Stage (morphs into Vertical Trail in is-trail-mode)
