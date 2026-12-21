@@ -181,6 +181,9 @@
       -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
       mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
     }
+    .ai-f-deck.is-folders-view .ai-f-topbar {
+      display: none !important;
+    }
     .ai-f-deck.is-folders-view .ai-f-slider {
       opacity: 0.72;
       transition: opacity 0.2s ease;
@@ -1670,7 +1673,10 @@
     const f = (n) => n.toFixed(1);
 
     if (!Number.isFinite(rawL) || !Number.isFinite(rawR) || rawR <= 20 || rawL >= W - 20) {
-      const topR = Math.min(16, SR);
+      const topR = Math.min(20, SR);
+      if (sheetTop <= 1) {
+        return `M 0 ${f(topR)} Q 0 0 ${f(topR)} 0 L ${f(W - topR)} 0 Q ${f(W)} 0 ${f(W)} ${f(topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
+      }
       return `M 0 ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
@@ -1766,7 +1772,7 @@
       if (W < 40 || H < 80) return;
 
       const yBase = 0;
-      const sheetTop = Math.round(topbar.offsetHeight) || 42;
+      const sheetTop = foldersView ? 0 : (Math.round(topbar.offsetHeight) || 42);
 
       let rawL = NaN;
       let rawR = NaN;
@@ -1943,14 +1949,18 @@
           <div class="ai-f-winhead">
             <div class="ai-f-wintitle-wrap">
               <h2 class="ai-f-wintitle">Trails</h2>
-              <span class="ai-f-wincount">${folderEntries.length} ${folderEntries.length === 1 ? 'folder' : 'folders'}</span>
+              <span class="ai-f-wincount">${folderEntries.length} ${folderEntries.length === 1 ? 'journal' : 'journals'}</span>
             </div>
-            <label class="ai-f-search ai-f-winsearch">${SEARCH_SVG}<input type="search" placeholder="Filter folders…" autocomplete="off" aria-label="Filter folders" /></label>
+            <div style="display:flex;align-items:center;gap:8px;flex:0 1 auto;">
+              <label class="ai-f-search ai-f-winsearch">${SEARCH_SVG}<input type="search" placeholder="Filter journals…" autocomplete="off" aria-label="Filter journals" /></label>
+              <button type="button" class="ai-f-btn ai-f-winback" aria-label="Back to trail">Back</button>
+            </div>
           </div>
           <div class="ai-f-winscroll"><div class="ai-f-wingrid"></div></div>
         `;
         const winGrid = winView.querySelector('.ai-f-wingrid');
         const winFilterInp = winView.querySelector('.ai-f-winsearch input');
+        const winBackBtn = winView.querySelector('.ai-f-winback');
 
         const winCards = folderEntries.map(({ chip, origIdx, seq }) => {
           const isAct = origIdx === activeIdx;
@@ -2428,6 +2438,7 @@
         };
 
         foldersBtn.addEventListener('click', () => setFoldersView(!foldersView));
+        winBackBtn?.addEventListener('click', () => setFoldersView(false));
 
         // Swipe down anywhere on the open trail (touch, mouse drag on topbar/header, or trackpad overscroll)
         // to open the Big Glassy Folders view; swipe up inside Folders view to return.
