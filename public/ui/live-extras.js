@@ -5578,9 +5578,160 @@
     syncLock();
   }
 
+  function initOnboardingGuide() {
+    const DONE_KEY = 'afterimage.guideDone';
+    try { localStorage.setItem('afterimage.guided', '1'); } catch {}
+
+    const isTouch = matchMedia('(pointer: coarse)').matches || innerWidth <= 640;
+    const STEPS = [
+      {
+        kicker: '01 · Keep',
+        title: 'Start with something that stayed',
+        copy: 'Drop a line, film scene, dialogue, or personal moment into Keep something. Everything you type is automatically saved as the first trace of a new trail.',
+      },
+      {
+        kicker: '02 · Drift',
+        title: 'Move in four directions',
+        copy: isTouch
+          ? 'Swipe in any direction and hold until the pixelated star fills up, then release to move.'
+          : 'Click any neighbour around your thought — or use your arrow keys — to drift from one idea to the next.',
+        compass: [
+          ['↑ Deeper', 'The underlying idea or tension'],
+          ['↓ Closer', 'A specific scene, work, or moment'],
+          ['← Kin', 'Something with the same feeling'],
+          ['→ Stranger', 'A surprising leap (tune how far)'],
+        ],
+      },
+      {
+        kicker: '03 · Trail',
+        title: 'Every step leaves a star',
+        copy: 'Your path lights up across the top as you drift. Tap any star to jump back, or hit Save trail to keep the whole sequence together.',
+      },
+      {
+        kicker: '04 · Journals',
+        title: 'Browse your Trails',
+        copy: 'Slide through your traces like cards, switch to View as a trail for a vertical read, or swipe down (or tap the journal icon) to see all your notebooks.',
+      },
+      {
+        kicker: '05 · Cosmos',
+        title: 'Your map of thoughts',
+        copy: 'After 10 drifts or 3 saved trails, Cosmos unlocks — a 3D starfield of everything you’ve kept and found. Zoom from distant clusters right down to individual words.',
+      },
+    ];
+
+    let modal = document.getElementById('ai-guide-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'ai-guide-modal';
+      modal.dataset.open = 'false';
+      modal.setAttribute('aria-hidden', 'true');
+      modal.innerHTML = `
+        <div class="ai-gd-card" role="dialog" aria-modal="true" aria-labelledby="ai-gd-title">
+          <div class="ai-gd-top">
+            <span class="ai-gd-step" id="ai-gd-step">1 / 5</span>
+            <button type="button" class="ai-gd-skip" id="ai-gd-skip">Skip</button>
+          </div>
+          <div class="ai-gd-body" id="ai-gd-body"></div>
+          <div class="ai-gd-foot">
+            <div class="ai-gd-dots" id="ai-gd-dots" role="tablist" aria-label="Guide steps"></div>
+            <div class="ai-gd-nav">
+              <button type="button" class="ai-gd-btn" id="ai-gd-prev" hidden>Back</button>
+              <button type="button" class="ai-gd-btn primary" id="ai-gd-next">Next</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    let trigger = document.getElementById('ai-guide-trigger');
+    if (!trigger) {
+      trigger = document.createElement('button');
+      trigger.id = 'ai-guide-trigger';
+      trigger.type = 'button';
+      trigger.textContent = '?';
+      trigger.title = 'Quick guide';
+      trigger.setAttribute('aria-label', 'Open quick guide');
+      document.body.appendChild(trigger);
+    }
+
+    const stepEl = modal.querySelector('#ai-gd-step');
+    const bodyEl = modal.querySelector('#ai-gd-body');
+    const dotsEl = modal.querySelector('#ai-gd-dots');
+    const prevBtn = modal.querySelector('#ai-gd-prev');
+    const nextBtn = modal.querySelector('#ai-gd-next');
+    const skipBtn = modal.querySelector('#ai-gd-skip');
+
+    let idx = 0;
+
+    const renderStep = () => {
+      const s = STEPS[idx];
+      stepEl.textContent = `${idx + 1} / ${STEPS.length}`;
+      bodyEl.innerHTML = `
+        <div class="ai-gd-kicker">${s.kicker}</div>
+        <h2 class="ai-gd-title" id="ai-gd-title">${s.title}</h2>
+        <p class="ai-gd-copy">${s.copy}</p>
+        ${s.compass ? `<div class="ai-gd-compass">${s.compass.map(([k, v]) => `<div class="ai-gd-dir"><strong>${k}</strong>${v}</div>`).join('')}</div>` : ''}
+      `;
+      dotsEl.innerHTML = STEPS.map((_, i) => `<button type="button" class="ai-gd-dot${i === idx ? ' on' : ''}" data-i="${i}" aria-label="Step ${i + 1}"></button>`).join('');
+      prevBtn.hidden = idx === 0;
+      nextBtn.textContent = idx === STEPS.length - 1 ? 'Start exploring' : 'Next';
+    };
+
+    const openGuide = (start = 0) => {
+      idx = Math.max(0, Math.min(STEPS.length - 1, start));
+      renderStep();
+      modal.dataset.open = 'true';
+      modal.setAttribute('aria-hidden', 'false');
+    };
+
+    const closeGuide = () => {
+      modal.dataset.open = 'false';
+      modal.setAttribute('aria-hidden', 'true');
+      try { localStorage.setItem(DONE_KEY, '1'); } catch {}
+    };
+
+    trigger.addEventListener('click', () => openGuide(0));
+    skipBtn.addEventListener('click', closeGuide);
+    modal.addEventListener('click', (ev) => {
+      if (ev.target === modal) closeGuide();
+    });
+    dotsEl.addEventListener('click', (ev) => {
+      const d = ev.target.closest('.ai-gd-dot');
+      if (!d) return;
+      idx = Number(d.dataset.i) || 0;
+      renderStep();
+    });
+    prevBtn.addEventListener('click', () => {
+      if (idx > 0) { idx--; renderStep(); }
+    });
+    nextBtn.addEventListener('click', () => {
+      if (idx < STEPS.length - 1) { idx++; renderStep(); }
+      else closeGuide();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (modal.dataset.open !== 'true') return;
+      if (ev.key === 'Escape') { ev.preventDefault(); closeGuide(); }
+      else if (ev.key === 'ArrowRight') { ev.preventDefault(); nextBtn.click(); }
+      else if (ev.key === 'ArrowLeft' && idx > 0) { ev.preventDefault(); prevBtn.click(); }
+    });
+
+    window.__AI_OPEN_GUIDE = () => openGuide(0);
+
+    try {
+      if (!localStorage.getItem(DONE_KEY)) {
+        setTimeout(() => {
+          const authOpen = document.querySelector('.auth-backdrop[data-open="true"]');
+          if (!authOpen) openGuide(0);
+        }, 650);
+      }
+    } catch {}
+  }
+
   function boot() {
     initDockSlider();
     initCosmosUnlockGate();
+    initOnboardingGuide();
     initSkipIntroToKeep();
     initCosmosSearchIcon();
     initInteractiveMeadowGrass();
