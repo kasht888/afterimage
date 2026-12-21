@@ -2688,12 +2688,6 @@ body[data-view="keep"] #keeping {
 #drift .fovea > .hint.lit {
   opacity: 1;
 }
-/* Streamline Drift actions to: Add to trail, Refresh all, Read more, Share */
-#drift .fovea .actions #open,
-#drift .fovea .actions #kept,
-#drift .fovea .actions #ai-fb-trigger {
-  display: none !important;
-}
 #drift .fovea .actions #refresh-all[hidden] {
   display: inline-flex !important;
 }
