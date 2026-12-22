@@ -360,88 +360,7 @@
 		sky: film || sky,
 		mark
 	}));
-	const facePtr = { x: 0, y: 0 }, faceBox = { fx: .8, fy: .22 };
-	addEventListener("pointermove", (e) => {
-		const d = document.querySelector("#hfb-dossier");
-		if (!d) return;
-		const r = d.getBoundingClientRect(), reach = Math.max(r.width, 420);
-		facePtr.x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width * faceBox.fx) / reach));
-		facePtr.y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height * faceBox.fy) / reach));
-	}, { passive: true });
-	const faces = new Map();
-	function faceOf() {
-		const AV = window.AfterimageAvatar, PX = window.Pixel;
-		const code = AV?.getStoredCode?.(), st = code && AV.decode?.(code);
-		if (!st || !PX?.Renderer) return ledStill();
-		if (faces.has(code)) return Promise.resolve(faces.get(code));
-		const cv = document.createElement("canvas");
-		cv.width = cv.height = 512;
-		let R;
-		try { R = new PX.Renderer(cv); } catch { return ledStill(); }
-		const pal = PX.palette(st, "led"), light = PX.lightOf(st);
-		let sx = 0, sy = 0, vx = 0, vy = 0, key = "";
-		const face = {
-			colour: st.colour,
-			frame(px, py, dt = 1 / 60) {
-				if (px == null) sx = sy = vx = vy = 0;
-				else {
-					dt = Math.min(dt, .05);
-					vx += (120 * (px - sx) - 14 * vx) * dt; sx += vx * dt;
-					vy += (120 * (py - sy) - 14 * vy) * dt; sy += vy * dt;
-				}
-				const k = sx.toFixed(2) + sy.toFixed(2);
-				if (k !== key) { R.drawScene(st, { t: 0, open: 1, lookX: sx, lookY: sy }); key = k; }
-				R.render({ cells: st.cells || 64, rot: [sy * .3, sx * .46, 0], pos: [0, -.04, 0], scale: [1, 1], card: .84, look: "led", pal, outline: false, parts: [],
-					shadow: [0, -.585, .36, .06], light, reveal: 1, groundCode: 1, bg: [0, 0, 0], dim: [1, 1, 1], dimA: 0 }, 512, 512);
-				return cv;
-			}
-		};
-		faces.set(code, face);
-		return Promise.resolve(face);
-	}
-	function ledStill() {
-		const AV = window.AfterimageAvatar;
-		if (!AV?.renderSVG) return Promise.resolve(null);
-		const svg = AV.renderSVG(AV.getStoredCode(), 200);
-		const n = +(svg.match(/viewBox="0 0 (\d+)/) || [])[1];
-		if (!n) return Promise.resolve(null);
-		return new Promise((resolve) => {
-			const img = new Image();
-			img.onerror = () => resolve(null);
-			img.onload = () => {
-				const g = document.createElement("canvas");
-				g.width = g.height = n;
-				const gc = g.getContext("2d", { willReadFrequently: true });
-				gc.imageSmoothingEnabled = false;
-				gc.drawImage(img, 0, 0, n, n);
-				const px = gc.getImageData(0, 0, n, n).data;
-				const u = 12, led = document.createElement("canvas");
-				led.width = led.height = n * u;
-				const c = led.getContext("2d");
-				const dots = (lit, r) => {
-					for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-						const i = (y * n + x) * 4;
-						if ((px[i + 3] > 128) !== lit) continue;
-						if (lit) c.fillStyle = `rgb(${px[i]},${px[i + 1]},${px[i + 2]})`;
-						else c.globalAlpha = .55 * Math.max(0, 1 - Math.hypot((x + .5) / n * 2 - 1, (y + .5) / n * 2 - 1) ** 2);
-						c.beginPath();
-						c.arc((x + .5) * u, (y + .5) * u, r * u, 0, Math.PI * 2);
-						c.fill();
-					}
-					c.globalAlpha = 1;
-				};
-				c.filter = "blur(5px)";
-				c.globalCompositeOperation = "lighter";
-				dots(true, .5);
-				c.filter = "none";
-				c.globalCompositeOperation = "source-over";
-				dots(true, .4);
-				resolve(led);
-			};
-			img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-		});
-	}
-	function drawDossier(canvas, data, scale, { sky, mark, face }, t = 99, live = false) {
+	function drawDossier(canvas, data, scale, { sky, mark }, t = 99, live = false) {
 		const W = CARD_W, H = CARD_H;
 		if (canvas.width !== W * scale) {
 			canvas.width = W * scale;
@@ -451,7 +370,8 @@
 		const grow = (from, span) => Math.min(1, Math.max(0, (t - from) / span)) ** .5;
 		const ctx = canvas.getContext("2d");
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
-		ctx.clearRect(0, 0, W, H);
+		ctx.fillStyle = "#060608";
+		ctx.fillRect(0, 0, W, H);
 		if ("letterSpacing" in ctx) ctx.letterSpacing = "0.6px";
 		const L = 10, R = W - 10, T = 10, B = H - 10;
 		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, yRows = yQuote + 82, rowH = 17;
@@ -513,22 +433,7 @@
 		}
 		asciiPanel(ctx, sky, L + 9, yTop + 21, ySplit - L - 18, yQuote - yTop - 30, 3.6, true, live && !sky?.videoWidth ? t : 0, grow(.1, .8));
 		ctx.strokeRect(ySplit + 6.5, yTop + 6.5, R - ySplit - 13, yQuote - yTop - 13);
-		const glow = grow(.3, .8) * (live ? .85 + .15 * Math.sin(t * 2.2) : 1);
-		if (face) {
-			const bw = R - ySplit - 18, bh = yQuote - yTop - 18, sz = Math.min(bw, bh);
-			faceBox.fx = (ySplit + 9 + bw / 2) / W;
-			faceBox.fy = (yTop + 9 + bh / 2) / H;
-			const fx = ySplit + 9 + (bw - sz) / 2, fy = yTop + 9 + (bh - sz) / 2, on = grow(.3, .8);
-			faceBox.x = fx / W; faceBox.y = fy / H; faceBox.w = sz / W; faceBox.h = sz / H;
-			if (!canvas.isConnected) {
-				ctx.globalAlpha = on;
-				ctx.filter = `saturate(1.6) brightness(.82)${face.colour ? ` drop-shadow(0 0 ${sz * .045}px ${face.colour}66)` : ""}`;
-				ctx.drawImage(face.frame ? face.frame(null, null) : face, fx, fy, sz, sz);
-				ctx.filter = "none";
-				ctx.globalAlpha = 1;
-			}
-		}
-		else emblemAscii(ctx, ySplit + 9, yTop + 9, R - ySplit - 18, yQuote - yTop - 18, 3, glow);
+		emblemAscii(ctx, ySplit + 9, yTop + 9, R - ySplit - 18, yQuote - yTop - 18, 3, grow(.3, .8) * (live ? .85 + .15 * Math.sin(t * 2.2) : 1));
 		ctx.textBaseline = "top";
 		ctx.font = `600 8.5px ${MONO}`;
 		quoteLines(ctx, data.quote, R - L - 16, 6).forEach((line, i) => ctx.fillText(typed(line, .4 + i * .7), L + 8, yQuote + 7 + i * 12));
@@ -575,7 +480,6 @@
 			ctx.textAlign = "left";
 		});
 		ctx.restore();
-		if (canvas.isConnected) return;
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		const bloom = document.createElement("canvas");
 		bloom.width = canvas.width;
@@ -588,20 +492,31 @@
 		ctx.drawImage(bloom, 0, 0);
 		ctx.restore();
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
+		ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+		for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, .7);
+		let seed = 11;
+		const rnd = () => {
+			seed = seed * 16807 % 0x7fffffff;
+			return seed / 0x7fffffff;
+		};
+		ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+		for (let i = 0; i < 900; i++) ctx.fillRect(rnd() * W, rnd() * H, .6, .6);
+		const v = ctx.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75);
+		v.addColorStop(0, "rgba(0,0,0,0)");
+		v.addColorStop(1, "rgba(0,0,0,0.5)");
+		ctx.fillStyle = v;
+		ctx.fillRect(0, 0, W, H);
+		if (live) {
+			ctx.fillStyle = `rgba(0, 0, 0, ${.04 + .04 * Math.random()})`;
+			ctx.fillRect(0, 0, W, H);
+		}
 	}
 	async function renderCardPng(data) {
 		const cv = document.createElement("canvas");
-		drawDossier(cv, data, 4, { ...(await loadArt()), face: await faceOf() });
-		const out = document.createElement("canvas");
-		out.width = cv.width;
-		out.height = cv.height;
-		const oc = out.getContext("2d");
-		oc.fillStyle = "#060608";
-		oc.fillRect(0, 0, out.width, out.height);
-		oc.drawImage(cv, 0, 0);
+		drawDossier(cv, data, 4, await loadArt());
 		const a = document.createElement("a");
 		a.download = `afterimage-${Date.now()}.png`;
-		a.href = out.toDataURL("image/png");
+		a.href = cv.toDataURL("image/png");
 		a.click();
 	}
 	let modal = null;
@@ -658,19 +573,11 @@
     `;
 		const dossier = modal.querySelector("#hfb-dossier");
 		const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-		Promise.all([loadArt(), faceOf()]).then(([base, face]) => {
-			const art = { ...base, face };
+		loadArt().then((art) => {
 			const res = Math.min(4, (devicePixelRatio || 1) * (layout.scale || 1));
 			const born = performance.now();
-			let lastDraw = 0, lastFace = born;
+			let lastDraw = 0;
 			art.film?.play().catch(() => {});
-			const led = face && document.createElement("canvas");
-			if (led) {
-				led.className = "hfb-led";
-				led.setAttribute("aria-hidden", "true");
-				Object.assign(led.style, { position: "absolute", pointerEvents: "none", filter: `saturate(1.6) brightness(.82) drop-shadow(0 0 7px ${face.colour ? face.colour + "66" : "transparent"})`, opacity: "0", transition: "opacity .8s ease .3s" });
-				dossier.after(led);
-			}
 			const play = (now) => {
 				if (modal.dataset.open !== "true" || !dossier.isConnected) {
 					art.film?.pause();
@@ -679,15 +586,6 @@
 				if (now - lastDraw > 70) {
 					lastDraw = now;
 					drawDossier(dossier, data, res, art, calm ? 99 : (now - born) / 1e3, !calm);
-				}
-				if (led && faceBox.w) {
-					Object.assign(led.style, { left: faceBox.x * 100 + "%", top: faceBox.y * 100 + "%", width: faceBox.w * 100 + "%", height: faceBox.h * 100 + "%", opacity: "1" });
-					const px = Math.round(led.clientWidth * Math.min(2, devicePixelRatio || 1));
-					if (px && led.width !== px) led.width = led.height = px;
-					const lc = led.getContext("2d");
-					lc.clearRect(0, 0, led.width, led.height);
-					lc.drawImage(face.frame ? face.frame(calm ? null : facePtr.x, calm ? null : facePtr.y, (now - lastFace) / 1e3) : face, 0, 0, led.width, led.height);
-					lastFace = now;
 				}
 				if (!calm) requestAnimationFrame(play);
 			};
