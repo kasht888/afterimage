@@ -1667,7 +1667,6 @@
 						</div>
 					</div>
 					<button type="button" class="auth-pm-item" role="menuitem" data-act="studio">Customize avatar</button>
-					<button type="button" class="auth-pm-item" role="menuitem" data-act="shuffle">Shuffle character</button>
 					<div class="auth-pm-sep"></div>
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="logout">Log out</button>
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="delete-account" style="opacity:0.74;font-size:12px;">Delete account</button>
@@ -1700,8 +1699,6 @@
 					setMenuOpen(false);
 					if (act === "studio") {
 						openAvatarStudio();
-					} else if (act === "shuffle" && AV()) {
-						applyAvatarCode(AV().randomCode(), true);
 					} else if (act === "logout") {
 						btn.disabled = true;
 						try {
