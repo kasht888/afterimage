@@ -715,7 +715,7 @@
     .ai-f-head {
       flex: none;
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 8px 18px;
       padding: 14px 28px 12px;
@@ -725,7 +725,7 @@
       min-width: 0;
       flex: 1 1 auto;
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 8px 18px;
     }
@@ -747,11 +747,44 @@
     .ai-f-title:hover {
       opacity: 0.82;
     }
+    .ai-f-head-right {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
     .ai-f-meta {
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
       color: rgba(196, 194, 210, 0.62);
       letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .ai-f-head-del {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(206, 204, 218, 0.42);
+      cursor: pointer;
+      opacity: 0.68;
+      transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, transform 0.14s ease;
+    }
+    .ai-f-head-del:hover,
+    .ai-f-head-del:focus-visible {
+      opacity: 1;
+      color: #ff9f96;
+      border-color: rgba(255, 130, 118, 0.36);
+      background: rgba(255, 90, 76, 0.12);
+      outline: none;
+    }
+    .ai-f-head-del:active {
+      transform: scale(0.92);
     }
 
     /* Right-hand Liquid Glass Action Controls (Search · Suggest a cut · View as a trail · Share) */
@@ -885,16 +918,6 @@
     .ai-f-btn.accent {
       border-color: rgba(255, 255, 255, 0.3);
       color: #ffffff;
-    }
-    .ai-f-btn.del-btn {
-      width: 34px;
-      padding: 0;
-      color: rgba(236, 231, 223, 0.64);
-    }
-    .ai-f-btn.del-btn:hover {
-      color: #ff9f96;
-      border-color: rgba(255, 130, 118, 0.45);
-      background: linear-gradient(180deg, rgba(255, 110, 96, 0.2) 0%, rgba(255, 90, 76, 0.08) 100%);
     }
 
     /* ── Body Container (Switches cleanly between Horizontal Carousel & Vertical Trail) ── */
@@ -2074,10 +2097,22 @@
           shead.classList.add('ai-renaming');
           (shead.querySelector('.stitle') || shead.querySelector('#sRename'))?.click();
         });
+        const headRight = document.createElement('div');
+        headRight.className = 'ai-f-head-right';
         const metaEl = document.createElement('div');
         metaEl.className = 'ai-f-meta';
         metaEl.textContent = metaText;
-        headLeft.append(shead, h2, metaEl);
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'ai-f-head-del';
+        deleteBtn.setAttribute('aria-label', `Delete trail "${trailTitle}"`);
+        deleteBtn.title = `Delete "${trailTitle}"`;
+        deleteBtn.innerHTML = TRASH_SVG;
+        deleteBtn.addEventListener('click', () => {
+          deleteTrailAt(activeIdx, trailTitle);
+        });
+        headRight.append(metaEl, deleteBtn);
+        headLeft.append(shead, h2, headRight);
 
         const topActions = document.createElement('div');
         topActions.className = `ai-f-top-actions${foldersView ? ' is-hidden' : ''}`;
@@ -2127,19 +2162,9 @@
           triggerShare(shead);
         });
 
-        const deleteBtn = document.createElement('button');
-        deleteBtn.type = 'button';
-        deleteBtn.className = 'ai-f-btn del-btn';
-        deleteBtn.setAttribute('aria-label', 'Delete trail');
-        deleteBtn.title = 'Delete trail';
-        deleteBtn.innerHTML = TRASH_SVG;
-        deleteBtn.addEventListener('click', () => {
-          deleteTrailAt(activeIdx, trailTitle);
-        });
-
         actions.appendChild(searchLabel);
         if (traceCount >= 2) actions.appendChild(suggestBtn);
-        actions.append(modeBtn, shareBtn, deleteBtn);
+        actions.append(modeBtn, shareBtn);
         topActions.appendChild(actions);
         head.append(headLeft);
 
