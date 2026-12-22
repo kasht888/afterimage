@@ -1456,8 +1456,19 @@
       opacity: 0.28;
       cursor: default !important;
     }
-    .sitem .ctrl .mini-btn[data-rm] {
+    .sitem .ctrl .ai-read-more {
       margin-left: auto !important;
+      text-decoration: none !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      color: rgba(232, 229, 240, 0.78) !important;
+    }
+    .sitem .ctrl .ai-read-more:hover {
+      color: #ffffff !important;
+    }
+    .sitem .ctrl .mini-btn[data-rm] {
+      margin-left: 0 !important;
     }
 
     /* ── Vertical Cut Connector (Trail Mode) + Shared Cut Typography ── */
@@ -1857,6 +1868,28 @@
       rimPath.setAttribute('d', d);
     };
 
+    const sourceCache = new Map();
+    const fallbackReadMore = (meta) => {
+      const q = String(meta.src || meta.title || '').replace(/[“”"'`]/g, '').trim().slice(0, 80);
+      if (!q) return null;
+      const f = String(meta.form || '').toLowerCase();
+      const isFilm = f === 'scene' || f === 'dialogue' || /\b(film|movie|dir\.|cinema|episode|series)\b/i.test(`${meta.src} ${meta.title}`);
+      if (isFilm) return { url: `https://letterboxd.com/search/${encodeURIComponent(q)}/`, label: `Explore on Letterboxd · ${q.slice(0, 38)}` };
+      if (f === 'concept') return { url: `https://aeon.co/search?q=${encodeURIComponent(q)}`, label: `Read essays on Aeon · ${q.slice(0, 38)}` };
+      if (f === 'moment') return { url: `https://www.are.na/search/${encodeURIComponent(q)}`, label: `Explore on Are.na · ${q.slice(0, 38)}` };
+      return { url: `https://substack.com/search/${encodeURIComponent(q)}`, label: `Read essays on Substack · ${q.slice(0, 38)}` };
+    };
+    const resolveReadMore = (meta) => {
+      const k = `${meta.form}|${meta.title}|${meta.src}`.toLowerCase();
+      if (sourceCache.has(k)) return sourceCache.get(k);
+      const p = fetch(`/api/source?q=${encodeURIComponent(meta.title)}&src=${encodeURIComponent(meta.src)}&form=${encodeURIComponent(meta.form)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => (j?.url ? j : null))
+        .catch(() => null);
+      sourceCache.set(k, p);
+      return p;
+    };
+
     const readSavedTrailsMeta = () => {
       try {
         const raw = JSON.parse(localStorage.getItem('afterimage.sequences') || 'null');
@@ -2213,6 +2246,39 @@
 
         items.forEach((it, idx) => {
           it.setAttribute('draggable', 'false');
+          const ctrl = it.querySelector('.ctrl');
+          if (ctrl && !ctrl.querySelector('.ai-read-more')) {
+            const activeSeq = savedSeqs[activeIdx];
+            const itemId = Array.isArray(activeSeq?.items) ? activeSeq.items[idx] : '';
+            const node = itemId && typeof window.__AI_GET_NODE === 'function' ? window.__AI_GET_NODE(itemId) : null;
+            const formTxt = (node?.formKey || it.querySelector('.form')?.firstChild?.textContent || '').trim().toLowerCase();
+            const srcTxt = (node?.meta?.source || node?.source?.[0] || it.querySelector('.src b')?.textContent || '').trim();
+            const cleanSrc = /^(afterimage|kept|k_\d+)/i.test(srcTxt) ? '' : srcTxt;
+            const bodyTxt = (node?.title || it.querySelector('blockquote, .lit, .say, .body, .line')?.textContent || '').trim().slice(0, 80);
+            const meta = { title: bodyTxt, src: cleanSrc, form: formTxt };
+            const fb = fallbackReadMore(meta);
+            if (fb) {
+              const a = document.createElement('a');
+              a.className = 'mini-btn ai-read-more';
+              a.href = fb.url;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              a.title = fb.label;
+              a.textContent = 'Read more ↗';
+              a.addEventListener('click', (ev) => ev.stopPropagation());
+              const rmBtn = ctrl.querySelector('[data-rm]');
+              if (rmBtn) ctrl.insertBefore(a, rmBtn);
+              else ctrl.appendChild(a);
+              if (cleanSrc || bodyTxt.length >= 6) {
+                resolveReadMore(meta).then((hit) => {
+                  if (hit?.url && a.isConnected) {
+                    a.href = hit.url;
+                    a.title = hit.label || 'Read more';
+                  }
+                });
+              }
+            }
+          }
           const nextEl = it.nextElementSibling;
           const pairCut = (nextEl && nextEl.classList.contains('cut')) ? nextEl : null;
 

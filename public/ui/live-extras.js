@@ -324,7 +324,21 @@
     }
     if (id) prevNodeId = id;
     currentTrail = trail;
-    if (id) prefetchNeighbours(id, trail, 110);
+    if (id) {
+      prefetchNeighbours(id, trail, 110);
+      // Warm /api/source cache for current node & its 4 neighbours so Read more appears instantly
+      const cur = getNode(id);
+      const targets = [id, ...Object.values(cur?.n || {}).filter(Boolean)];
+      targets.forEach((tid) => {
+        const n = getNode(tid);
+        if (!n) return;
+        const src = n.meta?.source || (Array.isArray(n.source) ? n.source[0] : (Array.isArray(n.src) ? n.src[0] : '')) || '';
+        const q = n.title || '';
+        const form = n.formKey || String(n.form || 'passage').toLowerCase();
+        if (!q || (n.mine && (!src || /^(afterimage|kept|k_\d+)/i.test(src)))) return;
+        origFetch(`/api/source?q=${encodeURIComponent(q)}&src=${encodeURIComponent(src)}&form=${encodeURIComponent(form)}`).catch(() => {});
+      });
+    }
   });
 
   // Desktop hover / keyboard focus -> Smart 2-turns-ahead intent boost

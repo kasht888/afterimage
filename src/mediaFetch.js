@@ -279,7 +279,7 @@ export function createMediaFetcher(rootDir) {
     const queries = candidateQueries(title, source);
     if (!queries.length) return { url: null, label: '' };
     const f = String(form || '').toLowerCase();
-    const key = createHash('sha256').update(`src3|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
+    const key = createHash('sha256').update(`src4|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
     if (srcMem.has(key)) return srcMem.get(key);
     if (srcInflight.has(key)) return srcInflight.get(key);
 
@@ -288,7 +288,32 @@ export function createMediaFetcher(rootDir) {
       const qAlt = queries[1] || q0;
       const isFilmish = f === 'scene' || f === 'dialogue' || /\b(film|movie|dir\.|cinema|episode|series)\b/i.test(`${source} ${title}`);
 
-      // Fan out in parallel across real magazines, essays, indie blogs, threads & curated directories
+      const buildFallback = () => {
+        if (isFilmish) {
+          return {
+            url: `https://letterboxd.com/search/${encodeURIComponent(q0)}/`,
+            label: `Explore on Letterboxd · ${q0.slice(0, 38)}`,
+          };
+        }
+        if (f === 'concept') {
+          return {
+            url: `https://aeon.co/search?q=${encodeURIComponent(q0)}`,
+            label: `Read essays on Aeon · ${q0.slice(0, 38)}`,
+          };
+        }
+        if (f === 'moment') {
+          return {
+            url: `https://www.are.na/search/${encodeURIComponent(q0)}`,
+            label: `Explore on Are.na · ${q0.slice(0, 38)}`,
+          };
+        }
+        return {
+          url: `https://substack.com/search/${encodeURIComponent(q0)}`,
+          label: `Read essays & blogs on Substack · ${q0.slice(0, 36)}`,
+        };
+      };
+
+      // Fan out in parallel and return the FIRST real hit immediately (hard 1200ms cap)
       const tasks = [
         searchWebArticle(q0, f).then((r) => (r ? { url: r.url, label: `${r.host} · ${r.title.slice(0, 46)}` } : null)),
         searchMagazineWP('The Marginalian', 'https://www.themarginalian.org/wp-json/wp/v2/posts', q0),
@@ -301,41 +326,22 @@ export function createMediaFetcher(rootDir) {
         ...(f === 'concept' ? [searchOpenAlex(q0)] : []),
       ];
 
-      const settled = await Promise.allSettled(tasks);
-      const val = (idx) => (settled[idx]?.status === 'fulfilled' ? settled[idx].value : null);
+      let deadlineTimer;
+      const firstHit = await Promise.race([
+        Promise.any(
+          tasks.map((p) => p.then((r) => {
+            if (r && r.url) return r;
+            throw new Error('empty');
+          }))
+        ).catch(() => null),
+        new Promise((resolve) => {
+          deadlineTimer = setTimeout(() => resolve(null), 1200);
+        }),
+      ]).finally(() => clearTimeout(deadlineTimer));
 
-      // Priority: live web article/blog/magazine -> curated cultural magazines -> HN blogs/threads -> Are.na -> Archive/OpenLibrary -> (concepts only) OpenAlex
-      const hit = val(0) || val(1) || val(2) || val(3) || val(4) || val(5) || val(6) || val(7) || val(8);
-      if (hit) {
-        lruSet(srcMem, key, hit);
-        return hit;
-      }
-
-      // Curated directory fallbacks (NEVER raw Google Search or Google Scholar)
-      let fallback;
-      if (isFilmish) {
-        fallback = {
-          url: `https://letterboxd.com/search/${encodeURIComponent(q0)}/`,
-          label: `Explore on Letterboxd · ${q0.slice(0, 38)}`,
-        };
-      } else if (f === 'concept') {
-        fallback = {
-          url: `https://aeon.co/search?q=${encodeURIComponent(q0)}`,
-          label: `Read essays on Aeon · ${q0.slice(0, 38)}`,
-        };
-      } else if (f === 'moment') {
-        fallback = {
-          url: `https://www.are.na/search/${encodeURIComponent(q0)}`,
-          label: `Explore on Are.na · ${q0.slice(0, 38)}`,
-        };
-      } else {
-        fallback = {
-          url: `https://substack.com/search/${encodeURIComponent(q0)}`,
-          label: `Read essays & blogs on Substack · ${q0.slice(0, 36)}`,
-        };
-      }
-      lruSet(srcMem, key, fallback);
-      return fallback;
+      const result = firstHit || buildFallback();
+      lruSet(srcMem, key, result);
+      return result;
     })().finally(() => srcInflight.delete(key));
 
     srcInflight.set(key, job);
