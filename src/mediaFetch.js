@@ -335,7 +335,7 @@ export function createMediaFetcher(rootDir) {
           }))
         ).catch(() => null),
         new Promise((resolve) => {
-          deadlineTimer = setTimeout(() => resolve(null), 1200);
+          deadlineTimer = setTimeout(() => resolve(null), 650);
         }),
       ]).finally(() => clearTimeout(deadlineTimer));
 
