@@ -1793,9 +1793,18 @@
       document.getElementById('ai-top-share')?.click();
     };
 
-    const deleteTrailAt = (idx, title) => {
+    const deleteTrailAt = async (idx, title) => {
       const label = (title || 'this trail').trim();
-      if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
+      const ok = typeof window.__AI_CONFIRM === 'function'
+        ? await window.__AI_CONFIRM({
+            title: 'Delete trail?',
+            message: `“${label}” will be permanently removed. This cannot be undone.`,
+            confirmLabel: 'Delete',
+            cancelLabel: 'Cancel',
+            danger: true,
+          })
+        : window.confirm(`Delete "${label}"? This cannot be undone.`);
+      if (!ok) return;
       haptic('mid');
       savedSlideByTrail.delete(idx);
       if (typeof window.__AI_DELETE_TRAIL === 'function') {

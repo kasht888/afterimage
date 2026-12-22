@@ -1708,19 +1708,25 @@
 						try { await origFetch("/api/auth/logout", { method: "POST" }); } catch {}
 						window.location.reload();
 					} else if (act === "delete-account") {
-						const ok = window.confirm(`Permanently delete @${currentUser.username} and all your saved keeps, drifts, and account data? This cannot be undone.`);
+						const ok = await window.__AI_CONFIRM?.({
+							title: "Delete account?",
+							message: `Permanently delete @${currentUser.username} and all your saved keeps, drifts, and account data? This cannot be undone.`,
+							confirmLabel: "Delete account",
+							cancelLabel: "Cancel",
+							danger: true,
+						});
 						if (!ok) return;
 						btn.disabled = true;
 						try {
 							const res = await origFetch("/api/auth/delete-account", { method: "POST" });
 							if (!res.ok) {
 								const d = await res.json().catch(() => ({}));
-								window.alert(d.error || "Could not delete account.");
+								await window.__AI_ALERT?.({ title: "Couldn’t delete account", message: d.error || "Could not delete account." });
 								btn.disabled = false;
 								return;
 							}
 						} catch {
-							window.alert("Network error. Please try again.");
+							await window.__AI_ALERT?.({ title: "Network error", message: "Please check your connection and try again." });
 							btn.disabled = false;
 							return;
 						}
@@ -5725,7 +5731,95 @@
     } catch {}
   }
 
+  function initAppDialog() {
+    let modal = null;
+    let resolvePending = null;
+    let prevFocus = null;
+
+    const ensureModal = () => {
+      if (modal) return modal;
+      modal = document.createElement('div');
+      modal.id = 'ai-dialog-modal';
+      modal.dataset.open = 'false';
+      modal.setAttribute('aria-hidden', 'true');
+      modal.innerHTML = `
+        <div class="ai-dlg-card" role="alertdialog" aria-modal="true" aria-labelledby="ai-dlg-title" aria-describedby="ai-dlg-msg">
+          <h2 class="ai-dlg-title" id="ai-dlg-title"></h2>
+          <p class="ai-dlg-msg" id="ai-dlg-msg"></p>
+          <div class="ai-dlg-actions">
+            <button type="button" class="ai-dlg-btn" id="ai-dlg-cancel">Cancel</button>
+            <button type="button" class="ai-dlg-btn primary" id="ai-dlg-ok">OK</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const finish = (val) => {
+        if (modal.dataset.open !== 'true') return;
+        modal.dataset.open = 'false';
+        modal.setAttribute('aria-hidden', 'true');
+        const cb = resolvePending;
+        resolvePending = null;
+        if (prevFocus?.focus) {
+          try { prevFocus.focus({ preventScroll: true }); } catch {}
+        }
+        prevFocus = null;
+        if (cb) cb(val);
+      };
+
+      modal.querySelector('#ai-dlg-cancel').addEventListener('click', () => finish(false));
+      modal.querySelector('#ai-dlg-ok').addEventListener('click', () => {
+        try { window.__AI_HAPTIC?.('tick'); } catch {}
+        finish(true);
+      });
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) finish(false);
+      });
+      document.addEventListener('keydown', (ev) => {
+        if (modal.dataset.open !== 'true') return;
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          finish(false);
+        }
+      }, true);
+      return modal;
+    };
+
+    const openDialog = ({ title = '', message = '', confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, alertOnly = false } = {}) => {
+      const m = ensureModal();
+      if (resolvePending) {
+        const prev = resolvePending;
+        resolvePending = null;
+        prev(false);
+      }
+      prevFocus = document.activeElement;
+      const tEl = m.querySelector('#ai-dlg-title');
+      const pEl = m.querySelector('#ai-dlg-msg');
+      const cancelBtn = m.querySelector('#ai-dlg-cancel');
+      const okBtn = m.querySelector('#ai-dlg-ok');
+      tEl.textContent = title;
+      tEl.hidden = !title;
+      pEl.textContent = message;
+      cancelBtn.textContent = cancelLabel;
+      cancelBtn.hidden = Boolean(alertOnly);
+      okBtn.textContent = confirmLabel;
+      okBtn.className = `ai-dlg-btn ${danger ? 'danger' : 'primary'}`;
+      m.dataset.open = 'true';
+      m.setAttribute('aria-hidden', 'false');
+      try { window.__AI_HAPTIC?.('tick'); } catch {}
+      setTimeout(() => (alertOnly || !danger ? okBtn : cancelBtn).focus({ preventScroll: true }), 20);
+      return new Promise((resolve) => {
+        resolvePending = resolve;
+      });
+    };
+
+    window.__AI_CONFIRM = (opts) => openDialog({ ...opts, alertOnly: false });
+    window.__AI_ALERT = (opts) => openDialog({ confirmLabel: opts?.okLabel || 'OK', ...opts, danger: false, alertOnly: true }).then(() => {});
+  }
+
   function boot() {
+    initAppDialog();
     initDockSlider();
     initCosmosUnlockGate();
     initOnboardingGuide();

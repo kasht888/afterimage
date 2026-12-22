@@ -3436,3 +3436,116 @@ body[data-view="cosmos"].ai-cosmos-locked #ai-cosmos-rail {
 .ai-gd-btn:active {
   transform: scale(0.96);
 }
+
+
+/* ── In-App Liquid Glass Confirmation / Alert Dialog ── */
+#ai-dialog-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(8, 10, 18, 0.56) 0%, rgba(4, 5, 10, 0.8) 100%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s 0.2s;
+}
+#ai-dialog-modal[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.2s ease, visibility 0s;
+}
+.ai-dlg-card {
+  width: min(392px, 92vw);
+  padding: 24px 24px 20px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(26, 30, 46, 0.54) 38%,
+    rgba(11, 13, 22, 0.82) 86%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  backdrop-filter: blur(32px) saturate(195%);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.44),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.18),
+    0 28px 72px rgba(0, 0, 0, 0.68);
+  color: var(--retina, #f5f2ec);
+  transform: translateY(8px) scale(0.96);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#ai-dialog-modal[data-open="true"] .ai-dlg-card {
+  transform: translateY(0) scale(1);
+}
+.ai-dlg-title {
+  margin: 0 0 8px;
+  font: 300 26px/1.12 var(--f-display, "Imbue", Georgia, serif);
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+.ai-dlg-msg {
+  margin: 0;
+  font: 400 14.5px/1.52 var(--reading, Georgia, serif);
+  color: rgba(232, 229, 240, 0.78);
+  word-break: break-word;
+}
+.ai-dlg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+.ai-dlg-btn {
+  appearance: none;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(236, 231, 223, 0.86);
+  font: 500 13px/1 var(--ui, system-ui, sans-serif);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+.ai-dlg-btn:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+.ai-dlg-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.42);
+}
+.ai-dlg-btn.primary {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.1) 55%, rgba(255, 255, 255, 0.18) 100%);
+  color: #ffffff;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.48), 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.ai-dlg-btn.danger {
+  border-color: rgba(255, 130, 118, 0.44);
+  background: linear-gradient(180deg, rgba(255, 112, 98, 0.28) 0%, rgba(210, 62, 52, 0.22) 100%);
+  color: #ffe3e0;
+  box-shadow: inset 0 1.5px 1px rgba(255, 200, 195, 0.28), 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.ai-dlg-btn.danger:hover {
+  border-color: rgba(255, 150, 138, 0.65);
+  background: linear-gradient(180deg, rgba(255, 118, 104, 0.38) 0%, rgba(220, 68, 56, 0.3) 100%);
+  color: #ffffff;
+}
+.ai-dlg-btn.danger:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 138, 126, 0.55);
+}
+.ai-dlg-btn:active {
+  transform: scale(0.96);
+}
