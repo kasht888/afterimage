@@ -6244,16 +6244,6 @@
       document.body.appendChild(statusChip);
     }
 
-    // Canvas for luminous social-to-personal resonance filaments + radial stardust awakening burst
-    let linkCanvas = document.getElementById('ai-social-links');
-    if (!linkCanvas) {
-      linkCanvas = document.createElement('canvas');
-      linkCanvas.id = 'ai-social-links';
-      linkCanvas.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(linkCanvas);
-    }
-    const linkCtx = linkCanvas.getContext('2d', { alpha: true });
-
     // Container for live social stars injected directly into the starfield
     let starLayer = document.getElementById('ai-social-stars');
     if (!starLayer) {
@@ -6300,41 +6290,10 @@
     };
 
     let socialTrails = [];
-    let starNodes = []; // [{ tr, el, bornAt, x, y, ax, ay, hasAnchor }]
+    let starNodes = []; // [{ tr, el, x, y }]
     let hoveredNode = null;
     let hideTimer = 0;
     let rafId = 0;
-    let burstAt = 0;
-    let burstParticles = [];
-
-    const resizeCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      linkCanvas.width = Math.round(window.innerWidth * dpr);
-      linkCanvas.height = Math.round(window.innerHeight * dpr);
-      linkCanvas.style.width = `${window.innerWidth}px`;
-      linkCanvas.style.height = `${window.innerHeight}px`;
-      if (linkCtx) linkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas, { passive: true });
-
-    const triggerAwakeningBurst = () => {
-      burstAt = performance.now();
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-      burstParticles = Array.from({ length: 28 }, (_, i) => {
-        const ang = (i / 28) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-        const spd = 90 + Math.random() * 240;
-        return {
-          x: cx,
-          y: cy,
-          ang,
-          spd,
-          sz: 1.2 + Math.random() * 2.1,
-          warm: i % 3 !== 0,
-        };
-      });
-    };
 
     const closePopover = () => {
       hoveredNode = null;
@@ -6505,28 +6464,29 @@
     const buildSocialStars = (trails) => {
       starLayer.replaceChildren();
       starNodes = [];
-      const now = performance.now();
-      const AV = window.AfterimageAvatar;
 
       trails.forEach((tr, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `ai-soc-star-node${tr.is_mine ? ' is-mine' : ''}`;
-        const sz = Math.round(10 + (tr.gravity || 0.4) * 10);
+        const sz = Math.round(6 + (tr.gravity || 0.4) * 4);
+        // Organic dynamic stagger so stars twinkle in across the sky rather than linearly
+        const delay = Math.min(idx * 38 + ((idx * 97) % 140), 780);
+        const dur = 460 + ((idx * 53) % 180);
         btn.style.setProperty('--sz', `${sz}px`);
-        btn.style.setProperty('--delay', `${Math.min(idx * 46, 900)}ms`);
+        btn.style.setProperty('--delay', `${delay}ms`);
+        btn.style.setProperty('--dur', `${dur}ms`);
         btn.setAttribute('aria-label', `${tr.title} by @${tr.username}`);
-        const avMini = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 18) : '';
         btn.innerHTML = `
+          <span class="ai-ss-hit" aria-hidden="true"></span>
           <span class="ai-ss-halo" aria-hidden="true"></span>
           <span class="ai-ss-core" aria-hidden="true"></span>
           <span class="ai-ss-tag">
-            <span class="ai-ss-av">${avMini}</span>
             <span class="ai-ss-user">@${esc(tr.username)}</span>
             <span class="ai-ss-ttl">${esc(tr.title)}</span>
           </span>
         `;
-        const node = { tr, el: btn, bornAt: now + Math.min(idx * 46, 900), x: window.innerWidth / 2, y: window.innerHeight / 2, ax: window.innerWidth / 2, ay: window.innerHeight / 2, hasAnchor: false };
+        const node = { tr, el: btn, x: window.innerWidth / 2, y: window.innerHeight / 2 };
         btn.addEventListener('pointerenter', () => openPopoverFor(node));
         btn.addEventListener('pointerleave', scheduleClosePopover);
         btn.addEventListener('click', (ev) => {
@@ -6538,7 +6498,7 @@
         starLayer.appendChild(btn);
       });
 
-      // Trigger staggered bloom on next frame
+      // Trigger dynamic pop-in on next frame
       requestAnimationFrame(() => {
         starLayer.dataset.active = 'true';
         starNodes.forEach((n) => n.el.classList.add('is-born'));
@@ -6560,44 +6520,16 @@
     const renderLoop = (now) => {
       const active = layer === 'social' && document.body.dataset.view === 'cosmos';
       if (!active) {
-        if (linkCtx) linkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
         rafId = 0;
         return;
       }
       rafId = requestAnimationFrame(renderLoop);
-      if (document.hidden || !linkCtx) return;
+      if (document.hidden) return;
 
       const W = window.innerWidth;
       const H = window.innerHeight;
-      linkCtx.clearRect(0, 0, W, H);
 
-      // 1. Radial Stardust Awakening Ripple + Micro-Spark Burst
-      const bElapsed = now - burstAt;
-      if (burstAt > 0 && bElapsed < 1100) {
-        const t = bElapsed / 1100;
-        const ease = 1 - Math.pow(1 - t, 3);
-        const rad = 24 + ease * Math.min(W, H) * 0.62;
-        linkCtx.save();
-        linkCtx.strokeStyle = `rgba(255, 224, 176, ${(1 - t) * 0.34})`;
-        linkCtx.lineWidth = 1.6 * (1 - t * 0.5);
-        linkCtx.beginPath();
-        linkCtx.arc(W / 2, H / 2, rad, 0, Math.PI * 2);
-        linkCtx.stroke();
-
-        for (const p of burstParticles) {
-          const dist = p.spd * ease * 1.1;
-          const px = p.x + Math.cos(p.ang) * dist;
-          const py = p.y + Math.sin(p.ang) * dist;
-          const alpha = (1 - t) * 0.78;
-          linkCtx.fillStyle = p.warm ? `rgba(255, 214, 152, ${alpha})` : `rgba(210, 232, 255, ${alpha})`;
-          linkCtx.beginPath();
-          linkCtx.arc(px, py, p.sz * (1 - t * 0.4), 0, Math.PI * 2);
-          linkCtx.fill();
-        }
-        linkCtx.restore();
-      }
-
-      // 2. Position every Social Star in lockstep with live personal stars & draw resonance filaments
+      // Position every Social Star in lockstep with live personal stars (zero drawn lines)
       const thoughtsEl = document.getElementById('thoughts');
       const personalEls = thoughtsEl ? [...thoughtsEl.querySelectorAll('.thought')] : [];
       const personalById = new Map();
@@ -6620,7 +6552,7 @@
         const anchorXY = (tr.anchor_id && personalById.get(tr.anchor_id)) || null;
         const baseX = anchorXY ? anchorXY[0] : centerX;
         const baseY = anchorXY ? anchorXY[1] : centerY;
-        const ang = (typeof tr.angle === 'number' ? tr.angle : (i * 2.39996)) + Math.sin(now * 0.00025 + i) * 0.03;
+        const ang = (typeof tr.angle === 'number' ? tr.angle : (i * 2.39996)) + Math.sin(now * 0.00022 + i) * 0.025;
         const baseOrbit = anchorXY
           ? (68 + (tr.proximity ?? 0.5) * 145)
           : (110 + (i % 5) * 46 + (tr.proximity ?? 0.5) * 90);
@@ -6630,40 +6562,8 @@
         const sy = baseY + Math.sin(ang) * orbit;
         node.x = sx;
         node.y = sy;
-        node.ax = baseX;
-        node.ay = baseY;
-        node.hasAnchor = Boolean(anchorXY);
 
         node.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
-
-        // Filament draw-in progress
-        const age = Math.max(0, now - node.bornAt);
-        const prog = Math.min(1, age / 520);
-        if (prog > 0.02 && anchorXY) {
-          const isHov = hoveredNode === node;
-          const ex = baseX + (sx - baseX) * prog;
-          const ey = baseY + (sy - baseY) * prog;
-          const grad = linkCtx.createLinearGradient(baseX, baseY, ex, ey);
-          grad.addColorStop(0, isHov ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.14)');
-          grad.addColorStop(1, isHov ? 'rgba(255, 206, 134, 0.92)' : 'rgba(255, 206, 134, 0.28)');
-          linkCtx.strokeStyle = grad;
-          linkCtx.lineWidth = isHov ? 1.55 : 0.85;
-          linkCtx.beginPath();
-          linkCtx.moveTo(baseX, baseY);
-          linkCtx.lineTo(ex, ey);
-          linkCtx.stroke();
-
-          // Travelling luminous pulse along hovered connection filament
-          if (isHov && prog >= 0.98) {
-            const pulseT = (now * 0.00085) % 1;
-            const px = baseX + (sx - baseX) * pulseT;
-            const py = baseY + (sy - baseY) * pulseT;
-            linkCtx.fillStyle = 'rgba(255, 236, 198, 0.95)';
-            linkCtx.beginPath();
-            linkCtx.arc(px, py, 2.4, 0, Math.PI * 2);
-            linkCtx.fill();
-          }
-        }
       }
 
       if (hoveredNode && popover.dataset.open === 'true') {
@@ -6673,8 +6573,7 @@
 
     const loadSocialStars = async () => {
       statusChip.hidden = false;
-      statusChip.textContent = 'Awakening Social Cosmos…';
-      triggerAwakeningBurst();
+      statusChip.textContent = 'Loading Social Cosmos…';
       if (!rafId) rafId = requestAnimationFrame(renderLoop);
       try {
         const res = await origFetch('/api/social/cosmos');
