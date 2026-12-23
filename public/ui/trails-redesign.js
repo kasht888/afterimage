@@ -1253,6 +1253,35 @@
       color: rgba(226, 224, 236, 0.68);
       margin-left: 6px;
     }
+    .ai-c-scrub {
+      -webkit-appearance: none;
+      appearance: none;
+      width: clamp(90px, 20vw, 170px);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    .ai-c-scrub::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+    }
+    .ai-c-scrub::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 0;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+    }
 
     /* =====================================================================
        MODE B ("VIEW AS A TRAIL"): CALM VERTICAL TRACE & CUT STACK
@@ -1456,8 +1485,24 @@
       opacity: 0.28;
       cursor: default !important;
     }
-    .sitem .ctrl .ai-read-more {
+    .sitem .ctrl .ai-drift-from {
       margin-left: auto !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      padding: 4px 11px !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: rgba(246, 244, 240, 0.92) !important;
+      font-weight: 500 !important;
+    }
+    .sitem .ctrl .ai-drift-from:hover {
+      border-color: rgba(255, 255, 255, 0.44) !important;
+      background: rgba(255, 255, 255, 0.16) !important;
+      color: #ffffff !important;
+    }
+    .sitem .ctrl .ai-read-more {
+      margin-left: 0 !important;
       text-decoration: none !important;
       display: inline-flex !important;
       align-items: center !important;
@@ -2247,7 +2292,7 @@
         items.forEach((it, idx) => {
           it.setAttribute('draggable', 'false');
           const ctrl = it.querySelector('.ctrl');
-          if (ctrl && !ctrl.querySelector('.ai-read-more')) {
+          if (ctrl && !ctrl.querySelector('.ai-drift-from')) {
             const activeSeq = savedSeqs[activeIdx];
             const itemId = Array.isArray(activeSeq?.items) ? activeSeq.items[idx] : '';
             const node = itemId && typeof window.__AI_GET_NODE === 'function' ? window.__AI_GET_NODE(itemId) : null;
@@ -2255,9 +2300,26 @@
             const srcTxt = (node?.meta?.source || node?.source?.[0] || it.querySelector('.src b')?.textContent || '').trim();
             const cleanSrc = /^(afterimage|kept|k_\d+)/i.test(srcTxt) ? '' : srcTxt;
             const bodyTxt = (node?.title || it.querySelector('blockquote, .lit, .say, .body, .line')?.textContent || '').trim().slice(0, 80);
+            const rmBtn = ctrl.querySelector('[data-rm]');
+
+            if (itemId) {
+              const branchBtn = document.createElement('button');
+              branchBtn.type = 'button';
+              branchBtn.className = 'mini-btn ai-drift-from';
+              branchBtn.title = 'Start a new trail in Drift from this trace';
+              branchBtn.textContent = 'Drift from here →';
+              branchBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                haptic('mid');
+                window.__AI_BRANCH_FROM?.(itemId, bodyTxt);
+              });
+              if (rmBtn) ctrl.insertBefore(branchBtn, rmBtn);
+              else ctrl.appendChild(branchBtn);
+            }
+
             const meta = { title: bodyTxt, src: cleanSrc, form: formTxt };
             const fb = fallbackReadMore(meta);
-            if (fb) {
+            if (fb && !ctrl.querySelector('.ai-read-more')) {
               const a = document.createElement('a');
               a.className = 'mini-btn ai-read-more';
               a.href = fb.url;
@@ -2272,7 +2334,6 @@
                   window.__AI_OPEN_READER(a.href, a.title || bodyTxt);
                 }
               });
-              const rmBtn = ctrl.querySelector('[data-rm]');
               if (rmBtn) ctrl.insertBefore(a, rmBtn);
               else ctrl.appendChild(a);
               if (cleanSrc || bodyTxt.length >= 6) {
@@ -2328,6 +2389,7 @@
 
         let curVisiblePos = 0;
         let dotBtns = [];
+        let scrubEl = null;
         let counterEl = null;
 
         const getVisibleSlides = () => slides.filter((s) => !s.el.classList.contains('ai-filtered-out'));
@@ -2358,6 +2420,9 @@
             d.classList.toggle('active', i === curVisiblePos);
             d.setAttribute('aria-selected', i === curVisiblePos ? 'true' : 'false');
           });
+          if (scrubEl) {
+            scrubEl.value = String(curVisiblePos);
+          }
           if (counterEl) {
             counterEl.textContent = `${pad2(curVisiblePos + 1)} / ${pad2(vis.length)}`;
           }
@@ -2370,6 +2435,7 @@
           const vis = getVisibleSlides();
           dotsPill.replaceChildren();
           dotBtns = [];
+          scrubEl = null;
           const maxDots = 12;
           if (vis.length <= maxDots) {
             vis.forEach((_, i) => {
@@ -2382,6 +2448,18 @@
               dotBtns.push(b);
               dotsPill.appendChild(b);
             });
+          } else {
+            scrubEl = document.createElement('input');
+            scrubEl.type = 'range';
+            scrubEl.className = 'ai-c-scrub';
+            scrubEl.min = '0';
+            scrubEl.max = String(vis.length - 1);
+            scrubEl.value = String(curVisiblePos);
+            scrubEl.setAttribute('aria-label', 'Jump to trace in trail');
+            scrubEl.addEventListener('input', () => {
+              scrollToVisiblePos(Number(scrubEl.value), true);
+            });
+            dotsPill.appendChild(scrubEl);
           }
           counterEl = document.createElement('span');
           counterEl.className = 'ai-c-counter';
