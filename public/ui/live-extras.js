@@ -5914,70 +5914,6 @@
     setTimeout(drain, 1800);
   }
 
-  function initCosmosBackNav() {
-    let wrap = document.getElementById('ai-cosmos-back-wrap');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'ai-cosmos-back-wrap';
-      wrap.hidden = true;
-      wrap.innerHTML = `
-        <button type="button" class="ai-cb-pill" id="ai-cb-back" aria-label="Back to Cosmos">← Cosmos</button>
-        <button type="button" class="ai-cb-pill ai-cb-trail" id="ai-cb-trail" hidden></button>
-      `;
-      document.body.appendChild(wrap);
-    }
-    const backBtn = wrap.querySelector('#ai-cb-back');
-    const trailBtn = wrap.querySelector('#ai-cb-trail');
-    let cameFromCosmos = false;
-    let matchedTrailIdx = -1;
-
-    backBtn.addEventListener('click', () => {
-      cameFromCosmos = false;
-      wrap.hidden = true;
-      document.querySelector('.dock [data-view="cosmos"]')?.click();
-    });
-    trailBtn.addEventListener('click', () => {
-      if (matchedTrailIdx < 0) return;
-      if (typeof window.__AI_OPEN_TRAIL === 'function') window.__AI_OPEN_TRAIL(matchedTrailIdx);
-      document.querySelector('.dock [data-view="trails"]')?.click();
-    });
-
-    const sync = () => {
-      const view = document.body.dataset.view;
-      const from = document.body.dataset.from;
-      if (from === 'cosmos' && (view === 'drift' || view === 'trails')) cameFromCosmos = true;
-      if (view === 'cosmos' || view === 'keep') cameFromCosmos = false;
-
-      matchedTrailIdx = -1;
-      let matchedTitle = '';
-      if (view === 'drift' && window.__AI_CUR) {
-        try {
-          const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
-          if (Array.isArray(seqs)) {
-            const idx = seqs.findIndex((s) => Array.isArray(s?.items) && s.items.includes(window.__AI_CUR));
-            if (idx >= 0) {
-              matchedTrailIdx = idx;
-              matchedTitle = String(seqs[idx].title || 'Saved trail').trim();
-            }
-          }
-        } catch {}
-      }
-
-      if (matchedTrailIdx >= 0 && cameFromCosmos && view === 'drift') {
-        trailBtn.textContent = `Open trail: ${matchedTitle.length > 22 ? `${matchedTitle.slice(0, 21)}…` : matchedTitle}`;
-        trailBtn.hidden = false;
-      } else {
-        trailBtn.hidden = true;
-      }
-
-      wrap.hidden = !(cameFromCosmos && (view === 'drift' || view === 'trails'));
-    };
-
-    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-view', 'data-from'] });
-    window.addEventListener('ai:node', sync);
-    sync();
-  }
-
   function initInAppReader() {
     let modal = null;
     let activeUrl = '';
@@ -6472,7 +6408,6 @@
 
   function boot() {
     initOfflineSync();
-    initCosmosBackNav();
     initInAppReader();
     initFilterAndProAndSocial();
     initAppDialog();

@@ -3555,62 +3555,6 @@ body[data-view="cosmos"].ai-cosmos-locked #ai-cosmos-rail {
 #drift .fovea .actions #ai-share-btn { display: inline-flex !important; }
 
 
-/* ── Back to Cosmos & Trail Context Pills ── */
-#ai-cosmos-back-wrap {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 60px);
-  left: 18px;
-  z-index: 26;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: auto;
-}
-#ai-cosmos-back-wrap[hidden] {
-  display: none !important;
-}
-.ai-cb-pill {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(16, 18, 28, 0.52) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.36), 0 8px 22px rgba(0, 0, 0, 0.36);
-  color: rgba(246, 244, 240, 0.9);
-  font: 500 12.5px/1 var(--ui, system-ui, sans-serif);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
-}
-.ai-cb-pill:hover {
-  border-color: rgba(255, 255, 255, 0.44);
-  color: #ffffff;
-}
-.ai-cb-pill:active {
-  transform: scale(0.96);
-}
-.ai-cb-pill.ai-cb-trail {
-  color: rgba(226, 224, 238, 0.78);
-}
-@media (max-width: 640px) {
-  #ai-cosmos-back-wrap {
-    top: calc(env(safe-area-inset-top, 0px) + 56px);
-    left: 12px;
-  }
-  .ai-cb-pill {
-    height: 29px;
-    padding: 0 11px;
-    font-size: 11.5px;
-  }
-}
-
-
 /* ── In-App Liquid Glass Reader Drawer (Closer / Read More) ── */
 #ai-reader-modal {
   position: fixed;
