@@ -3940,6 +3940,7 @@ body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
+/* Same pinpoint star design as native stars, distinct astral ice-cyan hue */
 .ai-ss-halo {
   position: absolute;
   left: 0;
@@ -3947,7 +3948,7 @@ body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(246, 244, 240, 0.34) 0%, rgba(246, 244, 240, 0.08) 46%, transparent 72%);
+  background: radial-gradient(circle, rgba(132, 224, 255, 0.36) 0%, rgba(92, 198, 255, 0.09) 46%, transparent 72%);
   transform: translate(-50%, -50%) scale(0);
   opacity: 0;
   pointer-events: none;
@@ -3959,43 +3960,43 @@ body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
   width: var(--sz, 7px);
   height: var(--sz, 7px);
   border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, #f5f2ec 58%, rgba(236, 231, 223, 0.65) 100%);
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.82), 0 0 18px rgba(236, 231, 223, 0.34);
+  background: radial-gradient(circle, #eefbff 0%, #9ce8ff 54%, rgba(88, 196, 255, 0.72) 100%);
+  box-shadow: 0 0 9px rgba(132, 224, 255, 0.88), 0 0 20px rgba(88, 196, 255, 0.38);
   transform: translate(-50%, -50%) scale(0);
   opacity: 0;
   transition: box-shadow 0.18s ease, transform 0.22s ease;
 }
 .ai-soc-star-node.is-born .ai-ss-core {
-  animation: aiStarPopIn var(--dur, 540ms) cubic-bezier(0.22, 1.45, 0.36, 1) var(--delay, 0ms) both;
+  animation: aiStarPopIn var(--dur, 520ms) cubic-bezier(0.22, 1.5, 0.36, 1) var(--delay, 0ms) both;
 }
 .ai-soc-star-node.is-born .ai-ss-halo {
-  animation: aiStarHaloPop var(--dur, 540ms) cubic-bezier(0.22, 1.2, 0.36, 1) var(--delay, 0ms) both;
+  animation: aiStarHaloPop var(--dur, 520ms) cubic-bezier(0.22, 1.25, 0.36, 1) var(--delay, 0ms) both;
 }
 .ai-soc-star-node:hover .ai-ss-core,
 .ai-soc-star-node.is-hovered .ai-ss-core {
-  transform: translate(-50%, -50%) scale(1.65) !important;
-  box-shadow: 0 0 14px #ffffff, 0 0 28px rgba(255, 255, 255, 0.62);
+  transform: translate(-50%, -50%) scale(1.68) !important;
+  box-shadow: 0 0 15px #c8f3ff, 0 0 30px rgba(108, 212, 255, 0.72);
 }
 @keyframes aiStarPopIn {
   0% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0);
-    box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+    box-shadow: 0 0 0 rgba(132, 224, 255, 0);
   }
-  52% {
+  50% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.75);
-    box-shadow: 0 0 18px #ffffff, 0 0 34px rgba(255, 255, 255, 0.68);
+    transform: translate(-50%, -50%) scale(1.85);
+    box-shadow: 0 0 18px #d6f6ff, 0 0 34px rgba(108, 212, 255, 0.72);
   }
   78% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(0.88);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.85), 0 0 20px rgba(236, 231, 223, 0.38);
+    transform: translate(-50%, -50%) scale(0.86);
+    box-shadow: 0 0 10px rgba(132, 224, 255, 0.88), 0 0 20px rgba(88, 196, 255, 0.4);
   }
   100% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.82), 0 0 18px rgba(236, 231, 223, 0.34);
+    box-shadow: 0 0 9px rgba(132, 224, 255, 0.88), 0 0 20px rgba(88, 196, 255, 0.38);
   }
 }
 @keyframes aiStarHaloPop {
@@ -4005,10 +4006,10 @@ body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
   }
   55% {
     opacity: 0.95;
-    transform: translate(-50%, -50%) scale(1.45);
+    transform: translate(-50%, -50%) scale(1.5);
   }
   100% {
-    opacity: 0.68;
+    opacity: 0.7;
     transform: translate(-50%, -50%) scale(1);
   }
 }
@@ -4029,7 +4030,7 @@ body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
 }
 body[data-distance="titles"] .ai-soc-star-node.is-born .ai-ss-tag,
 body[data-distance="words"] .ai-soc-star-node.is-born .ai-ss-tag {
-  opacity: 0.72;
+  opacity: 0.74;
 }
 .ai-soc-star-node:hover .ai-ss-tag,
 .ai-soc-star-node.is-hovered .ai-ss-tag {
@@ -4037,7 +4038,7 @@ body[data-distance="words"] .ai-soc-star-node.is-born .ai-ss-tag {
 }
 .ai-ss-user {
   font: 500 11px/1 var(--ui, system-ui, sans-serif);
-  color: rgba(236, 231, 223, 0.76);
+  color: rgba(156, 232, 255, 0.86);
 }
 .ai-ss-ttl {
   font: 400 11.5px/1 var(--reading, Georgia, serif);

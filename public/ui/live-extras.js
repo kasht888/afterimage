@@ -6343,9 +6343,7 @@
               <span>${esc(metaLine)}</span>
             </div>
           </div>
-          <span class="ai-sp-badge">${pct}%</span>
         </div>
-        ${tr.anchor_title ? `<div class="ai-sp-conn">✦ Connects to “${esc(tr.anchor_title)}”</div>` : ''}
         <h3 class="ai-sp-title">${esc(tr.title)}</h3>
         ${tr.summary ? `<p class="ai-sp-sum">${esc(tr.summary)}</p>` : ''}
         <ol class="ai-sp-traces">
@@ -6529,15 +6527,13 @@
       const W = window.innerWidth;
       const H = window.innerHeight;
 
-      // Position every Social Star in lockstep with live personal stars (zero drawn lines)
+      // Distribute social stars independently across the Cosmos sky (not tethered to personal stars)
       const thoughtsEl = document.getElementById('thoughts');
       const personalEls = thoughtsEl ? [...thoughtsEl.querySelectorAll('.thought')] : [];
-      const personalById = new Map();
       let sumX = 0, sumY = 0, visCount = 0;
       for (const el of personalEls) {
         const xy = parseXY(el);
         if (!xy) continue;
-        if (el.dataset.id) personalById.set(el.dataset.id, xy);
         sumX += xy[0];
         sumY += xy[1];
         visCount++;
@@ -6545,21 +6541,19 @@
       const centerX = visCount ? sumX / visCount : W / 2;
       const centerY = visCount ? sumY / visCount : H / 2;
       const zScale = getZoomScale();
+      const spread = Math.min(W, H) * 0.42;
 
       for (let i = 0; i < starNodes.length; i++) {
         const node = starNodes[i];
         const tr = node.tr;
-        const anchorXY = (tr.anchor_id && personalById.get(tr.anchor_id)) || null;
-        const baseX = anchorXY ? anchorXY[0] : centerX;
-        const baseY = anchorXY ? anchorXY[1] : centerY;
-        const ang = (typeof tr.angle === 'number' ? tr.angle : (i * 2.39996)) + Math.sin(now * 0.00022 + i) * 0.025;
-        const baseOrbit = anchorXY
-          ? (68 + (tr.proximity ?? 0.5) * 145)
-          : (110 + (i % 5) * 46 + (tr.proximity ?? 0.5) * 90);
-        const orbit = baseOrbit * zScale;
+        // Golden-angle phyllotaxis distribution across the starfield so stars spread naturally without clumping
+        const ang = (typeof tr.angle === 'number' ? tr.angle : 0) * 0.35 + i * 2.39996 + Math.sin(now * 0.0002 + i) * 0.02;
+        const ring = Math.sqrt((i + 0.65) / Math.max(starNodes.length, 4));
+        const rx = (85 + ring * spread * 1.18) * zScale;
+        const ry = (70 + ring * spread * 0.86) * zScale;
 
-        const sx = baseX + Math.cos(ang) * orbit;
-        const sy = baseY + Math.sin(ang) * orbit;
+        const sx = centerX + Math.cos(ang) * rx;
+        const sy = centerY + Math.sin(ang) * ry;
         node.x = sx;
         node.y = sy;
 
