@@ -365,10 +365,10 @@
   }, true);
 
   let selectedKeepForm = '';
-  let activeFilterMode = 'personal';
+  let activeFilterMode = 'open';
   try {
     const savedF = localStorage.getItem('afterimage.filterMode');
-    if (['personal', 'mixed', 'academic'].includes(savedF)) activeFilterMode = savedF;
+    if (['open', 'academic'].includes(savedF)) activeFilterMode = savedF;
   } catch {}
   window.__AI_GET_FILTER_MODE = () => activeFilterMode;
 
@@ -398,7 +398,7 @@
         if (/\/api\/keeps$/.test(pathOnly) && selectedKeepForm && !parsedBody.keep_form) {
           parsedBody.keep_form = selectedKeepForm;
         }
-        if (/\/api\/drift\/expand$/.test(pathOnly) && !parsedBody.filter && activeFilterMode !== 'personal') {
+        if (/\/api\/drift\/expand$/.test(pathOnly) && !parsedBody.filter && activeFilterMode !== 'open') {
           parsedBody.filter = activeFilterMode;
         }
         nextInit = { ...init, body: JSON.stringify(parsedBody) };
@@ -444,7 +444,7 @@
     let res;
     try {
       let finalInput = input;
-      if (method === 'GET' && /\/api\/source$/.test(pathOnly) && activeFilterMode !== 'personal' && typeof input === 'string' && !input.includes('filter=')) {
+      if (method === 'GET' && /\/api\/source$/.test(pathOnly) && activeFilterMode !== 'open' && typeof input === 'string' && !input.includes('filter=')) {
         finalInput = `${input}${input.includes('?') ? '&' : '?'}filter=${encodeURIComponent(activeFilterMode)}`;
       }
       res = await origFetch(finalInput, nextInit);
@@ -6096,7 +6096,7 @@
   }
 
   function initFilterAndProAndSocial() {
-    // 1. Academic / Mixed / Personal Filter Pill (Drift)
+    // 1. Open / Academic Filter Pill (Drift)
     let filterBar = document.getElementById('ai-filter-pill');
     if (!filterBar) {
       filterBar = document.createElement('div');
@@ -6104,8 +6104,7 @@
       filterBar.setAttribute('role', 'radiogroup');
       filterBar.setAttribute('aria-label', 'Reference lens');
       filterBar.innerHTML = [
-        ['personal', 'Personal'],
-        ['mixed', 'Mixed'],
+        ['open', 'Open'],
         ['academic', 'Academic'],
       ].map(([id, lbl]) => `<button type="button" role="radio" data-mode="${id}" aria-checked="${activeFilterMode === id}">${lbl}</button>`).join('');
       document.body.appendChild(filterBar);
@@ -6113,7 +6112,7 @@
         const btn = ev.target.closest('button[data-mode]');
         if (!btn) return;
         const next = btn.dataset.mode;
-        if (!['personal', 'mixed', 'academic'].includes(next) || next === activeFilterMode) return;
+        if (!['open', 'academic'].includes(next) || next === activeFilterMode) return;
         activeFilterMode = next;
         try { localStorage.setItem('afterimage.filterMode', next); } catch {}
         filterBar.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === next)));

@@ -317,7 +317,7 @@ const server = http.createServer(async (req, res) => {
       const q = url.searchParams.get('q') || '';
       const src = url.searchParams.get('src') || '';
       const form = url.searchParams.get('form') || '';
-      const filter = url.searchParams.get('filter') || 'personal';
+      const filter = url.searchParams.get('filter') || 'open';
       const info = await media.lookupSource({ title: q, source: src, form, filter });
       return send(req, res, 200, info, 'application/json; charset=utf-8', 'public, max-age=3600');
     }
@@ -517,7 +517,7 @@ const server = http.createServer(async (req, res) => {
         force: Boolean(body.force),
         model: body.model || '',
         prefetch: isPrefetch,
-        filter: body.filter || 'personal',
+        filter: body.filter || 'open',
       });
       if (quota) out.quota = quota;
       if (!out.already) {

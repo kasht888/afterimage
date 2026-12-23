@@ -293,8 +293,8 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     ].filter(Boolean))].slice(-40);
   }
 
-  async function expand({ node_id, node_snapshot = null, trail = [], far = 2, convert = false, force = false, model = '', prefetch = false, feedback_entry = null, filter = 'personal' }) {
-    const cleanFilter = ['personal', 'mixed', 'academic'].includes(filter) ? filter : 'personal';
+  async function expand({ node_id, node_snapshot = null, trail = [], far = 2, convert = false, force = false, model = '', prefetch = false, feedback_entry = null, filter = 'open' }) {
+    const cleanFilter = filter === 'academic' ? 'academic' : 'open';
     const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}:${cleanFilter}:${feedback_entry ? feedback_entry.id : ''}`;
     if (inflight.has(key)) return inflight.get(key);
     const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch), node_snapshot, feedback_entry, cleanFilter).finally(() => inflight.delete(key));
@@ -363,9 +363,7 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     const skills = loadSkills(rootDir);
     const filterRule = filter === 'academic'
       ? 'ACADEMIC FILTER (STRICT): Surface ONLY peer-reviewed research papers, scholarly monographs, book chapters, journal articles, and canonical theoretical frameworks (with exact author, title, journal/publisher, and year). No pop-culture filler.'
-      : filter === 'mixed'
-        ? 'MIXED FILTER: Blend scholarly theory/journal papers (1-2 directions) with concrete cultural works like books, essays, music, art, or cinema (2-3 directions).'
-        : '';
+      : '';
     const deeperToneNote = cameFrom === 'deeper'
       ? 'VOICE REGISTER: The user just swiped DEEPER, so you can lean slightly more analytical and conceptual while still staying crisp, clear, and readable (never pretentious jargon).'
       : 'VOICE REGISTER: Default everyday voice. Be direct, blunt, grounded, and conversational, like a sharp friend talking out loud. Do NOT sound academic, poetic, or pseudo-intellectual. Only the DEEPER card itself should name a formal concept/theory, and still explain it simply.';

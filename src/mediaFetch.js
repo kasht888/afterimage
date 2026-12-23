@@ -279,7 +279,7 @@ export function createMediaFetcher(rootDir) {
     const queries = candidateQueries(title, source);
     if (!queries.length) return { url: null, label: '' };
     const f = String(form || '').toLowerCase();
-    const flt = ['personal', 'mixed', 'academic'].includes(filter) ? filter : 'personal';
+    const flt = filter === 'academic' ? 'academic' : 'open';
     const key = createHash('sha256').update(`src5|${flt}|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
     if (srcMem.has(key)) return srcMem.get(key);
     if (srcInflight.has(key)) return srcInflight.get(key);
@@ -337,7 +337,7 @@ export function createMediaFetcher(rootDir) {
             searchArena(qAlt),
             searchArchive(q0),
             searchOpenLibrary(q0),
-            ...(f === 'concept' || flt === 'mixed' ? [searchOpenAlex(q0)] : []),
+            ...(f === 'concept' ? [searchOpenAlex(q0)] : []),
           ];
 
       let deadlineTimer;
