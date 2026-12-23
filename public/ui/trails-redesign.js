@@ -693,6 +693,47 @@
       color: rgba(186, 184, 202, 0.56);
       margin-top: -6px;
     }
+    .ai-win-branch {
+      margin-top: -2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(18, 20, 32, 0.52) 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.36), 0 6px 16px rgba(0, 0, 0, 0.36);
+      color: rgba(248, 246, 242, 0.94);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(4px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease;
+    }
+    .ai-win-folder:hover .ai-win-branch,
+    .ai-win-folder:focus-within .ai-win-branch {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .ai-win-branch:hover {
+      border-color: rgba(255, 255, 255, 0.52);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(22, 24, 38, 0.52) 100%);
+      color: #ffffff;
+    }
+    @media (hover: none) {
+      .ai-win-branch {
+        opacity: 0.9;
+        transform: none;
+        pointer-events: auto;
+      }
+    }
 
     /* ── Open Trail Header (Clean Editorial Title + Meta) ── */
     .ai-f-head {
@@ -1491,15 +1532,30 @@
       display: inline-flex !important;
       align-items: center !important;
       gap: 4px !important;
-      padding: 4px 11px !important;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
-      background: rgba(255, 255, 255, 0.08) !important;
-      color: rgba(246, 244, 240, 0.92) !important;
+      padding: 4px 12px !important;
+      border: 1px solid rgba(255, 255, 255, 0.26) !important;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(18, 20, 32, 0.44) 100%) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34) !important;
+      color: rgba(248, 246, 242, 0.94) !important;
       font-weight: 500 !important;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease, color 0.16s ease !important;
+    }
+    @media (hover: hover) {
+      .sitem .ctrl .ai-drift-from {
+        opacity: 0;
+        transform: translateY(4px);
+        pointer-events: none;
+      }
+      .sitem:hover .ctrl .ai-drift-from,
+      .sitem:focus-within .ctrl .ai-drift-from {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
     }
     .sitem .ctrl .ai-drift-from:hover {
-      border-color: rgba(255, 255, 255, 0.44) !important;
-      background: rgba(255, 255, 255, 0.16) !important;
+      border-color: rgba(255, 255, 255, 0.5) !important;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(22, 24, 38, 0.46) 100%) !important;
       color: #ffffff !important;
     }
     .sitem .ctrl .ai-read-more {
@@ -2119,6 +2175,7 @@
           btn.type = 'button';
           btn.className = `ai-win-folder${isAct ? ' active' : ''}`;
           btn.dataset.search = titleStr.toLowerCase();
+          const firstItemId = Array.isArray(seq?.items) && seq.items.length ? seq.items[0] : '';
           btn.innerHTML = `
             <span class="ai-win-del" role="button" tabindex="0" aria-label="Delete trail" title="Delete trail">${TRASH_SVG}</span>
             <div class="ai-win-icon" aria-hidden="true">
@@ -2138,8 +2195,24 @@
             </div>
             <div class="ai-win-name"></div>
             <div class="ai-win-sub">${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}</div>
+            ${firstItemId ? '<span class="ai-win-branch" role="button" tabindex="0" title="Start a new trail in Drift from this trail">Start new trail →</span>' : ''}
           `;
           btn.querySelector('.ai-win-name').textContent = titleStr;
+          const branchEl = btn.querySelector('.ai-win-branch');
+          const onBranch = (ev) => {
+            ev.stopPropagation();
+            ev.preventDefault();
+            haptic('mid');
+            foldersView = false;
+            deck.classList.remove('is-folders-view');
+            foldersBtn.classList.remove('is-on');
+            foldersBtn.setAttribute('aria-pressed', 'false');
+            window.__AI_BRANCH_FROM?.(firstItemId, titleStr);
+          };
+          branchEl?.addEventListener('click', onBranch);
+          branchEl?.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') onBranch(ev);
+          });
           const delEl = btn.querySelector('.ai-win-del');
           const onDel = (ev) => {
             ev.stopPropagation();
@@ -2305,7 +2378,7 @@
               branchBtn.type = 'button';
               branchBtn.className = 'mini-btn ai-drift-from';
               branchBtn.title = 'Start a new trail in Drift from this trace';
-              branchBtn.textContent = 'Drift from here →';
+              branchBtn.textContent = 'Start new trail →';
               branchBtn.addEventListener('click', (ev) => {
                 ev.stopPropagation();
                 haptic('mid');
