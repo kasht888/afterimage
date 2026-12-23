@@ -2265,7 +2265,13 @@
               a.rel = 'noopener noreferrer';
               a.title = fb.label;
               a.textContent = 'Read more ↗';
-              a.addEventListener('click', (ev) => ev.stopPropagation());
+              a.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                if (!ev.metaKey && !ev.ctrlKey && !ev.shiftKey && typeof window.__AI_OPEN_READER === 'function') {
+                  ev.preventDefault();
+                  window.__AI_OPEN_READER(a.href, a.title || bodyTxt);
+                }
+              });
               const rmBtn = ctrl.querySelector('[data-rm]');
               if (rmBtn) ctrl.insertBefore(a, rmBtn);
               else ctrl.appendChild(a);

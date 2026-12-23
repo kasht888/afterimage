@@ -5840,7 +5840,308 @@
     window.__AI_ALERT = (opts) => openDialog({ confirmLabel: opts?.okLabel || 'OK', ...opts, danger: false, alertOnly: true }).then(() => {});
   }
 
+  function initOfflineSync() {
+    const QKEY = 'afterimage.offlineQueue';
+    let draining = false;
+
+    window.addEventListener('ai:offline-keep', () => {
+      const note = document.getElementById('keep-note');
+      if (note) note.textContent = 'Saved offline to your trail — directions will synthesize when you reconnect.';
+    });
+
+    const drain = async () => {
+      if (draining || !navigator.onLine) return;
+      let q = [];
+      try { q = JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch {}
+      if (!Array.isArray(q) || !q.length) return;
+      draining = true;
+      try {
+        const remaining = [];
+        for (const item of q) {
+          if (!item?.raw_keep) continue;
+          try {
+            const res = await origFetch('/api/keeps', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ raw_keep: item.raw_keep, convert: true }),
+            });
+            if (res.ok) {
+              const j = await res.json().catch(() => null);
+              if (j?.keep?.keep_id) {
+                try {
+                  const lt = JSON.parse(localStorage.getItem('afterimage.localTraces') || '{}');
+                  delete lt[item.lid];
+                  localStorage.setItem('afterimage.localTraces', JSON.stringify(lt));
+                } catch {}
+                if (j.ui?.T) rememberNodes(j.ui.T);
+                window.__AI_SWAP_TRAIL_ITEM?.(item.lid, j.keep.keep_id, item.raw_keep);
+                continue;
+              }
+            }
+            remaining.push(item);
+          } catch {
+            remaining.push(item);
+          }
+        }
+        localStorage.setItem(QKEY, JSON.stringify(remaining));
+      } finally {
+        draining = false;
+      }
+    };
+
+    window.addEventListener('online', drain);
+    setTimeout(drain, 1800);
+  }
+
+  function initCosmosBackNav() {
+    let wrap = document.getElementById('ai-cosmos-back-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'ai-cosmos-back-wrap';
+      wrap.hidden = true;
+      wrap.innerHTML = `
+        <button type="button" class="ai-cb-pill" id="ai-cb-back" aria-label="Back to Cosmos">← Cosmos</button>
+        <button type="button" class="ai-cb-pill ai-cb-trail" id="ai-cb-trail" hidden></button>
+      `;
+      document.body.appendChild(wrap);
+    }
+    const backBtn = wrap.querySelector('#ai-cb-back');
+    const trailBtn = wrap.querySelector('#ai-cb-trail');
+    let cameFromCosmos = false;
+    let matchedTrailIdx = -1;
+
+    backBtn.addEventListener('click', () => {
+      cameFromCosmos = false;
+      wrap.hidden = true;
+      document.querySelector('.dock [data-view="cosmos"]')?.click();
+    });
+    trailBtn.addEventListener('click', () => {
+      if (matchedTrailIdx < 0) return;
+      if (typeof window.__AI_OPEN_TRAIL === 'function') window.__AI_OPEN_TRAIL(matchedTrailIdx);
+      document.querySelector('.dock [data-view="trails"]')?.click();
+    });
+
+    const sync = () => {
+      const view = document.body.dataset.view;
+      const from = document.body.dataset.from;
+      if (from === 'cosmos' && (view === 'drift' || view === 'trails')) cameFromCosmos = true;
+      if (view === 'cosmos' || view === 'keep') cameFromCosmos = false;
+
+      matchedTrailIdx = -1;
+      let matchedTitle = '';
+      if (view === 'drift' && window.__AI_CUR) {
+        try {
+          const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+          if (Array.isArray(seqs)) {
+            const idx = seqs.findIndex((s) => Array.isArray(s?.items) && s.items.includes(window.__AI_CUR));
+            if (idx >= 0) {
+              matchedTrailIdx = idx;
+              matchedTitle = String(seqs[idx].title || 'Saved trail').trim();
+            }
+          }
+        } catch {}
+      }
+
+      if (matchedTrailIdx >= 0 && cameFromCosmos && view === 'drift') {
+        trailBtn.textContent = `Open trail: ${matchedTitle.length > 22 ? `${matchedTitle.slice(0, 21)}…` : matchedTitle}`;
+        trailBtn.hidden = false;
+      } else {
+        trailBtn.hidden = true;
+      }
+
+      wrap.hidden = !(cameFromCosmos && (view === 'drift' || view === 'trails'));
+    };
+
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-view', 'data-from'] });
+    window.addEventListener('ai:node', sync);
+    sync();
+  }
+
+  function initInAppReader() {
+    let modal = null;
+    let activeUrl = '';
+    let selectedQuote = '';
+
+    const ensureModal = () => {
+      if (modal) return modal;
+      modal = document.createElement('div');
+      modal.id = 'ai-reader-modal';
+      modal.dataset.open = 'false';
+      modal.setAttribute('aria-hidden', 'true');
+      modal.innerHTML = `
+        <div class="ai-rd-sheet" role="dialog" aria-modal="true" aria-labelledby="ai-rd-title">
+          <div class="ai-rd-bar">
+            <span class="ai-rd-host" id="ai-rd-host"></span>
+            <div class="ai-rd-bar-right">
+              <a class="ai-rd-ext" id="ai-rd-ext" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+              <button type="button" class="ai-rd-close" id="ai-rd-close" aria-label="Close reader">×</button>
+            </div>
+          </div>
+          <div class="ai-rd-scroll" id="ai-rd-scroll">
+            <article class="ai-rd-body" id="ai-rd-body"></article>
+          </div>
+          <div class="ai-rd-keep-bar" id="ai-rd-keep-bar" hidden>
+            <span class="ai-rd-keep-preview" id="ai-rd-keep-preview"></span>
+            <button type="button" class="ai-rd-keep-btn" id="ai-rd-keep-btn">Keep this line</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const close = () => {
+        modal.dataset.open = 'false';
+        modal.setAttribute('aria-hidden', 'true');
+        selectedQuote = '';
+        modal.querySelector('#ai-rd-keep-bar').hidden = true;
+      };
+
+      modal.querySelector('#ai-rd-close').addEventListener('click', close);
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) close();
+      });
+      document.addEventListener('keydown', (ev) => {
+        if (modal.dataset.open === 'true' && ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          close();
+        }
+      }, true);
+
+      const bodyEl = modal.querySelector('#ai-rd-body');
+      const keepBar = modal.querySelector('#ai-rd-keep-bar');
+      const keepPrev = modal.querySelector('#ai-rd-keep-preview');
+      const keepBtn = modal.querySelector('#ai-rd-keep-btn');
+
+      const checkSelection = () => {
+        if (modal.dataset.open !== 'true') return;
+        const sel = window.getSelection();
+        const txt = String(sel || '').replace(/\s+/g, ' ').trim();
+        if (txt.length >= 10 && sel?.anchorNode && bodyEl.contains(sel.anchorNode)) {
+          selectedQuote = txt.slice(0, 600);
+          keepPrev.textContent = `“${selectedQuote.slice(0, 72)}${selectedQuote.length > 72 ? '…' : ''}”`;
+          keepBar.hidden = false;
+        } else {
+          selectedQuote = '';
+          keepBar.hidden = true;
+        }
+      };
+      document.addEventListener('selectionchange', checkSelection);
+
+      keepBtn.addEventListener('click', () => {
+        if (!selectedQuote) return;
+        const quote = selectedQuote;
+        close();
+        document.querySelector('.dock [data-view="keep"]')?.click();
+        setTimeout(() => {
+          const ta = document.getElementById('thought');
+          if (ta) {
+            ta.value = quote;
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            ta.focus();
+          }
+        }, 120);
+      });
+
+      return modal;
+    };
+
+    const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    const openReader = async (url, fallbackTitle = '') => {
+      if (!url) return;
+      const m = ensureModal();
+      activeUrl = url;
+      let host = '';
+      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+      const hostEl = m.querySelector('#ai-rd-host');
+      const extEl = m.querySelector('#ai-rd-ext');
+      const bodyEl = m.querySelector('#ai-rd-body');
+      const scrollEl = m.querySelector('#ai-rd-scroll');
+      m.querySelector('#ai-rd-keep-bar').hidden = true;
+
+      hostEl.textContent = host || 'Reader';
+      extEl.href = url;
+      bodyEl.innerHTML = `
+        <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host || 'Loading…')}</h2>
+        <p class="ai-rd-loading">Opening inside Afterimage…</p>
+      `;
+      scrollEl.scrollTop = 0;
+      m.dataset.open = 'true';
+      m.setAttribute('aria-hidden', 'false');
+      try { window.__AI_HAPTIC?.('tick'); } catch {}
+
+      try {
+        const res = await origFetch(`/api/reader?url=${encodeURIComponent(url)}`);
+        const data = await res.json().catch(() => null);
+        if (activeUrl !== url || m.dataset.open !== 'true') return;
+        if (!data || !data.ok) {
+          bodyEl.innerHTML = `
+            <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host)}</h2>
+            <p class="ai-rd-desc">This page couldn’t be extracted into reader view.</p>
+            <a class="ai-rd-open-cta" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original page ↗</a>
+          `;
+          return;
+        }
+        hostEl.textContent = data.site || data.host || host;
+        extEl.href = data.url || url;
+
+        const imgHtml = data.image
+          ? `<img class="ai-rd-img" src="${esc(data.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />`
+          : '';
+        const metaParts = [data.site || data.host, data.author].filter(Boolean);
+        const metaHtml = metaParts.length ? `<div class="ai-rd-meta">${esc(metaParts.join(' · '))}</div>` : '';
+
+        if (data.mode === 'article' && Array.isArray(data.blocks) && data.blocks.length) {
+          const blocksHtml = data.blocks.map((b) => {
+            if (b.tag === 'h2' || b.tag === 'h3') return `<h3 class="ai-rd-h">${esc(b.text)}</h3>`;
+            if (b.tag === 'blockquote') return `<blockquote class="ai-rd-q">${esc(b.text)}</blockquote>`;
+            return `<p class="ai-rd-p">${esc(b.text)}</p>`;
+          }).join('');
+          bodyEl.innerHTML = `
+            ${metaHtml}
+            <h2 class="ai-rd-title" id="ai-rd-title">${esc(data.title || fallbackTitle || host)}</h2>
+            ${imgHtml}
+            ${blocksHtml}
+            <div class="ai-rd-end">
+              <a class="ai-rd-open-cta" href="${esc(data.url || url)}" target="_blank" rel="noopener noreferrer">Read full source on ${esc(data.host || host)} ↗</a>
+            </div>
+          `;
+        } else {
+          bodyEl.innerHTML = `
+            ${metaHtml}
+            <h2 class="ai-rd-title" id="ai-rd-title">${esc(data.title || fallbackTitle || host)}</h2>
+            ${imgHtml}
+            ${data.description ? `<p class="ai-rd-desc">${esc(data.description)}</p>` : '<p class="ai-rd-desc">This reference is an interactive page or directory that can’t be extracted directly.</p>'}
+            <div class="ai-rd-end">
+              <a class="ai-rd-open-cta" href="${esc(data.url || url)}" target="_blank" rel="noopener noreferrer">Continue on ${esc(data.host || host)} ↗</a>
+            </div>
+          `;
+        }
+      } catch {
+        if (activeUrl !== url || m.dataset.open !== 'true') return;
+        bodyEl.innerHTML = `
+          <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host)}</h2>
+          <p class="ai-rd-desc">Couldn’t load reader view while offline or blocked.</p>
+          <a class="ai-rd-open-cta" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original page ↗</a>
+        `;
+      }
+    };
+
+    window.__AI_OPEN_READER = openReader;
+
+    // Intercept #read-more clicks in Drift so references open inside Afterimage
+    document.addEventListener('click', (ev) => {
+      const a = ev.target?.closest?.('#read-more');
+      if (!a || !a.href || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+      ev.preventDefault();
+      openReader(a.href, a.title || a.dataset.tip || '');
+    }, true);
+  }
+
   function boot() {
+    initOfflineSync();
+    initCosmosBackNav();
+    initInAppReader();
     initAppDialog();
     initDockSlider();
     initCosmosUnlockGate();

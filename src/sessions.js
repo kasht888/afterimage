@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { isAbsolute, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join } from 'node:path';
 import { createDrift, createDriftStore } from './drift.js';
 import { createFeedbackStore } from './feedbackStore.js';
 import { createPipeline } from './pipeline.js';
@@ -49,12 +50,30 @@ export function createSessionManager(rootDir, llm, media = null) {
     const synthPath = singleUser ? null : join(dataDir, 'sessions', sid, 'synthesis.md');
     const driftPath = singleUser ? null : join(dataDir, 'sessions', sid, 'drift.json');
     const feedbackPath = singleUser ? join(dataDir, 'feedback.json') : join(dataDir, 'sessions', sid, 'feedback.json');
+    const trailsPath = singleUser ? join(dataDir, 'trails.json') : join(dataDir, 'sessions', sid, 'trails.json');
     const store = createSynthesisStore(rootDir, synthPath);
     const driftStore = createDriftStore(rootDir, driftPath);
     const feedbackStore = createFeedbackStore(feedbackPath);
     const pipeline = createPipeline(rootDir, store, llm, driftStore, media, feedbackStore);
     const drift = createDrift(rootDir, store, driftStore, llm, feedbackStore);
-    return { sid, store, driftStore, feedbackStore, pipeline, drift };
+    const readTrails = () => {
+      try {
+        if (!existsSync(trailsPath)) return [];
+        const parsed = JSON.parse(readFileSync(trailsPath, 'utf8'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    };
+    const writeTrails = (list) => {
+      const clean = Array.isArray(list) ? list.slice(0, 120) : [];
+      try {
+        mkdirSync(dirname(trailsPath), { recursive: true });
+        writeFileSync(trailsPath, JSON.stringify(clean), 'utf8');
+      } catch {}
+      return clean;
+    };
+    return { sid, store, driftStore, feedbackStore, pipeline, drift, readTrails, writeTrails };
   }
 
   function getContext(sid) {

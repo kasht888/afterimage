@@ -8,6 +8,7 @@ import { convertSource } from './converter.js';
 import { createEventLogger } from './eventLog.js';
 import { createLLMClient, loadEnv } from './llmClient.js';
 import { createMediaFetcher } from './mediaFetch.js';
+import { fetchReaderContent } from './reader.js';
 import { createSessionManager } from './sessions.js';
 import { loadSkills } from './skillLoader.js';
 import { synthesisToUiState } from './uiAdapter.js';
@@ -303,6 +304,12 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, { url: null }, 'application/json; charset=utf-8', 'public, max-age=3600');
     }
 
+    if (req.method === 'GET' && path === '/api/reader') {
+      const targetUrl = url.searchParams.get('url') || '';
+      const data = await fetchReaderContent(targetUrl);
+      return send(req, res, data.ok ? 200 : 400, data, 'application/json; charset=utf-8', 'public, max-age=1800');
+    }
+
     if (req.method === 'GET' && path === '/api/source') {
       const q = url.searchParams.get('q') || '';
       const src = url.searchParams.get('src') || '';
@@ -332,6 +339,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
       const uiState = synthesisToUiState(ctx.store.read(), ctx.driftStore.read());
       uiState.models = llm.listModels();
+      uiState.savedTrails = ctx.readTrails();
       const curUser = auth.getUser(req);
       uiState.user = curUser ? { username: curUser.username, avatar: curUser.avatar || null } : null;
       const stateJson = inlineJSON(uiState);
@@ -349,6 +357,19 @@ const server = http.createServer(async (req, res) => {
       }
       const doc = ctx.store.read();
       return send(req, res, 200, doc.raw_markdown, 'text/plain; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'GET' && path === '/api/trails') {
+      return send(req, res, 200, { trails: ctx.readTrails() }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/trails') {
+      const body = await readJSON(req);
+      if (!Array.isArray(body.trails)) {
+        return send(req, res, 400, { error: 'trails array is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      const saved = ctx.writeTrails(body.trails);
+      return send(req, res, 200, { ok: true, count: saved.length }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
     if (req.method === 'GET' && path === '/api/synthesis') {

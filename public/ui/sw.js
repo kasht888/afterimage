@@ -1,16 +1,35 @@
-// Afterimage Service Worker — network-first for live freshness, offline shell fallback
-const CACHE_NAME = 'afterimage-shell-v1';
+// Afterimage Service Worker — full offline shell + network-first live freshness
+const CACHE_NAME = 'afterimage-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/live-overrides.css',
+  '/mobile-overrides.css',
+  '/bot-avatar.js',
+  '/holo-share.js',
+  '/cosmos-constellation.js',
+  '/live-extras.js',
+  '/trails-redesign.js',
+  '/mobile-ux.js',
 ];
+
+const isCacheablePath = (pathname) => (
+  pathname === '/' ||
+  pathname === '/index.html' ||
+  pathname === '/manifest.webmanifest' ||
+  pathname.startsWith('/assets/') ||
+  pathname.startsWith('/icons/') ||
+  pathname.startsWith('/scenes/') ||
+  /^\/(live-overrides|mobile-overrides)\.css$/i.test(pathname) ||
+  /^\/(bot-avatar|holo-share|cosmos-constellation|live-extras|trails-redesign|mobile-ux)\.js$/i.test(pathname)
+);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
+      .then((cache) => Promise.all(SHELL_ASSETS.map((u) => cache.add(u).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -28,26 +47,25 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Never cache API, admin, or auth endpoints
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return;
 
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response && response.ok && (request.mode === 'navigate' || url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/'))) {
+        if (response && response.ok && (request.mode === 'navigate' || isCacheablePath(url.pathname))) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
         }
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(request);
+        const cached = (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true }));
         if (cached) return cached;
         if (request.mode === 'navigate') {
           const fallback = await caches.match('/');
           if (fallback) return fallback;
         }
-        return new Response('Offline — reconnect to keep drifting in Afterimage.', {
+        return new Response('Offline — reconnect to sync with Afterimage.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         });
