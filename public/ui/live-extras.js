@@ -825,7 +825,7 @@
 				alpha: 1,
 				bounce: true,
 				speed: .42,
-				phone: { fitW: 1.25, heart: [.4, .42], at: [.64, .75], alpha: 1.6 }
+				phone: { fitW: 2, heart: [.4, .42], at: [.55, .76], alpha: 1.4 }
 			},
 			{
 				name: "tiger",
@@ -835,7 +835,7 @@
 				own: .85,
 				alpha: 1.5,
 				bounce: false,
-				phone: { fitW: 1.3, heart: [.5, .5], at: [.5, .76], alpha: 2.4 }
+				phone: { fitW: 2, heart: [.7, .75], follow: { from: 96, to: 200, x: .3 }, at: [.5, 1], alpha: 2 }
 			},
 			{
 				name: "clouds",
@@ -845,7 +845,7 @@
 				alpha: 1.25,
 				bounce: true,
 				ramp: " .·:*oO0@@",
-				phone: { fitW: 1.5, heart: [.5, .5], at: [.5, .74], alpha: 2 }
+				phone: { fitW: 0, at: null, align: [.5, .5], heart: [.5, .5], alpha: 1.5 }
 			},
 			{
 				name: "koi",
@@ -855,7 +855,7 @@
 				alpha: 1.15,
 				bounce: false,
 				speed: .55,
-				phone: { fitW: 1.4, heart: [.5, .5], at: [.5, .74], alpha: 1.9 }
+				phone: { turn: true, fitW: 1, heart: [.5, .5], at: [.5, .5], alpha: 1.5 }
 			}
 		];
 		const loginPhone = matchMedia("(max-width: 640px)");
@@ -911,21 +911,26 @@
 			const ctx = bloom.getContext("2d");
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			ctx.clearRect(0, 0, w, h);
+			const loop = scene.bounce ? film.frames * 2 - 2 : film.frames;
+			const at = Math.floor(reel) % loop;
+			const frame = at < film.frames ? at : loop - at;
 			const sc = loginPhone.matches && scene.phone ? { ...scene, ...scene.phone } : scene;
-			const ch = sc.fitW ? w * sc.fitW / (film.cols * .6) : sc.at ? h * sc.height / film.rows : Math.max(h / film.rows, w / (film.cols * .6));
+			if (sc.follow) sc.heart = [sc.heart[0] + (sc.follow.x - sc.heart[0]) * Math.min(1, Math.max(0, (frame - sc.follow.from) / (sc.follow.to - sc.follow.from))), sc.heart[1]];
+			const [W, H] = sc.turn ? [h, w] : [w, h];
+			const toScreen = (x, y) => sc.turn ? [w - y, x] : [x, y];
+			if (sc.turn) ctx.setTransform(0, ratio, -ratio, 0, w * ratio, 0);
+			const ch = sc.fitW ? W * sc.fitW / (film.cols * .6) : sc.at ? H * sc.height / film.rows : Math.max(H / film.rows, W / (film.cols * .6));
 			const cw = ch * .6;
 			const [gw, gh] = [film.cols * cw, film.rows * ch];
-			const [gx, gy] = sc.at ? [w * sc.at[0] - gw * sc.heart[0], h * sc.at[1] - gh * sc.heart[1]] : [(w - gw) * sc.align[0], (h - gh) * sc.align[1]];
+			const [gx, gy] = sc.at ? [W * sc.at[0] - gw * sc.heart[0], H * sc.at[1] - gh * sc.heart[1]] : [(W - gw) * sc.align[0], (H - gh) * sc.align[1]];
+			const [hx, hy] = toScreen(gx + gw * sc.heart[0], gy + gh * sc.heart[1]);
 			flowerAt = {
-				x: gx + gw * sc.heart[0],
-				y: gy + gh * sc.heart[1],
+				x: hx,
+				y: hy,
 				r: gh * .12
 			};
 			ctx.font = `${ch.toFixed(2)}px ui-monospace, Menlo, monospace`;
 			ctx.textBaseline = "top";
-			const loop = scene.bounce ? film.frames * 2 - 2 : film.frames;
-			const at = Math.floor(reel) % loop;
-			const frame = at < film.frames ? at : loop - at;
 			const cells = film.cells.subarray(frame * film.cols * film.rows, (frame + 1) * film.cols * film.rows);
 			const now = performance.now();
 			while (holes.length && now - holes[0].at > HOLE) holes.shift();
@@ -950,8 +955,9 @@
 					const v = cells[r * film.cols + c];
 					if (!v) continue;
 					const [x, y] = [gx + c * cw, gy + r * ch];
-					if (x > w || x < -cw) continue;
-					if (holes.length && holes.some((o) => Math.hypot(x - o.x, y - o.y) < o.r * (1 - (now - o.at) / HOLE))) continue;
+					if (x > W || x < -cw) continue;
+					const [sx, sy] = toScreen(x, y);
+					if (holes.length && holes.some((o) => Math.hypot(sx - o.x, sy - o.y) < o.r * (1 - (now - o.at) / HOLE))) continue;
 					const light = ((v & 15) + .5) / 10 * (.85 + Math.random() * .3);
 					const ramp = scene.ramp || FLOWER_RAMP;
 					const glyph = ramp[Math.min(ramp.length - 1, Math.max(1, Math.floor(light * ramp.length)))];
@@ -963,7 +969,7 @@
 					const tone = (n, e) => Math.round(n * (1 - blue) + e * blue);
 					ctx.fillStyle = `rgba(${tone(R, 200)}, ${tone(G, 192)}, ${tone(B, 255)}, ${((.12 + light * (.6 + pulse * .3)) * sc.alpha).toFixed(3)})`;
 					ctx.fillText(glyph, x, y);
-					if ((v & 15) >= 4 && x > 0 && x < w - cw && y > 0 && y < h - ch) lit.push(x + cw / 2, y + ch / 2);
+					if ((v & 15) >= 4 && x > 0 && x < W - cw && y > 0 && y < H - ch) lit.push(...toScreen(x + cw / 2, y + ch / 2));
 				}
 			}
 		};
@@ -3472,7 +3478,8 @@
       const tNode = (curId && window.__AI?.T?.[curId]) || {};
       const domTitle = document.querySelector('#drift .fovea .title')?.textContent?.trim() || '';
       const domText = document.querySelector('#drift .fovea :is(.text, blockquote, .lines)')?.textContent?.replace(/\s+/g, ' ').trim() || '';
-      const domSrc = document.querySelector('#drift .fovea .source')?.textContent?.trim() || '';
+      const srcEl = document.querySelector('#drift .fovea .source');
+      const domSrc = [...(srcEl?.querySelectorAll('span') || [])].map((el) => el.textContent.trim()).filter(Boolean).join(' · ') || srcEl?.textContent?.trim() || '';
       const domForm = document.querySelector('#drift .fovea .form')?.textContent?.trim() || '';
       const srcStr = Array.isArray(d.source) ? d.source.filter(Boolean).join(' · ') : (d.source || tNode.src?.join(' · ') || domSrc);
       window.__AI_OPEN_SHARE({
@@ -3492,7 +3499,7 @@
       const meta = root?.querySelector('.smeta')?.textContent?.trim() || '';
       const countMatch = meta.match(/(\d+)/);
       const items = root ? root.querySelectorAll('.sitem') : [];
-      const cuts = root ? root.querySelectorAll('.cut .ctext, .cut .sugg').length : 0;
+      const cuts = root ? root.querySelectorAll('.cut:not(.empty)').length : 0;
       const firstQuote = items[0]?.querySelector('.quote, .lit, p')?.textContent?.trim() || subtitle || title;
       window.__AI_OPEN_SHARE({
         kind: 'trail',
@@ -3521,6 +3528,7 @@
           kind: 'trail',
           title: 'afterimage',
           subtitle: `${keeps.length} KEEPS · ${ids.length} STARS`,
+          rows: [['Kind', 'Cosmos'], ['Keeps', keeps.length], ['Stars', ids.length]],
           count: Math.max(1, keeps.length || ids.length),
           cuts: Math.min(4, Math.floor(keeps.length / 2)),
           quote: latest?.lit || latest?.title || 'A constellation of kept thoughts.',

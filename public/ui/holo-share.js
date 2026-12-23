@@ -100,13 +100,27 @@
 		}
 		return d;
 	}
+	function sourceParts(source) {
+		const out = { name: "", year: "", page: "", time: "" };
+		const names = [];
+		for (const part of String(source).replace(/\s*\(((?:c\. ?)?\d{4})\)\s*$/, " · $1").split(" · ")) {
+			const p = part.trim();
+			if (/^(c\. ?)?\d{4}( edition)?$/i.test(p)) out.year = p;
+			else if (/^pp?\. ?\d/i.test(p)) out.page = p.replace(/^pp?\. ?/i, "");
+			else if (/^\d\d:\d\d:\d\d/.test(p)) out.time = p;
+			else if (out.time) out.time += ` · ${p}`;
+			else if (p) names.push(p);
+		}
+		out.name = names.join(" · ");
+		return out;
+	}
 	function buildShareData(opts = {}) {
 		const nowStr = new Date().toLocaleDateString("en-GB", {
 			day: "numeric",
 			month: "short",
 			year: "numeric"
 		}).toLowerCase();
-		const user = window.__AI?.user?.username || "kasht888";
+		const user = window.__AI?.user?.username || "a guest";
 		const allNodes = Object.keys(window.__AI?.T || {});
 		const totalKeeps = allNodes.filter((k) => window.__AI.T[k]?.mine).length || 1;
 		if (opts.kind === "trail") {
@@ -114,15 +128,13 @@
 			const cuts = Math.max(0, Number(opts.cuts || 0));
 			return {
 				cardName: clip(opts.title || "afterimage", 22),
-				cardType: clip(opts.subtitle || `TRAIL · ${count} TRACES`, 26),
-				cardNumber: nowStr,
-				illustrator: user,
-				rarity: 5,
+				rows: [
+					...(opts.rows || [["Kind", "Trail"], ["Traces", count], ["Cuts", cuts]]),
+					["Shared by", user],
+					["Shared on", nowStr]
+				],
 				quote: opts.quote || opts.subtitle || "A connected trail of afterimages.",
 				flavour: clip(opts.flavour || opts.subtitle || "Seen only on the coldest nights, where the whole sky burns green.", 110),
-				setName: "trailmaxxing",
-				edition: "1st Edition",
-				rarityLabel: "Ultra Rare",
 				stats: [
 					{
 						label: "Traces",
@@ -142,20 +154,23 @@
 		}
 		const title = opts.title || "afterimage";
 		const form = String(opts.form || "PASSAGE").toUpperCase();
-		const source = opts.source || "FEELS LIKE AFTERIMAGE";
+		const source = opts.source || "";
+		const from = sourceParts(source);
 		const text = opts.text || "";
 		const essence = opts.essence || "Seen only on the coldest nights, where the whole sky burns green.";
 		return {
 			cardName: "afterimage",
-			cardType: clip(source || form, 26),
-			cardNumber: nowStr,
-			illustrator: user,
-			rarity: 5,
+			rows: [
+				["Kind", form],
+				["From", clip(from.name, 80)],
+				["Year", from.year],
+				["Page", from.page],
+				["Timecode", from.time],
+				["Shared by", user],
+				["Shared on", nowStr]
+			].filter(([, value]) => value),
 			quote: text || title,
 			flavour: clip(essence || title, 110),
-			setName: "trailmaxxing",
-			edition: "1st Edition",
-			rarityLabel: "Ultra Rare",
 			stats: [
 				{
 					label: "Depth",
@@ -360,7 +375,88 @@
 		sky: film || sky,
 		mark
 	}));
-	function drawDossier(canvas, data, scale, { sky, mark }, t = 99, live = false) {
+	const facePtr = { x: 0, y: 0 }, faceBox = { fx: .8, fy: .22 };
+	addEventListener("pointermove", (e) => {
+		const d = document.querySelector("#hfb-dossier");
+		if (!d) return;
+		const r = d.getBoundingClientRect(), reach = Math.max(r.width, 420);
+		facePtr.x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width * faceBox.fx) / reach));
+		facePtr.y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height * faceBox.fy) / reach));
+	}, { passive: true });
+	const faces = new Map();
+	function faceOf() {
+		const AV = window.AfterimageAvatar, PX = window.Pixel;
+		const code = AV?.getStoredCode?.(), st = code && AV.decode?.(code);
+		if (!st || !PX?.Renderer) return ledStill();
+		if (faces.has(code)) return Promise.resolve(faces.get(code));
+		const cv = document.createElement("canvas");
+		cv.width = cv.height = 512;
+		let R;
+		try { R = new PX.Renderer(cv); } catch { return ledStill(); }
+		const pal = PX.palette(st, "led"), light = PX.lightOf(st);
+		let sx = 0, sy = 0, vx = 0, vy = 0, key = "";
+		const face = {
+			colour: st.colour,
+			frame(px, py, dt = 1 / 60) {
+				if (px == null) sx = sy = vx = vy = 0;
+				else {
+					dt = Math.min(dt, .05);
+					vx += (120 * (px - sx) - 14 * vx) * dt; sx += vx * dt;
+					vy += (120 * (py - sy) - 14 * vy) * dt; sy += vy * dt;
+				}
+				const k = sx.toFixed(2) + sy.toFixed(2);
+				if (k !== key) { R.drawScene(st, { t: 0, open: 1, lookX: sx, lookY: sy }); key = k; }
+				R.render({ cells: st.cells || 64, rot: [sy * .3, sx * .46, 0], pos: [0, -.04, 0], scale: [1, 1], card: .84, look: "led", pal, outline: false, parts: [],
+					shadow: [0, -.585, .36, .06], light, reveal: 1, groundCode: 1, bg: [0, 0, 0], dim: [1, 1, 1], dimA: 0 }, 512, 512);
+				return cv;
+			}
+		};
+		faces.set(code, face);
+		return Promise.resolve(face);
+	}
+	function ledStill() {
+		const AV = window.AfterimageAvatar;
+		if (!AV?.renderSVG) return Promise.resolve(null);
+		const svg = AV.renderSVG(AV.getStoredCode(), 200);
+		const n = +(svg.match(/viewBox="0 0 (\d+)/) || [])[1];
+		if (!n) return Promise.resolve(null);
+		return new Promise((resolve) => {
+			const img = new Image();
+			img.onerror = () => resolve(null);
+			img.onload = () => {
+				const g = document.createElement("canvas");
+				g.width = g.height = n;
+				const gc = g.getContext("2d", { willReadFrequently: true });
+				gc.imageSmoothingEnabled = false;
+				gc.drawImage(img, 0, 0, n, n);
+				const px = gc.getImageData(0, 0, n, n).data;
+				const u = 12, led = document.createElement("canvas");
+				led.width = led.height = n * u;
+				const c = led.getContext("2d");
+				const dots = (lit, r) => {
+					for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+						const i = (y * n + x) * 4;
+						if ((px[i + 3] > 128) !== lit) continue;
+						if (lit) c.fillStyle = `rgb(${px[i]},${px[i + 1]},${px[i + 2]})`;
+						else c.globalAlpha = .55 * Math.max(0, 1 - Math.hypot((x + .5) / n * 2 - 1, (y + .5) / n * 2 - 1) ** 2);
+						c.beginPath();
+						c.arc((x + .5) * u, (y + .5) * u, r * u, 0, Math.PI * 2);
+						c.fill();
+					}
+					c.globalAlpha = 1;
+				};
+				c.filter = "blur(5px)";
+				c.globalCompositeOperation = "lighter";
+				dots(true, .5);
+				c.filter = "none";
+				c.globalCompositeOperation = "source-over";
+				dots(true, .4);
+				resolve(led);
+			};
+			img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+		});
+	}
+	function drawDossier(canvas, data, scale, { sky, mark, face }, t = 99, live = false) {
 		const W = CARD_W, H = CARD_H;
 		if (canvas.width !== W * scale) {
 			canvas.width = W * scale;
@@ -370,20 +466,12 @@
 		const grow = (from, span) => Math.min(1, Math.max(0, (t - from) / span)) ** .5;
 		const ctx = canvas.getContext("2d");
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
-		ctx.fillStyle = "#060608";
-		ctx.fillRect(0, 0, W, H);
+		ctx.clearRect(0, 0, W, H);
 		if ("letterSpacing" in ctx) ctx.letterSpacing = "0.6px";
 		const L = 10, R = W - 10, T = 10, B = H - 10;
-		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, yRows = yQuote + 82, rowH = 17;
-		const rows = [
-			["Name", data.cardName],
-			["Source", data.cardType],
-			["Set", `${data.setName} · ${data.edition}`],
-			["Rarity", `${data.rarityLabel} ${"★".repeat(data.rarity || 0)}`],
-			["Illus.", data.illustrator],
-			["No.", data.cardNumber]
-		];
-		const yStats = yRows + rowH * rows.length, yFlav = B;
+		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, rowH = 17;
+		const rows = data.rows;
+		const yStats = yQuote + 82 + rowH * 6, yRows = yStats - rowH * rows.length, yFlav = B;
 		ctx.save();
 		ctx.shadowColor = GLOW;
 		ctx.shadowBlur = 5;
@@ -433,7 +521,22 @@
 		}
 		asciiPanel(ctx, sky, L + 9, yTop + 21, ySplit - L - 18, yQuote - yTop - 30, 3.6, true, live && !sky?.videoWidth ? t : 0, grow(.1, .8));
 		ctx.strokeRect(ySplit + 6.5, yTop + 6.5, R - ySplit - 13, yQuote - yTop - 13);
-		emblemAscii(ctx, ySplit + 9, yTop + 9, R - ySplit - 18, yQuote - yTop - 18, 3, grow(.3, .8) * (live ? .85 + .15 * Math.sin(t * 2.2) : 1));
+		const glow = grow(.3, .8) * (live ? .85 + .15 * Math.sin(t * 2.2) : 1);
+		if (face) {
+			const bw = R - ySplit - 18, bh = yQuote - yTop - 18, sz = Math.min(bw, bh) * 1.15;
+			faceBox.fx = (ySplit + 9 + bw / 2) / W;
+			faceBox.fy = (yTop + 9 + bh / 2) / H;
+			const fx = ySplit + 9 + (bw - sz) / 2, fy = yTop + 9 + (bh - sz) / 2, on = grow(.3, .8);
+			faceBox.x = fx / W; faceBox.y = fy / H; faceBox.w = sz / W; faceBox.h = sz / H;
+			if (!canvas.isConnected) {
+				ctx.globalAlpha = on;
+				ctx.filter = `saturate(1.6) brightness(.82)${face.colour ? ` drop-shadow(0 0 ${sz * .045}px ${face.colour}66)` : ""}`;
+				ctx.drawImage(face.frame ? face.frame(null, null) : face, fx, fy, sz, sz);
+				ctx.filter = "none";
+				ctx.globalAlpha = 1;
+			}
+		}
+		else emblemAscii(ctx, ySplit + 9, yTop + 9, R - ySplit - 18, yQuote - yTop - 18, 3, glow);
 		ctx.textBaseline = "top";
 		ctx.font = `600 8.5px ${MONO}`;
 		quoteLines(ctx, data.quote, R - L - 16, 6).forEach((line, i) => ctx.fillText(typed(line, .4 + i * .7), L + 8, yQuote + 7 + i * 12));
@@ -445,7 +548,9 @@
 			const lw = ctx.measureText(label.toUpperCase()).width;
 			ctx.fillText(typed(label.toUpperCase(), .8 + i * .12, 40), L + 8, y);
 			ctx.textAlign = "right";
-			ctx.fillText(typed(fit(ctx, String(value).toUpperCase(), R - L - 26 - lw), 1 + i * .12, 50), R - 8, y);
+			const text = String(value).toUpperCase(), room = R - L - 26 - lw;
+			if (label === "From") for (let px = 8.25; px >= 6 && ctx.measureText(text).width > room; px -= .25) ctx.font = `700 ${px}px ${MONO}`;
+			ctx.fillText(typed(fit(ctx, text, room), 1 + i * .12, 50), R - 8, y);
 		});
 		ctx.textAlign = "left";
 		const gx = L + 8, gy = yStats + 8, gw = 118, gh = yFlav - yStats - 16;
@@ -480,6 +585,7 @@
 			ctx.textAlign = "left";
 		});
 		ctx.restore();
+		if (canvas.isConnected) return;
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		const bloom = document.createElement("canvas");
 		bloom.width = canvas.width;
@@ -492,31 +598,20 @@
 		ctx.drawImage(bloom, 0, 0);
 		ctx.restore();
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
-		ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
-		for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, .7);
-		let seed = 11;
-		const rnd = () => {
-			seed = seed * 16807 % 0x7fffffff;
-			return seed / 0x7fffffff;
-		};
-		ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-		for (let i = 0; i < 900; i++) ctx.fillRect(rnd() * W, rnd() * H, .6, .6);
-		const v = ctx.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75);
-		v.addColorStop(0, "rgba(0,0,0,0)");
-		v.addColorStop(1, "rgba(0,0,0,0.5)");
-		ctx.fillStyle = v;
-		ctx.fillRect(0, 0, W, H);
-		if (live) {
-			ctx.fillStyle = `rgba(0, 0, 0, ${.04 + .04 * Math.random()})`;
-			ctx.fillRect(0, 0, W, H);
-		}
 	}
 	async function renderCardPng(data) {
 		const cv = document.createElement("canvas");
-		drawDossier(cv, data, 4, await loadArt());
+		drawDossier(cv, data, 4, { ...(await loadArt()), face: await faceOf() });
+		const out = document.createElement("canvas");
+		out.width = cv.width;
+		out.height = cv.height;
+		const oc = out.getContext("2d");
+		oc.fillStyle = "#060608";
+		oc.fillRect(0, 0, out.width, out.height);
+		oc.drawImage(cv, 0, 0);
 		const a = document.createElement("a");
 		a.download = `afterimage-${Date.now()}.png`;
-		a.href = cv.toDataURL("image/png");
+		a.href = out.toDataURL("image/png");
 		a.click();
 	}
 	let modal = null;
@@ -543,7 +638,6 @@
 		}
 		const holoGrad = `linear-gradient(125deg, ${ADV.holoPink} 0%, ${ADV.holoBlue} 18%, ${ADV.holoMint} 34%, #FFFFFF 48%, ${ADV.holoYellow} 60%, ${ADV.holoTint} 78%, ${ADV.holoPink} 100%)`;
 		const glareGrad = `linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0) 62%)`;
-		const starsHtml = Array.from({ length: 5 }, (_, i) => `<svg viewBox="0 0 12 12" width="10" height="10" style="display:block"><path d="M6 0.8 L7.5 4.2 L11.2 4.6 L8.4 7.1 L9.2 10.8 L6 8.9 L2.8 10.8 L3.6 7.1 L0.8 4.6 L4.5 4.2 Z" fill="${i < data.rarity ? ADV.textColor : "rgba(0,0,0,0.12)"}"/></svg>`).join("");
 		const statsHtml = data.stats.map((s, i) => `
       <div class="hfb-stat-row" style="top:${258 + i * 20}px">
         <span class="hfb-stat-lab">${esc(s.label)}</span>
@@ -573,11 +667,19 @@
     `;
 		const dossier = modal.querySelector("#hfb-dossier");
 		const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-		loadArt().then((art) => {
+		Promise.all([loadArt(), faceOf()]).then(([base, face]) => {
+			const art = { ...base, face };
 			const res = Math.min(4, (devicePixelRatio || 1) * (layout.scale || 1));
 			const born = performance.now();
-			let lastDraw = 0;
+			let lastDraw = 0, lastFace = born;
 			art.film?.play().catch(() => {});
+			const led = face && document.createElement("canvas");
+			if (led) {
+				led.className = "hfb-led";
+				led.setAttribute("aria-hidden", "true");
+				Object.assign(led.style, { position: "absolute", pointerEvents: "none", filter: `saturate(1.6) brightness(.82) drop-shadow(0 0 7px ${face.colour ? face.colour + "66" : "transparent"})`, opacity: "0", transition: "opacity .8s ease .3s" });
+				dossier.after(led);
+			}
 			const play = (now) => {
 				if (modal.dataset.open !== "true" || !dossier.isConnected) {
 					art.film?.pause();
@@ -586,6 +688,15 @@
 				if (now - lastDraw > 70) {
 					lastDraw = now;
 					drawDossier(dossier, data, res, art, calm ? 99 : (now - born) / 1e3, !calm);
+				}
+				if (led && faceBox.w) {
+					Object.assign(led.style, { left: faceBox.x * 100 + "%", top: faceBox.y * 100 + "%", width: faceBox.w * 100 + "%", height: faceBox.h * 100 + "%", opacity: "1" });
+					const px = Math.round(led.clientWidth * Math.min(2, devicePixelRatio || 1));
+					if (px && led.width !== px) led.width = led.height = px;
+					const lc = led.getContext("2d");
+					lc.clearRect(0, 0, led.width, led.height);
+					lc.drawImage(face.frame ? face.frame(calm ? null : facePtr.x, calm ? null : facePtr.y, (now - lastFace) / 1e3) : face, 0, 0, led.width, led.height);
+					lastFace = now;
 				}
 				if (!calm) requestAnimationFrame(play);
 			};
