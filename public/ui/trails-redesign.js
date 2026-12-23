@@ -962,8 +962,12 @@
         inset 0 -1px 2px rgba(255, 255, 255, 0.26),
         0 8px 22px rgba(0, 0, 0, 0.34);
     }
-    .ai-f-btn:active {
+    .ai-f-btn:active:not(:disabled) {
       transform: scale(0.96);
+    }
+    .ai-f-btn:disabled {
+      opacity: 0.42;
+      cursor: default;
     }
     .ai-f-btn.is-active-mode {
       border-color: rgba(255, 255, 255, 0.42);
@@ -1218,7 +1222,9 @@
 
     /* Bottom Liquid Glass Carousel Controls Bar */
     .ai-c-nav {
-      flex: none;
+      flex: 0 0 auto;
+      position: relative;
+      z-index: 4;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1401,8 +1407,7 @@
       cursor: auto;
     }
     .ai-f-sheet.is-trail-mode .ai-c-slide-kicker,
-    .ai-f-sheet.is-trail-mode .ai-c-end-note,
-    .ai-f-sheet.is-trail-mode .ai-c-nav {
+    .ai-f-sheet.is-trail-mode .ai-c-end-note {
       display: none !important;
     }
     .ai-f-sheet.is-trail-mode .ai-c-note-slot {
@@ -2356,8 +2361,12 @@
         const suggestBtn = document.createElement('button');
         suggestBtn.type = 'button';
         suggestBtn.className = 'ai-f-btn';
+        suggestBtn.disabled = traceCount < 2;
+        if (traceCount < 2) suggestBtn.title = 'Add at least 2 traces to suggest a cut';
         suggestBtn.innerHTML = `<span class="lbl-full">Suggest a cut</span><span class="lbl-short">Suggest</span>`;
-        suggestBtn.addEventListener('click', () => shead.querySelector('#sSuggest')?.click());
+        suggestBtn.addEventListener('click', () => {
+          if (traceCount >= 2) shead.querySelector('#sSuggest')?.click();
+        });
 
         const modeBtn = document.createElement('button');
         modeBtn.type = 'button';
@@ -2416,7 +2425,7 @@
         const dotsPill = nav.querySelector('.ai-c-dots-pill');
         const controlsWrap = nav.querySelector('.ai-c-controls');
         const arrowsWrap = nav.querySelector('.ai-c-arrows');
-        if (traceCount >= 2) controlsWrap.insertBefore(suggestBtn, arrowsWrap);
+        controlsWrap.insertBefore(suggestBtn, arrowsWrap);
         controlsWrap.insertBefore(modeBtn, arrowsWrap);
         controlsWrap.insertBefore(shareBtn, arrowsWrap);
         const prevBtn = nav.querySelector('.ai-c-prev');
