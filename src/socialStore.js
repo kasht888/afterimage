@@ -68,6 +68,7 @@ function readUserSessionTrails(dataDir, user) {
       const list = Array.isArray(raw) ? raw : [];
       for (let i = 0; i < list.length; i++) {
         const s = list[i];
+        if (s?.visibility === 'private') continue;
         const items = Array.isArray(s?.items) ? s.items : [];
         if (!items.length) continue;
         const traces = [];
@@ -106,9 +107,17 @@ function readUserSessionTrails(dataDir, user) {
     } catch {}
   }
 
-  // 2. Fallback: if user has real keeps in synthesis.md but no synced trails.json yet,
+  // Fallback: if user has real keeps in synthesis.md but no synced trails.json yet,
   // group their recent real keeps into a live trail so real accounts still appear.
-  if (!results.length && ledger.length > 0) {
+  // If trails.json exists and every trail inside it was explicitly marked private, respect that privacy.
+  let hasExplicitTrailsFile = false;
+  if (existsSync(trailsPath)) {
+    try {
+      const raw = JSON.parse(readFileSync(trailsPath, 'utf8'));
+      if (Array.isArray(raw) && raw.length > 0) hasExplicitTrailsFile = true;
+    } catch {}
+  }
+  if (!results.length && !hasExplicitTrailsFile && ledger.length > 0) {
     const recent = ledger.slice(-6).reverse();
     const traces = recent.map((k) => ({
       title: cleanStr(k.raw_keep || k.essence || 'Thought', 90),
@@ -249,6 +258,24 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     return false;
   }
 
+  function syncVisibility(uid, trailsList) {
+    if (!uid || !Array.isArray(trailsList)) return;
+    const privateTitles = new Set(
+      trailsList
+        .filter((t) => t?.visibility === 'private' && t?.title)
+        .map((t) => String(t.title).trim().toLowerCase())
+    );
+    if (privateTitles.size > 0) {
+      const db = load();
+      const before = db.trails.length;
+      db.trails = db.trails.filter(
+        (t) => !(t.uid === uid && privateTitles.has(String(t.title || '').trim().toLowerCase()))
+      );
+      if (db.trails.length !== before) save(db);
+    }
+    invalidateScan();
+  }
+
   function removeUser(uid) {
     const db = load();
     db.trails = db.trails.filter((t) => t.uid !== uid);
@@ -293,7 +320,7 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     return next;
   }
 
-  function getSocialCosmos({ uid = null, userEssence = '' } = {}) {
+  function getSocialCosmos({ uid = null, userEssence = '', userTraces = [] } = {}) {
     const db = load();
     const realUsers = auth?.listPublicUsers ? auth.listPublicUsers() : [];
     const userMap = new Map(realUsers.map((u) => [u.uid, u]));
@@ -315,7 +342,7 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
       });
     }
 
-    // 2. Real registered users' trails from their sessions/u_<uid>/ directories
+    // 2. Real registered users' trails from their sessions/u_<uid>/ directories (skips private trails)
     const sessionTrails = scanRealUserTrails(realUsers);
     for (const tr of sessionTrails) {
       const key = `${tr.uid}::${String(tr.title || '').trim().toLowerCase()}`;
@@ -330,15 +357,41 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     const following = uid && Array.isArray(db.follows[uid]) ? db.follows[uid] : [];
     const myPublicIds = uid ? db.trails.filter((t) => t.uid === uid).map((t) => t.id) : [];
 
-    // Rank real trails by essence proximity + collective resonance gravity
+    // Deterministic angle hash for stable starfield placement
+    const hashAngle = (str) => {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return ((h >>> 0) % 3600) / 3600 * Math.PI * 2;
+    };
+
+    // Rank real trails by essence proximity + collective resonance gravity + best personal anchor trace
     const scored = merged.map((tr) => {
-      const sim = userEssence ? essenceSimilarity(userEssence, `${tr.title} ${tr.summary} ${tr.essence}`) : 0.25;
+      const trEss = `${tr.title} ${tr.summary} ${tr.essence}`;
+      let bestSim = userEssence ? essenceSimilarity(userEssence, trEss) : 0.22;
+      let anchorId = null;
+      let anchorTitle = '';
+      if (Array.isArray(userTraces) && userTraces.length) {
+        let topTraceSim = -1;
+        for (const ut of userTraces) {
+          const s = essenceSimilarity(`${ut.title || ''} ${ut.essence || ''} ${ut.text || ''}`, trEss);
+          if (s > topTraceSim) {
+            topTraceSim = s;
+            anchorId = ut.id || null;
+            anchorTitle = cleanStr(ut.title || ut.text || '', 68);
+          }
+        }
+        if (topTraceSim > bestSim) bestSim = topTraceSim;
+      }
+
       let resonance = 0;
       for (const other of merged) {
         if (other.id === tr.id) continue;
         resonance += essenceSimilarity(tr.essence, other.essence);
       }
-      const proximity = Math.max(0.14, Math.min(0.95, 1 - sim * 1.4));
+      const proximity = Math.max(0.14, Math.min(0.95, 1 - bestSim * 1.35));
       const gravity = Math.min(1, 0.32 + resonance * 0.22 + Math.min(0.35, Number(tr.saves || 0) * 0.03));
       return {
         id: tr.id,
@@ -353,15 +406,16 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
         is_following: following.includes(tr.uid),
         is_mine: Boolean(uid && tr.uid === uid),
         published: Boolean(tr.published),
-        match: Number(Math.min(0.99, Math.max(0.12, sim * 1.6)).toFixed(2)),
+        anchor_id: anchorId,
+        anchor_title: anchorTitle,
+        angle: Number(hashAngle(tr.id).toFixed(3)),
+        match: Number(Math.min(0.99, Math.max(0.12, bestSim * 1.65)).toFixed(2)),
         proximity: Number(proximity.toFixed(2)),
         gravity: Number(gravity.toFixed(2)),
         created_at: tr.created_at,
       };
     });
 
-    // Prefer others' trails slightly when sorting so you discover real community trails first,
-    // while still keeping high-match & recently published trails near the top.
     scored.sort((a, b) => {
       const scoreA = a.match * 0.7 + a.gravity * 0.3 + (a.published ? 0.08 : 0);
       const scoreB = b.match * 0.7 + b.gravity * 0.3 + (b.published ? 0.08 : 0);
@@ -381,5 +435,5 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     };
   }
 
-  return { publishTrail, unpublishTrail, removeUser, toggleFollow, recordSave, getSocialCosmos, invalidateScan };
+  return { publishTrail, unpublishTrail, syncVisibility, removeUser, toggleFollow, recordSave, getSocialCosmos, invalidateScan };
 }

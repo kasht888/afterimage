@@ -810,6 +810,38 @@
     .ai-f-head-del:active {
       transform: scale(0.92);
     }
+    .ai-f-vis-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(16, 18, 28, 0.42) 100%);
+      color: rgba(242, 238, 232, 0.88);
+      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease, transform 0.14s ease;
+    }
+    .ai-f-vis-btn:hover {
+      border-color: rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+    }
+    .ai-f-vis-btn:active {
+      transform: scale(0.95);
+    }
+    .ai-f-vis-btn.is-private {
+      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(196, 194, 210, 0.72);
+      box-shadow: none;
+    }
 
     /* Right-hand Liquid Glass Action Controls (Search · Suggest a cut · View as a trail · Share) */
     .ai-f-actions {
@@ -1812,6 +1844,8 @@
   const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
   const FOLDERS_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M5 2.75h9.5A1.75 1.75 0 0 1 16.25 4.5v11a1.75 1.75 0 0 1-1.75 1.75H5a1.25 1.25 0 0 1-1.25-1.25V4A1.25 1.25 0 0 1 5 2.75Z"/><path d="M7.25 2.75v14.5"/><path d="M11.5 2.75v4.5l1.5-1.1 1.5 1.1v-4.5"/></svg>';
+  const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="12.5" height="12.5" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const GLOBE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="12.5" height="12.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 0 18"/><path d="M12 3a13 13 0 0 0 0 18"/></svg>';
   const WIN_BACK_SVG = `<svg viewBox="0 0 102 126" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="ai-wf-back" x1="0" y1="0" x2="102" y2="126" gradientUnits="userSpaceOnUse">
@@ -2270,6 +2304,43 @@
         const metaEl = document.createElement('div');
         metaEl.className = 'ai-f-meta';
         metaEl.textContent = metaText;
+
+        const curSeqObj = savedSeqs[activeIdx];
+        let isPrivate = curSeqObj?.visibility === 'private';
+        const visBtn = document.createElement('button');
+        visBtn.type = 'button';
+        const paintVis = () => {
+          visBtn.className = `ai-f-vis-btn${isPrivate ? ' is-private' : ''}`;
+          visBtn.setAttribute('aria-pressed', isPrivate ? 'true' : 'false');
+          visBtn.title = isPrivate
+            ? 'Private — hidden from Social Cosmos. Click to make Public.'
+            : 'Public — visible as a star in Social Cosmos. Click to make Private.';
+          visBtn.innerHTML = `${isPrivate ? LOCK_SVG : GLOBE_SVG}<span>${isPrivate ? 'Private' : 'Public'}</span>`;
+        };
+        paintVis();
+        visBtn.addEventListener('click', () => {
+          haptic('tick');
+          isPrivate = !isPrivate;
+          const nextVis = isPrivate ? 'private' : 'public';
+          paintVis();
+          if (typeof window.__AI_SET_TRAIL_VISIBILITY === 'function') {
+            window.__AI_SET_TRAIL_VISIBILITY(activeIdx, nextVis);
+          } else {
+            try {
+              const arr = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+              if (Array.isArray(arr) && arr[activeIdx]) {
+                arr[activeIdx].visibility = nextVis;
+                localStorage.setItem('afterimage.sequences', JSON.stringify(arr));
+                fetch('/api/trails', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ trails: arr }),
+                }).catch(() => {});
+              }
+            } catch {}
+          }
+        });
+
         const deleteBtn = document.createElement('button');
         deleteBtn.type = 'button';
         deleteBtn.className = 'ai-f-head-del';
@@ -2279,7 +2350,7 @@
         deleteBtn.addEventListener('click', () => {
           deleteTrailAt(activeIdx, trailTitle);
         });
-        headRight.append(metaEl, deleteBtn);
+        headRight.append(metaEl, visBtn, deleteBtn);
         headLeft.append(shead, h2, headRight);
 
         const suggestBtn = document.createElement('button');

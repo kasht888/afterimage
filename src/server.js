@@ -368,8 +368,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/api/social/cosmos') {
       const curUser = auth.getUser(req);
       const doc = ctx.store.read();
-      const userEssence = (doc.ledger || []).slice(-12).map((k) => `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`).join(' ');
-      const data = social.getSocialCosmos({ uid: curUser?.uid || null, userEssence });
+      const ledger = doc.ledger || [];
+      const userEssence = ledger.slice(-12).map((k) => `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`).join(' ');
+      const userTraces = ledger.slice(-30).map((k) => ({
+        id: k.keep_id,
+        title: k.raw_keep || k.essence || '',
+        essence: `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`,
+        text: k.raw_keep || '',
+      }));
+      const data = social.getSocialCosmos({ uid: curUser?.uid || null, userEssence, userTraces });
       return send(req, res, 200, { ok: true, ...data }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
@@ -423,7 +430,9 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'trails array is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       const saved = ctx.writeTrails(body.trails);
-      social.invalidateScan();
+      const curUser = auth.getUser(req);
+      if (curUser) social.syncVisibility(curUser.uid, saved);
+      else social.invalidateScan();
       return send(req, res, 200, { ok: true, count: saved.length }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 

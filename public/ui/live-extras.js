@@ -6219,9 +6219,8 @@
     };
     window.__AI_OPEN_PRO = openProSheet;
 
-    // 3. Cosmos Personal ↔ Social Layer Toggle & Social Proximity Explorer
+    // 3. Cosmos Personal ↔ Social Layer (In-Starfield Live Constellations — NO overlay window)
     let toggle = document.getElementById('ai-cosmos-layer-toggle');
-    let panel = document.getElementById('ai-social-panel');
     let layer = 'personal';
 
     if (!toggle) {
@@ -6236,31 +6235,44 @@
       document.body.appendChild(toggle);
     }
 
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.id = 'ai-social-panel';
-      panel.dataset.open = 'false';
-      panel.setAttribute('aria-hidden', 'true');
-      panel.innerHTML = `
-        <div class="ai-soc-shell">
-          <div class="ai-soc-head">
-            <div>
-              <h2 class="ai-soc-title">Social Cosmos</h2>
-              <p class="ai-soc-sub">Public trails ranked by essence proximity — closer stars share your underlying idea.</p>
-            </div>
-            <div class="ai-soc-head-acts">
-              <button type="button" class="ai-soc-btn" id="ai-soc-publish">Share a trail</button>
-              <button type="button" class="ai-soc-btn pro" id="ai-soc-pro">Pro</button>
-            </div>
-          </div>
-          <div class="ai-soc-list" id="ai-soc-list"></div>
-        </div>
-      `;
-      document.body.appendChild(panel);
+    // Subtle floating status pill beneath the Personal/Social toggle when Social is active
+    let statusChip = document.getElementById('ai-social-status');
+    if (!statusChip) {
+      statusChip = document.createElement('div');
+      statusChip.id = 'ai-social-status';
+      statusChip.hidden = true;
+      document.body.appendChild(statusChip);
     }
 
-    const listEl = panel.querySelector('#ai-soc-list');
-    const subEl = panel.querySelector('.ai-soc-sub');
+    // Canvas for luminous social-to-personal resonance filaments + radial stardust awakening burst
+    let linkCanvas = document.getElementById('ai-social-links');
+    if (!linkCanvas) {
+      linkCanvas = document.createElement('canvas');
+      linkCanvas.id = 'ai-social-links';
+      linkCanvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(linkCanvas);
+    }
+    const linkCtx = linkCanvas.getContext('2d', { alpha: true });
+
+    // Container for live social stars injected directly into the starfield
+    let starLayer = document.getElementById('ai-social-stars');
+    if (!starLayer) {
+      starLayer = document.createElement('div');
+      starLayer.id = 'ai-social-stars';
+      starLayer.dataset.active = 'false';
+      document.body.appendChild(starLayer);
+    }
+
+    // Compact Liquid Glass Hover Popover anchored beside the hovered social star
+    let popover = document.getElementById('ai-social-popover');
+    if (!popover) {
+      popover = document.createElement('div');
+      popover.id = 'ai-social-popover';
+      popover.dataset.open = 'false';
+      popover.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(popover);
+    }
+
     const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const relTime = (iso) => {
       if (!iso) return '';
@@ -6275,213 +6287,440 @@
       return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     };
 
-    const loadSocial = async () => {
-      listEl.innerHTML = '<div class="ai-soc-loading">Mapping nearby trails by essence…</div>';
-      try {
-        const res = await origFetch('/api/social/cosmos');
-        const data = await res.json().catch(() => null);
-        const trails = Array.isArray(data?.trails) ? data.trails : [];
-        const stats = data?.stats || null;
-        if (subEl && stats) {
-          const ex = Number(stats.explorers || 0);
-          const tc = Number(stats.trails || trails.length);
-          subEl.textContent = tc
-            ? `${ex} ${ex === 1 ? 'explorer' : 'explorers'} · ${tc} ${tc === 1 ? 'trail' : 'trails'} — ranked by essence proximity.`
-            : 'Real trails from Afterimage explorers — share yours to light up the Social Cosmos.';
-        }
-        if (!trails.length) {
-          listEl.innerHTML = '<div class="ai-soc-loading">No public trails yet. Keep a thought or click “Share a trail” to light up the Social Cosmos.</div>';
-          return;
-        }
-        const AV = window.AfterimageAvatar;
-        listEl.innerHTML = trails.map((tr) => {
-          const avSvg = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 36) : '';
-          const glowSize = Math.round(10 + (tr.gravity || 0.4) * 14);
-          const pct = Math.round((tr.match || 0.2) * 100);
-          const cnt = Number(tr.trace_count || (tr.traces || []).length || 0);
-          const when = relTime(tr.created_at);
-          const metaLine = [
-            cnt ? `${cnt} ${cnt === 1 ? 'trace' : 'traces'}` : '',
-            when,
-            `${pct}% essence match`,
-          ].filter(Boolean).join(' · ');
-          const leftAction = tr.is_mine
-            ? (tr.published
-                ? `<button type="button" class="ai-soc-act" data-unpublish="${esc(tr.id)}">Unpublish</button>`
-                : `<span class="ai-soc-you">Your trail</span>`)
-            : `<button type="button" class="ai-soc-act" data-follow="${esc(tr.uid)}" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>`;
-          return `
-            <article class="ai-soc-card" data-tid="${esc(tr.id)}">
-              <div class="ai-soc-card-top">
-                <div class="ai-soc-author">
-                  <span class="ai-soc-av">${avSvg}</span>
-                  <div>
-                    <strong>@${esc(tr.username)}</strong>
-                    <span>${esc(metaLine)}</span>
-                  </div>
-                </div>
-                <span class="ai-soc-star" style="--sz:${glowSize}px" title="Shared gravity"></span>
-              </div>
-              <h3 class="ai-soc-card-title">${esc(tr.title)}</h3>
-              ${tr.summary ? `<p class="ai-soc-card-sum">${esc(tr.summary)}</p>` : ''}
-              <div class="ai-soc-traces">
-                ${(tr.traces || []).slice(0, 3).map((t) => `<span class="ai-soc-chip">${esc(t.title || t.text)}</span>`).join('')}
-              </div>
-              <div class="ai-soc-card-foot">
-                ${leftAction}
-                ${tr.is_mine ? '' : `<button type="button" class="ai-soc-act" data-save-trail="${esc(tr.id)}">Save trail${tr.saves ? ` (${tr.saves})` : ''}</button>`}
-              </div>
-            </article>
-          `;
-        }).join('');
+    const parseXY = (el) => {
+      if (!el) return null;
+      const tr = el.style.transform || '';
+      const i = tr.indexOf('(');
+      if (i === -1) return null;
+      const comma = tr.indexOf(',', i + 1);
+      if (comma === -1) return null;
+      const x = parseFloat(tr.slice(i + 1, comma));
+      const y = parseFloat(tr.slice(comma + 1));
+      return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+    };
 
-        listEl.querySelectorAll('[data-follow]').forEach((b) => {
-          b.addEventListener('click', async () => {
-            const targetUid = b.dataset.follow;
-            try {
-              const r = await origFetch('/api/social/follow', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ target_uid: targetUid }),
-              });
-              if (r.status === 401) {
-                document.querySelector('header .auth-btn')?.click();
-                return;
-              }
-              const j = await r.json().catch(() => null);
-              if (j?.ok) {
-                listEl.querySelectorAll(`[data-follow="${CSS.escape(targetUid)}"]`).forEach((btn) => {
-                  btn.setAttribute('aria-pressed', String(j.following));
-                  btn.textContent = j.following ? 'Following' : 'Follow';
-                });
-              }
-            } catch {}
+    let socialTrails = [];
+    let starNodes = []; // [{ tr, el, bornAt, x, y, ax, ay, hasAnchor }]
+    let hoveredNode = null;
+    let hideTimer = 0;
+    let rafId = 0;
+    let burstAt = 0;
+    let burstParticles = [];
+
+    const resizeCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      linkCanvas.width = Math.round(window.innerWidth * dpr);
+      linkCanvas.height = Math.round(window.innerHeight * dpr);
+      linkCanvas.style.width = `${window.innerWidth}px`;
+      linkCanvas.style.height = `${window.innerHeight}px`;
+      if (linkCtx) linkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+
+    const triggerAwakeningBurst = () => {
+      burstAt = performance.now();
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      burstParticles = Array.from({ length: 28 }, (_, i) => {
+        const ang = (i / 28) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const spd = 90 + Math.random() * 240;
+        return {
+          x: cx,
+          y: cy,
+          ang,
+          spd,
+          sz: 1.2 + Math.random() * 2.1,
+          warm: i % 3 !== 0,
+        };
+      });
+    };
+
+    const closePopover = () => {
+      hoveredNode = null;
+      starNodes.forEach((n) => n.el.classList.remove('is-hovered'));
+      popover.dataset.open = 'false';
+      popover.setAttribute('aria-hidden', 'true');
+    };
+
+    const scheduleClosePopover = () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(closePopover, 220);
+    };
+
+    const positionPopover = (x, y) => {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const pw = Math.min(340, W - 24);
+      const ph = popover.offsetHeight || 260;
+      let left = x + 22;
+      if (left + pw > W - 14) left = x - pw - 22;
+      if (left < 12) left = Math.max(12, (W - pw) / 2);
+      let top = y - Math.min(80, ph * 0.35);
+      if (top + ph > H - 96) top = H - 96 - ph;
+      if (top < 68) top = 68;
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+    };
+
+    const openPopoverFor = (node) => {
+      clearTimeout(hideTimer);
+      hoveredNode = node;
+      starNodes.forEach((n) => n.el.classList.toggle('is-hovered', n === node));
+      const tr = node.tr;
+      const AV = window.AfterimageAvatar;
+      const avSvg = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 34) : '';
+      const pct = Math.round((tr.match || 0.2) * 100);
+      const cnt = Number(tr.trace_count || (tr.traces || []).length || 0);
+      const when = relTime(tr.created_at);
+      const metaLine = [cnt ? `${cnt} ${cnt === 1 ? 'trace' : 'traces'}` : '', when, `${pct}% match`].filter(Boolean).join(' · ');
+
+      popover.innerHTML = `
+        <div class="ai-sp-top">
+          <div class="ai-sp-author">
+            <span class="ai-sp-av">${avSvg}</span>
+            <div>
+              <strong>@${esc(tr.username)}</strong>
+              <span>${esc(metaLine)}</span>
+            </div>
+          </div>
+          <span class="ai-sp-badge">${pct}%</span>
+        </div>
+        ${tr.anchor_title ? `<div class="ai-sp-conn">✦ Connects to “${esc(tr.anchor_title)}”</div>` : ''}
+        <h3 class="ai-sp-title">${esc(tr.title)}</h3>
+        ${tr.summary ? `<p class="ai-sp-sum">${esc(tr.summary)}</p>` : ''}
+        <ol class="ai-sp-traces">
+          ${(tr.traces || []).slice(0, 4).map((t, i) => `
+            <li>
+              <span class="ai-sp-idx">${String(i + 1).padStart(2, '0')}</span>
+              <span class="ai-sp-t">${esc(t.title || t.text)}</span>
+            </li>
+          `).join('')}
+        </ol>
+        <div class="ai-sp-foot">
+          ${tr.is_mine
+            ? `<span class="ai-soc-you">Your public trail</span>`
+            : `<button type="button" class="ai-soc-act" data-sp-follow aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>
+               <button type="button" class="ai-soc-act" data-sp-save>Save trail${tr.saves ? ` (${tr.saves})` : ''}</button>`}
+          ${(tr.traces || []).length ? `<button type="button" class="ai-soc-act primary" data-sp-branch>Drift →</button>` : ''}
+        </div>
+      `;
+
+      popover.querySelector('[data-sp-follow]')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget;
+        try {
+          const r = await origFetch('/api/social/follow', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ target_uid: tr.uid }),
           });
-        });
+          if (r.status === 401) {
+            document.querySelector('header .auth-btn')?.click();
+            return;
+          }
+          const j = await r.json().catch(() => null);
+          if (j?.ok) {
+            socialTrails.forEach((x) => { if (x.uid === tr.uid) x.is_following = j.following; });
+            b.setAttribute('aria-pressed', String(j.following));
+            b.textContent = j.following ? 'Following' : 'Follow';
+          }
+        } catch {}
+      });
 
-        listEl.querySelectorAll('[data-unpublish]').forEach((b) => {
-          b.addEventListener('click', async () => {
-            const tid = b.dataset.unpublish;
-            b.disabled = true;
-            try {
-              const r = await origFetch('/api/social/unpublish', {
+      const persistSocialTrailLocally = () => {
+        const lt = JSON.parse(localStorage.getItem('afterimage.localTraces') || '{}');
+        const itemIds = [];
+        (tr.traces || []).forEach((t, idx) => {
+          const nid = `soc_${tr.id}_${idx}`;
+          itemIds.push(nid);
+          lt[nid] = {
+            id: nid,
+            title: t.title || tr.title,
+            form: t.form || 'passage',
+            formKey: t.form || 'passage',
+            text: t.text || t.title || '',
+            lit: t.text || t.title || '',
+            body: t.text || '',
+            src: `@${tr.username}`,
+          };
+        });
+        if (itemIds.length) {
+          localStorage.setItem('afterimage.localTraces', JSON.stringify(lt));
+          if (window.__AI?.T) Object.assign(window.__AI.T, lt);
+        }
+        return itemIds;
+      };
+
+      popover.querySelector('[data-sp-save]')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget;
+        b.disabled = true;
+        try {
+          const itemIds = persistSocialTrailLocally();
+          if (itemIds.length) {
+            const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+            const title = `${tr.title} (@${tr.username})`;
+            if (!seqs.some((s) => s?.title === title)) {
+              seqs.push({ title, items: itemIds, at: Date.now(), visibility: 'private' });
+              localStorage.setItem('afterimage.sequences', JSON.stringify(seqs));
+              origFetch('/api/trails', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ trail_id: tid }),
-              });
-              if (r.ok) loadSocial();
-            } catch {}
-          });
-        });
-
-        listEl.querySelectorAll('[data-save-trail]').forEach((b) => {
-          b.addEventListener('click', async () => {
-            const tid = b.dataset.saveTrail;
-            const tr = trails.find((x) => x.id === tid);
-            if (!tr) return;
-            b.disabled = true;
-            // Also save a real copy into the user's Trails collection
-            try {
-              const lt = JSON.parse(localStorage.getItem('afterimage.localTraces') || '{}');
-              const itemIds = [];
-              (tr.traces || []).forEach((t, idx) => {
-                const nid = `soc_${tid}_${idx}`;
-                itemIds.push(nid);
-                lt[nid] = {
-                  id: nid,
-                  title: t.title || tr.title,
-                  form: t.form || 'passage',
-                  formKey: t.form || 'passage',
-                  text: t.text || t.title || '',
-                  lit: t.text || t.title || '',
-                  body: t.text || '',
-                  src: `@${tr.username}`,
-                };
-              });
-              if (itemIds.length) {
-                localStorage.setItem('afterimage.localTraces', JSON.stringify(lt));
-                if (window.__AI?.T) Object.assign(window.__AI.T, lt);
-                const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
-                const title = `${tr.title} (@${tr.username})`;
-                if (!seqs.some((s) => s?.title === title)) {
-                  seqs.push({ title, items: itemIds, at: Date.now() });
-                  localStorage.setItem('afterimage.sequences', JSON.stringify(seqs));
-                  origFetch('/api/trails', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ trails: seqs }),
-                  }).catch(() => {});
-                }
-              }
-            } catch {}
-            try {
-              const r = await origFetch('/api/social/save', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ trail_id: tid }),
-              });
-              const j = await r.json().catch(() => null);
-              b.textContent = `Saved to Trails (${j?.saves ?? ((tr.saves || 0) + 1)})`;
-            } catch {
-              b.textContent = 'Saved to Trails';
+                body: JSON.stringify({ trails: seqs }),
+              }).catch(() => {});
             }
+          }
+        } catch {}
+        try {
+          const r = await origFetch('/api/social/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trail_id: tr.id }),
           });
+          const j = await r.json().catch(() => null);
+          tr.saves = j?.saves ?? ((tr.saves || 0) + 1);
+          b.textContent = `Saved (${tr.saves})`;
+        } catch {
+          b.textContent = 'Saved';
+        }
+      });
+
+      popover.querySelector('[data-sp-branch]')?.addEventListener('click', () => {
+        try {
+          const itemIds = persistSocialTrailLocally();
+          if (itemIds.length) {
+            closePopover();
+            window.__AI_BRANCH_FROM?.(itemIds[0], tr.traces[0]?.title || tr.title);
+          }
+        } catch {}
+      });
+
+      popover.dataset.open = 'true';
+      popover.setAttribute('aria-hidden', 'false');
+      positionPopover(node.x, node.y);
+    };
+
+    popover.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+    popover.addEventListener('pointerleave', scheduleClosePopover);
+
+    const buildSocialStars = (trails) => {
+      starLayer.replaceChildren();
+      starNodes = [];
+      const now = performance.now();
+      const AV = window.AfterimageAvatar;
+
+      trails.forEach((tr, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ai-soc-star-node${tr.is_mine ? ' is-mine' : ''}`;
+        const sz = Math.round(10 + (tr.gravity || 0.4) * 10);
+        btn.style.setProperty('--sz', `${sz}px`);
+        btn.style.setProperty('--delay', `${Math.min(idx * 46, 900)}ms`);
+        btn.setAttribute('aria-label', `${tr.title} by @${tr.username}`);
+        const avMini = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 18) : '';
+        btn.innerHTML = `
+          <span class="ai-ss-halo" aria-hidden="true"></span>
+          <span class="ai-ss-core" aria-hidden="true"></span>
+          <span class="ai-ss-tag">
+            <span class="ai-ss-av">${avMini}</span>
+            <span class="ai-ss-user">@${esc(tr.username)}</span>
+            <span class="ai-ss-ttl">${esc(tr.title)}</span>
+          </span>
+        `;
+        const node = { tr, el: btn, bornAt: now + Math.min(idx * 46, 900), x: window.innerWidth / 2, y: window.innerHeight / 2, ax: window.innerWidth / 2, ay: window.innerHeight / 2, hasAnchor: false };
+        btn.addEventListener('pointerenter', () => openPopoverFor(node));
+        btn.addEventListener('pointerleave', scheduleClosePopover);
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          try { window.__AI_HAPTIC?.('tick'); } catch {}
+          openPopoverFor(node);
         });
-      } catch {
-        listEl.innerHTML = '<div class="ai-soc-loading">Reconnect to explore the Social Cosmos.</div>';
+        starNodes.push(node);
+        starLayer.appendChild(btn);
+      });
+
+      // Trigger staggered bloom on next frame
+      requestAnimationFrame(() => {
+        starLayer.dataset.active = 'true';
+        starNodes.forEach((n) => n.el.classList.add('is-born'));
+      });
+    };
+
+    const getZoomScale = () => {
+      const railSlider = document.querySelector('#ai-cosmos-rail .ai-rail-slider');
+      if (railSlider) {
+        const min = parseFloat(railSlider.min) || 0;
+        const max = parseFloat(railSlider.max) || 2;
+        const val = parseFloat(railSlider.value) || 0;
+        const frac = max > min ? Math.max(0, Math.min(1, (val - min) / (max - min))) : 0;
+        return 0.72 + frac * 1.15;
+      }
+      return 1;
+    };
+
+    const renderLoop = (now) => {
+      const active = layer === 'social' && document.body.dataset.view === 'cosmos';
+      if (!active) {
+        if (linkCtx) linkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(renderLoop);
+      if (document.hidden || !linkCtx) return;
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      linkCtx.clearRect(0, 0, W, H);
+
+      // 1. Radial Stardust Awakening Ripple + Micro-Spark Burst
+      const bElapsed = now - burstAt;
+      if (burstAt > 0 && bElapsed < 1100) {
+        const t = bElapsed / 1100;
+        const ease = 1 - Math.pow(1 - t, 3);
+        const rad = 24 + ease * Math.min(W, H) * 0.62;
+        linkCtx.save();
+        linkCtx.strokeStyle = `rgba(255, 224, 176, ${(1 - t) * 0.34})`;
+        linkCtx.lineWidth = 1.6 * (1 - t * 0.5);
+        linkCtx.beginPath();
+        linkCtx.arc(W / 2, H / 2, rad, 0, Math.PI * 2);
+        linkCtx.stroke();
+
+        for (const p of burstParticles) {
+          const dist = p.spd * ease * 1.1;
+          const px = p.x + Math.cos(p.ang) * dist;
+          const py = p.y + Math.sin(p.ang) * dist;
+          const alpha = (1 - t) * 0.78;
+          linkCtx.fillStyle = p.warm ? `rgba(255, 214, 152, ${alpha})` : `rgba(210, 232, 255, ${alpha})`;
+          linkCtx.beginPath();
+          linkCtx.arc(px, py, p.sz * (1 - t * 0.4), 0, Math.PI * 2);
+          linkCtx.fill();
+        }
+        linkCtx.restore();
+      }
+
+      // 2. Position every Social Star in lockstep with live personal stars & draw resonance filaments
+      const thoughtsEl = document.getElementById('thoughts');
+      const personalEls = thoughtsEl ? [...thoughtsEl.querySelectorAll('.thought')] : [];
+      const personalById = new Map();
+      let sumX = 0, sumY = 0, visCount = 0;
+      for (const el of personalEls) {
+        const xy = parseXY(el);
+        if (!xy) continue;
+        if (el.dataset.id) personalById.set(el.dataset.id, xy);
+        sumX += xy[0];
+        sumY += xy[1];
+        visCount++;
+      }
+      const centerX = visCount ? sumX / visCount : W / 2;
+      const centerY = visCount ? sumY / visCount : H / 2;
+      const zScale = getZoomScale();
+
+      for (let i = 0; i < starNodes.length; i++) {
+        const node = starNodes[i];
+        const tr = node.tr;
+        const anchorXY = (tr.anchor_id && personalById.get(tr.anchor_id)) || null;
+        const baseX = anchorXY ? anchorXY[0] : centerX;
+        const baseY = anchorXY ? anchorXY[1] : centerY;
+        const ang = (typeof tr.angle === 'number' ? tr.angle : (i * 2.39996)) + Math.sin(now * 0.00025 + i) * 0.03;
+        const baseOrbit = anchorXY
+          ? (68 + (tr.proximity ?? 0.5) * 145)
+          : (110 + (i % 5) * 46 + (tr.proximity ?? 0.5) * 90);
+        const orbit = baseOrbit * zScale;
+
+        const sx = baseX + Math.cos(ang) * orbit;
+        const sy = baseY + Math.sin(ang) * orbit;
+        node.x = sx;
+        node.y = sy;
+        node.ax = baseX;
+        node.ay = baseY;
+        node.hasAnchor = Boolean(anchorXY);
+
+        node.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+
+        // Filament draw-in progress
+        const age = Math.max(0, now - node.bornAt);
+        const prog = Math.min(1, age / 520);
+        if (prog > 0.02 && anchorXY) {
+          const isHov = hoveredNode === node;
+          const ex = baseX + (sx - baseX) * prog;
+          const ey = baseY + (sy - baseY) * prog;
+          const grad = linkCtx.createLinearGradient(baseX, baseY, ex, ey);
+          grad.addColorStop(0, isHov ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.14)');
+          grad.addColorStop(1, isHov ? 'rgba(255, 206, 134, 0.92)' : 'rgba(255, 206, 134, 0.28)');
+          linkCtx.strokeStyle = grad;
+          linkCtx.lineWidth = isHov ? 1.55 : 0.85;
+          linkCtx.beginPath();
+          linkCtx.moveTo(baseX, baseY);
+          linkCtx.lineTo(ex, ey);
+          linkCtx.stroke();
+
+          // Travelling luminous pulse along hovered connection filament
+          if (isHov && prog >= 0.98) {
+            const pulseT = (now * 0.00085) % 1;
+            const px = baseX + (sx - baseX) * pulseT;
+            const py = baseY + (sy - baseY) * pulseT;
+            linkCtx.fillStyle = 'rgba(255, 236, 198, 0.95)';
+            linkCtx.beginPath();
+            linkCtx.arc(px, py, 2.4, 0, Math.PI * 2);
+            linkCtx.fill();
+          }
+        }
+      }
+
+      if (hoveredNode && popover.dataset.open === 'true') {
+        positionPopover(hoveredNode.x, hoveredNode.y);
       }
     };
 
-    panel.querySelector('#ai-soc-pro').addEventListener('click', () => openProSheet());
-    panel.querySelector('#ai-soc-publish').addEventListener('click', async () => {
-      if (!window.__AI?.user) {
-        document.querySelector('header .auth-btn')?.click();
-        return;
-      }
-      let seqs = [];
-      try { seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]'); } catch {}
-      const valid = seqs.filter((s) => Array.isArray(s?.items) && s.items.length > 0);
-      if (!valid.length) {
-        await window.__AI_ALERT?.({ title: 'No trails yet', message: 'Keep a thought or save a trail first, then share it to the Social Cosmos.' });
-        return;
-      }
-      const chosen = valid[valid.length - 1];
-      const ok = await window.__AI_CONFIRM?.({
-        title: 'Share trail publicly?',
-        message: `Publish “${chosen.title || 'Untitled trail'}” (${chosen.items.length} traces) to the Social Cosmos under @${window.__AI.user.username}?`,
-        confirmLabel: 'Publish',
-        cancelLabel: 'Cancel',
-      });
-      if (!ok) return;
-      const traces = chosen.items.map((nid) => {
-        const n = getNode(nid);
-        return { title: n?.title || nid, form: n?.formKey || n?.form || 'passage', text: n?.text || n?.lit || n?.body || '' };
-      });
+    const loadSocialStars = async () => {
+      statusChip.hidden = false;
+      statusChip.textContent = 'Awakening Social Cosmos…';
+      triggerAwakeningBurst();
+      if (!rafId) rafId = requestAnimationFrame(renderLoop);
       try {
-        const r = await origFetch('/api/social/publish', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: chosen.title, traces }),
-        });
-        if (r.ok) loadSocial();
-      } catch {}
-    });
+        const res = await origFetch('/api/social/cosmos');
+        const data = await res.json().catch(() => null);
+        if (layer !== 'social' || document.body.dataset.view !== 'cosmos') return;
+        socialTrails = Array.isArray(data?.trails) ? data.trails : [];
+        const ex = Number(data?.stats?.explorers || 0);
+        const tc = socialTrails.length;
+        statusChip.textContent = tc
+          ? `${tc} ${tc === 1 ? 'trail star' : 'trail stars'} · ${ex} ${ex === 1 ? 'explorer' : 'explorers'} — hover a star to inspect`
+          : 'No public trail stars yet — keep a trail Public in Trails to light up the sky';
+        buildSocialStars(socialTrails);
+      } catch {
+        statusChip.textContent = 'Reconnect to explore Social Cosmos';
+      }
+    };
 
     const setLayer = (next) => {
       layer = next === 'social' ? 'social' : 'personal';
       toggle.querySelectorAll('button[data-layer]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.layer === layer)));
       const showSocial = layer === 'social' && document.body.dataset.view === 'cosmos';
-      panel.dataset.open = showSocial ? 'true' : 'false';
-      panel.setAttribute('aria-hidden', showSocial ? 'false' : 'true');
       document.body.classList.toggle('ai-social-active', showSocial);
-      if (showSocial) loadSocial();
+      if (showSocial) {
+        loadSocialStars();
+      } else {
+        closePopover();
+        statusChip.hidden = true;
+        starLayer.dataset.active = 'false';
+        starNodes.forEach((n) => n.el.classList.remove('is-born'));
+        setTimeout(() => {
+          if (layer !== 'social') starLayer.replaceChildren();
+        }, 280);
+      }
     };
 
     toggle.addEventListener('click', (ev) => {
       const b = ev.target.closest('button[data-layer]');
       if (!b) return;
-      try { window.__AI_HAPTIC?.('tick'); } catch {}
+      try { window.__AI_HAPTIC?.('mid'); } catch {}
       setLayer(b.dataset.layer);
+    });
+
+    document.addEventListener('click', (ev) => {
+      if (popover.dataset.open === 'true' && !ev.target.closest('#ai-social-popover, .ai-soc-star-node')) {
+        closePopover();
+      }
     });
 
     new MutationObserver(() => {
