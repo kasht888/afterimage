@@ -4054,6 +4054,17 @@ body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
   background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
 }
+.ai-soc-you {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(206, 204, 218, 0.68);
+  font: 500 11.5px/1 var(--ui, system-ui, sans-serif);
+}
 
 /* ── Afterimage Pro Upgrade Sheet ── */
 #ai-pro-modal {

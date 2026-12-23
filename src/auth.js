@@ -458,11 +458,22 @@ export function createAuthManager(rootDir) {
     };
   }
 
+  function listPublicUsers() {
+    return (db.listUsers?.() || []).map((u) => ({
+      uid: u.uid,
+      username: u.username,
+      avatar: u.avatar || null,
+      created_at: u.created_at || null,
+      last_login_at: u.last_login_at || null,
+    }));
+  }
+
   return {
     dbEngine: db.engine,
     mailProvider: mailer.provider,
     firebaseConfig: () => ({ ...getFirebasePublicConfig(), hasMailer: mailer.provider !== 'none' }),
     getUser,
+    listPublicUsers,
     signup,
     login,
     loginWithFirebase,

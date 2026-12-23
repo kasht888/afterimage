@@ -6261,7 +6261,20 @@
     }
 
     const listEl = panel.querySelector('#ai-soc-list');
+    const subEl = panel.querySelector('.ai-soc-sub');
     const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const relTime = (iso) => {
+      if (!iso) return '';
+      const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+      const mins = Math.floor(diff / 60000);
+      if (mins < 2) return 'just now';
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      if (days < 30) return `${days}d ago`;
+      return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    };
 
     const loadSocial = async () => {
       listEl.innerHTML = '<div class="ai-soc-loading">Mapping nearby trails by essence…</div>';
@@ -6269,8 +6282,16 @@
         const res = await origFetch('/api/social/cosmos');
         const data = await res.json().catch(() => null);
         const trails = Array.isArray(data?.trails) ? data.trails : [];
+        const stats = data?.stats || null;
+        if (subEl && stats) {
+          const ex = Number(stats.explorers || 0);
+          const tc = Number(stats.trails || trails.length);
+          subEl.textContent = tc
+            ? `${ex} ${ex === 1 ? 'explorer' : 'explorers'} · ${tc} ${tc === 1 ? 'trail' : 'trails'} — ranked by essence proximity.`
+            : 'Real trails from Afterimage explorers — share yours to light up the Social Cosmos.';
+        }
         if (!trails.length) {
-          listEl.innerHTML = '<div class="ai-soc-loading">No public trails yet. Share one of yours to light up the Social Cosmos.</div>';
+          listEl.innerHTML = '<div class="ai-soc-loading">No public trails yet. Keep a thought or click “Share a trail” to light up the Social Cosmos.</div>';
           return;
         }
         const AV = window.AfterimageAvatar;
@@ -6278,6 +6299,18 @@
           const avSvg = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 36) : '';
           const glowSize = Math.round(10 + (tr.gravity || 0.4) * 14);
           const pct = Math.round((tr.match || 0.2) * 100);
+          const cnt = Number(tr.trace_count || (tr.traces || []).length || 0);
+          const when = relTime(tr.created_at);
+          const metaLine = [
+            cnt ? `${cnt} ${cnt === 1 ? 'trace' : 'traces'}` : '',
+            when,
+            `${pct}% essence match`,
+          ].filter(Boolean).join(' · ');
+          const leftAction = tr.is_mine
+            ? (tr.published
+                ? `<button type="button" class="ai-soc-act" data-unpublish="${esc(tr.id)}">Unpublish</button>`
+                : `<span class="ai-soc-you">Your trail</span>`)
+            : `<button type="button" class="ai-soc-act" data-follow="${esc(tr.uid)}" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>`;
           return `
             <article class="ai-soc-card" data-tid="${esc(tr.id)}">
               <div class="ai-soc-card-top">
@@ -6285,19 +6318,19 @@
                   <span class="ai-soc-av">${avSvg}</span>
                   <div>
                     <strong>@${esc(tr.username)}</strong>
-                    <span>${esc(tr.city ? `${tr.city} · ` : '')}${pct}% essence match</span>
+                    <span>${esc(metaLine)}</span>
                   </div>
                 </div>
                 <span class="ai-soc-star" style="--sz:${glowSize}px" title="Shared gravity"></span>
               </div>
               <h3 class="ai-soc-card-title">${esc(tr.title)}</h3>
-              <p class="ai-soc-card-sum">${esc(tr.summary)}</p>
+              ${tr.summary ? `<p class="ai-soc-card-sum">${esc(tr.summary)}</p>` : ''}
               <div class="ai-soc-traces">
                 ${(tr.traces || []).slice(0, 3).map((t) => `<span class="ai-soc-chip">${esc(t.title || t.text)}</span>`).join('')}
               </div>
               <div class="ai-soc-card-foot">
-                <button type="button" class="ai-soc-act" data-follow="${esc(tr.uid)}" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>
-                <button type="button" class="ai-soc-act" data-save-trail="${esc(tr.id)}">Save trail (${tr.saves || 0})</button>
+                ${leftAction}
+                ${tr.is_mine ? '' : `<button type="button" class="ai-soc-act" data-save-trail="${esc(tr.id)}">Save trail${tr.saves ? ` (${tr.saves})` : ''}</button>`}
               </div>
             </article>
           `;
@@ -6318,9 +6351,26 @@
               }
               const j = await r.json().catch(() => null);
               if (j?.ok) {
-                b.setAttribute('aria-pressed', String(j.following));
-                b.textContent = j.following ? 'Following' : 'Follow';
+                listEl.querySelectorAll(`[data-follow="${CSS.escape(targetUid)}"]`).forEach((btn) => {
+                  btn.setAttribute('aria-pressed', String(j.following));
+                  btn.textContent = j.following ? 'Following' : 'Follow';
+                });
               }
+            } catch {}
+          });
+        });
+
+        listEl.querySelectorAll('[data-unpublish]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const tid = b.dataset.unpublish;
+            b.disabled = true;
+            try {
+              const r = await origFetch('/api/social/unpublish', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ trail_id: tid }),
+              });
+              if (r.ok) loadSocial();
             } catch {}
           });
         });
@@ -6331,6 +6381,40 @@
             const tr = trails.find((x) => x.id === tid);
             if (!tr) return;
             b.disabled = true;
+            // Also save a real copy into the user's Trails collection
+            try {
+              const lt = JSON.parse(localStorage.getItem('afterimage.localTraces') || '{}');
+              const itemIds = [];
+              (tr.traces || []).forEach((t, idx) => {
+                const nid = `soc_${tid}_${idx}`;
+                itemIds.push(nid);
+                lt[nid] = {
+                  id: nid,
+                  title: t.title || tr.title,
+                  form: t.form || 'passage',
+                  formKey: t.form || 'passage',
+                  text: t.text || t.title || '',
+                  lit: t.text || t.title || '',
+                  body: t.text || '',
+                  src: `@${tr.username}`,
+                };
+              });
+              if (itemIds.length) {
+                localStorage.setItem('afterimage.localTraces', JSON.stringify(lt));
+                if (window.__AI?.T) Object.assign(window.__AI.T, lt);
+                const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+                const title = `${tr.title} (@${tr.username})`;
+                if (!seqs.some((s) => s?.title === title)) {
+                  seqs.push({ title, items: itemIds, at: Date.now() });
+                  localStorage.setItem('afterimage.sequences', JSON.stringify(seqs));
+                  origFetch('/api/trails', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trails: seqs }),
+                  }).catch(() => {});
+                }
+              }
+            } catch {}
             try {
               const r = await origFetch('/api/social/save', {
                 method: 'POST',
@@ -6338,9 +6422,9 @@
                 body: JSON.stringify({ trail_id: tid }),
               });
               const j = await r.json().catch(() => null);
-              b.textContent = `Saved (${j?.saves ?? ((tr.saves || 0) + 1)})`;
+              b.textContent = `Saved to Trails (${j?.saves ?? ((tr.saves || 0) + 1)})`;
             } catch {
-              b.textContent = 'Saved';
+              b.textContent = 'Saved to Trails';
             }
           });
         });

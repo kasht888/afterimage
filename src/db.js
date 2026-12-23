@@ -137,6 +137,7 @@ function createSqliteBackend(db, filePath) {
     touchLogin: db.prepare('UPDATE users SET last_login_at = ? WHERE uid = ?'),
     deleteUser: db.prepare('DELETE FROM users WHERE uid = ?'),
     countUsers: db.prepare('SELECT COUNT(*) AS n FROM users'),
+    listUsers: db.prepare('SELECT * FROM users ORDER BY created_at DESC LIMIT 200'),
     invalidatePending: db.prepare('UPDATE email_verifications SET used_at = ? WHERE uid = ? AND used_at IS NULL'),
     insertVerif: db.prepare(`
       INSERT INTO email_verifications (id, uid, email_lower, code_hash, link_hash, attempts, expires_at, used_at, created_at)
@@ -214,6 +215,7 @@ function createSqliteBackend(db, filePath) {
       return Number(info?.changes || 0) > 0;
     },
     countUsers: () => Number(stmts.countUsers.get()?.n || 0),
+    listUsers: () => stmts.listUsers.all().map(normUser),
     createVerification({ id, uid, email, code_hash, link_hash, expires_at, created_at = Date.now() }) {
       stmts.pruneOld.run(created_at - 86400000);
       stmts.invalidatePending.run(created_at, uid);
@@ -376,6 +378,10 @@ function createJsonBackend(filePath) {
       return true;
     },
     countUsers: () => Object.keys(load().users).length,
+    listUsers: () => Object.values(load().users)
+      .map(normUser)
+      .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+      .slice(0, 200),
     createVerification({ id, uid, email, code_hash, link_hash, expires_at, created_at = Date.now() }) {
       const db = load();
       db.verifications = db.verifications.filter((v) => v.expires_at >= created_at - 86400000);

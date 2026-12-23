@@ -28,7 +28,7 @@ const media = createMediaFetcher(ROOT);
 const sessions = createSessionManager(ROOT, llm, media);
 const eventLog = createEventLogger(ROOT);
 const auth = createAuthManager(ROOT);
-const social = createSocialStore(ROOT);
+const social = createSocialStore(ROOT, { auth });
 
 const LS = String.fromCharCode(0x2028);
 const PS = String.fromCharCode(0x2029);
@@ -290,6 +290,7 @@ const server = http.createServer(async (req, res) => {
 
     if ((req.method === 'POST' && path === '/api/auth/delete-account') || (req.method === 'DELETE' && path === '/api/auth/account')) {
       const out = auth.deleteAccount(req);
+      social.removeUser(out.deleted_uid);
       eventLog.record({ type: 'delete_account', sid: `u_${out.deleted_uid}`, username: out.username, ...reqMeta(req) });
       return send(req, res, 200, { ok: true }, 'application/json; charset=utf-8', 'no-store', { 'Set-Cookie': out.setCookie });
     }
@@ -388,6 +389,14 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, { ok: true, trail: rec }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
+    if (req.method === 'POST' && path === '/api/social/unpublish') {
+      const curUser = auth.getUser(req);
+      if (!curUser) return send(req, res, 401, { error: 'Sign in required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      const body = await readJSON(req);
+      const removed = social.unpublishTrail(curUser.uid, String(body.trail_id || ''));
+      return send(req, res, 200, { ok: true, removed }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
     if (req.method === 'POST' && path === '/api/social/follow') {
       const curUser = auth.getUser(req);
       if (!curUser) return send(req, res, 401, { error: 'Sign in to follow creators.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
@@ -414,6 +423,7 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'trails array is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       const saved = ctx.writeTrails(body.trails);
+      social.invalidateScan();
       return send(req, res, 200, { ok: true, count: saved.length }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 

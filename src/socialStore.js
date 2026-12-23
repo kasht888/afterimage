@@ -1,81 +1,150 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { essenceSimilarity } from './affinity.js';
+import { parseSynthesis } from './synthesisStore.js';
 
-// Seed public trails so early testers immediately experience the Social Cosmos layer
-// alongside real community-published trails.
-const SEED_PUBLIC_TRAILS = [
-  {
-    id: 'pub_seed_nonplaces',
-    uid: 'seed_ira',
-    username: 'ira_ldn',
-    avatar: 'pb1.0001038001.5aa6f2',
-    city: 'London',
-    title: 'Stations after midnight',
-    summary: 'Waiting in transit spaces where nobody belongs yet everyone shares the same quiet fluorescent hush.',
-    essence: 'isolation against fluorescent stillness transit non-places night platform waiting solitude',
-    traces: [
-      { title: 'Non-Places, Marc Augé (1992)', form: 'concept', text: 'Transit zones strip away personal history and turn travelers into temporary silhouettes.' },
-      { title: 'Nighthawks, Edward Hopper (1942)', form: 'scene', text: 'Four strangers lit behind glass with no visible door to enter or leave.' },
-      { title: 'Chungking Express, Wong Kar-wai (1994)', form: 'scene', text: 'Midnight convenience stores as sanctuaries for people who cannot go home yet.' },
-    ],
-    saves: 14,
-    created_at: '2026-12-10T22:15:00.000Z',
-  },
-  {
-    id: 'pub_seed_memory',
-    uid: 'seed_dev',
-    username: 'dev_reads',
-    avatar: 'pb1.2102038001.f2a65a',
-    city: 'Mumbai',
-    title: 'Rooms that remember voices',
-    summary: 'How childhood houses hold two languages, quiet kitchens, and sentences you only understand ten years later.',
-    essence: 'family memory bilingual home nostalgia childhood kitchen longing time passing',
-    traces: [
-      { title: 'The Poetics of Space, Gaston Bachelard (1958)', form: 'concept', text: 'A house is not geometry; it is the first universe that shelters daydreaming.' },
-      { title: 'In the Mood for Love, Wong Kar-wai (2000)', form: 'scene', text: 'Narrow corridors where brushing shoulders carries everything left unsaid.' },
-      { title: 'Invisible Cities, Italo Calvino (1972)', form: 'passage', text: 'Memory trades places with desire until you cannot tell which city you visited.' },
-    ],
-    saves: 19,
-    created_at: '2026-12-12T18:40:00.000Z',
-  },
-  {
-    id: 'pub_seed_craft',
-    uid: 'seed_clara',
-    username: 'clara_film',
-    avatar: 'pb1.4210038001.b8a1f0',
-    city: 'London',
-    title: 'Holding the shot too long',
-    summary: 'What happens when a director refuses to cut away and lets awkward silence turn into honesty.',
-    essence: 'cinema duration silence gaze face endurance discomfort honesty restraint',
-    traces: [
-      { title: 'The Passion of Joan of Arc, Carl Theodor Dreyer (1928)', form: 'scene', text: 'Close-ups held until the face becomes a landscape of doubt and resolve.' },
-      { title: 'Sculpting in Time, Andrei Tarkovsky (1986)', form: 'concept', text: 'Cinema is not montage of symbols; it is pressure of time flowing inside the shot.' },
-      { title: '4′33″, John Cage (1952)', form: 'moment', text: 'Removing the intended sound forces the room itself to become the composition.' },
-    ],
-    saves: 11,
-    created_at: '2026-12-15T14:20:00.000Z',
-  },
-  {
-    id: 'pub_seed_drift',
-    uid: 'seed_kabir',
-    username: 'kabir_notes',
-    avatar: 'pb1.1303038001.6fd08c',
-    city: 'Delhi',
-    title: 'Walking without a destination',
-    summary: 'Why wandering a city on foot unlocks thoughts that sitting at a desk refuses to surface.',
-    essence: 'walking city flaneur wandering attention drift movement urban curiosity',
-    traces: [
-      { title: 'Theory of the Dérive, Guy Debord (1956)', form: 'concept', text: 'Letting the emotional terrain of streets pull you instead of errands or maps.' },
-      { title: 'Wanderlust, Rebecca Solnit (2000)', form: 'passage', text: 'The mind works at three miles an hour, the exact pace of a human stride.' },
-      { title: 'Austerlitz, W.G. Sebald (2001)', form: 'passage', text: 'Walking through European train stations until forgotten architecture speaks.' },
-    ],
-    saves: 9,
-    created_at: '2026-12-18T09:10:00.000Z',
-  },
-];
+function cleanStr(s, max = 220) {
+  return String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
 
-export function createSocialStore(rootDir) {
+function readUserSessionTrails(dataDir, user) {
+  const sessDir = join(dataDir, 'sessions', `u_${user.uid}`);
+  if (!existsSync(sessDir)) return [];
+
+  const synthPath = join(sessDir, 'synthesis.md');
+  const driftPath = join(sessDir, 'drift.json');
+  const trailsPath = join(sessDir, 'trails.json');
+
+  // Build node lookup from synthesis.md ledger + drift.json
+  const nodeMap = new Map();
+  let ledger = [];
+  let latestMtime = user.last_login_at || user.created_at || new Date().toISOString();
+
+  if (existsSync(synthPath)) {
+    try {
+      const st = statSync(synthPath);
+      if (st.mtime) latestMtime = st.mtime.toISOString();
+      const doc = parseSynthesis(readFileSync(synthPath, 'utf8'));
+      ledger = Array.isArray(doc.ledger) ? doc.ledger : [];
+      for (const k of ledger) {
+        if (!k?.keep_id) continue;
+        const title = cleanStr(k.raw_keep || k.essence || k.base_proposition, 90);
+        const text = cleanStr(k.raw_keep || k.base_proposition || k.essence, 260);
+        const essence = cleanStr(`${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`, 360);
+        nodeMap.set(k.keep_id, {
+          title,
+          form: cleanStr(k.keep_form || 'passage', 20),
+          text,
+          essence,
+          created_at: k.created_at || latestMtime,
+        });
+      }
+    } catch {}
+  }
+
+  if (existsSync(driftPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(driftPath, 'utf8'));
+      const nodes = parsed?.nodes && typeof parsed.nodes === 'object' ? parsed.nodes : {};
+      for (const [id, n] of Object.entries(nodes)) {
+        if (!n) continue;
+        nodeMap.set(id, {
+          title: cleanStr(n.title || n.raw_keep || id, 90),
+          form: cleanStr(n.form || 'passage', 20),
+          text: cleanStr(n.text || n.lit || n.body || '', 260),
+          essence: cleanStr(`${n.title || ''} ${n.text || ''}`, 300),
+          created_at: n.created_at || latestMtime,
+        });
+      }
+    } catch {}
+  }
+
+  const results = [];
+
+  // 1. Read user's real saved trails (trails.json)
+  if (existsSync(trailsPath)) {
+    try {
+      const raw = JSON.parse(readFileSync(trailsPath, 'utf8'));
+      const list = Array.isArray(raw) ? raw : [];
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        const items = Array.isArray(s?.items) ? s.items : [];
+        if (!items.length) continue;
+        const traces = [];
+        const essenceParts = [];
+        for (const nid of items.slice(0, 12)) {
+          const hit = nodeMap.get(nid);
+          if (hit && (hit.title || hit.text)) {
+            traces.push({ title: hit.title, form: hit.form, text: hit.text });
+            if (hit.essence) essenceParts.push(hit.essence);
+          }
+        }
+        if (!traces.length) continue;
+        const title = cleanStr(s.title || traces[0].title || 'Untitled trail', 80);
+        const summary = cleanStr(
+          traces.map((t) => t.title || t.text).filter(Boolean).slice(0, 3).join(' → '),
+          220
+        );
+        const essence = cleanStr(
+          `${title} ${essenceParts.join(' ')} ${traces.map((t) => `${t.title} ${t.text}`).join(' ')}`,
+          600
+        );
+        const createdAt = s.at ? new Date(Number(s.at) || s.at).toISOString() : latestMtime;
+        results.push({
+          id: `usr_${user.uid}_${Buffer.from(`${title}:${i}`).toString('hex').slice(0, 10)}`,
+          uid: user.uid,
+          username: user.username,
+          avatar: user.avatar || null,
+          title,
+          summary,
+          essence,
+          traces,
+          published: false,
+          created_at: createdAt,
+        });
+      }
+    } catch {}
+  }
+
+  // 2. Fallback: if user has real keeps in synthesis.md but no synced trails.json yet,
+  // group their recent real keeps into a live trail so real accounts still appear.
+  if (!results.length && ledger.length > 0) {
+    const recent = ledger.slice(-6).reverse();
+    const traces = recent.map((k) => ({
+      title: cleanStr(k.raw_keep || k.essence || 'Thought', 90),
+      form: cleanStr(k.keep_form || 'passage', 20),
+      text: cleanStr(k.base_proposition || k.essence || k.raw_keep || '', 260),
+    })).filter((t) => t.title || t.text);
+    if (traces.length) {
+      const lead = recent[0];
+      const title = cleanStr(lead.raw_keep || lead.essence || 'Recent thoughts', 80);
+      const summary = cleanStr(
+        recent.map((k) => k.essence || k.raw_keep).filter(Boolean).slice(0, 2).join(' · '),
+        220
+      );
+      const essence = cleanStr(
+        recent.map((k) => `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''} ${k.raw_keep || ''}`).join(' '),
+        600
+      );
+      results.push({
+        id: `usr_${user.uid}_keeps`,
+        uid: user.uid,
+        username: user.username,
+        avatar: user.avatar || null,
+        title,
+        summary,
+        essence,
+        traces,
+        published: false,
+        created_at: lead.created_at || latestMtime,
+      });
+    }
+  }
+
+  return results;
+}
+
+export function createSocialStore(rootDir, { auth = null } = {}) {
   const rawDataDir = (process.env.DATA_DIR || '').trim();
   const dataDir = rawDataDir
     ? (isAbsolute(rawDataDir) ? rawDataDir : join(rootDir, rawDataDir))
@@ -83,6 +152,7 @@ export function createSocialStore(rootDir) {
   const filePath = join(dataDir, 'social-trails.json');
 
   let cache = null;
+  let sessionScanCache = { at: 0, trails: [] };
 
   function load() {
     if (cache) return cache;
@@ -91,15 +161,16 @@ export function createSocialStore(rootDir) {
         const parsed = JSON.parse(readFileSync(filePath, 'utf8'));
         if (parsed && typeof parsed === 'object') {
           cache = {
-            version: 1,
+            version: 2,
             trails: Array.isArray(parsed.trails) ? parsed.trails : [],
             follows: parsed.follows && typeof parsed.follows === 'object' ? parsed.follows : {},
+            saveCounts: parsed.saveCounts && typeof parsed.saveCounts === 'object' ? parsed.saveCounts : {},
           };
           return cache;
         }
       } catch {}
     }
-    cache = { version: 1, trails: [], follows: {} };
+    cache = { version: 2, trails: [], follows: {}, saveCounts: {} };
     return cache;
   }
 
@@ -113,18 +184,35 @@ export function createSocialStore(rootDir) {
     }
   }
 
+  function invalidateScan() {
+    sessionScanCache = { at: 0, trails: [] };
+  }
+
+  function scanRealUserTrails(users) {
+    const now = Date.now();
+    if (now - sessionScanCache.at < 20_000) return sessionScanCache.trails;
+    const out = [];
+    for (const u of users) {
+      if (!u?.uid || !u?.username) continue;
+      const list = readUserSessionTrails(dataDir, u);
+      for (const tr of list) out.push(tr);
+    }
+    sessionScanCache = { at: now, trails: out };
+    return out;
+  }
+
   function publishTrail({ uid, username, avatar = null, title, summary = '', traces = [], essence = '' }) {
     const db = load();
-    const cleanTitle = String(title || 'Untitled trail').trim().slice(0, 80);
+    const cleanTitle = cleanStr(title || 'Untitled trail', 80);
     const cleanTraces = Array.isArray(traces)
       ? traces.slice(0, 12).map((t) => ({
-          title: String(t?.title || '').slice(0, 90),
-          form: String(t?.form || 'passage').slice(0, 20),
-          text: String(t?.text || '').slice(0, 260),
+          title: cleanStr(t?.title || '', 90),
+          form: cleanStr(t?.form || 'passage', 20),
+          text: cleanStr(t?.text || '', 260),
         })).filter((t) => t.title || t.text)
       : [];
-    const autoSummary = String(summary || cleanTraces.map((t) => t.title).slice(0, 3).join(' → ')).slice(0, 220);
-    const autoEssence = String(essence || `${cleanTitle} ${autoSummary} ${cleanTraces.map((t) => t.text).join(' ')}`).slice(0, 600);
+    const autoSummary = cleanStr(summary || cleanTraces.map((t) => t.title || t.text).slice(0, 3).join(' → '), 220);
+    const autoEssence = cleanStr(essence || `${cleanTitle} ${autoSummary} ${cleanTraces.map((t) => t.text).join(' ')}`, 600);
     const id = `pub_${uid}_${Buffer.from(cleanTitle).toString('hex').slice(0, 10)}`;
     const existingIdx = db.trails.findIndex((t) => t.id === id);
     const rec = {
@@ -136,7 +224,8 @@ export function createSocialStore(rootDir) {
       summary: autoSummary,
       essence: autoEssence,
       traces: cleanTraces,
-      saves: existingIdx >= 0 ? Number(db.trails[existingIdx].saves || 0) : 0,
+      published: true,
+      saves: existingIdx >= 0 ? Number(db.trails[existingIdx].saves || 0) : Number(db.saveCounts[id] || 0),
       created_at: existingIdx >= 0 ? db.trails[existingIdx].created_at : new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -144,10 +233,35 @@ export function createSocialStore(rootDir) {
     else db.trails.unshift(rec);
     db.trails = db.trails.slice(0, 300);
     save(db);
+    invalidateScan();
     return rec;
   }
 
+  function unpublishTrail(uid, trailId) {
+    const db = load();
+    const before = db.trails.length;
+    db.trails = db.trails.filter((t) => !(t.id === trailId && t.uid === uid));
+    if (db.trails.length !== before) {
+      save(db);
+      invalidateScan();
+      return true;
+    }
+    return false;
+  }
+
+  function removeUser(uid) {
+    const db = load();
+    db.trails = db.trails.filter((t) => t.uid !== uid);
+    delete db.follows[uid];
+    for (const [k, list] of Object.entries(db.follows)) {
+      if (Array.isArray(list)) db.follows[k] = list.filter((x) => x !== uid);
+    }
+    save(db);
+    invalidateScan();
+  }
+
   function toggleFollow(uid, targetUid) {
+    if (!uid || !targetUid || uid === targetUid) return { following: false, count: 0 };
     const db = load();
     const list = Array.isArray(db.follows[uid]) ? db.follows[uid] : [];
     const idx = list.indexOf(targetUid);
@@ -169,42 +283,76 @@ export function createSocialStore(rootDir) {
     const hit = db.trails.find((t) => t.id === trailId);
     if (hit) {
       hit.saves = Number(hit.saves || 0) + 1;
+      db.saveCounts[trailId] = hit.saves;
       save(db);
       return hit.saves;
     }
-    return 1;
+    const next = Number(db.saveCounts[trailId] || 0) + 1;
+    db.saveCounts[trailId] = next;
+    save(db);
+    return next;
   }
 
   function getSocialCosmos({ uid = null, userEssence = '' } = {}) {
     const db = load();
-    const all = [...db.trails, ...SEED_PUBLIC_TRAILS];
+    const realUsers = auth?.listPublicUsers ? auth.listPublicUsers() : [];
+    const userMap = new Map(realUsers.map((u) => [u.uid, u]));
+
+    // 1. Explicitly published trails hydrated with live user profile (skip deleted users)
+    const merged = [];
+    const seenKeys = new Set();
+    for (const tr of db.trails) {
+      const liveUser = userMap.get(tr.uid);
+      if (userMap.size > 0 && !liveUser) continue;
+      const key = `${tr.uid}::${String(tr.title || '').trim().toLowerCase()}`;
+      seenKeys.add(key);
+      merged.push({
+        ...tr,
+        username: liveUser?.username || tr.username,
+        avatar: liveUser?.avatar ?? tr.avatar ?? null,
+        published: true,
+        saves: Math.max(Number(tr.saves || 0), Number(db.saveCounts[tr.id] || 0)),
+      });
+    }
+
+    // 2. Real registered users' trails from their sessions/u_<uid>/ directories
+    const sessionTrails = scanRealUserTrails(realUsers);
+    for (const tr of sessionTrails) {
+      const key = `${tr.uid}::${String(tr.title || '').trim().toLowerCase()}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      merged.push({
+        ...tr,
+        saves: Number(db.saveCounts[tr.id] || 0),
+      });
+    }
+
     const following = uid && Array.isArray(db.follows[uid]) ? db.follows[uid] : [];
     const myPublicIds = uid ? db.trails.filter((t) => t.uid === uid).map((t) => t.id) : [];
 
-    // Spiraling Trail-to-Trail essence matching: proximity = closeness of idea match,
-    // star size/glow = shared gravity across the social ecosystem.
-    const scored = all.map((tr) => {
+    // Rank real trails by essence proximity + collective resonance gravity
+    const scored = merged.map((tr) => {
       const sim = userEssence ? essenceSimilarity(userEssence, `${tr.title} ${tr.summary} ${tr.essence}`) : 0.25;
-      // Compute collective gravity (how many other public trails resonate with this one)
       let resonance = 0;
-      for (const other of all) {
+      for (const other of merged) {
         if (other.id === tr.id) continue;
         resonance += essenceSimilarity(tr.essence, other.essence);
       }
       const proximity = Math.max(0.14, Math.min(0.95, 1 - sim * 1.4));
-      const gravity = Math.min(1, 0.35 + resonance * 0.22 + Math.min(0.35, Number(tr.saves || 0) * 0.015));
+      const gravity = Math.min(1, 0.32 + resonance * 0.22 + Math.min(0.35, Number(tr.saves || 0) * 0.03));
       return {
         id: tr.id,
         uid: tr.uid,
         username: tr.username,
         avatar: tr.avatar || null,
-        city: tr.city || '',
         title: tr.title,
         summary: tr.summary,
         traces: tr.traces || [],
+        trace_count: (tr.traces || []).length,
         saves: Number(tr.saves || 0),
         is_following: following.includes(tr.uid),
         is_mine: Boolean(uid && tr.uid === uid),
+        published: Boolean(tr.published),
         match: Number(Math.min(0.99, Math.max(0.12, sim * 1.6)).toFixed(2)),
         proximity: Number(proximity.toFixed(2)),
         gravity: Number(gravity.toFixed(2)),
@@ -212,13 +360,26 @@ export function createSocialStore(rootDir) {
       };
     });
 
-    scored.sort((a, b) => b.match - a.match || b.gravity - a.gravity);
+    // Prefer others' trails slightly when sorting so you discover real community trails first,
+    // while still keeping high-match & recently published trails near the top.
+    scored.sort((a, b) => {
+      const scoreA = a.match * 0.7 + a.gravity * 0.3 + (a.published ? 0.08 : 0);
+      const scoreB = b.match * 0.7 + b.gravity * 0.3 + (b.published ? 0.08 : 0);
+      return scoreB - scoreA || String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    });
+
+    const activeUids = new Set(scored.map((t) => t.uid));
     return {
-      trails: scored.slice(0, 40),
+      trails: scored.slice(0, 60),
       following,
       myPublicIds,
+      stats: {
+        users: realUsers.length,
+        explorers: activeUids.size,
+        trails: scored.length,
+      },
     };
   }
 
-  return { publishTrail, toggleFollow, recordSave, getSocialCosmos };
+  return { publishTrail, unpublishTrail, removeUser, toggleFollow, recordSave, getSocialCosmos, invalidateScan };
 }
