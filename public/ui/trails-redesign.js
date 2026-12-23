@@ -108,23 +108,6 @@
       border-color: rgba(255, 255, 255, 0.48) !important;
     }
 
-    /* ── Top Floating Action Bar (Search · Suggest · View as a trail · Share · Delete) ── */
-    .ai-f-top-actions {
-      flex: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      width: 100%;
-      padding: 0 0 12px;
-      position: relative;
-      z-index: 6;
-    }
-    .ai-f-top-actions.is-hidden {
-      display: none !important;
-    }
-
     /* ── Unified Single-Piece Liquid Glass Folder Deck ── */
     .ai-f-deck {
       position: relative;
@@ -1155,22 +1138,40 @@
       justify-content: space-between;
     }
 
+    .ai-f-topbar .ai-f-search {
+      flex: none;
+      margin-bottom: 3px;
+    }
+
     /* Bottom Liquid Glass Carousel Controls Bar */
     .ai-c-nav {
       flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 10px 28px 18px;
+      gap: 10px 14px;
+      padding: 10px 28px 16px;
     }
-    .ai-c-nav[hidden] {
+    .ai-f-sheet.is-trail-mode .ai-c-nav {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 12px;
+    }
+    .ai-c-dots-pill[hidden],
+    .ai-c-arrows[hidden] {
       display: none !important;
     }
     .ai-c-controls {
+      margin-left: auto;
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .ai-c-arrows {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
     .ai-c-arrow {
       appearance: none;
@@ -1650,6 +1651,17 @@
       .ai-f-tab { height: 32px; margin-top: 6px; padding: 0 12px; font-size: 12px; max-width: 164px; }
       .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 38px; }
       .ai-f-folders-btn { height: 32px; margin-bottom: 3px; padding: 0 11px; font-size: 11.5px; gap: 5px; }
+      .ai-f-topbar .ai-f-search {
+        width: 110px;
+        height: 32px;
+        margin-bottom: 3px;
+        padding: 0 10px;
+        flex: none;
+      }
+      .ai-f-topbar .ai-f-search:focus-within,
+      .ai-f-topbar .ai-f-search.has-q {
+        width: 148px;
+      }
       .ai-f-head {
         flex-direction: column;
         align-items: stretch;
@@ -1657,26 +1669,10 @@
         padding: 12px 14px 12px;
       }
       .ai-f-title { font-size: clamp(28px, 7.2vw, 34px); }
-      .ai-f-actions {
-        flex-wrap: nowrap;
-        width: 100%;
-        gap: 6px;
-        overflow-x: hidden;
-      }
-      .ai-f-search {
-        flex: 1 1 auto;
-        width: auto;
-        min-width: 90px;
-        height: 34px;
-      }
-      .ai-f-search:focus-within,
-      .ai-f-search.has-q {
-        width: auto;
-      }
       .ai-f-btn {
         height: 34px;
-        padding: 0 12px;
-        font-size: 12px;
+        padding: 0 11px;
+        font-size: 11.5px;
         flex: none;
       }
       .ai-f-share-lbl { display: none; }
@@ -1698,11 +1694,15 @@
         border-radius: 20px !important;
       }
       .ai-c-nav {
-        padding: 6px 14px 14px;
+        padding: 6px 14px 12px;
+        gap: 8px;
+      }
+      .ai-c-controls {
+        gap: 6px;
       }
       .ai-c-arrow {
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
       }
       .ai-f-sheet.is-trail-mode .ai-f-body {
         padding: 14px 14px 26px;
@@ -2075,7 +2075,15 @@
         foldersBtn.setAttribute('aria-label', 'View all trails as journals');
         foldersBtn.innerHTML = FOLDERS_SVG;
 
-        topbar.append(slider, foldersBtn);
+        // Search bar sits right beside the bookmark/journals icon on the trail headings topbar
+        const searchLabel = document.createElement('label');
+        searchLabel.className = `ai-f-search${searchQuery.trim() ? ' has-q' : ''}`;
+        searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search…" autocomplete="off" aria-label="Search traces" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
+        const searchInp = searchLabel.querySelector('#aiTrailSearch');
+        const searchClr = searchLabel.querySelector('.ai-f-search-clear');
+        searchInp.value = searchQuery;
+
+        topbar.append(slider, searchLabel, foldersBtn);
 
         // 2. Big Glassy Windows-Style Folders View
         const winView = document.createElement('div');
@@ -2201,19 +2209,6 @@
         headRight.append(metaEl, deleteBtn);
         headLeft.append(shead, h2, headRight);
 
-        const topActions = document.createElement('div');
-        topActions.className = `ai-f-top-actions${foldersView ? ' is-hidden' : ''}`;
-
-        const actions = document.createElement('div');
-        actions.className = 'ai-f-actions';
-
-        const searchLabel = document.createElement('label');
-        searchLabel.className = `ai-f-search${searchQuery.trim() ? ' has-q' : ''}`;
-        searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search…" autocomplete="off" aria-label="Search traces" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
-        const searchInp = searchLabel.querySelector('#aiTrailSearch');
-        const searchClr = searchLabel.querySelector('.ai-f-search-clear');
-        searchInp.value = searchQuery;
-
         const suggestBtn = document.createElement('button');
         suggestBtn.type = 'button';
         suggestBtn.className = 'ai-f-btn';
@@ -2249,10 +2244,6 @@
           triggerShare(shead);
         });
 
-        actions.appendChild(searchLabel);
-        if (traceCount >= 2) actions.appendChild(suggestBtn);
-        actions.append(modeBtn, shareBtn);
-        topActions.appendChild(actions);
         head.append(headLeft);
 
         // 4. Body Content: Horizontal Sliding Carousel Stage (morphs into Vertical Trail in is-trail-mode)
@@ -2272,11 +2263,18 @@
         nav.innerHTML = `
           <div class="ai-c-dots-pill" role="tablist" aria-label="Slide navigation"></div>
           <div class="ai-c-controls">
-            <button type="button" class="ai-c-arrow ai-c-prev" aria-label="Previous trace">${PREV_SVG}</button>
-            <button type="button" class="ai-c-arrow ai-c-next" aria-label="Next trace">${NEXT_SVG}</button>
+            <div class="ai-c-arrows">
+              <button type="button" class="ai-c-arrow ai-c-prev" aria-label="Previous trace">${PREV_SVG}</button>
+              <button type="button" class="ai-c-arrow ai-c-next" aria-label="Next trace">${NEXT_SVG}</button>
+            </div>
           </div>
         `;
         const dotsPill = nav.querySelector('.ai-c-dots-pill');
+        const controlsWrap = nav.querySelector('.ai-c-controls');
+        const arrowsWrap = nav.querySelector('.ai-c-arrows');
+        if (traceCount >= 2) controlsWrap.insertBefore(suggestBtn, arrowsWrap);
+        controlsWrap.insertBefore(modeBtn, arrowsWrap);
+        controlsWrap.insertBefore(shareBtn, arrowsWrap);
         const prevBtn = nav.querySelector('.ai-c-prev');
         const nextBtn = nav.querySelector('.ai-c-next');
 
@@ -2408,7 +2406,8 @@
         const setActiveVisiblePos = (pos, fireHaptic = false) => {
           const vis = getVisibleSlides();
           if (!vis.length) {
-            nav.hidden = true;
+            dotsPill.hidden = true;
+            arrowsWrap.hidden = true;
             return;
           }
           const nextPos = Math.max(0, Math.min(vis.length - 1, pos));
@@ -2428,7 +2427,9 @@
           }
           prevBtn.disabled = curVisiblePos <= 0;
           nextBtn.disabled = curVisiblePos >= vis.length - 1;
-          nav.hidden = viewMode === 'trail' || vis.length <= 1;
+          const hideNavPager = viewMode === 'trail' || vis.length <= 1;
+          dotsPill.hidden = hideNavPager;
+          arrowsWrap.hidden = hideNavPager;
         };
 
         const rebuildDots = () => {
@@ -2465,7 +2466,9 @@
           counterEl.className = 'ai-c-counter';
           counterEl.textContent = vis.length ? `${pad2(curVisiblePos + 1)} / ${pad2(vis.length)}` : '00 / 00';
           dotsPill.appendChild(counterEl);
-          nav.hidden = viewMode === 'trail' || vis.length <= 1;
+          const hideNavPager = viewMode === 'trail' || vis.length <= 1;
+          dotsPill.hidden = hideNavPager;
+          arrowsWrap.hidden = hideNavPager;
         };
 
         slides.forEach((s) => {
@@ -2576,10 +2579,13 @@
             if (s.cut) s.cut.classList.toggle('ai-filtered-out', hasQ && viewMode === 'trail');
           });
           if (viewMode === 'carousel') {
-            nav.hidden = getVisibleSlides().length <= 1;
+            const hideNavPager = getVisibleSlides().length <= 1;
+            dotsPill.hidden = hideNavPager;
+            arrowsWrap.hidden = hideNavPager;
             requestAnimationFrame(() => scrollToVisiblePos(curVisiblePos, true));
           } else {
-            nav.hidden = true;
+            dotsPill.hidden = true;
+            arrowsWrap.hidden = true;
           }
         });
 
@@ -2650,7 +2656,6 @@
           haptic('mid');
           foldersView = next;
           deck.classList.toggle('is-folders-view', foldersView);
-          topActions.classList.toggle('is-hidden', foldersView);
           foldersBtn.classList.toggle('is-on', foldersView);
           foldersBtn.setAttribute('aria-pressed', foldersView ? 'true' : 'false');
           paintNow();
@@ -2750,11 +2755,11 @@
           }
         }, { passive: true });
 
-        stage.append(viewport, nav);
+        stage.append(viewport);
         body.append(stage, emptyEl);
-        sheet.append(head, body);
+        sheet.append(head, body, nav);
         deck.append(topbar, glass, rimSvg, sheet, winView);
-        seqwrap.replaceChildren(topActions, deck);
+        seqwrap.replaceChildren(deck);
 
         syncModeBtn();
         applyFilter(searchQuery);
