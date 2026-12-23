@@ -231,7 +231,7 @@ export function createPipeline(rootDir, store, llm, driftStore = null, media = n
 
     // ----- Single-pass Stage 1: Slim Grounded Reference/Lyric/Character Check + Deeper 4-Lens Synthesis -----
     const s1Res = await llm.askJSON({
-      task: 'afterimage_stage1_deep_v9',
+      task: 'afterimage_stage1_deep_v10',
       maxTokens: 920,
       effort: 'low',
       temperature: 0.5,
@@ -251,10 +251,11 @@ GROUNDEDNESS, MEDIUM DIVERSITY & DETAIL RULES:
 - DEEPER is the only analytical/theoretical rung: name a real look-up-able concept or craft rule (with thinker/origin), explained simply.
 - CLOSER, KIN, STRANGER must be concrete, grounded, everyday, specific passages/songs/artworks/articles/events/scenes, explained directly without sounding academic.
 - DEDUCTION (use Google Search or WEB_GROUNDING for character outfits, rap/song lyrics incl. Desi hip-hop, video games, films, books): identify the whole referent first, set source_attribution="Work (Year) · Character/Artist" (or "" if personal/original, never fabricate).
+- OPEN-ENDED ESSENCE (CRITICAL): Write "essence" (8-18 words) as an open-ended thread, hunch, or lingering angle — NEVER a closed summary, tidy moral, or final conclusion. Leave the door half-open so the thought can branch in many directions (an unfinished pull, a quiet "what happens when...", an open question, or an unresolved observation in plain everyday words). Example BAD: "True belonging means letting go of the past." Example GOOD: "Holding onto a room that already moved on, and wondering what you're still waiting for." or "What stays familiar even after everything around it changes?"
 ${ABSTRACT_EYES_VOICE}`,
       user: `KEEP: ${JSON.stringify(rawKeep)}${topic ? ` | TOPIC: ${JSON.stringify(topic)}` : ''}${preferredForm ? ` | USER_LABELED_FORM: "${preferredForm}" (use "${preferredForm}" as keep_form and frame synthesis accordingly)` : ''}${webGrounding ? `\nWEB_GROUNDING (live Google results — use to pinpoint exact character/song/work):\n${webGrounding}` : ''}${userFeedbackCtx ? `\n${userFeedbackCtx}` : ''}
 Detailed grounded JSON:
-- reference_medium, source_attribution ("" if personal/original), essence (<=18 words), image_query (3-5 concrete visual words naming the exact work/scene/object to photograph), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
+- reference_medium, source_attribution ("" if personal/original), essence (8-18 words, open-ended thread/hunch/question — NEVER a closed verdict or tidy summary), image_query (3-5 concrete visual words naming the exact work/scene/object to photograph), keep_form ("passage"|"scene"|"dialogue"|"moment"|"concept").
 - deeper: form, thread_title (3-6 words, real named concept + thinker if known), what_this_is_really_about ("Underneath: ...", 25-42 words explaining the concept concretely), base_proposition (<=14 words, noun-scrubbed), image_query (3-5 concrete visual words), show_image.
 - closer (same feeling, SAME device): form, specimen (MUST be "Work Title, Creator (Year)"), proof ("An instance: ...", 28-48 words describing the exact specific passage/lyric/moment/detail inside that work), image_query (3-5 concrete visual words), show_image.
 - kin (same feeling, DIFFERENT device): feeling_tension ("[A] against/under [B]"), form, work (MUST be "Work Title, Creator (Year)"), why ("Both: ...", 28-48 words describing the exact moment/detail and how it hits the same feeling differently), image_query (3-5 concrete visual words), show_image.

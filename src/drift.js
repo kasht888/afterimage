@@ -399,6 +399,7 @@ PATH: ${JSON.stringify(pathTitles.slice(-6))} | USED DOMAINS: ${JSON.stringify(u
 AVOID WORKS & TITLES (never repeat or rephrase any of these works/sources/titles or any user keep): ${JSON.stringify(avoid)}${refreshBlock}${feedbackCtx ? `\n\n${feedbackCtx}` : ''}
 
 Rules:
+- current_reading.essence: 8-18 words, open-ended thread, hunch, or lingering question — NEVER a closed verdict or neat summary; leave room for the thought to keep wandering.
 - title: 3-8 words ALWAYS naming the real work/piece/concept title itself (e.g. "Invisible Cities, Marco Polo's Bridge" or "Nighthawks, the Diner Without a Door" — NEVER a vague title that omits the work's name, and must NOT be identical to text).
 - text: 2-3 concrete, detailed sentences (35-65 words) giving the actual quote, lyric, specific chapter/moment, visual detail, or real event so the reader immediately gets the substance and context (never a vague 1-line stub).
 - source: MANDATORY full attribution with title, creator, and year ("Author, Book/Essay Title (Year)" / "Artist, Artwork Title (Year)" / "Musician, Song Title (Year)" / "Director, Film Title (Year)" / "Thinker, Concept Name (Year)") — NEVER leave blank, NEVER write generic words like "Scene" or "Book", NEVER invent a fake work.
@@ -411,7 +412,7 @@ Rules:
 - show_image: DO NOT add images constantly. Set show_image=true ONLY for visually iconic paintings/artworks, photography, architecture, films/scenes, or documented visual artifacts (at most 1-2 of the 4 cards; almost always false for Deeper principles/concepts).`;
 
     const res = await llm.askJSON({
-      task: 'afterimage_drift_expand_deep_v8',
+      task: 'afterimage_drift_expand_deep_v9',
       maxTokens: 920,
       effort: prefetch ? 'minimal' : 'low',
       temperature: force ? 0.88 : 0.58,
