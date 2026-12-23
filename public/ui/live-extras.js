@@ -365,6 +365,12 @@
   }, true);
 
   let selectedKeepForm = '';
+  let activeFilterMode = 'personal';
+  try {
+    const savedF = localStorage.getItem('afterimage.filterMode');
+    if (['personal', 'mixed', 'academic'].includes(savedF)) activeFilterMode = savedF;
+  } catch {}
+  window.__AI_GET_FILTER_MODE = () => activeFilterMode;
 
   const jsonResponse = (data) => new Response(JSON.stringify(data), {
     status: 200,
@@ -391,6 +397,9 @@
         }
         if (/\/api\/keeps$/.test(pathOnly) && selectedKeepForm && !parsedBody.keep_form) {
           parsedBody.keep_form = selectedKeepForm;
+        }
+        if (/\/api\/drift\/expand$/.test(pathOnly) && !parsedBody.filter && activeFilterMode !== 'personal') {
+          parsedBody.filter = activeFilterMode;
         }
         nextInit = { ...init, body: JSON.stringify(parsedBody) };
       } catch {}
@@ -434,12 +443,21 @@
     if (isLiveUserAction) liveApiInflight++;
     let res;
     try {
-      res = await origFetch(input, nextInit);
+      let finalInput = input;
+      if (method === 'GET' && /\/api\/source$/.test(pathOnly) && activeFilterMode !== 'personal' && typeof input === 'string' && !input.includes('filter=')) {
+        finalInput = `${input}${input.includes('?') ? '&' : '?'}filter=${encodeURIComponent(activeFilterMode)}`;
+      }
+      res = await origFetch(finalInput, nextInit);
     } finally {
       if (isLiveUserAction) {
         liveApiInflight = Math.max(0, liveApiInflight - 1);
         if (liveApiInflight === 0) setTimeout(drainPrefetchQueue, 40);
       }
+    }
+    if (res.status === 402) {
+      res.clone().json().then((j) => {
+        if (j?.quota_exceeded) window.__AI_OPEN_PRO?.(j);
+      }).catch(() => {});
     }
 
     if (isAuthPost && res.ok) {
@@ -1687,6 +1705,7 @@
 						</div>
 					</div>
 					<button type="button" class="auth-pm-item" role="menuitem" data-act="studio">Customize avatar</button>
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="pro">Afterimage Pro</button>
 					<div class="auth-pm-sep"></div>
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="logout">Log out</button>
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="delete-account" style="opacity:0.74;font-size:12px;">Delete account</button>
@@ -1719,6 +1738,8 @@
 					setMenuOpen(false);
 					if (act === "studio") {
 						openAvatarStudio();
+					} else if (act === "pro") {
+						window.__AI_OPEN_PRO?.();
 					} else if (act === "logout") {
 						btn.disabled = true;
 						try {
@@ -6138,10 +6159,322 @@
     }, true);
   }
 
+  function initFilterAndProAndSocial() {
+    // 1. Academic / Mixed / Personal Filter Pill (Drift)
+    let filterBar = document.getElementById('ai-filter-pill');
+    if (!filterBar) {
+      filterBar = document.createElement('div');
+      filterBar.id = 'ai-filter-pill';
+      filterBar.setAttribute('role', 'radiogroup');
+      filterBar.setAttribute('aria-label', 'Reference lens');
+      filterBar.innerHTML = [
+        ['personal', 'Personal'],
+        ['mixed', 'Mixed'],
+        ['academic', 'Academic'],
+      ].map(([id, lbl]) => `<button type="button" role="radio" data-mode="${id}" aria-checked="${activeFilterMode === id}">${lbl}</button>`).join('');
+      document.body.appendChild(filterBar);
+      filterBar.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('button[data-mode]');
+        if (!btn) return;
+        const next = btn.dataset.mode;
+        if (!['personal', 'mixed', 'academic'].includes(next) || next === activeFilterMode) return;
+        activeFilterMode = next;
+        try { localStorage.setItem('afterimage.filterMode', next); } catch {}
+        filterBar.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === next)));
+        try { window.__AI_HAPTIC?.('tick'); } catch {}
+        resetPrefetchState();
+        // Refresh directions if currently in Drift
+        if (document.body.dataset.view === 'drift') {
+          document.getElementById('refresh-all')?.click();
+        }
+      });
+    }
+
+    // 2. Afterimage Pro Liquid Glass Upgrade Sheet (UK/Intl £7 vs India ₹199 + Institute)
+    let proModal = null;
+    let region = 'intl';
+    const openProSheet = (quotaInfo = null) => {
+      if (!proModal) {
+        proModal = document.createElement('div');
+        proModal.id = 'ai-pro-modal';
+        proModal.dataset.open = 'false';
+        proModal.setAttribute('aria-hidden', 'true');
+        proModal.innerHTML = `
+          <div class="ai-pro-card" role="dialog" aria-modal="true" aria-labelledby="ai-pro-title">
+            <div class="ai-pro-top">
+              <span class="ai-pro-badge">Afterimage Pro</span>
+              <div class="ai-pro-region" role="radiogroup" aria-label="Currency">
+                <button type="button" data-reg="intl" aria-checked="true">UK / Intl</button>
+                <button type="button" data-reg="in" aria-checked="false">India</button>
+              </div>
+              <button type="button" class="ai-pro-close" aria-label="Close">×</button>
+            </div>
+            <h2 class="ai-pro-title" id="ai-pro-title">Follow every trail without limits</h2>
+            <p class="ai-pro-sub" id="ai-pro-sub">Built for deep note-taking, direction-giving, and shared thought maps.</p>
+            <div class="ai-pro-grid">
+              <div class="ai-pro-tier">
+                <div class="t-name">Free</div>
+                <div class="t-price" data-p-intl="£0" data-p-in="₹0">£0</div>
+                <ul>
+                  <li>50 drifts / month</li>
+                  <li>Offline Keep & Trails</li>
+                  <li>Personal Cosmos</li>
+                </ul>
+              </div>
+              <div class="ai-pro-tier featured">
+                <div class="t-name">Pro</div>
+                <div class="t-price" data-p-intl="£7<small>/mo</small>" data-p-in="₹199<small>/mo</small>">£7<small>/mo</small></div>
+                <ul>
+                  <li>Unlimited drifts</li>
+                  <li>Social Cosmos & Following</li>
+                  <li>Custom LED Avatar & Reader Highlights</li>
+                </ul>
+              </div>
+              <div class="ai-pro-tier">
+                <div class="t-name">Institute</div>
+                <div class="t-price" data-p-intl="Campus" data-p-in="Campus">Campus</div>
+                <ul>
+                  <li>Institute ID sign-in</li>
+                  <li>Academic Filter Mode</li>
+                  <li>In-app PDF & book vault</li>
+                </ul>
+              </div>
+            </div>
+            <div class="ai-pro-foot">
+              <span class="ai-pro-quota" id="ai-pro-quota"></span>
+              <button type="button" class="ai-pro-cta" id="ai-pro-cta">Join Pro Early Access</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(proModal);
+        const close = () => {
+          proModal.dataset.open = 'false';
+          proModal.setAttribute('aria-hidden', 'true');
+        };
+        proModal.querySelector('.ai-pro-close').addEventListener('click', close);
+        proModal.addEventListener('click', (ev) => { if (ev.target === proModal) close(); });
+        document.addEventListener('keydown', (ev) => {
+          if (proModal.dataset.open === 'true' && ev.key === 'Escape') { ev.preventDefault(); close(); }
+        }, true);
+        proModal.querySelector('.ai-pro-region').addEventListener('click', (ev) => {
+          const b = ev.target.closest('button[data-reg]');
+          if (!b) return;
+          region = b.dataset.reg;
+          proModal.querySelectorAll('.ai-pro-region button').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.reg === region)));
+          proModal.querySelectorAll('.t-price').forEach((el) => {
+            el.innerHTML = region === 'in' ? el.dataset.pIn : el.dataset.pIntl;
+          });
+        });
+        proModal.querySelector('#ai-pro-cta').addEventListener('click', async () => {
+          close();
+          await window.__AI_ALERT?.({
+            title: 'Early Access Noted',
+            message: 'Pro billing & Institute vaults are rolling out soon. You have full access during early testing.',
+            okLabel: 'Got it',
+          });
+        });
+      }
+      const u = window.__AI?.user;
+      const used = quotaInfo?.swipes_used ?? u?.swipes_used ?? 0;
+      const lim = quotaInfo?.swipes_limit ?? u?.swipes_limit ?? 50;
+      const qEl = proModal.querySelector('#ai-pro-quota');
+      if (qEl) qEl.textContent = u ? `${used} / ${lim} drifts used this month` : 'Free plan · 50 drifts/month';
+      proModal.dataset.open = 'true';
+      proModal.setAttribute('aria-hidden', 'false');
+    };
+    window.__AI_OPEN_PRO = openProSheet;
+
+    // 3. Cosmos Personal ↔ Social Layer Toggle & Social Proximity Explorer
+    let toggle = document.getElementById('ai-cosmos-layer-toggle');
+    let panel = document.getElementById('ai-social-panel');
+    let layer = 'personal';
+
+    if (!toggle) {
+      toggle = document.createElement('div');
+      toggle.id = 'ai-cosmos-layer-toggle';
+      toggle.setAttribute('role', 'tablist');
+      toggle.setAttribute('aria-label', 'Cosmos layer');
+      toggle.innerHTML = `
+        <button type="button" role="tab" data-layer="personal" aria-selected="true">Personal</button>
+        <button type="button" role="tab" data-layer="social" aria-selected="false">Social</button>
+      `;
+      document.body.appendChild(toggle);
+    }
+
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'ai-social-panel';
+      panel.dataset.open = 'false';
+      panel.setAttribute('aria-hidden', 'true');
+      panel.innerHTML = `
+        <div class="ai-soc-shell">
+          <div class="ai-soc-head">
+            <div>
+              <h2 class="ai-soc-title">Social Cosmos</h2>
+              <p class="ai-soc-sub">Public trails ranked by essence proximity — closer stars share your underlying idea.</p>
+            </div>
+            <div class="ai-soc-head-acts">
+              <button type="button" class="ai-soc-btn" id="ai-soc-publish">Share a trail</button>
+              <button type="button" class="ai-soc-btn pro" id="ai-soc-pro">Pro</button>
+            </div>
+          </div>
+          <div class="ai-soc-list" id="ai-soc-list"></div>
+        </div>
+      `;
+      document.body.appendChild(panel);
+    }
+
+    const listEl = panel.querySelector('#ai-soc-list');
+    const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    const loadSocial = async () => {
+      listEl.innerHTML = '<div class="ai-soc-loading">Mapping nearby trails by essence…</div>';
+      try {
+        const res = await origFetch('/api/social/cosmos');
+        const data = await res.json().catch(() => null);
+        const trails = Array.isArray(data?.trails) ? data.trails : [];
+        if (!trails.length) {
+          listEl.innerHTML = '<div class="ai-soc-loading">No public trails yet. Share one of yours to light up the Social Cosmos.</div>';
+          return;
+        }
+        const AV = window.AfterimageAvatar;
+        listEl.innerHTML = trails.map((tr) => {
+          const avSvg = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 36) : '';
+          const glowSize = Math.round(10 + (tr.gravity || 0.4) * 14);
+          const pct = Math.round((tr.match || 0.2) * 100);
+          return `
+            <article class="ai-soc-card" data-tid="${esc(tr.id)}">
+              <div class="ai-soc-card-top">
+                <div class="ai-soc-author">
+                  <span class="ai-soc-av">${avSvg}</span>
+                  <div>
+                    <strong>@${esc(tr.username)}</strong>
+                    <span>${esc(tr.city ? `${tr.city} · ` : '')}${pct}% essence match</span>
+                  </div>
+                </div>
+                <span class="ai-soc-star" style="--sz:${glowSize}px" title="Shared gravity"></span>
+              </div>
+              <h3 class="ai-soc-card-title">${esc(tr.title)}</h3>
+              <p class="ai-soc-card-sum">${esc(tr.summary)}</p>
+              <div class="ai-soc-traces">
+                ${(tr.traces || []).slice(0, 3).map((t) => `<span class="ai-soc-chip">${esc(t.title || t.text)}</span>`).join('')}
+              </div>
+              <div class="ai-soc-card-foot">
+                <button type="button" class="ai-soc-act" data-follow="${esc(tr.uid)}" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>
+                <button type="button" class="ai-soc-act" data-save-trail="${esc(tr.id)}">Save trail (${tr.saves || 0})</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-follow]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const targetUid = b.dataset.follow;
+            try {
+              const r = await origFetch('/api/social/follow', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ target_uid: targetUid }),
+              });
+              if (r.status === 401) {
+                document.querySelector('header .auth-btn')?.click();
+                return;
+              }
+              const j = await r.json().catch(() => null);
+              if (j?.ok) {
+                b.setAttribute('aria-pressed', String(j.following));
+                b.textContent = j.following ? 'Following' : 'Follow';
+              }
+            } catch {}
+          });
+        });
+
+        listEl.querySelectorAll('[data-save-trail]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const tid = b.dataset.saveTrail;
+            const tr = trails.find((x) => x.id === tid);
+            if (!tr) return;
+            b.disabled = true;
+            try {
+              const r = await origFetch('/api/social/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ trail_id: tid }),
+              });
+              const j = await r.json().catch(() => null);
+              b.textContent = `Saved (${j?.saves ?? ((tr.saves || 0) + 1)})`;
+            } catch {
+              b.textContent = 'Saved';
+            }
+          });
+        });
+      } catch {
+        listEl.innerHTML = '<div class="ai-soc-loading">Reconnect to explore the Social Cosmos.</div>';
+      }
+    };
+
+    panel.querySelector('#ai-soc-pro').addEventListener('click', () => openProSheet());
+    panel.querySelector('#ai-soc-publish').addEventListener('click', async () => {
+      if (!window.__AI?.user) {
+        document.querySelector('header .auth-btn')?.click();
+        return;
+      }
+      let seqs = [];
+      try { seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]'); } catch {}
+      const valid = seqs.filter((s) => Array.isArray(s?.items) && s.items.length > 0);
+      if (!valid.length) {
+        await window.__AI_ALERT?.({ title: 'No trails yet', message: 'Keep a thought or save a trail first, then share it to the Social Cosmos.' });
+        return;
+      }
+      const chosen = valid[valid.length - 1];
+      const ok = await window.__AI_CONFIRM?.({
+        title: 'Share trail publicly?',
+        message: `Publish “${chosen.title || 'Untitled trail'}” (${chosen.items.length} traces) to the Social Cosmos under @${window.__AI.user.username}?`,
+        confirmLabel: 'Publish',
+        cancelLabel: 'Cancel',
+      });
+      if (!ok) return;
+      const traces = chosen.items.map((nid) => {
+        const n = getNode(nid);
+        return { title: n?.title || nid, form: n?.formKey || n?.form || 'passage', text: n?.text || n?.lit || n?.body || '' };
+      });
+      try {
+        const r = await origFetch('/api/social/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: chosen.title, traces }),
+        });
+        if (r.ok) loadSocial();
+      } catch {}
+    });
+
+    const setLayer = (next) => {
+      layer = next === 'social' ? 'social' : 'personal';
+      toggle.querySelectorAll('button[data-layer]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.layer === layer)));
+      const showSocial = layer === 'social' && document.body.dataset.view === 'cosmos';
+      panel.dataset.open = showSocial ? 'true' : 'false';
+      panel.setAttribute('aria-hidden', showSocial ? 'false' : 'true');
+      document.body.classList.toggle('ai-social-active', showSocial);
+      if (showSocial) loadSocial();
+    };
+
+    toggle.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button[data-layer]');
+      if (!b) return;
+      try { window.__AI_HAPTIC?.('tick'); } catch {}
+      setLayer(b.dataset.layer);
+    });
+
+    new MutationObserver(() => {
+      if (document.body.dataset.view !== 'cosmos' && layer === 'social') setLayer('personal');
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  }
+
   function boot() {
     initOfflineSync();
     initCosmosBackNav();
     initInAppReader();
+    initFilterAndProAndSocial();
     initAppDialog();
     initDockSlider();
     initCosmosUnlockGate();

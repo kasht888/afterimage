@@ -275,20 +275,27 @@ export function createMediaFetcher(rootDir) {
     return null;
   }
 
-  async function lookupSource({ title = '', source = '', form = '' }) {
+  async function lookupSource({ title = '', source = '', form = '', filter = 'personal' }) {
     const queries = candidateQueries(title, source);
     if (!queries.length) return { url: null, label: '' };
     const f = String(form || '').toLowerCase();
-    const key = createHash('sha256').update(`src4|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
+    const flt = ['personal', 'mixed', 'academic'].includes(filter) ? filter : 'personal';
+    const key = createHash('sha256').update(`src5|${flt}|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
     if (srcMem.has(key)) return srcMem.get(key);
     if (srcInflight.has(key)) return srcInflight.get(key);
 
     const job = (async () => {
       const q0 = queries[0];
       const qAlt = queries[1] || q0;
-      const isFilmish = f === 'scene' || f === 'dialogue' || /\b(film|movie|dir\.|cinema|episode|series)\b/i.test(`${source} ${title}`);
+      const isFilmish = flt !== 'academic' && (f === 'scene' || f === 'dialogue' || /\b(film|movie|dir\.|cinema|episode|series)\b/i.test(`${source} ${title}`));
 
       const buildFallback = () => {
+        if (flt === 'academic') {
+          return {
+            url: `https://openalex.org/works?search=${encodeURIComponent(q0)}`,
+            label: `Explore papers on OpenAlex · ${q0.slice(0, 36)}`,
+          };
+        }
         if (isFilmish) {
           return {
             url: `https://letterboxd.com/search/${encodeURIComponent(q0)}/`,
@@ -313,18 +320,25 @@ export function createMediaFetcher(rootDir) {
         };
       };
 
-      // Fan out in parallel and return the FIRST real hit immediately (hard 1200ms cap)
-      const tasks = [
-        searchWebArticle(q0, f).then((r) => (r ? { url: r.url, label: `${r.host} · ${r.title.slice(0, 46)}` } : null)),
-        searchMagazineWP('The Marginalian', 'https://www.themarginalian.org/wp-json/wp/v2/posts', q0),
-        searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0),
-        searchMagazineWP('Lit Hub', 'https://lithub.com/wp-json/wp/v2/posts', q0),
-        searchHackerNews(q0),
-        searchArena(qAlt),
-        searchArchive(q0),
-        searchOpenLibrary(q0),
-        ...(f === 'concept' ? [searchOpenAlex(q0)] : []),
-      ];
+      // Fan out in parallel and return the FIRST real hit immediately (hard 650ms cap)
+      const tasks = flt === 'academic'
+        ? [
+            searchOpenAlex(q0),
+            searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0),
+            searchArchive(q0),
+            searchOpenLibrary(q0),
+          ]
+        : [
+            searchWebArticle(q0, f).then((r) => (r ? { url: r.url, label: `${r.host} · ${r.title.slice(0, 46)}` } : null)),
+            searchMagazineWP('The Marginalian', 'https://www.themarginalian.org/wp-json/wp/v2/posts', q0),
+            searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0),
+            searchMagazineWP('Lit Hub', 'https://lithub.com/wp-json/wp/v2/posts', q0),
+            searchHackerNews(q0),
+            searchArena(qAlt),
+            searchArchive(q0),
+            searchOpenLibrary(q0),
+            ...(f === 'concept' || flt === 'mixed' ? [searchOpenAlex(q0)] : []),
+          ];
 
       let deadlineTimer;
       const firstHit = await Promise.race([

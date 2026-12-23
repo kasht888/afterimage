@@ -1,5 +1,6 @@
 // Adapts data/synthesis.md (4-lens living synthesis file) into the exact window.__AI
 // shape expected by the original Afterimage UI (../afterimage/app.html).
+import { applyEssenceAffinityLayout } from './affinity.js';
 
 const GLOWS = ['ember', 'rose', 'moss', 'lilac', 'tide', 'bone'];
 const FORM_FROM_KEEP = (k) => {
@@ -375,6 +376,8 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     if (!/^k_/.test(id)) T[id].x_open = !full4;
   }
 
+  const AFFINITY = applyEssenceAffinityLayout(T);
+
   const keepIds = ledger.map((k) => k.keep_id);
   const SEQ = keepIds.length
     ? [{
@@ -400,6 +403,7 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
     T,
     REG,
     SEQ,
+    AFFINITY,
     cameBack,
     keepIds,
     frontmatter: doc.frontmatter,

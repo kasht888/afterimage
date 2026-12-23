@@ -10,6 +10,7 @@ import { createLLMClient, loadEnv } from './llmClient.js';
 import { createMediaFetcher } from './mediaFetch.js';
 import { fetchReaderContent } from './reader.js';
 import { createSessionManager } from './sessions.js';
+import { createSocialStore } from './socialStore.js';
 import { loadSkills } from './skillLoader.js';
 import { synthesisToUiState } from './uiAdapter.js';
 import { webSearchProvider } from './webSearch.js';
@@ -27,6 +28,7 @@ const media = createMediaFetcher(ROOT);
 const sessions = createSessionManager(ROOT, llm, media);
 const eventLog = createEventLogger(ROOT);
 const auth = createAuthManager(ROOT);
+const social = createSocialStore(ROOT);
 
 const LS = String.fromCharCode(0x2028);
 const PS = String.fromCharCode(0x2029);
@@ -314,7 +316,8 @@ const server = http.createServer(async (req, res) => {
       const q = url.searchParams.get('q') || '';
       const src = url.searchParams.get('src') || '';
       const form = url.searchParams.get('form') || '';
-      const info = await media.lookupSource({ title: q, source: src, form });
+      const filter = url.searchParams.get('filter') || 'personal';
+      const info = await media.lookupSource({ title: q, source: src, form, filter });
       return send(req, res, 200, info, 'application/json; charset=utf-8', 'public, max-age=3600');
     }
 
@@ -341,7 +344,9 @@ const server = http.createServer(async (req, res) => {
       uiState.models = llm.listModels();
       uiState.savedTrails = ctx.readTrails();
       const curUser = auth.getUser(req);
-      uiState.user = curUser ? { username: curUser.username, avatar: curUser.avatar || null } : null;
+      uiState.user = curUser
+        ? { username: curUser.username, avatar: curUser.avatar || null, plan: curUser.plan || 'free', swipes_used: curUser.swipes_used || 0, swipes_limit: curUser.swipes_limit ?? 50 }
+        : null;
       const stateJson = inlineJSON(uiState);
       const html = uiIndexTemplate.includes('/*STATE*/null')
         ? uiIndexTemplate.replace('/*STATE*/null', stateJson)
@@ -357,6 +362,46 @@ const server = http.createServer(async (req, res) => {
       }
       const doc = ctx.store.read();
       return send(req, res, 200, doc.raw_markdown, 'text/plain; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'GET' && path === '/api/social/cosmos') {
+      const curUser = auth.getUser(req);
+      const doc = ctx.store.read();
+      const userEssence = (doc.ledger || []).slice(-12).map((k) => `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`).join(' ');
+      const data = social.getSocialCosmos({ uid: curUser?.uid || null, userEssence });
+      return send(req, res, 200, { ok: true, ...data }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/social/publish') {
+      const curUser = auth.getUser(req);
+      if (!curUser) return send(req, res, 401, { error: 'Sign in to share a trail publicly.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      const body = await readJSON(req);
+      const rec = social.publishTrail({
+        uid: curUser.uid,
+        username: curUser.username,
+        avatar: curUser.avatar || null,
+        title: body.title,
+        summary: body.summary,
+        traces: body.traces,
+        essence: body.essence,
+      });
+      return send(req, res, 200, { ok: true, trail: rec }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/social/follow') {
+      const curUser = auth.getUser(req);
+      if (!curUser) return send(req, res, 401, { error: 'Sign in to follow creators.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      const body = await readJSON(req);
+      if (!body.target_uid) return send(req, res, 400, { error: 'target_uid is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      const out = social.toggleFollow(curUser.uid, String(body.target_uid));
+      return send(req, res, 200, { ok: true, ...out }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
+    if (req.method === 'POST' && path === '/api/social/save') {
+      const body = await readJSON(req);
+      if (!body.trail_id) return send(req, res, 400, { error: 'trail_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      const saves = social.recordSave(String(body.trail_id));
+      return send(req, res, 200, { ok: true, saves }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
     if (req.method === 'GET' && path === '/api/trails') {
@@ -447,7 +492,11 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       const isPrefetch = Boolean(body.prefetch);
-      if (!isPrefetch) ctx.checkLimit('drift');
+      let quota = null;
+      if (!isPrefetch) {
+        ctx.checkLimit('drift');
+        quota = auth.checkAndRecordSwipe(req);
+      }
       const t0 = Date.now();
       const out = await ctx.drift.expand({
         node_id: body.node_id,
@@ -458,7 +507,9 @@ const server = http.createServer(async (req, res) => {
         force: Boolean(body.force),
         model: body.model || '',
         prefetch: isPrefetch,
+        filter: body.filter || 'personal',
       });
+      if (quota) out.quota = quota;
       if (!out.already) {
         eventLog.record({
           type: 'drift_expand',
@@ -484,6 +535,7 @@ const server = http.createServer(async (req, res) => {
         return send(req, res, 400, { error: 'node_id is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
       }
       ctx.checkLimit('drift');
+      const quota = auth.checkAndRecordSwipe(req);
       const t0 = Date.now();
       const out = await ctx.drift.resynthStranger({
         node_id: body.node_id,
@@ -493,6 +545,7 @@ const server = http.createServer(async (req, res) => {
         convert: body.convert !== undefined ? Boolean(body.convert) : true,
         model: body.model || '',
       });
+      if (quota) out.quota = quota;
       eventLog.record({
         type: 'stranger_dial',
         sid: ctx.sid,

@@ -100,6 +100,10 @@ export function createAuthManager(rootDir) {
 
   function publicUser(u) {
     if (!u) return null;
+    const monthKey = new Date().toISOString().slice(0, 7);
+    const plan = u.plan || 'free';
+    const swipesUsed = u.swipes_month === monthKey ? Number(u.swipes_used || 0) : 0;
+    const swipesLimit = plan === 'free' ? 50 : null;
     return {
       username: u.username,
       email: u.email || null,
@@ -108,6 +112,10 @@ export function createAuthManager(rootDir) {
       uid: u.uid,
       sid: `u_${u.uid}`,
       avatar: u.avatar || null,
+      plan,
+      swipes_used: swipesUsed,
+      swipes_limit: swipesLimit,
+      institute_id: u.institute_id || null,
     };
   }
 
@@ -377,6 +385,33 @@ export function createAuthManager(rootDir) {
     };
   }
 
+  function checkAndRecordSwipe(req) {
+    const { uid } = readSessionParts(req);
+    const monthKey = new Date().toISOString().slice(0, 7);
+    const enforce = process.env.ENFORCE_SWIPE_LIMIT === '1';
+    if (!uid) return { plan: 'free', swipes_used: 0, swipes_limit: 50, enforced: enforce };
+    const u = db.findUserByUid(uid);
+    if (!u) return { plan: 'free', swipes_used: 0, swipes_limit: 50, enforced: enforce };
+    const plan = u.plan || 'free';
+    const usedNow = u.swipes_month === monthKey ? Number(u.swipes_used || 0) : 0;
+    if (enforce && plan === 'free' && usedNow >= 50) {
+      throw Object.assign(new Error('You have used all 50 free drifts this month. Upgrade to Afterimage Pro for unlimited drifts.'), {
+        status: 402,
+        quota_exceeded: true,
+        plan,
+        swipes_used: usedNow,
+        swipes_limit: 50,
+      });
+    }
+    const updated = db.recordSwipe(uid, monthKey);
+    return {
+      plan,
+      swipes_used: updated?.swipes_used ?? (usedNow + 1),
+      swipes_limit: plan === 'free' ? 50 : null,
+      enforced: enforce,
+    };
+  }
+
   function setAvatar(req, avatarCode) {
     const { uid } = readSessionParts(req);
     if (!uid) throw Object.assign(new Error('Sign in to save your avatar.'), { status: 401 });
@@ -437,5 +472,6 @@ export function createAuthManager(rootDir) {
     logout,
     deleteAccount,
     setAvatar,
+    checkAndRecordSwipe,
   };
 }

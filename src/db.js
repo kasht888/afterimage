@@ -78,6 +78,10 @@ export function createAuthDB(rootDir) {
         db.exec('ALTER TABLE users ADD COLUMN firebase_uid TEXT');
         db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_fb_uid ON users(firebase_uid) WHERE firebase_uid IS NOT NULL');
       }
+      if (!cols.includes('plan')) db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'");
+      if (!cols.includes('swipes_month')) db.exec('ALTER TABLE users ADD COLUMN swipes_month TEXT');
+      if (!cols.includes('swipes_used')) db.exec('ALTER TABLE users ADD COLUMN swipes_used INTEGER NOT NULL DEFAULT 0');
+      if (!cols.includes('institute_id')) db.exec('ALTER TABLE users ADD COLUMN institute_id TEXT');
       backend = createSqliteBackend(db, sqlitePath);
     } catch (err) {
       console.warn('[db] SQLite unavailable, using structured JSON store:', err.message);
@@ -106,6 +110,10 @@ function normUser(row) {
     email_verified: Boolean(row.email_verified),
     verified_at: row.verified_at || null,
     last_login_at: row.last_login_at || null,
+    plan: ['free', 'pro', 'institute'].includes(row.plan) ? row.plan : 'free',
+    swipes_month: row.swipes_month || null,
+    swipes_used: Number(row.swipes_used || 0),
+    institute_id: row.institute_id || null,
     created_at: row.created_at,
   };
 }
@@ -124,6 +132,8 @@ function createSqliteBackend(db, filePath) {
     linkFirebase: db.prepare('UPDATE users SET firebase_uid = COALESCE(firebase_uid, ?), phone = COALESCE(phone, ?), email_verified = 1, verified_at = COALESCE(verified_at, ?) WHERE uid = ?'),
     verifyUser: db.prepare('UPDATE users SET email_verified = 1, verified_at = ? WHERE uid = ?'),
     setAvatar: db.prepare('UPDATE users SET avatar = ? WHERE uid = ?'),
+    setSwipes: db.prepare('UPDATE users SET swipes_month = ?, swipes_used = ? WHERE uid = ?'),
+    setPlan: db.prepare('UPDATE users SET plan = ?, institute_id = COALESCE(?, institute_id) WHERE uid = ?'),
     touchLogin: db.prepare('UPDATE users SET last_login_at = ? WHERE uid = ?'),
     deleteUser: db.prepare('DELETE FROM users WHERE uid = ?'),
     countUsers: db.prepare('SELECT COUNT(*) AS n FROM users'),
@@ -182,6 +192,18 @@ function createSqliteBackend(db, filePath) {
     },
     updateAvatar(uid, avatar) {
       stmts.setAvatar.run(avatar, uid);
+      return this.findUserByUid(uid);
+    },
+    recordSwipe(uid, monthKey) {
+      const u = this.findUserByUid(uid);
+      if (!u) return null;
+      const nextUsed = u.swipes_month === monthKey ? (u.swipes_used + 1) : 1;
+      stmts.setSwipes.run(monthKey, nextUsed, uid);
+      return this.findUserByUid(uid);
+    },
+    updatePlan(uid, plan, instituteId = null) {
+      const p = ['free', 'pro', 'institute'].includes(plan) ? plan : 'free';
+      stmts.setPlan.run(p, instituteId, uid);
       return this.findUserByUid(uid);
     },
     touchLastLogin(uid, at = new Date().toISOString()) {
@@ -319,6 +341,24 @@ function createJsonBackend(filePath) {
       db.users[uid].avatar = avatar;
       save(db);
       return normUser(db.users[uid]);
+    },
+    recordSwipe(uid, monthKey) {
+      const db = load();
+      const u = db.users[uid];
+      if (!u) return null;
+      u.swipes_used = u.swipes_month === monthKey ? (Number(u.swipes_used || 0) + 1) : 1;
+      u.swipes_month = monthKey;
+      save(db);
+      return normUser(u);
+    },
+    updatePlan(uid, plan, instituteId = null) {
+      const db = load();
+      const u = db.users[uid];
+      if (!u) return null;
+      u.plan = ['free', 'pro', 'institute'].includes(plan) ? plan : 'free';
+      if (instituteId !== null) u.institute_id = instituteId;
+      save(db);
+      return normUser(u);
     },
     touchLastLogin(uid, at = new Date().toISOString()) {
       const db = load();

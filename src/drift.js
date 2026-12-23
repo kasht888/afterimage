@@ -293,10 +293,11 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     ].filter(Boolean))].slice(-40);
   }
 
-  async function expand({ node_id, node_snapshot = null, trail = [], far = 2, convert = false, force = false, model = '', prefetch = false, feedback_entry = null }) {
-    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}:${feedback_entry ? feedback_entry.id : ''}`;
+  async function expand({ node_id, node_snapshot = null, trail = [], far = 2, convert = false, force = false, model = '', prefetch = false, feedback_entry = null, filter = 'personal' }) {
+    const cleanFilter = ['personal', 'mixed', 'academic'].includes(filter) ? filter : 'personal';
+    const key = `exp:${String(node_id || '')}:${convert ? 1 : 0}:${force ? 1 : 0}:${cleanFilter}:${feedback_entry ? feedback_entry.id : ''}`;
     if (inflight.has(key)) return inflight.get(key);
-    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch), node_snapshot, feedback_entry).finally(() => inflight.delete(key));
+    const job = runExpand(String(node_id || ''), trail, far, Boolean(convert), Boolean(force), model, Boolean(prefetch), node_snapshot, feedback_entry, cleanFilter).finally(() => inflight.delete(key));
     inflight.set(key, job);
     return job;
   }
@@ -319,7 +320,7 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     return hydrated;
   }
 
-  async function runExpand(id, trail, far, convert, force, model = '', prefetch = false, nodeSnapshot = null, feedbackEntry = null) {
+  async function runExpand(id, trail, far, convert, force, model = '', prefetch = false, nodeSnapshot = null, feedbackEntry = null, filter = 'personal') {
     const ui = uiState();
     const T = ui.T;
     const node = hydrateMissingNode(T, id, nodeSnapshot);
@@ -360,6 +361,11 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
     const avoid = buildAvoidList(doc, T, path, node, allRejected);
 
     const skills = loadSkills(rootDir);
+    const filterRule = filter === 'academic'
+      ? 'ACADEMIC FILTER (STRICT): Surface ONLY peer-reviewed research papers, scholarly monographs, book chapters, journal articles, and canonical theoretical frameworks (with exact author, title, journal/publisher, and year). No pop-culture filler.'
+      : filter === 'mixed'
+        ? 'MIXED FILTER: Blend scholarly theory/journal papers (1-2 directions) with concrete cultural works like books, essays, music, art, or cinema (2-3 directions).'
+        : '';
     const deeperToneNote = cameFrom === 'deeper'
       ? 'VOICE REGISTER: The user just swiped DEEPER, so you can lean slightly more analytical and conceptual while still staying crisp, clear, and readable (never pretentious jargon).'
       : 'VOICE REGISTER: Default everyday voice. Be direct, blunt, grounded, and conversational, like a sharp friend talking out loud. Do NOT sound academic, poetic, or pseudo-intellectual. Only the DEEPER card itself should name a formal concept/theory, and still explain it simply.';
@@ -368,7 +374,7 @@ export function createDrift(rootDir, store, driftStore, llm, feedbackStore = nul
 [CLOSER ↓]\n${skills.closer.compact}
 [KIN ←]\n${skills.kin.compact}
 [STRANGER →]\n${skills.stranger.compact}
-Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
+${filterRule ? `${filterRule}\n` : ''}Order: read CURRENT NODE first -> DEEPER -> CLOSER, KIN, STRANGER from it.
 CRITICAL: Suggest ONLY real external cultural works (books, essays, magazine articles, poems, songs/albums, paintings/artworks, photography, architecture, design, thinkers/concepts, real historical events, video games, and occasionally films/TV). NEVER output any of the user's own keeps.
 MEDIUM DIVERSITY (STRICT): Use AT MOST ONE film or TV show across all 4 directions! The other 3 directions MUST come from varied non-film media (literature/books/essays, music/songs/albums, visual art/photography/architecture, history/science/psychology, articles, or games). Do NOT default to movies.
 ANTI-CLICHÉ & CONCRETE DETAIL: Don't match on surface words alone, point to what's actually happening beneath it. HARD BAN on overused defaults: NEVER pick Blade Runner, Blade Runner 2049, The Matrix, 1984, The Great Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Romeo & Juliet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman (unless the user explicitly brought them up). ALWAYS name the exact work title, creator, and year, and describe the specific moment, line, chapter, lyric, brushwork, or event in real concrete detail.
