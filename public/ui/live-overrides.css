@@ -96,41 +96,8 @@ header .extras,
 
 .dock .ways {
   position: relative !important;
-  padding: 5px 6px !important;
-  gap: 3px;
-}
-
-.dock .ways .dock-thumb {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  pointer-events: none;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.085) 54%,
-    rgba(255, 255, 255, 0.14) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
-    inset 0 -1px 1.5px rgba(255, 255, 255, 0.16),
-    0 6px 18px rgba(0, 0, 0, 0.28);
-  opacity: 0;
-  will-change: transform, width, height;
-  transition:
-    transform 0.44s cubic-bezier(0.22, 1.18, 0.36, 1),
-    width 0.38s cubic-bezier(0.22, 1.12, 0.36, 1),
-    height 0.38s cubic-bezier(0.22, 1.12, 0.36, 1),
-    opacity 0.22s ease;
-}
-.dock .ways .dock-thumb.no-anim {
-  transition: none !important;
-}
-.dock .ways .dock-thumb.is-on {
-  opacity: 1;
+  padding: 5px 8px !important;
+  gap: 6px;
 }
 
 .dock .ways button {
@@ -140,9 +107,9 @@ header .extras,
   background: transparent !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
-  opacity: 0.54 !important;
+  opacity: 0.44 !important;
   color: var(--retina, #f5f2ec) !important;
-  transition: opacity .24s ease, transform .18s ease !important;
+  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1), transform 0.14s ease !important;
 }
 .dock .ways button:active {
   transform: scale(0.96);
@@ -151,7 +118,14 @@ header .extras,
   display: block;
 }
 
-.dock .ways button:hover,
+@media (hover: hover) {
+  .dock .ways button:hover {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    opacity: 0.8 !important;
+  }
+}
 .dock .ways button:focus-visible {
   background: transparent !important;
   border-color: transparent !important;
@@ -159,27 +133,12 @@ header .extras,
   opacity: 0.9 !important;
 }
 
-.dock .ways:not(.has-thumb) button[aria-current="page"] {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.17) 0%,
-    rgba(255, 255, 255, 0.075) 55%,
-    rgba(255, 255, 255, 0.12) 100%
-  ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.34),
-    inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
-    0 4px 14px rgba(0, 0, 0, 0.24) !important;
-  opacity: 1 !important;
-  color: var(--retina, #f5f2ec) !important;
-}
-.dock .ways.has-thumb button[aria-current="page"] {
+.dock .ways button[aria-current="page"] {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   opacity: 1 !important;
-  color: var(--retina, #f5f2ec) !important;
+  color: #ffffff !important;
 }
 
 /* Bottom Keep button — plump refractive circular Liquid Glass */

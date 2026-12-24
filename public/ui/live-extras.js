@@ -5496,57 +5496,6 @@
     new MutationObserver(syncRunning).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   }
 
-  function initDockSlider() {
-    const ways = document.querySelector('.dock .ways');
-    if (!ways || ways.querySelector('.dock-thumb')) return;
-    const thumb = document.createElement('span');
-    thumb.className = 'dock-thumb no-anim';
-    thumb.setAttribute('aria-hidden', 'true');
-    ways.prepend(thumb);
-    ways.classList.add('has-thumb');
-
-    let lastBtn = null;
-    const sync = (instant = false, forcedBtn = null) => {
-      const view = document.body.dataset.view;
-      const active = forcedBtn
-        || ways.querySelector('button[aria-current="page"]')
-        || (view ? ways.querySelector(`button[data-view="${view}"]`) : null);
-      if (!active || (view === 'keep' && !forcedBtn)) {
-        thumb.classList.remove('is-on');
-        return;
-      }
-      if (instant) thumb.classList.add('no-anim');
-      const x = active.offsetLeft;
-      const y = active.offsetTop;
-      const w = active.offsetWidth;
-      const h = active.offsetHeight;
-      if (w > 0 && h > 0) {
-        thumb.style.width = `${w}px`;
-        thumb.style.height = `${h}px`;
-        thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        thumb.classList.add('is-on');
-      }
-      if (instant) {
-        requestAnimationFrame(() => requestAnimationFrame(() => thumb.classList.remove('no-anim')));
-      }
-      lastBtn = active;
-    };
-
-    const buttons = [...ways.querySelectorAll('button[data-view]')];
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => sync(false, btn));
-      new MutationObserver(() => sync(false)).observe(btn, { attributes: true, attributeFilter: ['aria-current'] });
-    });
-    new MutationObserver(() => sync(false)).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
-    if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => sync(true)).observe(ways);
-    }
-    window.addEventListener('resize', () => sync(true), { passive: true });
-    if (document.fonts?.ready) document.fonts.ready.then(() => sync(true)).catch(() => {});
-    sync(true);
-    setTimeout(() => { if (!lastBtn) sync(true); }, 120);
-  }
-
   function initCosmosUnlockGate() {
     const DRIFT_REQ = 10;
     const TRAIL_REQ = 3;
@@ -6634,7 +6583,6 @@
     initInAppReader();
     initFilterAndProAndSocial();
     initAppDialog();
-    initDockSlider();
     initCosmosUnlockGate();
     initOnboardingGuide();
     initSkipIntroToKeep();
