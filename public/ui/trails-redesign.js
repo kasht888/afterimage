@@ -151,12 +151,12 @@
       overflow: visible;
     }
 
-    /* ── Single Horizontal Trail Slider Line + Rightmost Big-Folders Button ── */
+    /* ── Single Horizontal Trail Slider Line + Search + Rightmost Journals Button ── */
     .ai-f-topbar {
       position: relative;
       z-index: 4;
       flex: none;
-      height: 42px;
+      height: 48px;
       display: flex;
       align-items: flex-end;
       gap: 8px;
@@ -168,7 +168,7 @@
       position: relative;
       flex: 1 1 auto;
       min-width: 0;
-      height: 42px;
+      height: 48px;
       display: flex;
       flex-wrap: nowrap;
       align-items: flex-end;
@@ -201,15 +201,15 @@
       align-items: center;
       gap: 7px;
       max-width: 210px;
-      height: 34px;
-      margin-top: 8px;
+      height: 38px;
+      margin-top: 10px;
       padding: 0 16px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-bottom: 0;
       border-top-left-radius: 13px;
       border-top-right-radius: 13px;
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(16, 18, 28, 0.54) 100%);
-      color: rgba(236, 231, 223, 0.6);
+      color: rgba(236, 231, 223, 0.64);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 13px;
       font-weight: 400;
@@ -234,7 +234,7 @@
     }
     /* Active tab fuses seamlessly into the Liquid Glass sheet beneath it */
     .ai-f-deck:not(.is-folders-view) .ai-f-tab.active {
-      height: 42px;
+      height: 48px;
       margin-top: 0;
       border: 0;
       background: transparent;
@@ -276,9 +276,9 @@
       opacity: 1 !important;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
-      margin-bottom: 5px;
+      width: 34px;
+      height: 34px;
+      margin-bottom: 8px;
       padding: 0;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -810,37 +810,66 @@
     .ai-f-head-del:active {
       transform: scale(0.92);
     }
-    .ai-f-vis-btn {
+    /* 2-Segment Sliding Liquid Glass Public | Private Switch */
+    .ai-f-vis-switch {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      height: 28px;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(14, 16, 26, 0.52);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16);
+      isolation: isolate;
+    }
+    .ai-f-vis-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      width: calc(50% - 2px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.44), 0 3px 10px rgba(0, 0, 0, 0.28);
+      transform: translateX(0);
+      transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1), background 0.2s ease, border-color 0.2s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .ai-f-vis-switch[data-vis="private"] .ai-f-vis-thumb {
+      transform: translateX(100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    .ai-f-vis-opt {
+      position: relative;
+      z-index: 1;
       appearance: none;
+      border: 0;
+      background: transparent;
+      height: 100%;
+      padding: 0 9px;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      height: 28px;
-      padding: 0 10px;
+      justify-content: center;
+      gap: 4px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(16, 18, 28, 0.42) 100%);
-      color: rgba(242, 238, 232, 0.88);
+      color: rgba(206, 204, 218, 0.56);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
-      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease, transform 0.14s ease;
+      transition: color 0.18s ease;
     }
-    .ai-f-vis-btn:hover {
-      border-color: rgba(255, 255, 255, 0.42);
+    .ai-f-vis-opt[aria-checked="true"] {
       color: #ffffff;
     }
-    .ai-f-vis-btn:active {
-      transform: scale(0.95);
-    }
-    .ai-f-vis-btn.is-private {
-      border-color: rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.05);
-      color: rgba(196, 194, 210, 0.72);
-      box-shadow: none;
+    .ai-f-vis-opt:hover {
+      color: rgba(255, 255, 255, 0.9);
     }
 
     /* Right-hand Liquid Glass Action Controls (Search · Suggest a cut · View as a trail · Share) */
@@ -1217,7 +1246,8 @@
 
     .ai-f-topbar .ai-f-search {
       flex: none;
-      margin-bottom: 3px;
+      height: 34px;
+      margin-bottom: 8px;
     }
 
     /* Bottom Liquid Glass Carousel Controls Bar */
@@ -1230,6 +1260,11 @@
       justify-content: space-between;
       gap: 10px 14px;
       padding: 10px 28px 16px;
+    }
+    .ai-c-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
     .ai-f-sheet.is-trail-mode .ai-c-nav {
       border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -1250,7 +1285,7 @@
     .ai-c-arrows {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .ai-c-arrow {
       appearance: none;
@@ -1553,12 +1588,21 @@
       color: rgba(196, 194, 210, 0.68) !important;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
       font-size: 12px !important;
+      text-decoration: none !important;
       cursor: pointer !important;
       transition: color 0.16s ease, background 0.16s ease !important;
     }
-    .sitem .ctrl .mini-btn:hover:not(:disabled) {
+    .sitem .ctrl .mini-btn:hover:not(:disabled),
+    .sitem .ctrl .mini-btn:focus-visible {
       background: rgba(255, 255, 255, 0.1) !important;
       color: #ffffff !important;
+      text-decoration: none !important;
+      border-bottom: 0 !important;
+    }
+    .sitem .ctrl .mini-btn::after,
+    .sitem .ctrl .mini-btn:hover::after {
+      display: none !important;
+      content: none !important;
     }
     .sitem .ctrl .mini-btn:disabled {
       opacity: 0.28;
@@ -1739,15 +1783,15 @@
     @media (max-width: 680px) {
       .lbl-full { display: none; }
       .lbl-short { display: inline; }
-      .ai-f-topbar { height: 38px; gap: 6px; }
-      .ai-f-slider { height: 38px; gap: 4px; }
-      .ai-f-tab { height: 32px; margin-top: 6px; padding: 0 12px; font-size: 12px; max-width: 164px; }
-      .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 38px; }
-      .ai-f-folders-btn { height: 32px; margin-bottom: 3px; padding: 0 11px; font-size: 11.5px; gap: 5px; }
+      .ai-f-topbar { height: 42px; gap: 6px; }
+      .ai-f-slider { height: 42px; gap: 4px; }
+      .ai-f-tab { height: 34px; margin-top: 8px; padding: 0 12px; font-size: 12px; max-width: 164px; }
+      .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 42px; }
+      .ai-f-folders-btn { width: 32px; height: 32px; margin-bottom: 6px; padding: 0; font-size: 11.5px; }
       .ai-f-topbar .ai-f-search {
         width: 110px;
         height: 32px;
-        margin-bottom: 3px;
+        margin-bottom: 6px;
         padding: 0 10px;
         flex: none;
       }
@@ -1879,7 +1923,7 @@
       if (sheetTop <= 1) {
         return `M 0 ${f(topR)} Q 0 0 ${f(topR)} 0 L ${f(W - topR)} 0 Q ${f(W)} 0 ${f(W)} ${f(topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
       }
-      return `M 0 ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
+      return `M 0 ${f(sheetTop + topR)} Q 0 ${f(sheetTop)} ${f(topR)} ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
     const x0 = Math.max(0, Math.min(W - 36, rawL));
@@ -1891,6 +1935,7 @@
     const flushR = W - x1 <= 2;
     const fL = flushL ? 0 : Math.min(FR, x0 * 0.48);
     const fR = flushR ? 0 : Math.min(FR, (W - x1) * 0.48);
+    const sL = flushL ? 0 : Math.min(SR, Math.max(0, x0 - fL));
     const sR = flushR ? 0 : Math.min(SR, Math.max(0, (W - x1) - fR));
 
     const parts = [];
@@ -1898,7 +1943,12 @@
       parts.push(`M 0 ${f(yBase + tr)}`);
       parts.push(`Q 0 ${f(yBase)} ${f(tr)} ${f(yBase)}`);
     } else {
-      parts.push(`M 0 ${f(sheetTop)}`);
+      if (sL > 1) {
+        parts.push(`M 0 ${f(sheetTop + sL)}`);
+        parts.push(`Q 0 ${f(sheetTop)} ${f(sL)} ${f(sheetTop)}`);
+      } else {
+        parts.push(`M 0 ${f(sheetTop)}`);
+      }
       parts.push(`L ${f(x0 - fL)} ${f(sheetTop)}`);
       parts.push(`Q ${f(x0)} ${f(sheetTop)} ${f(x0)} ${f(sheetTop - fL)}`);
       parts.push(`L ${f(x0)} ${f(yBase + tr)}`);
@@ -2312,22 +2362,25 @@
 
         const curSeqObj = savedSeqs[activeIdx];
         let isPrivate = curSeqObj?.visibility === 'private';
-        const visBtn = document.createElement('button');
-        visBtn.type = 'button';
-        const paintVis = () => {
-          visBtn.className = `ai-f-vis-btn${isPrivate ? ' is-private' : ''}`;
-          visBtn.setAttribute('aria-pressed', isPrivate ? 'true' : 'false');
-          visBtn.title = isPrivate
-            ? 'Private — hidden from Social Cosmos. Click to make Public.'
-            : 'Public — visible as a star in Social Cosmos. Click to make Private.';
-          visBtn.innerHTML = `${isPrivate ? LOCK_SVG : GLOBE_SVG}<span>${isPrivate ? 'Private' : 'Public'}</span>`;
-        };
-        paintVis();
-        visBtn.addEventListener('click', () => {
+        const visSwitch = document.createElement('div');
+        visSwitch.className = 'ai-f-vis-switch';
+        visSwitch.setAttribute('role', 'radiogroup');
+        visSwitch.setAttribute('aria-label', 'Trail visibility in Social Cosmos');
+        visSwitch.dataset.vis = isPrivate ? 'private' : 'public';
+        visSwitch.innerHTML = `
+          <span class="ai-f-vis-thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" class="ai-f-vis-opt" data-v="public" aria-checked="${!isPrivate}">${GLOBE_SVG}<span>Public</span></button>
+          <button type="button" role="radio" class="ai-f-vis-opt" data-v="private" aria-checked="${isPrivate}">${LOCK_SVG}<span>Private</span></button>
+        `;
+        const applyVis = (nextVis) => {
+          const nextPriv = nextVis === 'private';
+          if (nextPriv === isPrivate) return;
           haptic('tick');
-          isPrivate = !isPrivate;
-          const nextVis = isPrivate ? 'private' : 'public';
-          paintVis();
+          isPrivate = nextPriv;
+          visSwitch.dataset.vis = nextVis;
+          visSwitch.querySelectorAll('.ai-f-vis-opt').forEach((b) => {
+            b.setAttribute('aria-checked', String(b.dataset.v === nextVis));
+          });
           if (typeof window.__AI_SET_TRAIL_VISIBILITY === 'function') {
             window.__AI_SET_TRAIL_VISIBILITY(activeIdx, nextVis);
           } else {
@@ -2344,6 +2397,11 @@
               }
             } catch {}
           }
+        };
+        visSwitch.addEventListener('click', (ev) => {
+          const opt = ev.target.closest('.ai-f-vis-opt');
+          if (!opt) return;
+          applyVis(opt.dataset.v);
         });
 
         const deleteBtn = document.createElement('button');
@@ -2355,7 +2413,7 @@
         deleteBtn.addEventListener('click', () => {
           deleteTrailAt(activeIdx, trailTitle);
         });
-        headRight.append(metaEl, visBtn, deleteBtn);
+        headRight.append(metaEl, visSwitch, deleteBtn);
         headLeft.append(shead, h2, headRight);
 
         const suggestBtn = document.createElement('button');
@@ -2414,20 +2472,19 @@
         const nav = document.createElement('div');
         nav.className = 'ai-c-nav';
         nav.innerHTML = `
-          <div class="ai-c-dots-pill" role="tablist" aria-label="Slide navigation"></div>
-          <div class="ai-c-controls">
+          <div class="ai-c-left">
+            <div class="ai-c-dots-pill" role="tablist" aria-label="Slide navigation"></div>
             <div class="ai-c-arrows">
               <button type="button" class="ai-c-arrow ai-c-prev" aria-label="Previous trace">${PREV_SVG}</button>
               <button type="button" class="ai-c-arrow ai-c-next" aria-label="Next trace">${NEXT_SVG}</button>
             </div>
           </div>
+          <div class="ai-c-controls"></div>
         `;
         const dotsPill = nav.querySelector('.ai-c-dots-pill');
         const controlsWrap = nav.querySelector('.ai-c-controls');
         const arrowsWrap = nav.querySelector('.ai-c-arrows');
-        controlsWrap.insertBefore(suggestBtn, arrowsWrap);
-        controlsWrap.insertBefore(modeBtn, arrowsWrap);
-        controlsWrap.insertBefore(shareBtn, arrowsWrap);
+        controlsWrap.append(suggestBtn, modeBtn, shareBtn);
         const prevBtn = nav.querySelector('.ai-c-prev');
         const nextBtn = nav.querySelector('.ai-c-next');
 
@@ -2437,7 +2494,7 @@
 
         cuts.forEach((c) => {
           const addBtn = c.querySelector('.add');
-          if (addBtn) addBtn.textContent = '+ Write cut';
+          if (addBtn) addBtn.textContent = '+ Add note';
         });
 
         items.forEach((it, idx) => {

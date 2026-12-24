@@ -6527,13 +6527,16 @@
       const W = window.innerWidth;
       const H = window.innerHeight;
 
-      // Distribute social stars independently across the Cosmos sky (not tethered to personal stars)
+      // Position each Social star strictly by similarity proximity to its closest personal trace/trail
+      // (closer star = stronger essence match, farther star = looser match; zero connecting lines)
       const thoughtsEl = document.getElementById('thoughts');
       const personalEls = thoughtsEl ? [...thoughtsEl.querySelectorAll('.thought')] : [];
+      const personalById = new Map();
       let sumX = 0, sumY = 0, visCount = 0;
       for (const el of personalEls) {
         const xy = parseXY(el);
         if (!xy) continue;
+        if (el.dataset.id) personalById.set(el.dataset.id, xy);
         sumX += xy[0];
         sumY += xy[1];
         visCount++;
@@ -6541,19 +6544,24 @@
       const centerX = visCount ? sumX / visCount : W / 2;
       const centerY = visCount ? sumY / visCount : H / 2;
       const zScale = getZoomScale();
-      const spread = Math.min(W, H) * 0.42;
 
       for (let i = 0; i < starNodes.length; i++) {
         const node = starNodes[i];
         const tr = node.tr;
-        // Golden-angle phyllotaxis distribution across the starfield so stars spread naturally without clumping
-        const ang = (typeof tr.angle === 'number' ? tr.angle : 0) * 0.35 + i * 2.39996 + Math.sin(now * 0.0002 + i) * 0.02;
-        const ring = Math.sqrt((i + 0.65) / Math.max(starNodes.length, 4));
-        const rx = (85 + ring * spread * 1.18) * zScale;
-        const ry = (70 + ring * spread * 0.86) * zScale;
+        const anchorXY = (tr.anchor_id && personalById.get(tr.anchor_id)) || null;
+        const baseX = anchorXY ? anchorXY[0] : centerX;
+        const baseY = anchorXY ? anchorXY[1] : centerY;
+        const ang = (typeof tr.angle === 'number' ? tr.angle : (i * 2.39996)) + Math.sin(now * 0.0002 + i) * 0.02;
+        // High match (proximity ~0.14) sits tightly beside the matching personal star (~36-52px);
+        // lower match drifts progressively farther outward (~160-240px)
+        const prox = typeof tr.proximity === 'number' ? tr.proximity : 0.55;
+        const baseOrbit = anchorXY
+          ? (34 + Math.pow(prox, 1.35) * 185)
+          : (110 + (i % 5) * 44 + prox * 110);
+        const orbit = baseOrbit * zScale;
 
-        const sx = centerX + Math.cos(ang) * rx;
-        const sy = centerY + Math.sin(ang) * ry;
+        const sx = baseX + Math.cos(ang) * orbit;
+        const sy = baseY + Math.sin(ang) * orbit;
         node.x = sx;
         node.y = sy;
 
