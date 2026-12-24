@@ -2433,17 +2433,19 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
   image-rendering: crisp-edges;
   filter: none !important;
   flex: none;
-  transform: translateZ(0);
 }
 .ai-dna-inline {
   margin-right: 9px;
 }
-/* Stabilize Keep loading rows across desktop & mobile — kill staggered blur/scale flicker */
+/* Stabilize Keep & Seed loading rows across desktop & mobile — kill staggered blur/scale flicker */
 #keeping.ai-keep-loading #preview,
 #keeping.ai-keep-loading #found li,
 #keeping.ai-keep-loading #found li::before,
 #keeping #found li:has(.ai-dna-canvas),
-#keeping #found li:has(.ai-dna-canvas)::before {
+#keeping #found li:has(.ai-dna-canvas)::before,
+#arrive #seed-trace.raw,
+#arrive #seed-steps li:has(.ai-dna-canvas),
+#arrive #seed-steps li:has(.ai-dna-canvas)::before {
   animation: none !important;
   filter: none !important;
   opacity: 1 !important;

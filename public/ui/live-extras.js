@@ -2829,9 +2829,9 @@
     }, 150);
   }
 
-  /* ── Exact 12-Frame 8×3 Pixel-Matrix DNA Animation (Row 1, Col 3 of Pinterest / Parallel Studio video) ── */
+  /* ── Smooth 60fps 12-Frame 8×3 Pixel-Matrix DNA Animation (Zero-Lag, Zero-DOM-Thrash) ── */
   function initAsciiSynthesisLoader() {
-    // Frame-by-frame exact decode from pin.mp4 (Row 1, Col 3 — "dna", 12-frame seamless loop @ 80ms/frame)
+    // Frame-by-frame exact decode from pin.mp4 (Row 1, Col 3 — "dna", 12-frame seamless loop)
     const DNA_FRAMES = [
       ['######.#', '#....###', '........'],
       ['####.#..', '...#####', '........'],
@@ -2848,6 +2848,26 @@
     ];
     const COLS = 8;
     const ROWS = 3;
+    const CELLS = COLS * ROWS;
+    const FCOUNT = DNA_FRAMES.length;
+    const FRAME_MS = 84;
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Precompute flat numeric masks once (zero charCodeAt or string lookups at runtime)
+    const DNA_MASKS = DNA_FRAMES.map((frame) => {
+      const m = new Uint8Array(CELLS);
+      for (let r = 0; r < ROWS; r++) {
+        const line = frame[r];
+        const rowOff = r * COLS;
+        for (let c = 0; c < COLS; c++) {
+          m[rowOff + c] = line.charCodeAt(c) === 35 ? 1 : 0;
+        }
+      }
+      return m;
+    });
+
+    // Track live canvases in a Set so animation frames never run querySelectorAll
+    const liveDna = new Set();
 
     function makeDnaCanvas({ dot = 3, gap = 3, offset = 0 } = {}) {
       const cw = COLS * dot + (COLS - 1) * gap;
@@ -2858,212 +2878,272 @@
       cv.height = ch * 2;
       cv.style.width = `${cw}px`;
       cv.style.height = `${ch}px`;
-      cv.dataset.dot = String(dot);
-      cv.dataset.gap = String(gap);
-      cv.dataset.offset = String(offset);
       cv.setAttribute('aria-hidden', 'true');
+      const ctx = cv.getContext('2d', { alpha: true });
+      if (ctx) {
+        ctx.setTransform(2, 0, 0, 2, 0, 0);
+        ctx.fillStyle = '#f5f2ec';
+      }
+      // Cache geometry & context directly on element (zero per-frame getContext/parseInt)
+      cv._aiCtx = ctx;
+      cv._aiDot = dot;
+      cv._aiPitch = dot + gap;
+      cv._aiOff = offset;
+      cv._aiW = cw;
+      cv._aiH = ch;
+      liveDna.add(cv);
       return cv;
     }
 
-    function drawDnaCanvas(cv, tick) {
-      const ctx = cv.getContext('2d');
+    // Continuous phase rendering: crisp 8×3 pixel squares with silky 60/120fps phosphor easing (zero GC allocs)
+    function drawDnaCanvas(cv, phase) {
+      const ctx = cv._aiCtx || (cv._aiCtx = cv.getContext('2d', { alpha: true }));
       if (!ctx) return;
-      const dot = parseInt(cv.dataset.dot, 10) || 3;
-      const gap = parseInt(cv.dataset.gap, 10) || 3;
-      const off = parseInt(cv.dataset.offset, 10) || 0;
-      const cw = cv.width / 2;
-      const ch = cv.height / 2;
-      const idx = (tick + off) % DNA_FRAMES.length;
-      const prevIdx = (idx + DNA_FRAMES.length - 1) % DNA_FRAMES.length;
-      const frame = DNA_FRAMES[idx];
-      const prevFrame = DNA_FRAMES[prevIdx];
+      const dot = cv._aiDot || 3;
+      const pitch = cv._aiPitch || 6;
+      const off = cv._aiOff || 0;
+      const cw = cv._aiW || (cv.width / 2);
+      const ch = cv._aiH || (cv.height / 2);
 
-      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      const pos = ((phase + off) % FCOUNT + FCOUNT) % FCOUNT;
+      const i0 = Math.floor(pos);
+      const i1 = (i0 + 1) % FCOUNT;
+      const iPrev = (i0 + FCOUNT - 1) % FCOUNT;
+      const frac = pos - i0;
+      const t = frac * frac * (3 - 2 * frac); // smoothstep for fluid phosphor glow
+
+      const m0 = DNA_MASKS[i0];
+      const m1 = DNA_MASKS[i1];
+      const mPrev = DNA_MASKS[iPrev];
+
       ctx.clearRect(0, 0, cw, ch);
-
-      const pitch = dot + gap;
-      // Subtle phosphor persistence from previous frame eliminates harsh binary strobing/flicker
-      ctx.fillStyle = 'rgba(245, 242, 236, 0.24)';
-      for (let r = 0; r < ROWS; r++) {
-        const line = prevFrame[r];
-        const py = r * pitch;
-        for (let c = 0; c < COLS; c++) {
-          if (line.charCodeAt(c) === 35 && frame[r].charCodeAt(c) !== 35) {
-            ctx.fillRect(c * pitch, py, dot, dot);
-          }
-        }
-      }
-
       ctx.fillStyle = '#f5f2ec';
-      for (let r = 0; r < ROWS; r++) {
-        const line = frame[r];
-        const py = r * pitch;
-        for (let c = 0; c < COLS; c++) {
-          if (line.charCodeAt(c) === 35) { // '#'
-            ctx.fillRect(c * pitch, py, dot, dot);
-          }
+
+      // Batch solid pixels first (single globalAlpha = 1)
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < CELLS; i++) {
+        if (m0[i] && m1[i]) {
+          ctx.fillRect((i % COLS) * pitch, Math.floor(i / COLS) * pitch, dot, dot);
         }
       }
+
+      // Draw smoothly transitioning incoming / outgoing phosphor pixels
+      const fadeIn = t;
+      const fadeOut = 1 - t * 0.76;
+      const trailOut = 0.24 * (1 - t);
+      for (let i = 0; i < CELLS; i++) {
+        const a0 = m0[i];
+        const a1 = m1[i];
+        if (a0 && a1) continue;
+        let alpha = 0;
+        if (!a0 && a1) alpha = mPrev[i] ? Math.max(trailOut, fadeIn) : fadeIn;
+        else if (a0 && !a1) alpha = fadeOut;
+        else if (mPrev[i]) alpha = trailOut;
+        if (alpha <= 0.02) continue;
+        ctx.globalAlpha = alpha;
+        ctx.fillRect((i % COLS) * pitch, Math.floor(i / COLS) * pitch, dot, dot);
+      }
+      ctx.globalAlpha = 1;
     }
 
     window.__AI_DNA = { make: makeDnaCanvas, draw: drawDnaCanvas, FRAMES: DNA_FRAMES };
 
-    let tick = 0;
     let syncingDna = false;
     let dnaRaf = 0;
-    let lastTickAt = 0;
+    let animStart = 0;
+    let currentPhase = 0;
+    let keepObs = null;
 
-    function syncAllDnaInstances(paintOnly = false) {
+    function paintAllDna(phase) {
+      if (liveDna.size === 0) return;
+      for (const cv of liveDna) {
+        if (!cv.isConnected) {
+          liveDna.delete(cv);
+          continue;
+        }
+        drawDnaCanvas(cv, phase);
+      }
+    }
+
+    function syncDnaDom() {
       if (syncingDna) return;
       syncingDna = true;
       try {
-        if (!paintOnly) {
-          // 1. Drift 4 Directions (.neighbour.loading .title)
-          const loadingNbs = document.querySelectorAll('.neighbour.loading');
-          let nbIdx = 0;
-          for (const nb of loadingNbs) {
-            const el = nb.querySelector('.title');
-            if (!el) continue;
-            let cv = el.querySelector('canvas.ai-dna-canvas');
-            if (!cv) {
-              el.textContent = '';
-              cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (nbIdx * 3) % 12 });
-              el.appendChild(cv);
-            }
-            nbIdx++;
-          }
+        // Prune any detached canvases first
+        for (const cv of liveDna) {
+          if (!cv.isConnected) liveDna.delete(cv);
+        }
 
-          // 2. Keep Synthesis 2 metadata rows (#found li:nth-child(-n+2) span, #seed-steps li span) -> pixel DNA loader
-          const keepBtn = document.getElementById('keep-button');
-          const preview = document.getElementById('preview');
-          const keepingEl = document.getElementById('keeping');
-          const resultHidden = Boolean(document.getElementById('result')?.hidden);
-          const isReadingPreview = Boolean(preview && !resultHidden && /reading/i.test(preview.querySelector('.form')?.textContent || ''));
+        // 1. Drift 4 Directions (.neighbour.loading .title)
+        const loadingNbs = document.querySelectorAll('.neighbour.loading');
+        let nbIdx = 0;
+        for (const nb of loadingNbs) {
+          const el = nb.querySelector('.title');
+          if (!el) continue;
+          let cv = el.querySelector('canvas.ai-dna-canvas');
+          if (!cv) {
+            el.textContent = '';
+            cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (nbIdx * 3) % 12 });
+            el.appendChild(cv);
+          } else {
+            liveDna.add(cv);
+          }
+          nbIdx++;
+        }
 
-          const stepSpans = document.querySelectorAll('#found li:nth-child(-n+2) span, #seed-steps li span');
-          let rowIdx = 0;
-          let anyKeepDna = isReadingPreview;
-          for (const sp of stepSpans) {
-            let cv = sp.querySelector('canvas.ai-dna-canvas');
-            const txt = sp.textContent.trim();
-            const isPending = !cv && (txt === '…' || txt === '...' || txt === 'Synthesising…' || (txt === '' && isReadingPreview));
-            if (isPending) {
-              sp.textContent = '';
-              cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (rowIdx * 3) % 12 });
-              sp.appendChild(cv);
-            }
-            if (cv) anyKeepDna = true;
-            rowIdx++;
-          }
+        // 2. Keep Synthesis 2 metadata rows (#found li:nth-child(-n+2) span, #seed-steps li span) -> pixel DNA loader
+        const keepBtn = document.getElementById('keep-button');
+        const preview = document.getElementById('preview');
+        const keepingEl = document.getElementById('keeping');
+        const resultHidden = Boolean(document.getElementById('result')?.hidden);
+        const isReadingPreview = Boolean(preview && !resultHidden && /reading/i.test(preview.querySelector('.form')?.textContent || ''));
 
-          // 3. Keep Button (#keep-button): clean text only, never inject DNA animation into Keep/Resynthesize
-          if (keepBtn) {
-            const btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
-            if (btnCv) btnCv.remove();
+        const stepSpans = document.querySelectorAll('#found li:nth-child(-n+2) span, #seed-steps li span');
+        let rowIdx = 0;
+        let anyKeepDna = isReadingPreview;
+        for (const sp of stepSpans) {
+          let cv = sp.querySelector('canvas.ai-dna-canvas');
+          const txt = sp.textContent.trim();
+          const isPending = !cv && (txt === '…' || txt === '...' || txt === 'Synthesising…' || (txt === '' && isReadingPreview));
+          if (isPending) {
+            sp.textContent = '';
+            cv = makeDnaCanvas({ dot: 3, gap: 3, offset: (rowIdx * 3) % 12 });
+            sp.appendChild(cv);
+          } else if (cv) {
+            liveDna.add(cv);
           }
+          if (cv) anyKeepDna = true;
+          rowIdx++;
+        }
 
-          // 4. Keep Preview darkroom card (#preview) DNA ONLY while developing ("Reading…")
-          if (preview && !resultHidden) {
-            let prevWrap = preview.querySelector('.ai-preview-dna');
-            if (isReadingPreview && !prevWrap) {
-              prevWrap = document.createElement('div');
-              prevWrap.className = 'ai-preview-dna';
-              prevWrap.appendChild(makeDnaCanvas({ dot: 3, gap: 3, offset: 0 }));
-              preview.appendChild(prevWrap);
-            } else if (!isReadingPreview && prevWrap) {
-              prevWrap.remove();
-            }
-          }
-          if (keepingEl) {
-            keepingEl.classList.toggle('ai-keep-loading', anyKeepDna && !resultHidden);
-          }
-
-          // 5. Drift #hint inline DNA while expanding/loading
-          const hintEl = document.getElementById('hint');
-          if (hintEl) {
-            const busy = /(expanding|listening|synthesi|finding|loading)/i.test(hintEl.textContent || '');
-            let hCv = hintEl.querySelector('canvas.ai-dna-canvas');
-            if (busy && !hCv) {
-              hCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 4 });
-              hCv.classList.add('ai-dna-inline');
-              hintEl.prepend(hCv);
-            } else if (!busy && hCv) {
-              hCv.remove();
-            }
-          }
-
-          // 6. Auth submit & Feedback refine status inline DNA
-          const authSubmit = document.getElementById('ai-auth-submit');
-          if (authSubmit) {
-            let aCv = authSubmit.querySelector('canvas.ai-dna-canvas');
-            if (authSubmit.disabled && !aCv) {
-              aCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 2 });
-              aCv.classList.add('ai-dna-inline');
-              authSubmit.prepend(aCv);
-            } else if (!authSubmit.disabled && aCv) {
-              aCv.remove();
-            }
-          }
-          const fbStatus = document.querySelector('.ai-fb-status');
-          if (fbStatus) {
-            const fbBusy = /refining|updating|saving/i.test(fbStatus.textContent || '');
-            let fCv = fbStatus.querySelector('canvas.ai-dna-canvas');
-            if (fbBusy && !fCv) {
-              fCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 6 });
-              fCv.classList.add('ai-dna-inline');
-              fbStatus.prepend(fCv);
-            } else if (!fbBusy && fCv) {
-              fCv.remove();
-            }
-          }
-
-          // 7. Brand Toast (#ai-toast) live DNA icon when open
-          const toast = document.getElementById('ai-toast');
-          if (toast && toast.dataset.open === 'true' && !toast.querySelector('canvas.ai-dna-canvas')) {
-            const tCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
-            tCv.classList.add('ai-dna-inline');
-            toast.prepend(tCv);
+        // 3. Keep Button (#keep-button): clean text only, never inject DNA animation into Keep/Resynthesize
+        if (keepBtn) {
+          const btnCv = keepBtn.querySelector('canvas.ai-dna-canvas');
+          if (btnCv) {
+            liveDna.delete(btnCv);
+            btnCv.remove();
           }
         }
 
-        // Paint every live DNA canvas with exact synchronized frame
-        const all = document.querySelectorAll('canvas.ai-dna-canvas');
-        for (const cv of all) drawDnaCanvas(cv, tick);
+        // 4. Keep Preview darkroom card (#preview) DNA ONLY while developing ("Reading…")
+        if (preview && !resultHidden) {
+          let prevWrap = preview.querySelector('.ai-preview-dna');
+          if (isReadingPreview && !prevWrap) {
+            prevWrap = document.createElement('div');
+            prevWrap.className = 'ai-preview-dna';
+            prevWrap.appendChild(makeDnaCanvas({ dot: 3, gap: 3, offset: 0 }));
+            preview.appendChild(prevWrap);
+          } else if (!isReadingPreview && prevWrap) {
+            const pCv = prevWrap.querySelector('canvas.ai-dna-canvas');
+            if (pCv) liveDna.delete(pCv);
+            prevWrap.remove();
+          }
+        }
+        if (keepingEl) {
+          keepingEl.classList.toggle('ai-keep-loading', anyKeepDna && !resultHidden);
+        }
+
+        // 5. Drift #hint inline DNA while expanding/loading
+        const hintEl = document.getElementById('hint');
+        if (hintEl) {
+          const busy = /(expanding|listening|synthesi|finding|loading)/i.test(hintEl.textContent || '');
+          let hCv = hintEl.querySelector('canvas.ai-dna-canvas');
+          if (busy && !hCv) {
+            hCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 4 });
+            hCv.classList.add('ai-dna-inline');
+            hintEl.prepend(hCv);
+          } else if (!busy && hCv) {
+            liveDna.delete(hCv);
+            hCv.remove();
+          }
+        }
+
+        // 6. Auth submit & Feedback refine status inline DNA
+        const authSubmit = document.getElementById('ai-auth-submit');
+        if (authSubmit) {
+          if (!authSubmit._aiDnaObs && keepObs) {
+            authSubmit._aiDnaObs = true;
+            keepObs.observe(authSubmit, { attributes: true, attributeFilter: ['disabled'] });
+          }
+          let aCv = authSubmit.querySelector('canvas.ai-dna-canvas');
+          if (authSubmit.disabled && !aCv) {
+            aCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 2 });
+            aCv.classList.add('ai-dna-inline');
+            authSubmit.prepend(aCv);
+          } else if (!authSubmit.disabled && aCv) {
+            liveDna.delete(aCv);
+            aCv.remove();
+          }
+        }
+        const fbStatus = document.querySelector('.ai-fb-status');
+        if (fbStatus) {
+          if (!fbStatus._aiDnaObs && keepObs) {
+            fbStatus._aiDnaObs = true;
+            keepObs.observe(fbStatus, { childList: true });
+          }
+          const fbBusy = /refining|updating|saving/i.test(fbStatus.textContent || '');
+          let fCv = fbStatus.querySelector('canvas.ai-dna-canvas');
+          if (fbBusy && !fCv) {
+            fCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 6 });
+            fCv.classList.add('ai-dna-inline');
+            fbStatus.prepend(fCv);
+          } else if (!fbBusy && fCv) {
+            liveDna.delete(fCv);
+            fCv.remove();
+          }
+        }
+
+        // 7. Brand Toast (#ai-toast) live DNA icon ONLY while open (clean up when closed so idle CPU hits 0%)
+        const toast = document.getElementById('ai-toast');
+        if (toast) {
+          const tOpen = toast.dataset.open === 'true';
+          const tCv = toast.querySelector('canvas.ai-dna-canvas');
+          if (tOpen && !tCv) {
+            const newCv = makeDnaCanvas({ dot: 2, gap: 2, offset: 0 });
+            newCv.classList.add('ai-dna-inline');
+            toast.prepend(newCv);
+          } else if (!tOpen && tCv) {
+            liveDna.delete(tCv);
+            tCv.remove();
+          }
+        }
+
+        // Discard mutation records generated by our own DOM updates so keepObs never double-fires
+        if (keepObs) keepObs.takeRecords();
       } finally {
         syncingDna = false;
       }
     }
 
-    const fastCheck = () => {
-      if (document.querySelector('canvas.ai-dna-canvas, .neighbour.loading')) return true;
+    const hasPendingTrigger = () => {
+      if (liveDna.size > 0) return true;
+      if (document.querySelector('.neighbour.loading')) return true;
       const kb = document.getElementById('keep-button');
       if (kb?.disabled) return true;
-      const res = document.getElementById('result');
-      if (res && !res.hidden && /reading/i.test(document.getElementById('preview')?.querySelector('.form')?.textContent || '')) return true;
-      const toast = document.getElementById('ai-toast');
-      if (toast?.dataset?.open === 'true') return true;
       const au = document.getElementById('ai-auth-submit');
       if (au?.disabled) return true;
+      const toast = document.getElementById('ai-toast');
+      if (toast?.dataset?.open === 'true') return true;
       return false;
     };
 
     const runDnaLoop = (now) => {
       dnaRaf = 0;
-      if (document.hidden || !fastCheck()) return;
-      if (!lastTickAt) lastTickAt = now;
-      // Steady vsync-aligned 92ms cadence eliminates uneven setInterval frame-drop flicker
-      if (now - lastTickAt >= 92) {
-        lastTickAt = now - ((now - lastTickAt) % 92);
-        tick = (tick + 1) % DNA_FRAMES.length;
-        syncAllDnaInstances(false);
+      if (document.hidden || liveDna.size === 0) return;
+      if (!animStart) animStart = now;
+      currentPhase = ((now - animStart) / FRAME_MS) % FCOUNT;
+      paintAllDna(currentPhase);
+      if (liveDna.size > 0 && !reducedMotion?.matches) {
+        dnaRaf = requestAnimationFrame(runDnaLoop);
       }
-      dnaRaf = requestAnimationFrame(runDnaLoop);
     };
 
     const kickDna = () => {
-      syncAllDnaInstances(false);
-      if (!dnaRaf && !document.hidden && fastCheck()) {
-        lastTickAt = performance.now();
+      syncDnaDom();
+      if (liveDna.size === 0) return;
+      paintAllDna(currentPhase);
+      if (!dnaRaf && !document.hidden && !reducedMotion?.matches) {
+        if (!animStart) animStart = performance.now();
         dnaRaf = requestAnimationFrame(runDnaLoop);
       }
     };
@@ -3088,7 +3168,7 @@
     });
 
     // Immediately swap Keep's #found / #preview / #seed-steps before first paint (zero text flash!)
-    const keepObs = new MutationObserver(() => {
+    keepObs = new MutationObserver(() => {
       if (!syncingDna) kickDna();
     });
     for (const id of ['found', 'preview', 'seed-steps', 'hint', 'ai-toast']) {
@@ -3099,12 +3179,12 @@
     if (resultBox) keepObs.observe(resultBox, { attributes: true, attributeFilter: ['hidden'] });
     const keepBtnEl = document.getElementById('keep-button');
     if (keepBtnEl) keepObs.observe(keepBtnEl, { attributes: true, attributeFilter: ['disabled'] });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && fastCheck()) kickDna(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && hasPendingTrigger()) kickDna(); });
 
-    // Light 350ms safety wake-up in case a dynamically inserted control (auth/feedback) starts loading
+    // Light 500ms safety wake-up in case a dynamically inserted control (auth/feedback) starts loading
     setInterval(() => {
-      if (!document.hidden && !dnaRaf && fastCheck()) kickDna();
-    }, 350);
+      if (!document.hidden && !dnaRaf && hasPendingTrigger()) kickDna();
+    }, 500);
   }
 
   /* ── Non-Clipping Editorial Comment & Relevance Refine Drawer (Triggered from .actions) ── */
@@ -3374,8 +3454,33 @@
     ];
     const GLOW_COL = [90, 166, 242]; // #5AA6F2 Ghost glow
 
+    // Precompute static 24×24 pixel geometry once (eliminates 576×3 Math.hypot + atan2 every 83ms)
+    const PX_GRID = new Array(SIZE * SIZE);
+    for (let y = 0; y < SIZE; y++) {
+      const bRow = BAYER[y & 3];
+      const py = y + 0.5;
+      for (let x = 0; x < SIZE; x++) {
+        const px = x + 0.5;
+        const gd = Math.hypot(px - 14.0, py - 14.0);
+        const rDist = Math.abs(gd - 5.18);
+        const gv = gd < 6.2 ? Math.max(0, 1 - gd / 6.2) * 0.36 : 0;
+        const bVal = bRow[x & 3];
+        PX_GRID[y * SIZE + x] = {
+          off: (y * SIZE + x) * 4,
+          px,
+          py,
+          bVal,
+          glowA: gv > bVal * 0.42 ? Math.round(gv * 235) : 0,
+          ringEdge: rDist < 0.72 ? (1 - rDist / 0.72) * 0.62 : -1,
+          ang: rDist < 0.72 ? Math.atan2(py - 14.0, px - 14.0) : 0,
+          od: Math.hypot(px - 10.0, py - 10.0),
+        };
+      }
+    }
+
     const img = ctx.createImageData(SIZE, SIZE);
     const data = img.data;
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     let t = 0;
     let hovered = false;
     keepBtn.addEventListener('pointerenter', () => { hovered = true; });
@@ -3385,104 +3490,79 @@
       t += hovered ? 0.128 : 0.068;
       data.fill(0);
 
-      // Exact original geometry scaled 1/5 from 120x120 -> 24x24:
-      // Ghost glow & ring at (70, 70)/5 = (14.0, 14.0), r_glow = 31/5 = 6.2, r_ring = 25.9/5 = 5.18
-      // Trace orb at (50, 50)/5 = (10.0, 10.0), r_trace = 38/5 = 7.6, highlight at (43.92, 42.4)/5 = (8.78, 8.48)
-      const breathe = 1 + 0.03 * Math.sin(t * 1.1);
-      const gx = 14.0, gy = 14.0;
-      const glowR = 6.2;
-      const ringR = 5.18;
-      const ringHalfW = 0.72;
+      const traceR = 7.6 * (1 + 0.03 * Math.sin(t * 1.1));
+      const invTraceGrad = 1 / (traceR * 1.05);
       const glintAngle = t * 1.25;
-
-      const ox = 10.0, oy = 10.0;
       const hx = 8.78 + 0.18 * Math.cos(t * 0.7);
       const hy = 8.48 + 0.18 * Math.sin(t * 0.85);
-      const traceR = 7.6 * breathe;
+      const sinG = Math.sin(glintAngle);
+      const cosG = Math.cos(glintAngle);
 
-      for (let y = 0; y < SIZE; y++) {
-        const bRow = BAYER[y & 3];
-        for (let x = 0; x < SIZE; x++) {
-          const bVal = bRow[x & 3];
-          const off = (y * SIZE + x) * 4;
-          const px = x + 0.5;
-          const py = y + 0.5;
+      for (let i = 0; i < PX_GRID.length; i++) {
+        const p = PX_GRID[i];
+        let r = 0, g = 0, b = 0, a = 0;
 
-          let r = 0, g = 0, b = 0, a = 0;
+        if (p.glowA > 0) {
+          r = GLOW_COL[0];
+          g = GLOW_COL[1];
+          b = GLOW_COL[2];
+          a = p.glowA;
+        }
 
-          // Layer 1: Ghost glow (radial #5AA6F2 32% -> 0%, Bayer dithered)
-          const gd = Math.hypot(px - gx, py - gy);
-          if (gd < glowR) {
-            const gv = Math.max(0, 1 - gd / glowR) * 0.36;
-            if (gv > bVal * 0.42) {
-              r = GLOW_COL[0];
-              g = GLOW_COL[1];
-              b = GLOW_COL[2];
-              a = Math.round(gv * 235);
+        if (p.ringEdge >= 0) {
+          const angDiff = Math.abs(Math.atan2(Math.sin(p.ang) * cosG - Math.cos(p.ang) * sinG, Math.cos(p.ang) * cosG + Math.sin(p.ang) * sinG));
+          const glint = angDiff < 1.1 ? (1 - angDiff / 1.1) * 0.48 : 0;
+          const rv = Math.min(0.999, p.ringEdge + glint);
+          const rScaled = rv * RING_PAL.length;
+          const rIdx = Math.floor(rScaled);
+          const rPick = rIdx + ((rScaled - rIdx) > p.bVal ? 1 : 0) - 1;
+          if (rPick >= 0) {
+            const rc = RING_PAL[Math.min(RING_PAL.length - 1, rPick)];
+            r = rc[0]; g = rc[1]; b = rc[2]; a = rc[3];
+          }
+        }
+
+        if (p.od < traceR) {
+          const hd = Math.hypot(p.px - hx, p.py - hy);
+          const circleEdge = Math.max(0, 1 - p.od / traceR);
+          const gradNorm = Math.max(0, 1 - hd * invTraceGrad);
+          const v = Math.max(0, Math.min(0.999, Math.pow(gradNorm, 0.72) * Math.min(1, circleEdge * 2.1)));
+          const scaled = v * TRACE_PAL.length;
+          const baseIdx = Math.floor(scaled);
+          const pick = baseIdx + ((scaled - baseIdx) > p.bVal ? 1 : 0) - 1;
+          if (pick >= 0) {
+            const tc = TRACE_PAL[Math.min(TRACE_PAL.length - 1, pick)];
+            const sa = tc[3] / 255;
+            const da2 = a / 255;
+            const outA = sa + da2 * (1 - sa);
+            if (outA > 0) {
+              r = Math.round((tc[0] * sa + r * da2 * (1 - sa)) / outA);
+              g = Math.round((tc[1] * sa + g * da2 * (1 - sa)) / outA);
+              b = Math.round((tc[2] * sa + b * da2 * (1 - sa)) / outA);
+              a = Math.round(outA * 255);
             }
           }
+        }
 
-          // Layer 2: Ghost ring (crisp 1px pixel circle in #5AA6F2 / #6FD0E8)
-          const rDist = Math.abs(gd - ringR);
-          if (rDist < ringHalfW) {
-            const ang = Math.atan2(py - gy, px - gx);
-            const angDiff = Math.abs(Math.atan2(Math.sin(ang - glintAngle), Math.cos(ang - glintAngle)));
-            const edge = 1 - rDist / ringHalfW;
-            const glint = Math.max(0, 1 - angDiff / 1.1);
-            const rv = Math.min(0.999, edge * 0.62 + glint * 0.48);
-            const rScaled = rv * RING_PAL.length;
-            const rIdx = Math.floor(rScaled);
-            const rPick = rIdx + ((rScaled - rIdx) > bVal ? 1 : 0) - 1;
-            if (rPick >= 0) {
-              const rc = RING_PAL[Math.min(RING_PAL.length - 1, rPick)];
-              r = rc[0]; g = rc[1]; b = rc[2]; a = rc[3];
-            }
-          }
-
-          // Layer 3: Trace orb IN FRONT (matching original SVG order & off-center highlight)
-          const od = Math.hypot(px - ox, py - oy);
-          if (od < traceR) {
-            // Distance from off-center highlight (8.78, 8.48), clipped cleanly by circle at (10, 10)
-            const hd = Math.hypot(px - hx, py - hy);
-            const circleEdge = Math.max(0, 1 - od / traceR);
-            const gradNorm = Math.max(0, 1 - hd / (traceR * 1.05));
-            const v = Math.max(0, Math.min(0.999, Math.pow(gradNorm, 0.72) * Math.min(1, circleEdge * 2.1)));
-            const scaled = v * TRACE_PAL.length;
-            const baseIdx = Math.floor(scaled);
-            const pick = baseIdx + ((scaled - baseIdx) > bVal ? 1 : 0) - 1;
-            if (pick >= 0) {
-              const tc = TRACE_PAL[Math.min(TRACE_PAL.length - 1, pick)];
-              // Alpha-composite Trace smoothly over Ghost ring just like the original SVG
-              const sa = tc[3] / 255;
-              const da = a / 255;
-              const outA = sa + da * (1 - sa);
-              if (outA > 0) {
-                r = Math.round((tc[0] * sa + r * da * (1 - sa)) / outA);
-                g = Math.round((tc[1] * sa + g * da * (1 - sa)) / outA);
-                b = Math.round((tc[2] * sa + b * da * (1 - sa)) / outA);
-                a = Math.round(outA * 255);
-              }
-            }
-          }
-
-          if (a > 0) {
-            data[off] = r;
-            data[off + 1] = g;
-            data[off + 2] = b;
-            data[off + 3] = a;
-          }
+        if (a > 0) {
+          const off = p.off;
+          data[off] = r;
+          data[off + 1] = g;
+          data[off + 2] = b;
+          data[off + 3] = a;
         }
       }
       ctx.putImageData(img, 0, 0);
     }
 
     draw();
-    setInterval(() => {
-      if (document.hidden) return;
-      const modal = document.getElementById('ai-auth-modal');
-      if (modal && modal.dataset.open === 'true') return;
-      draw();
-    }, 83); // ~12fps crisp pixel animation, zero 60Hz rAF wakeups
+    if (!reducedMotion?.matches) {
+      setInterval(() => {
+        if (document.hidden) return;
+        if (document.querySelector('.auth-backdrop[data-open="true"], #ai-reader-modal[data-open="true"], #ai-pro-modal[data-open="true"]')) return;
+        draw();
+      }, 100); // crisp 10fps retro pixel logo, precomputed geometry (~5x lower CPU)
+    }
   }
 
   /* ── Share Buttons (Top-Right Header + Drift Keep + Trails) -> Holo Flip Badge ── */
@@ -3862,8 +3942,8 @@
     let ambientRunning = false;
 
     const shouldRunAmbient = () => {
-      if (document.hidden) return false;
-      if (document.querySelector('.auth-backdrop[data-open="true"]')) return false;
+      if (document.hidden || reduced?.matches) return false;
+      if (document.querySelector('.auth-backdrop[data-open="true"], #ai-reader-modal[data-open="true"], #ai-pro-modal[data-open="true"], #ai-dialog-modal[data-open="true"]')) return false;
       const v = document.body.dataset.view;
       return v === 'drift' || v === 'cosmos' || v === 'trails';
     };
@@ -3905,7 +3985,7 @@
       colState.accent = mix3(colState.accent, targetAccent, cEase);
       colState.high = mix3(colState.high, targetHigh, cEase);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const dpr = 1.0; // Ambient darkroom flakes don't need >1× DPR — huge GPU relief behind blurred dock
       const bw = Math.max(1, Math.round((window.innerWidth || 1200) * dpr));
       const bh = Math.max(1, Math.round((window.innerHeight || 800) * dpr));
       if (canvas.width !== bw || canvas.height !== bh) {
