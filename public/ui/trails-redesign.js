@@ -1222,11 +1222,15 @@
       align-items: flex-start !important;
       gap: 7px !important;
     }
-    .ai-f-sheet:not(.is-trail-mode) .cut.empty {
+    .ai-f-sheet:not(.is-trail-mode) .cut.empty:not(:has(#cutEd)) {
       flex-direction: row !important;
       align-items: center !important;
-      justify-content: space-between !important;
-      padding: 10px 16px !important;
+      justify-content: flex-start !important;
+      padding: 2px 4px !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
     }
     .ai-f-sheet:not(.is-trail-mode) .cut::before {
       display: none !important;
