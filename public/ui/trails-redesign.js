@@ -178,8 +178,20 @@
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
       padding: 0 8px 0 0;
-      -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
-      mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .ai-f-slider.is-scrolled-r:not(.is-scrolled-l) {
+      -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    }
+    .ai-f-slider.is-scrolled-l:not(.is-scrolled-r) {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 12px, #000 44px, #000 100%);
+      mask-image: linear-gradient(to right, transparent 0, transparent 12px, #000 44px, #000 100%);
+    }
+    .ai-f-slider.is-scrolled-l.is-scrolled-r {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 12px, #000 44px, #000 calc(100% - 28px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, transparent 12px, #000 44px, #000 calc(100% - 28px), transparent 100%);
     }
     .ai-f-deck.is-folders-view .ai-f-topbar {
       display: none !important;
@@ -1912,7 +1924,7 @@
     <path d="M8 2 H88 C94.6 2 100 7.4 100 14 V112 C100 118.6 94.6 124 88 124 H8 C4.7 124 2 121.3 2 118 V8 C2 4.7 4.7 2 8 2 Z" fill="url(#ai-wf-back)" stroke="url(#ai-wf-rim)" stroke-width="1.2"/>
   </svg>`;
 
-  function buildFolderPath(W, H, yBase, sheetTop, rawL, rawR) {
+  function buildFolderPath(W, H, yBase, sheetTop, rawL, rawR, roundTopLeft = false) {
     const TH = Math.max(24, sheetTop - yBase);
     const SR = Math.min(20, W * 0.25, Math.max(8, (H - sheetTop) * 0.25));
     const TR = Math.min(13, TH * 0.45);
@@ -1924,7 +1936,9 @@
       if (sheetTop <= 1) {
         return `M 0 ${f(topR)} Q 0 0 ${f(topR)} 0 L ${f(W - topR)} 0 Q ${f(W)} 0 ${f(W)} ${f(topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
       }
-      return `M 0 ${f(sheetTop + topR)} Q 0 ${f(sheetTop)} ${f(topR)} ${f(sheetTop)} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
+      const tl = roundTopLeft ? Math.min(16, topR) : 0;
+      const startTop = tl > 1 ? `M 0 ${f(sheetTop + tl)} Q 0 ${f(sheetTop)} ${f(tl)} ${f(sheetTop)}` : `M 0 ${f(sheetTop)}`;
+      return `${startTop} L ${f(W - topR)} ${f(sheetTop)} Q ${f(W)} ${f(sheetTop)} ${f(W)} ${f(sheetTop + topR)} L ${f(W)} ${f(H - SR)} Q ${f(W)} ${f(H)} ${f(W - SR)} ${f(H)} L ${f(SR)} ${f(H)} Q 0 ${f(H)} 0 ${f(H - SR)} Z`;
     }
 
     const x0 = Math.max(0, Math.min(W - 36, rawL));
@@ -1936,7 +1950,7 @@
     const flushR = W - x1 <= 2;
     const fL = flushL ? 0 : Math.min(FR, x0 * 0.48);
     const fR = flushR ? 0 : Math.min(FR, (W - x1) * 0.48);
-    const sL = flushL ? 0 : Math.min(SR, Math.max(0, x0 - fL));
+    const sL = (!flushL && roundTopLeft) ? Math.min(16, SR, Math.max(0, x0 - fL)) : 0;
     const sR = flushR ? 0 : Math.min(SR, Math.max(0, (W - x1) - fR));
 
     const parts = [];
@@ -2034,7 +2048,12 @@
       if (W < 40 || H < 80) return;
 
       const yBase = 0;
-      const sheetTop = foldersView ? 0 : (Math.round(topbar.offsetHeight) || 42);
+      const sheetTop = foldersView ? 0 : (Math.round(topbar.offsetHeight) || 48);
+
+      const canScrollL = !foldersView && slider.scrollLeft > 2;
+      const canScrollR = !foldersView && (slider.scrollLeft + slider.clientWidth < slider.scrollWidth - 2);
+      slider.classList.toggle('is-scrolled-l', canScrollL);
+      slider.classList.toggle('is-scrolled-r', canScrollR);
 
       let rawL = NaN;
       let rawR = NaN;
@@ -2042,13 +2061,13 @@
         const slW = slider.clientWidth;
         const relL = activeTab.offsetLeft - slider.scrollLeft;
         const relR = relL + activeTab.offsetWidth;
-        if (relR > 16 && relL < slW - 16) {
+        if (relR > 20 && relL < slW - 20) {
           rawL = Math.max(0, relL);
           rawR = Math.min(slW, relR);
         }
       }
 
-      const d = buildFolderPath(W, H, yBase, sheetTop, rawL, rawR);
+      const d = buildFolderPath(W, H, yBase, sheetTop, rawL, rawR, canScrollL);
       const maskSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='${W}' height='${H}'><path fill='#000' d='${d}'/></svg>`;
       const maskUrl = `url("data:image/svg+xml,${encodeURIComponent(maskSvg)}")`;
 
