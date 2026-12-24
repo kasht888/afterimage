@@ -1271,6 +1271,7 @@
       padding-top: 12px;
     }
     .ai-c-dots-pill[hidden],
+    .ai-c-dots-pill:empty,
     .ai-c-arrows[hidden] {
       display: none !important;
     }
@@ -2815,6 +2816,8 @@
           if (visibleCount === 0) {
             emptyEl.hidden = false;
             stage.hidden = true;
+            dotsPill.hidden = true;
+            arrowsWrap.hidden = true;
             emptyEl.querySelector('.empty-msg').innerHTML = q
               ? `No traces match “${q.replace(/[<>&]/g, '')}” in this trail.<small>Search across your whole cosmos instead.</small>`
               : `No traces in this trail yet.<small>Drift to add moments, or search your cosmos.</small>`;
