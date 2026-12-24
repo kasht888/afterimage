@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync
 import { dirname, join } from 'node:path';
 import { convertLensCards } from './converter.js';
 import { loadSkills } from './skillLoader.js';
+import { scrubSlop, SLOP_COGNITIVE_STANCE } from './slopFilter.js';
 import { applyConvertedTrace, synthesisToUiState } from './uiAdapter.js';
 
 // ---------- Drift store: every node re-synthesised while drifting (data/drift.json) ----------
@@ -429,12 +430,25 @@ Rules:
     const newNodes = {};
     const n = {};
     const r = {};
-    const reading = out.current_reading;
+    const reading = {
+      ...out.current_reading,
+      essence: scrubSlop(out.current_reading?.essence || ''),
+      base_proposition: scrubSlop(out.current_reading?.base_proposition || '', { preserveAcademic: true }),
+      feeling_tension: scrubSlop(out.current_reading?.feeling_tension || ''),
+    };
 
     LENSES.forEach((lens) => {
-      const item = out[lens];
-      const base = lens === 'deeper' ? item.base_proposition : reading.base_proposition;
-      const feeling = lens === 'kin' ? item.feeling_tension : reading.feeling_tension;
+      const rawItem = out[lens];
+      const keepAcad = lens === 'deeper' || filter === 'academic';
+      const item = {
+        ...rawItem,
+        title: scrubSlop(rawItem.title, { isTitle: true }),
+        text: scrubSlop(rawItem.text, { preserveAcademic: keepAcad }),
+        why: scrubSlop(rawItem.why, { preserveAcademic: keepAcad }),
+        source: scrubSlop(rawItem.source, { isTitle: true }),
+      };
+      const base = lens === 'deeper' ? scrubSlop(item.base_proposition, { preserveAcademic: true }) : reading.base_proposition;
+      const feeling = lens === 'kin' ? scrubSlop(item.feeling_tension) : reading.feeling_tension;
       const domain = lens === 'stranger' ? item.domain : (reading.execution_signature?.domain || '');
       const { nid, traceNode } = buildTraceNode({
         lens,
@@ -507,7 +521,7 @@ Rules:
 [STRANGER →]\n${skills.stranger.compact}
 CRITICAL: Output ONLY a real external cultural work (essay, magazine piece, film, TV episode, video game, book, poem, song, art, scene, dialogue, real event). NEVER output any of the user's own keeps.
 ANTI-CLICHÉ: NEVER default to Blade Runner, Blade Runner 2049, The Matrix, 1984, Gatsby, Fight Club, Inception, Interstellar, Her, Black Mirror, Eternal Sunshine, Sisyphus, Hamlet, Ratatouille, Cinema Paradiso, or Eat Drink Man Woman.
-HUMAN VOICE: Direct, plainspoken, conversational, non-academic. Say it straight with everyday words and natural contractions, ZERO em/en dashes, ZERO pseudo-intellectual AI slop ("quietly", "liminal", "dissonance", "performative", "existential", "delve", "tapestry", "underscores", "reveals", "evokes", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "systemic", "not just X, but Y").`;
+${SLOP_COGNITIVE_STANCE}`;
 
     const feedbackCtx = feedbackStore?.buildPromptContext?.(id) || '';
     const user = `ORIGINAL ROOT KEEP: ${JSON.stringify(rootKeep ? { keep: clip(rootKeep.raw_keep, 120), base: rootKeep.base_proposition, feeling: rootKeep.feeling_tension } : null)}
@@ -532,7 +546,14 @@ Rules:
       user,
       schema: STRANGER_ONLY_SCHEMA,
     });
-    const item = res.data.stranger;
+    const rawItem = res.data.stranger;
+    const item = {
+      ...rawItem,
+      title: scrubSlop(rawItem.title, { isTitle: true }),
+      text: scrubSlop(rawItem.text),
+      why: scrubSlop(rawItem.why),
+      source: scrubSlop(rawItem.source, { isTitle: true }),
+    };
     const convCard = null;
 
     const depth = (meta.depth || 0) + 1;

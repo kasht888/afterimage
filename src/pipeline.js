@@ -1,5 +1,6 @@
 import { convertLensCards } from './converter.js';
 import { loadSkills } from './skillLoader.js';
+import { scrubSlop, SLOP_COGNITIVE_STANCE } from './slopFilter.js';
 import { fastWebGround } from './webSearch.js';
 
 const obj = (properties) => ({
@@ -12,15 +13,10 @@ const str = { type: 'string' };
 const bool = { type: 'boolean' };
 const arr = (items) => ({ type: 'array', items });
 
-const cleanAbstractEyes = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',').trim();
+const cleanAbstractEyes = (s, opts) => scrubSlop(s, opts);
 
-const ABSTRACT_EYES_VOICE = `WRITING STYLE (Direct, grounded, human — NEVER pseudo-intellectual AI):
-- Tone: Direct, blunt, unpretentious, conversational. Say what you actually mean in plain everyday English, like a smart friend talking out loud — not an essayist, critic, or textbook trying to sound deep.
+const ABSTRACT_EYES_VOICE = `${SLOP_COGNITIVE_STANCE}
 - Register rule: Keep Keep essence, Closer, Kin, and Stranger completely direct, concrete, and non-academic. ONLY the Deeper direction may step into formal/theoretical named concepts, and even Deeper must explain the idea cleanly in plain words.
-- Strictly ban pseudo-intellectual AI phrasing & buzzwords: NEVER use "quietly", "liminal", "dissonance", "fracture", "performative", "existential", "architecture of", "choreography of", "curated", "ephemeral", "juxtaposition", "profound", "poignant", "visceral", "cognitive", "mechanism", "paradigm", "systemic", "nuanced", "delve", "tapestry", "underscores", "highlights", "reveals", "evokes", "elevate", "unlock", "game-changing", "serves as", "in essence", "mirroring", "echoes the", "tension between", "not just X, but Y".
-- Example BAD: "Both capture the quiet dissonance of performing belonging inside a space that has moved on."
-- Example GOOD: "Both catch that weird moment when everyone else moved on and you're still acting like nothing changed."
-- Punctuation: STRICTLY NO em dashes (—) or en dashes (–). Use commas, full stops, or two short sentences. Use natural contractions ("don't", "can't", "it's", "you're").
 - Image queries: English only, concrete visual words, never mention audio.`;
 const ALTITUDES = ['concrete', 'mixed', 'abstract'];
 const KEEP_FORMS = ['passage', 'scene', 'dialogue', 'moment', 'concept'];
@@ -278,40 +274,40 @@ Vary "form" across the 4 directions (use "scene" at most ONCE).`,
       execution_signature: { medium: resolvedForm, tone: '', domain: '', framing: '' },
       deeper: {
         ...rawS1.deeper,
-        thread_title: cleanAbstractEyes(rawS1.deeper.thread_title),
-        what_this_is_really_about: cleanAbstractEyes(rawS1.deeper.what_this_is_really_about),
-        base_proposition: cleanAbstractEyes(rawS1.deeper.base_proposition),
+        thread_title: cleanAbstractEyes(rawS1.deeper.thread_title, { isTitle: true }),
+        what_this_is_really_about: cleanAbstractEyes(rawS1.deeper.what_this_is_really_about, { preserveAcademic: true }),
+        base_proposition: cleanAbstractEyes(rawS1.deeper.base_proposition, { preserveAcademic: true }),
         lineage: '',
       },
       closer: {
         self_specimen_note: '',
         external_examples: [{
           form: rawS1.closer.form,
-          specimen: cleanAbstractEyes(rawS1.closer.specimen),
+          specimen: cleanAbstractEyes(rawS1.closer.specimen, { isTitle: true }),
           proof: cleanAbstractEyes(rawS1.closer.proof),
           show_image: Boolean(rawS1.closer.show_image),
         }],
       },
       kin: {
-        constellation_name: cleanAbstractEyes(rawS1.kin.feeling_tension || rawS1.deeper.thread_title),
+        constellation_name: cleanAbstractEyes(rawS1.kin.feeling_tension || rawS1.deeper.thread_title, { isTitle: true }),
         feeling_tension: cleanAbstractEyes(rawS1.kin.feeling_tension),
         scrubbed_texture: cleanAbstractEyes(rawS1.kin.feeling_tension),
         external_touchstones: [{
           form: rawS1.kin.form,
-          work: cleanAbstractEyes(rawS1.kin.work),
+          work: cleanAbstractEyes(rawS1.kin.work, { isTitle: true }),
           why: cleanAbstractEyes(rawS1.kin.why),
           show_image: Boolean(rawS1.kin.show_image),
         }],
       },
       stranger: {
-        shared_engine: cleanAbstractEyes(rawS1.deeper.base_proposition),
+        shared_engine: cleanAbstractEyes(rawS1.deeper.base_proposition, { preserveAcademic: true }),
         external_executions: [{
           form: rawS1.stranger.form,
           domain: '',
           tone: '',
           medium: rawS1.stranger.form,
           framing: '',
-          execution: cleanAbstractEyes(rawS1.stranger.execution),
+          execution: cleanAbstractEyes(rawS1.stranger.execution, { isTitle: true }),
           why_it_surprises: cleanAbstractEyes(rawS1.stranger.why_it_surprises),
           divergent_axes: Array.isArray(rawS1.stranger.divergent_axes) ? rawS1.stranger.divergent_axes : [],
           show_image: Boolean(rawS1.stranger.show_image),
