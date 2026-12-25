@@ -37,6 +37,14 @@ header .extras,
   display: none !important;
 }
 
+/* Keep #trail (trail stars + "Save trail") strictly in Drift — never show on Keep home screen, Cosmos, or Trails */
+body:not([data-view="drift"]) #trail,
+body:not([data-view="drift"]) #trail * {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 /* Align #trail horizontally & vertically with "afterimage" text on top left */
 @media (min-width: 721px) {
   #trail {
