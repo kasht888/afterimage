@@ -56,6 +56,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .glass{position:relative;background:var(--glass);border:1px solid var(--og-border);box-shadow:var(--edge);-webkit-backdrop-filter:blur(4px) saturate(140%);backdrop-filter:blur(4px) saturate(140%)}
 .glass::after,.seg .pill::after,.btn.keep::after,.panel::after,.list::after,.toast::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:var(--rim-pill);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;z-index:3}
 .panel::after,.list::after{background:var(--rim-panel)}
+.panel::after{inset:0}
 
 /* top bar */
 .nav{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;gap:12px;padding:14px max(4vw,20px)}

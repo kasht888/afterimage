@@ -31,6 +31,10 @@
   content: "";
   position: absolute;
   inset: -1px;
+  width: auto;
+  height: auto;
+  translate: none;
+  transform: none;
   border-radius: inherit;
   padding: 1px;
   background: var(--og-rim-pill);
@@ -46,6 +50,9 @@
 .ai-sm-trace::after,
 .ai-sp-trail::after {
   background: var(--og-rim-panel);
+}
+#ai-social-modal::after {
+  inset: 0;
 }
 body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
   display: inline-flex;
@@ -277,7 +284,7 @@ body.ai-social-active #ai-constellation {
 #ai-me-picker::after {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
   padding: 1px;
   background: var(--og-rim-panel);
@@ -1215,8 +1222,8 @@ body[data-social-arrange="far"] #ai-social-sky[data-active="true"] .ai-soc-ring-
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 11px 0 9px;
+  height: 32px;
+  padding: 0 12px 0 10px;
   border-radius: 999px;
   border: 1px solid var(--og-border, rgba(255, 255, 255, 0.09));
   background: var(--og-fill-btn);
@@ -1236,10 +1243,11 @@ body[data-social-arrange="far"] #ai-social-sky[data-active="true"] .ai-soc-ring-
   position: relative;
   appearance: none;
   min-width: 0;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 10px 3px 4px;
+  padding: 0 11px 0 3px;
   border-radius: 999px;
   border: 1px solid var(--og-border, rgba(255, 255, 255, 0.09));
   background: var(--og-fill-btn);
@@ -1257,12 +1265,18 @@ body[data-social-arrange="far"] #ai-social-sky[data-active="true"] .ai-soc-ring-
 }
 .ai-sm-author-av {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: grid;
   place-items: center;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.07);
+}
+.ai-sm-author-av svg {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 .ai-sm-author-name {
   overflow: hidden;
@@ -1275,12 +1289,15 @@ body[data-social-arrange="far"] #ai-social-sky[data-active="true"] .ai-soc-ring-
   font-size: 11px;
   opacity: 0.86;
 }
+.ai-sm-bar .ai-sc-btn {
+  height: 32px;
+}
 .ai-sm-close {
   position: relative;
   appearance: none;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -1312,13 +1329,15 @@ body[data-social-arrange="far"] #ai-social-sky[data-active="true"] .ai-soc-ring-
 
 /* Trail Window Content */
 .ai-sm-hero {
+  position: static;
+  display: block;
   margin-bottom: 18px;
 }
 .ai-sm-title {
   margin: 0;
   color: #ffffff;
-  font: 300 clamp(26px, 3.6vw, 36px)/1.04 var(--f-display, "Imbue", Georgia, serif);
-  letter-spacing: -0.015em;
+  font: 300 clamp(26px, 3.6vw, 36px)/1.08 var(--f-display, "Imbue", Georgia, serif);
+  letter-spacing: 0.005em;
   text-wrap: balance;
 }
 .ai-sm-meta {

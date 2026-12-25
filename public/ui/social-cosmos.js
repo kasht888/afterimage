@@ -1051,14 +1051,14 @@
           </div>
         </div>
         <div class="ai-sm-scroll">
-          <header class="ai-sm-hero">
+          <div class="ai-sm-hero">
             <h2 class="ai-sm-title">${esc(tr.title)}</h2>
             <div class="ai-sm-meta">
               ${typeof tr.proximity === 'number' || typeof tr.match === 'number' ? `<span class="ai-sc-pips" aria-hidden="true">${pips}</span><span>${esc(alignLine)}</span><span class="ai-sm-sep" aria-hidden="true">·</span>` : ''}
               <span>${plural(traces.length, 'trace', 'traces')}</span>
               ${when ? `<span class="ai-sm-sep" aria-hidden="true">·</span><span>${esc(when)}</span>` : ''}
             </div>
-          </header>
+          </div>
           <ol class="ai-sm-traces">
             ${traces.length ? traces.map((t, i) => {
               const showTitle = isDistinctTitle(t.title, t.text);

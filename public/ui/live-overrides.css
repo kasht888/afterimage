@@ -255,6 +255,10 @@ body.daylight {
   content: "";
   position: absolute;
   inset: -1px;
+  width: auto;
+  height: auto;
+  translate: none;
+  transform: none;
   border-radius: inherit;
   padding: 1px;
   background: var(--og-rim-panel);
@@ -264,6 +268,14 @@ body.daylight {
   mask-composite: exclude;
   pointer-events: none;
   z-index: 3;
+}
+/* Panels with overflow: hidden clip inset: -1px; inset: 0 keeps their 1px specular rim fully visible */
+.ai-rd-sheet::after,
+.bot-studio-shell::after {
+  inset: 0;
+}
+.dock {
+  z-index: 28;
 }
 
 .dock .ways {
@@ -369,14 +381,12 @@ body.daylight #about textarea {
   box-shadow: var(--og-shadow-panel);
 }
 
-/* ── Remove Hover Pill from Top UI ── */
+/* ── Remove Hover Pill from Top Header Extras Only (Do NOT clobber .auth-profile-menu buttons) ── */
 header .extras button,
 header .extras button:hover,
 header .extras button:focus-visible,
 header .dial,
-header .dial:hover,
-header button,
-header button:hover {
+header .dial:hover {
   background: transparent !important;
   box-shadow: none !important;
   border-radius: 0 !important;
@@ -2768,7 +2778,7 @@ body[data-view="keep"] #keeping {
   letter-spacing: 0.02em;
   pointer-events: none;
   opacity: 0;
-  z-index: 90;
+  z-index: 280;
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.23, 1, 0.32, 1);
 }
 #ai-toast[data-open="true"] {
@@ -3976,6 +3986,8 @@ body.daylight .ai-rd-body *::selection {
   color: #ffffff;
 }
 .ai-rd-q {
+  max-width: none;
+  white-space: normal;
   margin: 16px 0;
   padding: 10px 16px;
   border-left: 2px solid rgba(255, 255, 255, 0.34);

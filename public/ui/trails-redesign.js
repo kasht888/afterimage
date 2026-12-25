@@ -86,6 +86,10 @@
       content: "";
       position: absolute;
       inset: -1px;
+      width: auto;
+      height: auto;
+      translate: none;
+      transform: none;
       border-radius: inherit;
       padding: 1px;
       background: var(--tr-rim-card);
@@ -95,6 +99,9 @@
       mask-composite: exclude;
       pointer-events: none;
       z-index: 3;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .sitem::after {
+      inset: 0;
     }
     input, textarea, [contenteditable="true"] {
       -webkit-user-select: text !important;
