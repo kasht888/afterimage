@@ -955,6 +955,12 @@
     .ai-f-search.has-q svg {
       opacity: 1;
     }
+    .ai-f-search-in {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+    }
     .ai-f-search input {
       flex: 1 1 auto;
       min-width: 0;
@@ -1883,118 +1889,295 @@
     @media (max-width: 680px) {
       .lbl-full { display: none; }
       .lbl-short { display: inline; }
-      .ai-f-topbar { height: 44px; gap: 8px; }
-      .ai-f-slider { height: 44px; gap: 6px; }
-      .ai-f-tab { height: 36px; margin-top: 8px; padding: 0 14px; font-size: 12.5px; max-width: 152px; }
-      .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 44px; }
-      .ai-f-folders-btn { width: 36px; height: 36px; margin-bottom: 4px; padding: 0; flex: none; }
-      .ai-f-topbar .ai-f-search {
-        width: 110px;
-        height: 36px;
-        margin-bottom: 4px;
+      .ai-f-topbar { height: 38px; gap: 6px; }
+      .ai-f-slider { height: 38px; gap: 4px; padding-right: 4px; }
+      .ai-f-tab {
+        height: 30px;
+        margin-top: 8px;
         padding: 0 11px;
-        gap: 6px;
+        gap: 5px;
+        border-top-left-radius: 11px;
+        border-top-right-radius: 11px;
+        font-size: 11.5px;
+        max-width: 136px;
+      }
+      .ai-f-tab .tab-dot { width: 4.5px; height: 4.5px; }
+      .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 38px; margin-top: 0; }
+      .ai-f-folders-btn {
+        width: 30px;
+        height: 30px;
+        margin-bottom: 4px;
+        padding: 0;
+        flex: none;
+      }
+      .ai-f-folders-btn::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+      }
+      .ai-f-folders-btn svg { width: 13.5px; height: 13.5px; }
+      .ai-f-topbar .ai-f-search {
+        width: 92px;
+        height: 30px;
+        margin-bottom: 4px;
+        padding: 0 9px;
+        gap: 5px;
         flex: none;
       }
       .ai-f-topbar .ai-f-search:focus-within,
       .ai-f-topbar .ai-f-search.has-q {
-        width: 156px;
+        width: 148px;
       }
+      .ai-f-search svg { width: 12.5px; height: 12.5px; }
+      /* Keep computed font-size at 16px to prevent iOS Safari focus zoom,
+         while optically scaling to match crisp phone UI proportions */
+      .ai-f-search-in {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+      }
+      .ai-f-search-in input {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 133.333%;
+        height: 133.333%;
+        font-size: 16px;
+        line-height: 1.2;
+        transform: translateY(-50%) scale(0.75);
+        transform-origin: left center;
+      }
+      .ai-f-winsearch .ai-f-search-in input {
+        width: 123.08%;
+        height: 123.08%;
+        transform: translateY(-50%) scale(0.8125);
+      }
+      .ai-f-search-clear { font-size: 14px; }
+
       .ai-f-head {
         flex-direction: column;
         align-items: stretch;
-        gap: 10px;
-        padding: 16px 16px 12px;
+        gap: 6px;
+        padding: 12px 14px 10px;
       }
-      .ai-f-head-left { flex-wrap: wrap; gap: 8px; }
+      .ai-f-head-left { flex-wrap: wrap; gap: 6px; }
       .ai-f-title {
         flex: 1 0 100%;
         min-width: 0;
-        font-size: clamp(24px, 6.8vw, 30px);
-        line-height: 1.06;
-        letter-spacing: -0.015em;
+        font-size: clamp(22px, 6.2vw, 27px);
+        line-height: 1.04;
+        letter-spacing: -0.014em;
         color: #F6F3EE;
+      }
+      #sTitleIn {
+        font-size: 22px !important;
+        padding: 4px 10px !important;
+        border-radius: 10px !important;
       }
       .ai-f-head-right {
         flex: 1 0 100%;
         justify-content: flex-start;
-        gap: 10px;
+        gap: 8px;
       }
       .ai-f-meta {
         font-family: ui-monospace, "SF Mono", Menlo, monospace;
-        font-size: 11px;
+        font-size: 10.5px;
         font-variant-numeric: tabular-nums;
         letter-spacing: 0.04em;
         color: rgba(214, 212, 228, 0.56);
       }
-      .ai-f-vis-switch { height: 30px; }
-      .ai-f-head-right .ai-f-head-del { margin-left: auto; width: 32px; height: 32px; }
+      .ai-f-vis-switch { width: 64px; height: 26px; }
+      .ai-f-vis-opt svg { width: 11.5px; height: 11.5px; }
+      .ai-f-head-right .ai-f-head-del {
+        position: relative;
+        margin-left: auto;
+        width: 28px;
+        height: 28px;
+      }
+      .ai-f-head-right .ai-f-head-del::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+      }
       .ai-f-btn {
-        height: 34px;
-        padding: 0 12px;
-        font-size: 12px;
+        height: 30px;
+        padding: 0 10px;
+        font-size: 11.5px;
         flex: none;
       }
       .ai-f-share-lbl { display: none; }
-      .ai-f-btn.share-btn { width: 34px; padding: 0; }
+      .ai-f-btn.share-btn { width: 30px; padding: 0; }
+      .ai-f-btn.share-btn svg { width: 12.5px; height: 12.5px; }
+
       .ai-c-viewport {
-        padding: 14px 16px 10px;
-        scroll-padding-left: 16px;
-        gap: 12px;
-      }
-      .ai-c-slide { flex: 0 0 88%; min-width: 0; gap: 8px; }
-      .ai-c-viewport::after { flex: 0 0 max(16px, calc(100% - 88% - 32px)); }
-      .ai-c-slide-kicker > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .ai-c-slide-kicker > span:first-child { flex: none; }
-      .ai-f-sheet:not(.is-trail-mode) .sitem {
-        padding: 18px 18px 14px !important;
-        border-radius: 20px !important;
-      }
-      .ai-c-nav {
-        padding: 8px 16px 14px;
+        padding: 10px 14px 8px;
+        scroll-padding-left: 14px;
         gap: 10px;
       }
+      .ai-c-slide { flex: 0 0 90%; min-width: 0; gap: 6px; }
+      .ai-c-viewport::after { flex: 0 0 max(14px, calc(100% - 90% - 28px)); }
+      .ai-c-slide-kicker {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        padding: 0 2px;
+      }
+      .ai-c-slide-kicker > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ai-c-slide-kicker > span:first-child { flex: none; }
+
+      .ai-f-sheet:not(.is-trail-mode) .sitem {
+        padding: 14px 15px 10px !important;
+        border-radius: 16px !important;
+        gap: 10px !important;
+      }
+      .sitem .form {
+        padding-right: 34px !important;
+        font-size: 10px !important;
+      }
+      .tnode {
+        font-size: 10px !important;
+        gap: 6px !important;
+      }
+      .ai-trace-share {
+        top: 10px;
+        right: 10px;
+        width: 28px;
+        height: 28px;
+      }
+      .ai-trace-share::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+      }
+      .ai-trace-share svg { width: 12.5px; height: 12.5px; }
+      .sitem .trace.mini { gap: 8px !important; }
+      .sitem .trace.mini .lit {
+        font-size: 15px !important;
+        line-height: 1.48 !important;
+      }
+      .sitem .trace.mini.aph .lit {
+        font-size: clamp(21px, 5.8vw, 26px) !important;
+        line-height: 1.12 !important;
+      }
+      .sitem .trace.mini.concept .lit {
+        font-size: 21px !important;
+        line-height: 1.16 !important;
+      }
+      .sitem .trace.mini .say,
+      .sitem .trace.mini .body,
+      .sitem .trace.mini .line {
+        font-size: 14.5px !important;
+        line-height: 1.48 !important;
+      }
+      .sitem .trace.mini .src,
+      .sitem .trace.mini .source,
+      .sitem .trace.mini .stamp,
+      .sitem .trace.mini .film,
+      .sitem .trace.mini .slug {
+        font-size: 11px !important;
+      }
+      .sitem .trace.mini .res {
+        font-size: 13px !important;
+        line-height: 1.44 !important;
+        padding-left: 9px;
+      }
+      .sitem .ctrl {
+        padding-top: 6px !important;
+        gap: 2px !important;
+        flex-wrap: wrap !important;
+        row-gap: 4px !important;
+      }
+      .sitem .ctrl .mini-btn {
+        padding: 3px 8px !important;
+        min-height: 26px !important;
+        min-width: 24px !important;
+        font-size: 11px !important;
+      }
+      .sitem .ctrl .ai-drift-from {
+        padding: 3px 10px !important;
+        font-size: 11px !important;
+      }
+      .sitem .ctrl .mini-btn:last-child { margin-left: auto !important; }
+
+      .ai-f-sheet:not(.is-trail-mode) .cut {
+        padding: 10px 12px !important;
+        border-radius: 14px !important;
+        gap: 5px !important;
+      }
+      .cut .lab { font-size: 10px !important; }
+      .cut .add { padding: 4px 10px !important; font-size: 11px !important; }
+      .cut .note { font-size: 13.5px !important; line-height: 1.45 !important; }
+      .cut #cutEd {
+        font-size: 16px !important;
+        min-height: 64px !important;
+        padding: 8px 11px !important;
+        border-radius: 12px !important;
+      }
+      .ai-c-end-note {
+        padding: 8px 12px;
+        border-radius: 12px;
+        font-size: 11px;
+      }
+
+      .ai-c-nav {
+        padding: 6px 14px 10px;
+        gap: 8px;
+      }
+      .ai-c-dots-pill {
+        height: 30px;
+        padding: 0 9px;
+        gap: 5px;
+      }
+      .ai-c-dot { width: 5px; height: 5px; }
+      .ai-c-dot.active { width: 16px; }
+      .ai-c-counter {
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        margin-left: 3px;
+      }
       .ai-c-controls {
-        gap: 6px;
+        gap: 5px;
         flex: none;
         flex-wrap: nowrap;
       }
       .ai-c-arrow {
-        width: 34px;
-        height: 34px;
+        width: 30px;
+        height: 30px;
       }
       .ai-f-sheet.is-trail-mode .ai-f-body {
-        padding: 16px 16px 28px;
+        padding: 12px 14px 22px;
       }
       .ai-f-sheet.is-trail-mode .sitem {
-        padding: 18px 16px 14px !important;
+        padding: 14px 14px 10px !important;
+        border-radius: 16px !important;
+        gap: 9px !important;
       }
       .ai-f-sheet.is-trail-mode .cut,
       .ai-f-sheet.is-trail-mode .cut.empty {
-        padding-left: 22px !important;
+        padding: 10px 0 10px 20px !important;
       }
       .ai-f-sheet.is-trail-mode .cut::before {
-        left: 8px !important;
+        left: 7px !important;
       }
-      /* All Trails view: clean 2-row grid hierarchy (Title + count + Back on row 1; full-width Search trails on row 2) */
+
+      /* All Trails view: proportioned 2-row header + crisp 2-column phone grid */
       .ai-f-winhead {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas: "title back" "search search";
-        gap: 12px 10px;
-        padding: 16px 16px 14px;
+        gap: 10px 8px;
+        padding: 12px 14px 12px;
       }
       .ai-f-wintitle {
-        font-size: 28px;
+        font-size: 24px;
         line-height: 1;
       }
       .ai-f-wincount {
-        font-size: 10.5px;
+        font-size: 10px;
       }
       .ai-f-winsearch {
         width: 100%;
-        height: 40px;
-        padding: 0 14px;
-        gap: 8px;
+        height: 34px;
+        padding: 0 12px;
+        gap: 7px;
       }
       .ai-f-top-actions {
         padding: 0 0 8px;
@@ -2006,39 +2189,75 @@
         gap: 6px;
       }
       .ai-f-winscroll {
-        padding: 18px 16px 28px;
+        padding: 14px 14px 24px;
       }
       .ai-f-wingrid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px 14px;
+        gap: 16px 12px;
       }
+      .ai-win-folder {
+        padding: 10px 8px 8px;
+        gap: 8px;
+        border-radius: 16px;
+      }
+      .ai-win-del,
+      .ai-win-share {
+        top: 6px;
+        width: 26px;
+        height: 26px;
+      }
+      .ai-win-del { left: 6px; }
+      .ai-win-share { right: 6px; }
+      .ai-win-del svg,
+      .ai-win-share svg { width: 12px; height: 12px; }
       .ai-win-icon {
-        width: 86px;
-        height: 106px;
+        width: 74px;
+        height: 92px;
       }
       .ai-win-front {
-        border-radius: 4px 11px 11px 4px;
-        padding: 10px 10px 8px 18px;
+        border-radius: 4px 10px 10px 4px;
+        padding: 8px 8px 7px 15px;
       }
+      .ai-book-spine { left: 8px; }
+      .ai-book-band { right: 8px; width: 5px; }
+      .ai-book-ribbon { right: 16px; width: 9px; height: 15px; }
+      .ai-book-plaque {
+        width: 32px;
+        height: 17px;
+        margin-top: 11px;
+        padding: 0 5px;
+        gap: 3px;
+      }
+      .ai-win-badge { font-size: 9.5px; }
       .ai-win-name {
-        font-size: 13.5px;
-        line-height: 1.25;
+        font-size: 12.5px;
+        line-height: 1.24;
       }
       .ai-win-sub {
-        font-size: 11px;
+        font-size: 10px;
+        margin-top: -4px;
+      }
+      .ai-win-branch {
+        height: 24px;
+        padding: 0 9px;
+        font-size: 10.5px;
       }
 
-      /* 16px stops iOS Safari zooming the page when the field takes focus */
-      .ai-f-search input { font-size: 16px; }
       .sitem { min-width: 0; }
-      .sitem .ctrl { flex-wrap: wrap !important; row-gap: 6px !important; }
-      .sitem .ctrl .mini-btn:last-child { margin-left: auto !important; }
       /* One row under the cards: scrubber on the left, actions on the right. Swiping replaces the arrows. */
       .ai-c-arrows { display: none; }
       .ai-c-left { flex: 1 1 auto; min-width: 0; }
       .ai-c-dots-pill { flex: 1 1 auto; min-width: 0; }
-      .ai-c-scrub { flex: 1 1 auto; min-width: 40px; width: auto; }
+      .ai-c-scrub { flex: 1 1 auto; min-width: 32px; width: auto; }
       .ai-c-counter { flex: none; white-space: nowrap; }
+    }
+    @media (max-width: 360px) {
+      .ai-f-topbar .ai-f-search { width: 82px; padding: 0 8px; }
+      .ai-f-topbar .ai-f-search:focus-within,
+      .ai-f-topbar .ai-f-search.has-q { width: 132px; }
+      .ai-f-tab { max-width: 118px; padding: 0 9px; font-size: 11px; }
+      .ai-c-nav { padding: 6px 10px 10px; gap: 6px; }
+      .ai-f-btn { padding: 0 8px; font-size: 11px; }
     }
   `;
 
@@ -2381,7 +2600,7 @@
         // Search bar sits right beside the all-trails icon on the trail headings topbar
         const searchLabel = document.createElement('label');
         searchLabel.className = `ai-f-search${searchQuery.trim() ? ' has-q' : ''}`;
-        searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search" autocomplete="off" aria-label="Search trails" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
+        searchLabel.innerHTML = `${SEARCH_SVG}<span class="ai-f-search-in"><input type="search" id="aiTrailSearch" placeholder="Search" autocomplete="off" aria-label="Search trails" /></span><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
         const searchInp = searchLabel.querySelector('#aiTrailSearch');
         const searchClr = searchLabel.querySelector('.ai-f-search-clear');
         searchInp.value = searchQuery;
@@ -2401,7 +2620,7 @@
               <h2 class="ai-f-wintitle">Trails</h2>
               <span class="ai-f-wincount">${folderEntries.length} ${folderEntries.length === 1 ? 'trail' : 'trails'}</span>
             </div>
-            <label class="ai-f-search ai-f-winsearch">${SEARCH_SVG}<input type="search" placeholder="Search trails…" autocomplete="off" aria-label="Search trails" /><button type="button" class="ai-f-search-clear ai-f-winsearch-clr" aria-label="Clear search" hidden>×</button></label>
+            <label class="ai-f-search ai-f-winsearch">${SEARCH_SVG}<span class="ai-f-search-in"><input type="search" placeholder="Search trails…" autocomplete="off" aria-label="Search trails" /></span><button type="button" class="ai-f-search-clear ai-f-winsearch-clr" aria-label="Clear search" hidden>×</button></label>
             <button type="button" class="ai-f-btn ai-f-winback" aria-label="Back to trail">Back</button>
           </div>
           <div class="ai-f-winscroll"><div class="ai-f-wingrid"></div></div>
@@ -2887,7 +3106,7 @@
           dotsPill.replaceChildren();
           dotBtns = [];
           scrubEl = null;
-          const maxDots = 12;
+          const maxDots = window.matchMedia('(max-width: 680px)').matches ? 5 : 12;
           if (vis.length <= maxDots) {
             vis.forEach((_, i) => {
               const b = document.createElement('button');

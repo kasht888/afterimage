@@ -267,7 +267,7 @@
   body #keeping #found li { padding-left: 26px !important; }
   body #keeping #found li::before { top: -18px !important; left: -20px !important; }
   body #cosmos-head { top: 96px; }
-  body #trails { inset: calc(env(safe-area-inset-top, 0px) + 18px) 10px calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 74px) !important; }
+  body #trails { inset: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 68px) !important; }
 }
 @media (max-width: 640px) {
   body #drift .neighbour .go :is(.title, .meta) { display: none !important; }

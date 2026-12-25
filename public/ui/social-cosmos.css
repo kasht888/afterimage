@@ -93,8 +93,18 @@ body.ai-social-active #ai-constellation {
   pointer-events: none;
   transition: opacity 0.46s cubic-bezier(0.23, 1, 0.32, 1);
 }
+#ai-social-me::before {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
 #ai-social-me.is-in {
   opacity: 1;
+  pointer-events: auto;
 }
 .ai-sme-halo {
   position: absolute;
@@ -143,13 +153,25 @@ body.ai-social-active #ai-constellation {
   position: absolute;
   top: 15px;
   left: 0;
-  transform: translateX(-50%);
-  color: rgba(255, 238, 212, 0.68);
+  color: rgba(255, 238, 212, 0.78);
   font: 500 10px/1 ui-monospace, "SF Mono", Menlo, monospace;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
   white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(-50%, -3px, 0);
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  #ai-social-me.is-in:hover .ai-sme-lbl {
+    opacity: 0.86;
+    transform: translate3d(-50%, 0, 0);
+  }
+  #ai-social-me.is-in:hover .ai-sme-halo {
+    transform: scale(1.2);
+  }
 }
 @keyframes aiMeBreathe {
   from { opacity: 0.68; }
@@ -296,15 +318,13 @@ body.ai-social-active #ai-constellation {
   color: rgba(156, 232, 255, 0.9);
   font: 500 11px/1.2 var(--ui, system-ui, sans-serif);
 }
-body[data-distance="titles"] .ai-soc-star.is-in .ai-ss-tag,
-body[data-distance="words"] .ai-soc-star.is-in .ai-ss-tag {
-  opacity: 0.7;
-  transform: translate3d(0, -50%, 0);
-}
-.ai-soc-star.is-kin .ai-ss-tag,
-.ai-soc-star.is-echo .ai-ss-tag {
-  opacity: 0.92;
-  transform: translate3d(0, -50%, 0);
+/* Labels stay hidden at rest so the sky stays pure stars; revealed only on hover / keyboard focus */
+@media (hover: hover) {
+  .ai-soc-star.is-in:hover:not(.is-focus) .ai-ss-tag,
+  .ai-soc-star.is-in:focus-visible:not(.is-focus) .ai-ss-tag {
+    opacity: 0.94;
+    transform: translate3d(0, -50%, 0);
+  }
 }
 /* The unfolded star's own title is in the card, so its tag stays out of the way */
 .ai-soc-star.is-focus .ai-ss-tag {
@@ -316,10 +336,6 @@ body.ai-soc-focus .ai-soc-star.is-in:not(.is-focus):not(.is-kin) .ai-ss-body,
 body.ai-soc-echo .ai-soc-star.is-in:not(.is-echo) .ai-ss-body {
   opacity: 0.26;
   transition: opacity 0.3s ease;
-}
-body.ai-soc-focus .ai-soc-star:not(.is-focus):not(.is-kin) .ai-ss-tag,
-body.ai-soc-echo .ai-soc-star:not(.is-echo) .ai-ss-tag {
-  opacity: 0;
 }
 .ai-soc-star.is-focus .ai-ss-glow,
 .ai-soc-star.is-echo .ai-ss-glow {
