@@ -217,6 +217,10 @@ body.daylight {
   content: "";
   position: absolute;
   inset: -1px;
+  width: auto;
+  height: auto;
+  translate: none;
+  transform: none;
   border-radius: inherit;
   padding: 1px;
   background: var(--og-rim-pill);
@@ -4102,6 +4106,10 @@ body[data-view="drift"] #ai-filter-pill {
   content: "";
   position: absolute;
   inset: -1px;
+  width: auto;
+  height: auto;
+  translate: none;
+  transform: none;
   border-radius: inherit;
   padding: 1px;
   background: var(--og-rim-pill);
