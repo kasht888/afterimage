@@ -182,7 +182,7 @@
     let cardW = 320, cardH = 300;
     let thoughtsEl = null;
     const personal = new Map(); // id -> [x, y]
-    const skyState = { cx: 0, cy: 0, ext: 240, count: 0 };
+    const skyState = { cx: 0, cy: 0, baseExt: 240, ext: 240, zoom: 1, count: 0 };
 
     /* ── Layer toggle ─────────────────────────────────────────── */
     const placeThumb = () => {
@@ -203,17 +203,21 @@
       requestAnimationFrame(placeThumb);
     }
 
-    /* ── Reading your sky centre (synced to the exact 3D convergence point in space-Bqmtst6N.js) ── */
+    /* ── Reading your sky centre + live 3D camera zoom (1:1 synced with space-Bqmtst6N.js) ── */
     function readSky() {
       const W = window.innerWidth || 1280;
       const H = window.innerHeight || 800;
       const topSafe = isPhone() ? 72 : 76;
       const botSafe = isPhone() ? 168 : 112;
       const sc = window.__AI_SPACE_CENTER;
-      const hasValidCenter = sc && Number.isFinite(sc.x) && Number.isFinite(sc.y) && sc.x > 40 && sc.x < W - 40 && sc.y > topSafe && sc.y < H - botSafe;
+      const hasValidCenter = sc && Number.isFinite(sc.x) && Number.isFinite(sc.y) && Math.abs(sc.x) < W * 8 && Math.abs(sc.y) < H * 8;
+      const baseExt = Math.max(96, Math.min(W * 0.43, (H - topSafe - botSafe) * 0.48));
+      const camZoom = (sc && Number.isFinite(sc.zoom) && sc.zoom > 0.25) ? clamp(sc.zoom, 0.5, 4.5) : 1;
       skyState.cx = hasValidCenter ? sc.x : W / 2;
       skyState.cy = hasValidCenter ? sc.y : (topSafe + (H - topSafe - botSafe) / 2);
-      skyState.ext = Math.max(96, Math.min(W * 0.43, (H - topSafe - botSafe) * 0.48));
+      skyState.baseExt = baseExt;
+      skyState.zoom = camZoom;
+      skyState.ext = baseExt * camZoom;
     }
 
     let meBloomTimer = 0;
@@ -235,7 +239,7 @@
 
     /* ── Radial alignment around YOUR center dot: closer = more aligned with recent/daily activity ── */
     function targetFor(node, i) {
-      const { ext } = skyState;
+      const ext = skyState.baseExt || skyState.ext;
       const tr = node.tr;
       const prox = clamp(typeof tr.proximity === 'number' ? tr.proximity : 0.6, 0.14, 0.98);
       const ang = typeof tr.angle === 'number' ? tr.angle : i * 2.39996;
@@ -265,9 +269,9 @@
       return [Math.cos(ang) * r, Math.sin(ang) * r * aspectY];
     }
 
-    // Keep trail stars off each other and clear of your center dot
+    // Keep trail stars off each other and clear of your center dot (computed in unzoomed sky units)
     function relax(targets) {
-      const { ext } = skyState;
+      const ext = skyState.baseExt || skyState.ext;
       const minSoc = 30 / ext;
       const minMe = 48 / ext;
       for (let pass = 0; pass < 2; pass++) {
@@ -1023,13 +1027,14 @@
       if (!(dt > 0) || dt > 0.05) dt = 0.016;
 
       readSky();
-      const { cx, cy, ext } = skyState;
+      const { cx, cy, ext, zoom } = skyState;
       const W = window.innerWidth, H = window.innerHeight;
+      sky.style.setProperty('--z', Math.min(1.42, Math.pow(zoom, 0.24)).toFixed(3));
       meDot.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
       const targets = nodes.map((n, i) => targetFor(n, i));
       relax(targets);
-      // Arrangement changes glide; ordinary frames track the camera exactly
-      const ease = 1 - Math.exp(-dt * (now < glideUntil ? 4.2 : 14));
+      // Arrangement changes glide; ordinary frames track the camera zoom & pan 1:1
+      const ease = 1 - Math.exp(-dt * (now < glideUntil ? 4.2 : 18));
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
@@ -1049,9 +1054,9 @@
           // The avatar sits just outside its own trails, away from your sky
           const dx = mx - cx, dy = my - cy;
           const d = Math.hypot(dx, dy) || 1;
-          // ...and stays clear of the header, the dock and the screen edges
-          p.x = Math.max(40, Math.min(W - 40, mx + (dx / d) * 34));
-          p.y = Math.max(100, Math.min(H - 132, my + (dy / d) * 34));
+          const out = 34 * Math.min(1.5, Math.pow(zoom, 0.35));
+          p.x = zoom > 1.08 ? mx + (dx / d) * out : Math.max(40, Math.min(W - 40, mx + (dx / d) * out));
+          p.y = zoom > 1.08 ? my + (dy / d) * out : Math.max(100, Math.min(H - 132, my + (dy / d) * out));
           p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
         }
       } else if (arrangement === 'far') {
@@ -1165,6 +1170,7 @@
     }
 
     /* ── Wiring ───────────────────────────────────────────────── */
+    toggle.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     toggle.addEventListener('click', (ev) => {
       const b = ev.target.closest('button[data-layer]');
       if (!b || b.dataset.layer === layer) return;
