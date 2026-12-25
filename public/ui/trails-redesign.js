@@ -470,10 +470,10 @@
       background: rgba(255, 255, 255, 0.055);
       transform: translateY(-4px);
     }
-    .ai-win-del {
+    .ai-win-del,
+    .ai-win-share {
       position: absolute;
       top: 8px;
-      right: 8px;
       z-index: 6;
       width: 28px;
       height: 28px;
@@ -483,17 +483,35 @@
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(14, 15, 24, 0.72);
-      color: rgba(236, 231, 223, 0.68);
+      color: rgba(236, 231, 223, 0.72);
       cursor: pointer;
       opacity: 0;
       transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
     }
+    .ai-win-del {
+      left: 8px;
+    }
+    .ai-win-share {
+      right: 8px;
+    }
     .ai-win-folder:hover .ai-win-del,
-    .ai-win-folder:focus-within .ai-win-del {
+    .ai-win-folder:focus-within .ai-win-del,
+    .ai-win-folder:hover .ai-win-share,
+    .ai-win-folder:focus-within .ai-win-share {
       opacity: 1;
     }
     @media (hover: none) {
-      .ai-win-del { opacity: 0.78; }
+      .ai-win-del,
+      .ai-win-share { opacity: 0.82; }
+    }
+    .ai-win-share:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.44);
+      background: rgba(255, 255, 255, 0.16);
+      transform: scale(1.06);
+    }
+    .ai-win-share:active {
+      transform: scale(0.92);
     }
     .ai-win-del:hover {
       color: #ff9f96;
@@ -2435,6 +2453,7 @@
           const firstItemId = Array.isArray(seq?.items) && seq.items.length ? seq.items[0] : '';
           btn.innerHTML = `
             <span class="ai-win-del" role="button" tabindex="0" aria-label="Delete trail" title="Delete trail">${TRASH_SVG}</span>
+            <span class="ai-win-share" role="button" tabindex="0" aria-label="Share trail" title="Share trail">${SHARE_SVG}</span>
             <div class="ai-win-icon" aria-hidden="true">
               <div class="ai-win-back">${WIN_BACK_SVG}</div>
               <div class="ai-win-sheet s1"></div>
@@ -2479,6 +2498,28 @@
           delEl?.addEventListener('click', onDel);
           delEl?.addEventListener('keydown', (ev) => {
             if (ev.key === 'Enter' || ev.key === ' ') onDel(ev);
+          });
+          const winShareEl = btn.querySelector('.ai-win-share');
+          const onWinShare = (ev) => {
+            ev.stopPropagation();
+            ev.preventDefault();
+            haptic('tick');
+            if (typeof window.__AI_OPEN_SHARE !== 'function') return;
+            const firstNode = firstItemId && typeof window.__AI_GET_NODE === 'function' ? window.__AI_GET_NODE(firstItemId) : null;
+            const quote = (firstNode?.text || firstNode?.lit || firstNode?.title || titleStr).trim();
+            window.__AI_OPEN_SHARE({
+              kind: 'trail',
+              title: titleStr,
+              subtitle: `${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}`,
+              count: Math.max(1, itemCount),
+              cuts: 0,
+              quote,
+              flavour: quote,
+            });
+          };
+          winShareEl?.addEventListener('click', onWinShare);
+          winShareEl?.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') onWinShare(ev);
           });
           btn.addEventListener('click', () => {
             haptic('mid');
@@ -3109,7 +3150,7 @@
 
         deck.addEventListener('pointerdown', (ev) => {
           if (ev.button !== 0) return;
-          if (ev.target.closest?.('input, textarea, .ai-f-search, .ai-f-btn, .mini-btn, .ai-f-folders-btn, .ai-trace-share')) return;
+          if (ev.target.closest?.('input, textarea, .ai-f-search, .ai-f-btn, .mini-btn, .ai-f-folders-btn, .ai-trace-share, .ai-win-share, .ai-win-del')) return;
           const isTouch = ev.pointerType === 'touch';
           if (!foldersView) {
             const onTopZone = Boolean(ev.target.closest?.('.ai-f-topbar, .ai-f-head'));
