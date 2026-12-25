@@ -4014,7 +4014,7 @@ body.daylight .ai-rd-body *::selection {
 }
 
 
-/* ── Open / Academic Filter Pill (Drift) — Clean Optical Glass ── */
+/* ── Open / Academic Filter Pill (Drift) — Clear Optical Glass (Zero Frosting) ── */
 #ai-filter-pill {
   position: fixed;
   right: 18px;
@@ -4026,15 +4026,23 @@ body.daylight .ai-rd-body *::selection {
   padding: 3px;
   border-radius: 999px;
   border: 1px solid var(--og-border);
-  background: var(--og-fill-pill);
-  -webkit-backdrop-filter: var(--og-blur-pill);
-  backdrop-filter: var(--og-blur-pill);
+  background: linear-gradient(180deg, rgba(8, 9, 14, 0.24) 0%, rgba(4, 5, 9, 0.42) 100%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 -8px 16px rgba(0, 0, 0, 0.36),
+    0 12px 32px rgba(0, 0, 0, 0.54),
+    0 2px 6px rgba(0, 0, 0, 0.38);
+}
+body.daylight #ai-filter-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(244, 245, 252, 0.46) 100%);
   box-shadow: var(--og-shadow-pill);
 }
 body[data-view="drift"] #ai-filter-pill {
   display: inline-flex;
 }
 #ai-filter-pill button {
+  position: relative;
   appearance: none;
   border: 1px solid transparent;
   background: transparent;
@@ -4044,21 +4052,39 @@ body[data-view="drift"] #ai-filter-pill {
   color: var(--og-muted);
   font: 500 11.5px/1 var(--ui, system-ui, sans-serif);
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
-#ai-filter-pill button:hover {
-  color: var(--og-ink);
+#ai-filter-pill button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  #ai-filter-pill button:hover {
+    color: var(--og-ink);
+  }
 }
 #ai-filter-pill button[aria-checked="true"] {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(6, 7, 11, 0.22);
+  border-color: rgba(255, 255, 255, 0.08);
   color: var(--og-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.32);
+}
+#ai-filter-pill button[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--og-rim-pill);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 body.daylight #ai-filter-pill button[aria-checked="true"] {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(22, 26, 44, 0.1);
-  box-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgba(20, 24, 42, 0.08);
+  background: rgba(255, 255, 255, 0.34);
+  border-color: rgba(22, 26, 44, 0.12);
+  box-shadow: 0 2px 6px rgba(20, 24, 42, 0.06);
 }
 @media (max-width: 640px) {
   #ai-filter-pill {
