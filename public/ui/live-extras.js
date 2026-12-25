@@ -2482,13 +2482,13 @@
           flex: none !important;
           padding: 7px 14px !important;
           border-radius: 999px !important;
-          border: 1px solid rgba(255, 255, 255, 0.1) !important;
-          background: rgba(16, 17, 24, 0.55) !important;
+          border: 1px solid rgba(255, 255, 255, 0.09) !important;
+          background: linear-gradient(180deg, rgba(10, 11, 17, 0.28) 0%, rgba(4, 5, 9, 0.48) 100%) !important;
           color: rgba(232, 228, 220, 0.64) !important;
           font: 400 12.5px/1.1 var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
           letter-spacing: 0.02em !important;
-          -webkit-backdrop-filter: blur(16px) !important;
-          backdrop-filter: blur(16px) !important;
+          -webkit-backdrop-filter: blur(4px) saturate(140%) !important;
+          backdrop-filter: blur(4px) saturate(140%) !important;
           transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
         }
         .sbar button:hover, .tabs button:hover {
@@ -2552,14 +2552,14 @@
         .sbtns button, .sbtns .act {
           padding: 7px 14px !important;
           border-radius: 999px !important;
-          border: 1px solid rgba(255, 255, 255, 0.12) !important;
-          background: linear-gradient(165deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 17, 26, 0.65) 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.1) !important;
+          background: linear-gradient(180deg, rgba(10, 11, 17, 0.28) 0%, rgba(4, 5, 9, 0.48) 100%) !important;
           color: rgba(240, 236, 228, 0.84) !important;
           font: 400 12.5px/1.1 var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
           text-decoration: none !important;
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.28) !important;
-          -webkit-backdrop-filter: blur(16px) !important;
-          backdrop-filter: blur(16px) !important;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px rgba(0, 0, 0, 0.34) !important;
+          -webkit-backdrop-filter: blur(4px) saturate(140%) !important;
+          backdrop-filter: blur(4px) saturate(140%) !important;
           transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
         }
         .sbtns button:hover, .sbtns .act:hover {
@@ -2581,11 +2581,11 @@
           padding: 8px 14px;
           margin: 4px 0 4px;
           border-radius: 999px;
-          background: rgba(14, 15, 22, 0.62);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-          -webkit-backdrop-filter: blur(16px);
-          backdrop-filter: blur(16px);
+          background: linear-gradient(180deg, rgba(10, 11, 17, 0.28) 0%, rgba(4, 5, 9, 0.48) 100%);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+          -webkit-backdrop-filter: blur(4px) saturate(140%);
+          backdrop-filter: blur(4px) saturate(140%);
           transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
         }
         .ssearch-bar:focus-within {
@@ -2617,14 +2617,14 @@
         #sTitleIn {
           font: inherit;
           color: #fff6ea;
-          background: rgba(16, 17, 26, 0.82);
-          border: 1px solid rgba(242, 166, 90, 0.55);
+          background: rgba(10, 11, 17, 0.56);
+          border: 1px solid rgba(255, 255, 255, 0.22);
           border-radius: 12px;
           padding: 4px 12px;
           width: min(420px, 74vw);
           outline: none;
-          -webkit-backdrop-filter: blur(16px);
-          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
         }
 
         /* Celestial constellation orbs row */
@@ -2752,15 +2752,13 @@
           padding: 20px 22px 16px !important;
           border-radius: 14px !important;
           background:
-            radial-gradient(ellipse 85% 55% at 15% 0%, rgba(242, 166, 90, 0.08) 0%, transparent 65%),
-            radial-gradient(ellipse 70% 55% at 92% 100%, rgba(90, 166, 242, 0.08) 0%, transparent 65%),
-            linear-gradient(168deg, rgba(16, 17, 25, 0.82) 0%, rgba(8, 9, 14, 0.90) 100%) !important;
-          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            linear-gradient(180deg, rgba(12, 13, 20, 0.42) 0%, rgba(6, 7, 11, 0.62) 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.1) !important;
           box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.14),
+            inset 0 1px 0 rgba(255, 255, 255, 0.24),
             0 18px 42px rgba(0, 0, 0, 0.52) !important;
-          -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
-          backdrop-filter: blur(16px) saturate(135%) !important;
+          -webkit-backdrop-filter: blur(6px) saturate(140%) !important;
+          backdrop-filter: blur(6px) saturate(140%) !important;
           display: flex !important;
           flex-direction: column !important;
           justify-content: space-between !important;
@@ -2869,8 +2867,8 @@
           transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
         }
         .sitem .ctrl button:hover {
-          background: rgba(255, 255, 255, 0.12) !important;
-          border-color: rgba(242, 166, 90, 0.4) !important;
+          background: rgba(6, 7, 11, 0.36) !important;
+          border-color: rgba(255, 255, 255, 0.24) !important;
           color: #fff !important;
         }
 
@@ -2963,13 +2961,13 @@
         .cut #cutEd {
           position: relative;
           z-index: 2;
-          background: linear-gradient(165deg, rgba(22, 23, 33, 0.90), rgba(10, 11, 18, 0.96)) !important;
+          background: linear-gradient(180deg, rgba(12, 13, 20, 0.44), rgba(6, 7, 11, 0.64)) !important;
           padding: 10px 12px !important;
           border-radius: 14px !important;
-          border: 1px solid rgba(242, 166, 90, 0.28) !important;
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 30px rgba(0, 0, 0, 0.5) !important;
-          -webkit-backdrop-filter: blur(18px) !important;
-          backdrop-filter: blur(18px) !important;
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+          -webkit-backdrop-filter: blur(6px) !important;
+          backdrop-filter: blur(6px) !important;
           font-family: var(--f-read, "Literata", Georgia, serif) !important;
           font-size: 13px !important;
           line-height: 1.44 !important;
@@ -4818,7 +4816,7 @@
       if (oldOv && !oldOv.getElementById('ai-brand-toast')) {
         const tst = document.createElement('style');
         tst.id = 'ai-brand-toast';
-        tst.textContent = `.toast{background:linear-gradient(135deg,rgba(242,166,90,.18),rgba(12,13,22,.94) 50%,rgba(90,166,242,.18))!important;color:#fff4e2!important;border:1px solid rgba(242,166,90,.42)!important;box-shadow:inset 0 1px 0 rgba(255,212,158,.28),0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(242,166,90,.16)!important;backdrop-filter:blur(18px)!important;}`;
+        tst.textContent = `.toast{background:linear-gradient(180deg,rgba(10,11,17,.36),rgba(4,5,9,.56))!important;color:#f5f2ec!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.16),0 12px 32px rgba(0,0,0,.56)!important;-webkit-backdrop-filter:blur(4px) saturate(140%)!important;backdrop-filter:blur(4px) saturate(140%)!important;}`;
         oldOv.appendChild(tst);
       }
       if (keepTrailBtn) {
@@ -5058,10 +5056,9 @@
       <svg class="ai-rail-shell" width="340" height="280" viewBox="0 0 340 280" aria-hidden="true">
         <defs>
           <linearGradient id="ai-rail-glass-fill" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.06)"/>
-            <stop offset="35%" stop-color="rgba(10,11,16,0.44)"/>
-            <stop offset="82%" stop-color="rgba(6,7,11,0.58)"/>
-            <stop offset="100%" stop-color="rgba(255,255,255,0.04)"/>
+            <stop offset="0%" stop-color="rgba(10,11,17,0.34)"/>
+            <stop offset="50%" stop-color="rgba(7,8,13,0.44)"/>
+            <stop offset="100%" stop-color="rgba(4,5,9,0.56)"/>
           </linearGradient>
           <linearGradient id="ai-rail-glass-rim" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="rgba(255,255,255,0.92)"/>

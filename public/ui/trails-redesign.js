@@ -22,6 +22,80 @@
       -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
     }
+    :host {
+      --tr-fill-pill: linear-gradient(180deg, rgba(10, 11, 17, 0.24) 0%, rgba(4, 5, 9, 0.44) 100%);
+      --tr-fill-card: linear-gradient(180deg, rgba(12, 13, 20, 0.34) 0%, rgba(6, 7, 11, 0.52) 100%);
+      --tr-fill-panel: linear-gradient(180deg, rgba(10, 11, 17, 0.44) 0%, rgba(5, 6, 10, 0.64) 100%);
+      --tr-rim-pill:
+        radial-gradient(54% 52% at 50% 0%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.36) 44%, transparent 76%),
+        radial-gradient(38% 46% at 50% 100%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.18) 44%, transparent 74%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.065) 50%, rgba(255, 255, 255, 0.16) 100%);
+      --tr-rim-card:
+        radial-gradient(48% 28% at 50% 0%, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.26) 48%, transparent 80%),
+        radial-gradient(36% 24% at 50% 100%, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.12) 48%, transparent 78%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.14) 100%);
+      --tr-border: rgba(255, 255, 255, 0.09);
+      --tr-shadow-pill: inset 0 -6px 14px rgba(0, 0, 0, 0.36), 0 10px 26px rgba(0, 0, 0, 0.48);
+      --tr-shadow-card: inset 0 -10px 22px rgba(0, 0, 0, 0.34), 0 18px 42px rgba(0, 0, 0, 0.46);
+    }
+    :host(.daylight) {
+      --tr-fill-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(244, 245, 252, 0.5) 100%);
+      --tr-fill-card: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(244, 245, 252, 0.64) 100%);
+      --tr-fill-panel: linear-gradient(180deg, rgba(252, 252, 255, 0.62) 0%, rgba(242, 243, 252, 0.76) 100%);
+      --tr-rim-pill:
+        radial-gradient(54% 52% at 50% 0%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.64) 48%, transparent 80%),
+        radial-gradient(40% 46% at 50% 100%, rgba(255, 255, 255, 0.92) 0%, rgba(215, 220, 250, 0.45) 48%, transparent 78%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(160, 168, 204, 0.24) 50%, rgba(255, 255, 255, 0.72) 100%);
+      --tr-rim-card:
+        radial-gradient(48% 28% at 50% 0%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.58) 52%, transparent 82%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(150, 158, 194, 0.22) 50%, rgba(255, 255, 255, 0.68) 100%);
+      --tr-border: rgba(24, 28, 48, 0.12);
+      --tr-shadow-pill: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 8px 20px rgba(24, 26, 48, 0.08);
+      --tr-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 28px rgba(24, 26, 48, 0.08);
+    }
+    /* Razor directional specular rims for every Trails pill, button, switch & card */
+    .ai-f-folders-btn::after,
+    .ai-f-search::after,
+    .ai-f-btn::after,
+    .ai-c-arrow::after,
+    .ai-c-dots-pill::after,
+    .ai-f-vis-switch::after,
+    .ai-f-vis-thumb::after,
+    .ai-trace-share::after,
+    .ai-win-del::after,
+    .ai-win-share::after,
+    .ai-win-branch::after,
+    .sitem .ctrl .ai-drift-from::after,
+    .cut .aib .mini-btn::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: var(--tr-rim-pill);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .ai-f-sheet:not(.is-trail-mode) .sitem::after,
+    .ai-f-sheet.is-trail-mode .sitem::after,
+    .ai-f-sheet:not(.is-trail-mode) .cut:not(.empty)::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: var(--tr-rim-card);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 3;
+    }
     input, textarea, [contenteditable="true"] {
       -webkit-user-select: text !important;
       user-select: text !important;
@@ -96,19 +170,19 @@
       font-size: clamp(30px, 3.6vw, 42px) !important;
       line-height: 1 !important;
       color: var(--retina, #ECE7DF) !important;
-      background: rgba(255, 255, 255, 0.08) !important;
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      background: var(--tr-fill-pill) !important;
+      border: 1px solid var(--tr-border) !important;
       border-radius: 14px !important;
       padding: 6px 14px !important;
       width: min(460px, 100%) !important;
       outline: none !important;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+      box-shadow: var(--tr-shadow-pill) !important;
     }
     #sTitleIn:focus {
-      border-color: rgba(255, 255, 255, 0.48) !important;
+      border-color: rgba(255, 255, 255, 0.28) !important;
     }
 
-    /* ── Unified Single-Piece Liquid Glass Folder Deck ── */
+    /* ── Unified Single-Piece Clean Optical Glass Folder Deck ── */
     .ai-f-deck {
       position: relative;
       flex: 1 1 auto;
@@ -125,23 +199,18 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background:
-        radial-gradient(54% 34% at 50% 0%, rgba(255, 255, 255, 0.065) 0%, transparent 62%),
-        radial-gradient(40% 24% at 50% 100%, rgba(255, 255, 255, 0.04) 0%, transparent 60%),
-        linear-gradient(180deg, rgba(12, 13, 20, 0.48) 0%, rgba(6, 7, 11, 0.64) 100%);
-      -webkit-backdrop-filter: blur(12px) saturate(155%) contrast(1.04);
-      backdrop-filter: blur(12px) saturate(155%) contrast(1.04);
+      background: var(--tr-fill-panel);
+      -webkit-backdrop-filter: blur(7px) saturate(145%) contrast(1.03);
+      backdrop-filter: blur(7px) saturate(145%) contrast(1.03);
       -webkit-mask-size: 100% 100%;
       mask-size: 100% 100%;
       -webkit-mask-repeat: no-repeat;
       mask-repeat: no-repeat;
     }
     :host(.daylight) .ai-f-glass {
-      background:
-        radial-gradient(56% 36% at 50% 0%, rgba(255, 255, 255, 0.72) 0%, transparent 64%),
-        linear-gradient(180deg, rgba(252, 252, 255, 0.66) 0%, rgba(242, 243, 252, 0.8) 100%);
-      -webkit-backdrop-filter: blur(12px) saturate(165%);
-      backdrop-filter: blur(12px) saturate(165%);
+      background: var(--tr-fill-panel);
+      -webkit-backdrop-filter: blur(7px) saturate(150%);
+      backdrop-filter: blur(7px) saturate(150%);
     }
     :host(.daylight) .seqwrap,
     :host(.daylight) .ai-f-title,
@@ -153,8 +222,8 @@
       color: #16161d !important;
     }
     :host(.daylight) .ai-f-tab {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(240, 242, 250, 0.72) 100%);
-      border-color: rgba(24, 28, 48, 0.12);
+      background: var(--tr-fill-pill);
+      border-color: var(--tr-border);
       color: rgba(22, 24, 38, 0.62);
     }
     :host(.daylight) .ai-f-deck:not(.is-folders-view) .ai-f-tab.active {
@@ -166,19 +235,24 @@
     :host(.daylight) .ai-c-dots-pill,
     :host(.daylight) .ai-c-arrow,
     :host(.daylight) .ai-f-vis-switch {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 242, 252, 0.76) 100%);
-      border-color: rgba(24, 28, 48, 0.12);
+      background: var(--tr-fill-pill);
+      border-color: var(--tr-border);
       color: #16161d;
-      box-shadow: inset 0 1px 0 #ffffff, 0 6px 18px rgba(24, 26, 48, 0.08);
+      box-shadow: var(--tr-shadow-pill);
     }
+    :host(.daylight) .ai-f-vis-thumb {
+      background: rgba(255, 255, 255, 0.36);
+      border-color: rgba(24, 28, 48, 0.12);
+    }
+    :host(.daylight) .ai-f-vis-opt[aria-checked="true"] { color: #16161d; }
     :host(.daylight) .ai-f-search input { color: #16161d; }
     :host(.daylight) .ai-f-search input::placeholder { color: rgba(24, 26, 40, 0.45); }
     :host(.daylight) .ai-f-sheet:not(.is-trail-mode) .sitem,
     :host(.daylight) .ai-f-sheet.is-trail-mode .sitem,
     :host(.daylight) .ai-f-sheet:not(.is-trail-mode) .cut {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(244, 245, 252, 0.78) 100%) !important;
-      border-color: rgba(24, 28, 48, 0.12) !important;
-      box-shadow: inset 0 1px 0 #ffffff, 0 10px 26px rgba(24, 26, 48, 0.08) !important;
+      background: var(--tr-fill-card) !important;
+      border-color: var(--tr-border) !important;
+      box-shadow: var(--tr-shadow-card) !important;
     }
 
     /* Crisp continuous Liquid Glass specular hairline rim */
@@ -257,13 +331,11 @@
       height: 38px;
       margin-top: 10px;
       padding: 0 16px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--tr-border);
       border-bottom: 0;
       border-top-left-radius: 13px;
       border-top-right-radius: 13px;
-      background:
-        radial-gradient(60% 80% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 65%),
-        linear-gradient(180deg, rgba(16, 18, 26, 0.42) 0%, rgba(8, 9, 14, 0.6) 100%);
+      background: var(--tr-fill-pill);
       color: rgba(236, 231, 223, 0.64);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 13px;
@@ -282,10 +354,11 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .ai-f-tab:hover:not(.active) {
-      color: rgba(255, 255, 255, 0.94);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(24, 26, 38, 0.66) 100%);
-      border-color: rgba(255, 255, 255, 0.26);
+    @media (hover: hover) {
+      .ai-f-tab:hover:not(.active) {
+        color: rgba(255, 255, 255, 0.94);
+        border-color: rgba(255, 255, 255, 0.22);
+      }
     }
     /* Active tab fuses seamlessly into the Liquid Glass sheet beneath it */
     .ai-f-deck:not(.is-folders-view) .ai-f-tab.active {
@@ -336,10 +409,8 @@
       margin-bottom: 8px;
       padding: 0;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background:
-        radial-gradient(64% 64% at 50% 0%, rgba(255, 255, 255, 0.1) 0%, transparent 62%),
-        linear-gradient(180deg, rgba(16, 18, 26, 0.36) 0%, rgba(6, 7, 11, 0.54) 100%);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
       color: #ffffff;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
@@ -347,30 +418,21 @@
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.52),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
-        0 8px 22px rgba(0, 0, 0, 0.42);
-      transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: var(--tr-shadow-pill);
+      transition: transform 0.16s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
-    .ai-f-folders-btn:hover {
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.42);
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.27) 0%,
-        rgba(255, 255, 255, 0.11) 48%,
-        rgba(22, 24, 38, 0.4) 82%,
-        rgba(255, 255, 255, 0.18) 100%
-      );
+    @media (hover: hover) {
+      .ai-f-folders-btn:hover {
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.26);
+      }
     }
     .ai-f-folders-btn:active {
       transform: scale(0.95);
     }
     .ai-f-folders-btn.is-on {
-      border-color: rgba(255, 255, 255, 0.48);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.12) 100%);
-      box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56), 0 0 18px rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.26);
+      background: var(--tr-fill-pill);
       color: #ffffff;
     }
     .ai-f-folders-btn svg {
@@ -511,12 +573,13 @@
       display: grid;
       place-items: center;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(14, 15, 24, 0.72);
-      color: rgba(236, 231, 223, 0.72);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
+      box-shadow: var(--tr-shadow-pill);
+      color: rgba(236, 231, 223, 0.8);
       cursor: pointer;
       opacity: 0;
-      transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+      transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
     }
     .ai-win-del {
       left: 8px;
@@ -534,11 +597,12 @@
       .ai-win-del,
       .ai-win-share { opacity: 0.82; }
     }
-    .ai-win-share:hover {
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.44);
-      background: rgba(255, 255, 255, 0.16);
-      transform: scale(1.06);
+    @media (hover: hover) {
+      .ai-win-share:hover {
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.28);
+        transform: scale(1.06);
+      }
     }
     .ai-win-share:active {
       transform: scale(0.92);
@@ -631,16 +695,13 @@
       top: 0;
       bottom: 0;
       border-radius: 5px 13px 13px 5px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background:
-        radial-gradient(64% 48% at 50% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 62%),
-        linear-gradient(180deg, rgba(18, 20, 30, 0.46) 0%, rgba(8, 9, 14, 0.66) 100%);
-      -webkit-backdrop-filter: blur(10px) saturate(155%);
-      backdrop-filter: blur(10px) saturate(155%);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-card);
+      -webkit-backdrop-filter: blur(5px) saturate(145%);
+      backdrop-filter: blur(5px) saturate(145%);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.56),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
-        inset 1.5px 0 1.5px rgba(255, 255, 255, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.2),
         0 12px 28px rgba(0, 0, 0, 0.48);
       transform-origin: left center;
       transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
@@ -724,19 +785,18 @@
     }
     .ai-win-folder:hover .ai-win-front {
       transform: rotateY(-17deg);
-      border-color: rgba(255, 255, 255, 0.52);
+      border-color: rgba(255, 255, 255, 0.28);
       box-shadow:
-        inset 0 1.5px 2px rgba(255, 255, 255, 0.68),
-        inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.66),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.28),
         8px 14px 32px rgba(0, 0, 0, 0.48);
     }
     .ai-win-folder.active .ai-win-front {
-      border-color: rgba(255, 255, 255, 0.56);
+      border-color: rgba(255, 255, 255, 0.32);
       box-shadow:
-        inset 0 1.5px 2px rgba(255, 255, 255, 0.68),
-        inset 0 -1.5px 2.5px rgba(255, 255, 255, 0.32),
-        0 0 26px rgba(255, 255, 255, 0.16),
-        0 12px 30px rgba(0, 0, 0, 0.44);
+        inset 0 1px 0 rgba(255, 255, 255, 0.68),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+        0 12px 30px rgba(0, 0, 0, 0.48);
     }
     .ai-win-badge {
       font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -773,6 +833,7 @@
       margin-top: -6px;
     }
     .ai-win-branch {
+      position: relative;
       margin-top: -2px;
       display: inline-flex;
       align-items: center;
@@ -781,9 +842,9 @@
       height: 26px;
       padding: 0 11px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(18, 20, 32, 0.52) 100%);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.36), 0 6px 16px rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
+      box-shadow: var(--tr-shadow-pill);
       color: rgba(248, 246, 242, 0.94);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 11px;
@@ -793,7 +854,7 @@
       opacity: 0;
       transform: translateY(4px);
       pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
     }
     .ai-win-folder:hover .ai-win-branch,
     .ai-win-folder:focus-within .ai-win-branch {
@@ -801,10 +862,11 @@
       transform: translateY(0);
       pointer-events: auto;
     }
-    .ai-win-branch:hover {
-      border-color: rgba(255, 255, 255, 0.52);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(22, 24, 38, 0.52) 100%);
-      color: #ffffff;
+    @media (hover: hover) {
+      .ai-win-branch:hover {
+        border-color: rgba(255, 255, 255, 0.26);
+        color: #ffffff;
+      }
     }
     @media (hover: none) {
       .ai-win-branch {
@@ -889,7 +951,7 @@
     .ai-f-head-del:active {
       transform: scale(0.92);
     }
-    /* Compact Icon-Only 2-Segment Sliding Liquid Glass Public | Private Switch */
+    /* Compact Icon-Only 2-Segment Sliding Clean Optical Glass Public | Private Switch */
     .ai-f-vis-switch {
       position: relative;
       display: inline-grid;
@@ -899,9 +961,9 @@
       width: 72px;
       padding: 2px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(14, 16, 26, 0.52);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
+      box-shadow: var(--tr-shadow-pill);
       isolation: isolate;
     }
     .ai-f-vis-thumb {
@@ -911,18 +973,16 @@
       left: 2px;
       width: calc(50% - 2px);
       border-radius: 999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.34);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.44), 0 3px 10px rgba(0, 0, 0, 0.28);
+      background: rgba(6, 7, 11, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.32);
       transform: translateX(0);
-      transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1), background 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.2s ease;
       pointer-events: none;
       z-index: 0;
     }
     .ai-f-vis-switch[data-vis="private"] .ai-f-vis-thumb {
       transform: translateX(100%);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
-      border-color: rgba(255, 255, 255, 0.24);
     }
     .ai-f-vis-opt {
       position: relative;
@@ -966,16 +1026,11 @@
       height: 36px;
       padding: 0 13px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      background:
-        radial-gradient(58% 90% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
-        linear-gradient(180deg, rgba(14, 15, 22, 0.38) 0%, rgba(6, 7, 11, 0.54) 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.46),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.18),
-        0 8px 22px rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
+      box-shadow: var(--tr-shadow-pill);
       color: rgba(226, 224, 236, 0.8);
-      transition: border-color 0.2s ease, background 0.2s ease, width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: border-color 0.2s ease, width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       width: 176px;
       cursor: text;
     }
@@ -1045,10 +1100,8 @@
       height: 36px;
       padding: 0 15px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background:
-        radial-gradient(58% 90% at 50% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 60%),
-        linear-gradient(180deg, rgba(16, 18, 26, 0.36) 0%, rgba(6, 7, 11, 0.54) 100%);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
       color: rgba(246, 244, 240, 0.92);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
@@ -1056,19 +1109,14 @@
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.52),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
-        0 8px 22px rgba(0, 0, 0, 0.38);
-      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+      box-shadow: var(--tr-shadow-pill);
+      transition: color 0.18s ease, border-color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
     }
-    .ai-f-btn:hover {
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.28);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.72),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.32),
-        0 10px 26px rgba(0, 0, 0, 0.44);
+    @media (hover: hover) {
+      .ai-f-btn:hover {
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.24);
+      }
     }
     .ai-f-btn:active:not(:disabled) {
       transform: scale(0.96);
@@ -1078,13 +1126,12 @@
       cursor: default;
     }
     .ai-f-btn.is-active-mode {
-      border-color: rgba(255, 255, 255, 0.42);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
-      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1.5px rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.26);
+      background: var(--tr-fill-pill);
       color: #ffffff;
     }
     .ai-f-btn.accent {
-      border-color: rgba(255, 255, 255, 0.3);
+      border-color: rgba(255, 255, 255, 0.18);
       color: #ffffff;
     }
 
@@ -1245,12 +1292,13 @@
       display: inline-grid;
       place-items: center;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.06);
-      color: rgba(236, 231, 223, 0.72);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
+      box-shadow: var(--tr-shadow-pill);
+      color: rgba(236, 231, 223, 0.78);
       cursor: pointer;
-      opacity: 0.56;
-      transition: opacity 0.16s cubic-bezier(0.23, 1, 0.32, 1), color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+      opacity: 0.62;
+      transition: opacity 0.16s cubic-bezier(0.23, 1, 0.32, 1), color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
     }
     @media (hover: hover) {
       .sitem:hover .ai-trace-share,
@@ -1260,8 +1308,7 @@
       .ai-trace-share:hover {
         opacity: 1;
         color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.36);
-        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.26);
       }
     }
     @media (hover: none) {
@@ -1286,14 +1333,9 @@
       width: 100% !important;
       padding: 24px 26px 16px !important;
       border-radius: 22px !important;
-      border: 1px solid rgba(255, 255, 255, 0.12) !important;
-      background:
-        radial-gradient(56% 42% at 50% 0%, rgba(255, 255, 255, 0.065) 0%, transparent 64%),
-        linear-gradient(180deg, rgba(14, 16, 24, 0.44) 0%, rgba(7, 8, 13, 0.62) 100%) !important;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.42),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
-        0 18px 42px rgba(0, 0, 0, 0.42) !important;
+      border: 1px solid var(--tr-border) !important;
+      background: var(--tr-fill-card) !important;
+      box-shadow: var(--tr-shadow-card) !important;
       display: flex !important;
       flex-direction: column !important;
       gap: 14px !important;
@@ -1301,11 +1343,8 @@
       transition: border-color 0.24s ease, box-shadow 0.24s ease !important;
     }
     .ai-f-sheet:not(.is-trail-mode) .ai-c-slide.is-active .sitem {
-      border-color: rgba(255, 255, 255, 0.18) !important;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.58),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
-        0 22px 50px rgba(0, 0, 0, 0.5) !important;
+      border-color: rgba(255, 255, 255, 0.15) !important;
+      box-shadow: var(--tr-shadow-card) !important;
     }
     .ai-f-sheet:not(.is-trail-mode) .sitem .trace.mini {
       flex: 1 1 auto !important;
@@ -1321,16 +1360,9 @@
       width: 100% !important;
       padding: 13px 18px !important;
       border-radius: 18px !important;
-      border: 1px solid rgba(255, 255, 255, 0.15) !important;
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.095) 0%,
-        rgba(18, 20, 32, 0.44) 65%,
-        rgba(255, 255, 255, 0.06) 100%
-      ) !important;
-      box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.28),
-        inset 0 -1px 1.5px rgba(255, 255, 255, 0.12) !important;
+      border: 1px solid var(--tr-border) !important;
+      background: var(--tr-fill-card) !important;
+      box-shadow: var(--tr-shadow-card) !important;
       position: relative !important;
       display: flex !important;
       flex-direction: column !important;
@@ -1420,28 +1452,26 @@
       gap: 6px;
     }
     .ai-c-arrow {
+      position: relative;
       appearance: none;
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background:
-        radial-gradient(64% 64% at 50% 0%, rgba(255, 255, 255, 0.1) 0%, transparent 62%),
-        linear-gradient(180deg, rgba(16, 18, 26, 0.38) 0%, rgba(6, 7, 11, 0.56) 100%);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
       color: rgba(255, 255, 255, 0.92);
       display: grid;
       place-items: center;
       cursor: pointer;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.54),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.24),
-        0 8px 22px rgba(0, 0, 0, 0.42);
-      transition: transform 0.16s ease, border-color 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+      box-shadow: var(--tr-shadow-pill);
+      transition: transform 0.16s ease, border-color 0.18s ease, opacity 0.18s ease;
     }
-    .ai-c-arrow:hover:not(:disabled) {
-      border-color: rgba(255, 255, 255, 0.48);
-      transform: scale(1.05);
-      color: #ffffff;
+    @media (hover: hover) {
+      .ai-c-arrow:hover:not(:disabled) {
+        border-color: rgba(255, 255, 255, 0.26);
+        transform: scale(1.05);
+        color: #ffffff;
+      }
     }
     .ai-c-arrow:active:not(:disabled) {
       transform: scale(0.94);
@@ -1452,20 +1482,16 @@
     }
 
     .ai-c-dots-pill {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 7px;
       height: 36px;
       padding: 0 14px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      background:
-        radial-gradient(58% 90% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
-        linear-gradient(180deg, rgba(16, 18, 26, 0.36) 0%, rgba(6, 7, 11, 0.54) 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.5),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.2),
-        0 8px 22px rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--tr-border);
+      background: var(--tr-fill-pill);
+      box-shadow: var(--tr-shadow-pill);
     }
     .ai-c-dot {
       appearance: none;
@@ -1579,17 +1605,18 @@
       max-height: none !important;
       padding: 20px 22px 14px !important;
       border-radius: 18px !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.085) 0%, rgba(14, 16, 26, 0.36) 100%) !important;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24) !important;
+      border: 1px solid var(--tr-border) !important;
+      background: var(--tr-fill-card) !important;
+      box-shadow: var(--tr-shadow-card) !important;
       display: flex !important;
       flex-direction: column !important;
       gap: 12px !important;
-      transition: border-color 0.22s ease, background 0.22s ease !important;
+      transition: border-color 0.22s ease !important;
     }
-    .ai-f-sheet.is-trail-mode .sitem:hover {
-      border-color: rgba(255, 255, 255, 0.24) !important;
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.115) 0%, rgba(16, 18, 30, 0.44) 100%) !important;
+    @media (hover: hover) {
+      .ai-f-sheet.is-trail-mode .sitem:hover {
+        border-color: rgba(255, 255, 255, 0.2) !important;
+      }
     }
 
     /* ── Shared Native Trace Typography & Controls ── */
@@ -1734,17 +1761,18 @@
       cursor: default !important;
     }
     .sitem .ctrl .ai-drift-from {
+      position: relative !important;
       margin-left: auto !important;
       display: inline-flex !important;
       align-items: center !important;
       gap: 4px !important;
       padding: 4px 12px !important;
-      border: 1px solid rgba(255, 255, 255, 0.26) !important;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(18, 20, 32, 0.44) 100%) !important;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34) !important;
+      border: 1px solid var(--tr-border) !important;
+      background: var(--tr-fill-pill) !important;
+      box-shadow: var(--tr-shadow-pill) !important;
       color: rgba(248, 246, 242, 0.94) !important;
       font-weight: 500 !important;
-      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease, color 0.16s ease !important;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, color 0.16s ease !important;
     }
     @media (hover: hover) {
       .sitem .ctrl .ai-drift-from {
@@ -1758,11 +1786,10 @@
         transform: translateY(0);
         pointer-events: auto;
       }
-    }
-    .sitem .ctrl .ai-drift-from:hover {
-      border-color: rgba(255, 255, 255, 0.5) !important;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(22, 24, 38, 0.46) 100%) !important;
-      color: #ffffff !important;
+      .sitem .ctrl .ai-drift-from:hover {
+        border-color: rgba(255, 255, 255, 0.26) !important;
+        color: #ffffff !important;
+      }
     }
     .sitem .ctrl .ai-read-more {
       margin-left: 0 !important;
@@ -1825,25 +1852,26 @@
       min-height: 0 !important;
       padding: 5px 12px !important;
       border-radius: 999px !important;
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      background: rgba(255, 255, 255, 0.06) !important;
-      color: rgba(226, 224, 236, 0.78) !important;
+      border: 1px solid var(--tr-border) !important;
+      background: var(--tr-fill-pill) !important;
+      color: rgba(226, 224, 236, 0.8) !important;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
       font-size: 12px !important;
       font-weight: 400 !important;
       cursor: pointer !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease !important;
+      box-shadow: var(--tr-shadow-pill) !important;
+      transition: color 0.18s ease, border-color 0.18s ease !important;
     }
     .cut .add::before,
     .cut .add::after {
       display: none !important;
       content: none !important;
     }
-    .cut .add:hover {
-      color: #ffffff !important;
-      border-color: rgba(255, 255, 255, 0.34) !important;
-      background: rgba(255, 255, 255, 0.12) !important;
+    @media (hover: hover) {
+      .cut .add:hover {
+        color: #ffffff !important;
+        border-color: rgba(255, 255, 255, 0.26) !important;
+      }
     }
     .cut .note {
       appearance: none;
@@ -1874,8 +1902,9 @@
       min-height: 76px !important;
       padding: 10px 14px !important;
       border-radius: 14px !important;
-      border: 1px solid rgba(255, 255, 255, 0.38) !important;
-      background: rgba(10, 10, 18, 0.72) !important;
+      border: 1px solid var(--tr-border) !important;
+      background: var(--tr-fill-pill) !important;
+      box-shadow: var(--tr-shadow-pill) !important;
       color: var(--retina, #ECE7DF) !important;
       font-family: var(--f-read, "Literata", Georgia, serif) !important;
       font-size: 14.5px !important;
@@ -1888,18 +1917,19 @@
       gap: 6px !important;
     }
     .cut .aib .mini-btn {
+      position: relative !important;
       padding: 5px 12px !important;
       border-radius: 999px !important;
-      border: 1px solid rgba(255, 255, 255, 0.2) !important;
-      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid var(--tr-border) !important;
+      background: var(--tr-fill-pill) !important;
+      box-shadow: var(--tr-shadow-pill) !important;
       color: rgba(246, 244, 240, 0.9) !important;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif) !important;
       font-size: 12px !important;
       cursor: pointer !important;
     }
     .cut .aib .mini-btn[data-acc], .cut .aib #cutSave {
-      border-color: rgba(255, 255, 255, 0.42) !important;
-      background: rgba(255, 255, 255, 0.18) !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
       color: #ffffff !important;
     }
 
@@ -1929,7 +1959,7 @@
         padding: 0;
         flex: none;
       }
-      .ai-f-folders-btn::after {
+      .ai-f-folders-btn::before {
         content: "";
         position: absolute;
         inset: -6px;
@@ -2062,7 +2092,7 @@
         width: 28px;
         height: 28px;
       }
-      .ai-trace-share::after {
+      .ai-trace-share::before {
         content: "";
         position: absolute;
         inset: -6px;
@@ -2290,18 +2320,17 @@
   const GLOBE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="12.5" height="12.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 0 18"/><path d="M12 3a13 13 0 0 0 0 18"/></svg>';
   const WIN_BACK_SVG = `<svg viewBox="0 0 102 126" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-      <linearGradient id="ai-wf-back" x1="0" y1="0" x2="102" y2="126" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.2)"/>
-        <stop offset="48%" stop-color="rgba(34,38,56,0.58)"/>
-        <stop offset="100%" stop-color="rgba(12,14,24,0.78)"/>
+      <linearGradient id="ai-wf-back" x1="0" y1="0" x2="0" y2="126" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="rgba(12,13,20,0.46)"/>
+        <stop offset="100%" stop-color="rgba(5,6,10,0.68)"/>
       </linearGradient>
       <linearGradient id="ai-wf-rim" x1="0" y1="0" x2="0" y2="126" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.48)"/>
-        <stop offset="45%" stop-color="rgba(255,255,255,0.16)"/>
-        <stop offset="100%" stop-color="rgba(255,255,255,0.3)"/>
+        <stop offset="0%" stop-color="rgba(255,255,255,0.62)"/>
+        <stop offset="45%" stop-color="rgba(255,255,255,0.1)"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0.34)"/>
       </linearGradient>
     </defs>
-    <path d="M8 2 H88 C94.6 2 100 7.4 100 14 V112 C100 118.6 94.6 124 88 124 H8 C4.7 124 2 121.3 2 118 V8 C2 4.7 4.7 2 8 2 Z" fill="url(#ai-wf-back)" stroke="url(#ai-wf-rim)" stroke-width="1.2"/>
+    <path d="M8 2 H88 C94.6 2 100 7.4 100 14 V112 C100 118.6 94.6 124 88 124 H8 C4.7 124 2 121.3 2 118 V8 C2 4.7 4.7 2 8 2 Z" fill="url(#ai-wf-back)" stroke="url(#ai-wf-rim)" stroke-width="1.1"/>
   </svg>`;
 
   function buildFolderPath(W, H, yBase, sheetTop, rawL, rawR, roundTopLeft = false) {
