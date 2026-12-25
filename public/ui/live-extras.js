@@ -6173,6 +6173,10 @@
       modal.addEventListener('click', (ev) => {
         if (ev.target === modal) close();
       });
+      // Keep pointer/touch/wheel events inside the reader so text selection & scrolling never trigger Drift/Cosmos gestures behind it
+      for (const evtName of ['pointerdown', 'pointermove', 'wheel']) {
+        modal.addEventListener(evtName, (ev) => ev.stopPropagation(), { passive: true });
+      }
       document.addEventListener('keydown', (ev) => {
         if (modal.dataset.open === 'true' && ev.key === 'Escape') {
           ev.preventDefault();
@@ -6190,7 +6194,11 @@
         if (modal.dataset.open !== 'true') return;
         const sel = window.getSelection();
         const txt = String(sel || '').replace(/\s+/g, ' ').trim();
-        if (txt.length >= 10 && sel?.anchorNode && bodyEl.contains(sel.anchorNode)) {
+        const inBody = Boolean(
+          (sel?.anchorNode && bodyEl.contains(sel.anchorNode)) ||
+          (sel?.focusNode && bodyEl.contains(sel.focusNode))
+        );
+        if (txt.length >= 4 && inBody) {
           selectedQuote = txt.slice(0, 600);
           keepPrev.textContent = `“${selectedQuote.slice(0, 72)}${selectedQuote.length > 72 ? '…' : ''}”`;
           keepBar.hidden = false;
@@ -6200,6 +6208,8 @@
         }
       };
       document.addEventListener('selectionchange', checkSelection);
+      bodyEl.addEventListener('pointerup', () => setTimeout(checkSelection, 20));
+      keepBtn.addEventListener('pointerdown', (ev) => ev.preventDefault());
 
       keepBtn.addEventListener('click', () => {
         if (!selectedQuote) return;
@@ -6284,9 +6294,6 @@
           extEl.hidden = true;
         }
 
-        const imgHtml = data.image
-          ? `<img class="ai-rd-img" src="${esc(data.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />`
-          : '';
         const metaParts = [data.site || data.host, data.author].filter(Boolean);
         if (data.recoveredFrom) metaParts.push('Live source · original link unavailable');
         const metaHtml = metaParts.length ? `<div class="ai-rd-meta">${esc(metaParts.join(' · '))}</div>` : '';
@@ -6303,7 +6310,6 @@
           bodyEl.innerHTML = `
             ${metaHtml}
             <h2 class="ai-rd-title" id="ai-rd-title">${esc(data.title || fallbackTitle || host)}</h2>
-            ${imgHtml}
             ${blocksHtml}
             ${ctaHtml}
           `;
@@ -6330,7 +6336,6 @@
           bodyEl.innerHTML = `
             ${metaHtml}
             <h2 class="ai-rd-title" id="ai-rd-title">${esc(data.title || fallbackTitle || host)}</h2>
-            ${imgHtml}
             <p class="ai-rd-desc">${esc(data.description || 'Only a brief preview is available for this source.')}</p>
             ${ctaHtml}
           `;
