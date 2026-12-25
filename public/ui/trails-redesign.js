@@ -3051,8 +3051,7 @@
         const emptyEl = document.createElement('div');
         emptyEl.className = 'ai-f-empty';
         emptyEl.hidden = true;
-        emptyEl.innerHTML = `<div class="empty-msg"></div><button type="button" class="ai-f-btn accent empty-act">Search cosmos</button>`;
-        emptyEl.querySelector('.empty-act').addEventListener('click', () => triggerCosmosSearch(shead));
+        emptyEl.innerHTML = `<div class="empty-msg"></div>`;
 
         let curVisiblePos = 0;
         let dotBtns = [];
@@ -3277,8 +3276,8 @@
             dotsPill.hidden = true;
             arrowsWrap.hidden = true;
             emptyEl.querySelector('.empty-msg').innerHTML = q
-              ? `No traces match “${q.replace(/[<>&]/g, '')}” in this trail.<small>Search across your whole cosmos instead.</small>`
-              : `No traces in this trail yet.<small>Drift to add moments, or search your cosmos.</small>`;
+              ? `No traces match “${q.replace(/[<>&]/g, '')}” in this trail.<small>Try another keyword or clear the search.</small>`
+              : `No traces in this trail yet.<small>Drift to add moments here.</small>`;
           } else {
             emptyEl.hidden = true;
             stage.hidden = false;

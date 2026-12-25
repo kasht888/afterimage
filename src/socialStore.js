@@ -1,10 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { essenceSimilarity } from './affinity.js';
+import { stripInternalIds } from './slopFilter.js';
 import { parseSynthesis } from './synthesisStore.js';
 
 function cleanStr(s, max = 220) {
-  return String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
+  return stripInternalIds(String(s || '')).replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function readSourceLabel(raw) {
+  if (!raw) return '';
+  if (Array.isArray(raw)) return cleanStr(raw.filter(Boolean).join(' · '), 140);
+  if (typeof raw === 'string') return cleanStr(raw, 140);
+  return '';
 }
 
 function readUserSessionTrails(dataDir, user) {
@@ -28,13 +36,16 @@ function readUserSessionTrails(dataDir, user) {
       ledger = Array.isArray(doc.ledger) ? doc.ledger : [];
       for (const k of ledger) {
         if (!k?.keep_id) continue;
-        const title = cleanStr(k.raw_keep || k.essence || k.base_proposition, 90);
-        const text = cleanStr(k.raw_keep || k.base_proposition || k.essence, 260);
+        const title = cleanStr(k.raw_keep || k.essence || k.base_proposition, 110);
+        const text = cleanStr(k.raw_keep || k.base_proposition || k.essence, 800);
         const essence = cleanStr(`${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`, 360);
+        const residue = cleanStr(k.essence || k.feeling_tension || '', 240);
         nodeMap.set(k.keep_id, {
           title,
           form: cleanStr(k.keep_form || 'passage', 20),
           text,
+          source: readSourceLabel(k.source || k.from),
+          residue: residue && residue.toLowerCase() !== text.toLowerCase() ? residue : '',
           essence,
           created_at: k.created_at || latestMtime,
         });
@@ -48,10 +59,14 @@ function readUserSessionTrails(dataDir, user) {
       const nodes = parsed?.nodes && typeof parsed.nodes === 'object' ? parsed.nodes : {};
       for (const [id, n] of Object.entries(nodes)) {
         if (!n) continue;
+        const text = cleanStr(n.text || n.lit || n.body || '', 800);
+        const residue = cleanStr(n.residue || n.res || '', 240);
         nodeMap.set(id, {
-          title: cleanStr(n.title || n.raw_keep || id, 90),
+          title: cleanStr(n.title || n.raw_keep || id, 110),
           form: cleanStr(n.form || 'passage', 20),
-          text: cleanStr(n.text || n.lit || n.body || '', 260),
+          text,
+          source: readSourceLabel(n.meta?.source || n.source || n.src),
+          residue: residue && residue.toLowerCase() !== text.toLowerCase() ? residue : '',
           essence: cleanStr(`${n.title || ''} ${n.text || ''}`, 300),
           created_at: n.created_at || latestMtime,
         });
@@ -73,10 +88,13 @@ function readUserSessionTrails(dataDir, user) {
         if (!items.length) continue;
         const traces = [];
         const essenceParts = [];
-        for (const nid of items.slice(0, 12)) {
+        for (const nid of items.slice(0, 24)) {
           const hit = nodeMap.get(nid);
           if (hit && (hit.title || hit.text)) {
-            traces.push({ title: hit.title, form: hit.form, text: hit.text });
+            const trItem = { title: hit.title, form: hit.form, text: hit.text };
+            if (hit.source) trItem.source = hit.source;
+            if (hit.residue) trItem.residue = hit.residue;
+            traces.push(trItem);
             if (hit.essence) essenceParts.push(hit.essence);
           }
         }
@@ -119,11 +137,19 @@ function readUserSessionTrails(dataDir, user) {
   }
   if (!results.length && !hasExplicitTrailsFile && ledger.length > 0) {
     const recent = ledger.slice(-6).reverse();
-    const traces = recent.map((k) => ({
-      title: cleanStr(k.raw_keep || k.essence || 'Thought', 90),
-      form: cleanStr(k.keep_form || 'passage', 20),
-      text: cleanStr(k.base_proposition || k.essence || k.raw_keep || '', 260),
-    })).filter((t) => t.title || t.text);
+    const traces = recent.map((k) => {
+      const text = cleanStr(k.raw_keep || k.base_proposition || k.essence || '', 800);
+      const residue = cleanStr(k.essence || k.feeling_tension || '', 240);
+      const item = {
+        title: cleanStr(k.raw_keep || k.essence || 'Thought', 110),
+        form: cleanStr(k.keep_form || 'passage', 20),
+        text,
+      };
+      const src = readSourceLabel(k.source || k.from);
+      if (src) item.source = src;
+      if (residue && residue.toLowerCase() !== text.toLowerCase()) item.residue = residue;
+      return item;
+    }).filter((t) => t.title || t.text);
     if (traces.length) {
       const lead = recent[0];
       const title = cleanStr(lead.raw_keep || lead.essence || 'Recent thoughts', 80);
@@ -214,11 +240,18 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     const db = load();
     const cleanTitle = cleanStr(title || 'Untitled trail', 80);
     const cleanTraces = Array.isArray(traces)
-      ? traces.slice(0, 12).map((t) => ({
-          title: cleanStr(t?.title || '', 90),
-          form: cleanStr(t?.form || 'passage', 20),
-          text: cleanStr(t?.text || '', 260),
-        })).filter((t) => t.title || t.text)
+      ? traces.slice(0, 24).map((t) => {
+          const item = {
+            title: cleanStr(t?.title || '', 110),
+            form: cleanStr(t?.form || 'passage', 20),
+            text: cleanStr(t?.text || '', 800),
+          };
+          const src = readSourceLabel(t?.source || t?.src);
+          const res = cleanStr(t?.residue || t?.res || '', 240);
+          if (src) item.source = src;
+          if (res && res.toLowerCase() !== item.text.toLowerCase()) item.residue = res;
+          return item;
+        }).filter((t) => t.title || t.text)
       : [];
     const autoSummary = cleanStr(summary || cleanTraces.map((t) => t.title || t.text).slice(0, 3).join(' → '), 220);
     const autoEssence = cleanStr(essence || `${cleanTitle} ${autoSummary} ${cleanTraces.map((t) => t.text).join(' ')}`, 600);
@@ -287,8 +320,17 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     invalidateScan();
   }
 
+  function countFollowers(db, targetUid) {
+    if (!targetUid) return 0;
+    let n = 0;
+    for (const [followerUid, list] of Object.entries(db.follows || {})) {
+      if (followerUid !== targetUid && Array.isArray(list) && list.includes(targetUid)) n++;
+    }
+    return n;
+  }
+
   function toggleFollow(uid, targetUid) {
-    if (!uid || !targetUid || uid === targetUid) return { following: false, count: 0 };
+    if (!uid || !targetUid || uid === targetUid) return { following: false, count: 0, follower_count: countFollowers(load(), targetUid) };
     const db = load();
     const list = Array.isArray(db.follows[uid]) ? db.follows[uid] : [];
     const idx = list.indexOf(targetUid);
@@ -302,7 +344,7 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     }
     db.follows[uid] = list;
     save(db);
-    return { following, count: list.length };
+    return { following, count: list.length, follower_count: countFollowers(db, targetUid) };
   }
 
   function recordSave(trailId) {
@@ -358,6 +400,13 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
 
     const following = uid && Array.isArray(db.follows[uid]) ? db.follows[uid] : [];
     const myPublicIds = uid ? db.trails.filter((t) => t.uid === uid).map((t) => t.id) : [];
+    const followerCountMap = new Map();
+    for (const [followerUid, list] of Object.entries(db.follows || {})) {
+      if (!Array.isArray(list)) continue;
+      for (const tid of list) {
+        if (tid && tid !== followerUid) followerCountMap.set(tid, (followerCountMap.get(tid) || 0) + 1);
+      }
+    }
 
     // Deterministic angle hash for stable starfield placement
     const hashAngle = (str) => {
@@ -413,6 +462,7 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
         traces: tr.traces || [],
         trace_count: (tr.traces || []).length,
         saves: Number(tr.saves || 0),
+        follower_count: followerCountMap.get(tr.uid) || 0,
         is_following: following.includes(tr.uid),
         is_mine: false,
         published: Boolean(tr.published),
@@ -458,5 +508,94 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     };
   }
 
-  return { publishTrail, unpublishTrail, syncVisibility, removeUser, toggleFollow, recordSave, getSocialCosmos, invalidateScan };
+  function getUserProfile({ viewerUid = null, targetUid = '', username = '' } = {}) {
+    const db = load();
+    const realUsers = auth?.listPublicUsers ? auth.listPublicUsers() : [];
+    const cleanUid = String(targetUid || '').trim();
+    const cleanUname = String(username || '').trim().replace(/^@+/, '').toLowerCase();
+
+    let liveUser = null;
+    if (cleanUid) liveUser = realUsers.find((u) => u.uid === cleanUid) || null;
+    if (!liveUser && cleanUname) {
+      liveUser = realUsers.find((u) => String(u.username || '').toLowerCase() === cleanUname) || null;
+    }
+
+    const fallbackTrail = !liveUser
+      ? db.trails.find((t) => (cleanUid && t.uid === cleanUid) || (cleanUname && String(t.username || '').toLowerCase() === cleanUname))
+      : null;
+
+    const profileUid = liveUser?.uid || fallbackTrail?.uid || '';
+    const profileUsername = liveUser?.username || fallbackTrail?.username || '';
+    if (!profileUid && !profileUsername) return null;
+
+    const merged = [];
+    const seenKeys = new Set();
+
+    for (const tr of db.trails) {
+      if (tr.uid !== profileUid) continue;
+      const key = String(tr.title || '').trim().toLowerCase();
+      seenKeys.add(key);
+      merged.push({
+        id: tr.id,
+        uid: profileUid,
+        username: profileUsername,
+        avatar: liveUser?.avatar ?? tr.avatar ?? null,
+        title: cleanStr(tr.title, 80),
+        summary: cleanStr(tr.summary, 220),
+        traces: Array.isArray(tr.traces) ? tr.traces : [],
+        trace_count: Array.isArray(tr.traces) ? tr.traces.length : 0,
+        saves: Math.max(Number(tr.saves || 0), Number(db.saveCounts[tr.id] || 0)),
+        published: true,
+        created_at: tr.created_at,
+      });
+    }
+
+    if (liveUser) {
+      const sessTrails = readUserSessionTrails(dataDir, liveUser);
+      for (const tr of sessTrails) {
+        const key = String(tr.title || '').trim().toLowerCase();
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        merged.push({
+          id: tr.id,
+          uid: profileUid,
+          username: profileUsername,
+          avatar: liveUser.avatar || null,
+          title: tr.title,
+          summary: tr.summary,
+          traces: tr.traces || [],
+          trace_count: (tr.traces || []).length,
+          saves: Number(db.saveCounts[tr.id] || 0),
+          published: false,
+          created_at: tr.created_at,
+        });
+      }
+    }
+
+    merged.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+
+    const viewerFollowing = viewerUid && Array.isArray(db.follows[viewerUid]) ? db.follows[viewerUid] : [];
+    const isFollowing = Boolean(profileUid && viewerFollowing.includes(profileUid));
+    const followerCount = countFollowers(db, profileUid);
+    const followingCount = Array.isArray(db.follows[profileUid]) ? db.follows[profileUid].length : 0;
+
+    return {
+      uid: profileUid,
+      username: profileUsername,
+      avatar: liveUser?.avatar ?? fallbackTrail?.avatar ?? null,
+      created_at: liveUser?.created_at || null,
+      follower_count: followerCount,
+      following_count: followingCount,
+      trail_count: merged.length,
+      is_following: isFollowing,
+      is_me: Boolean(viewerUid && viewerUid === profileUid),
+      trails: merged.map((tr) => ({
+        ...tr,
+        follower_count: followerCount,
+        is_following: isFollowing,
+      })),
+    };
+  }
+
+  return { publishTrail, unpublishTrail, syncVisibility, removeUser, toggleFollow, recordSave, getSocialCosmos, getUserProfile, invalidateScan };
 }

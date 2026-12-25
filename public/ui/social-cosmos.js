@@ -130,9 +130,21 @@
     card.id = 'ai-social-card';
     card.dataset.open = 'false';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', 'Public trail');
+    card.setAttribute('aria-label', 'Author and trail preview');
     card.setAttribute('aria-hidden', 'true');
     document.body.appendChild(card);
+
+    const modalBackdrop = document.createElement('div');
+    modalBackdrop.id = 'ai-social-backdrop';
+    modalBackdrop.dataset.open = 'false';
+    modalBackdrop.setAttribute('aria-hidden', 'true');
+    const modal = document.createElement('div');
+    modal.id = 'ai-social-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Social trail and profile');
+    modalBackdrop.appendChild(modal);
+    document.body.appendChild(modalBackdrop);
 
     const status = document.createElement('div');
     status.id = 'ai-social-status';
@@ -153,9 +165,13 @@
 
     let nodes = [];    // one per public trail: { tr, el, nx, ny, x, y, placed, far, person }
     let persons = [];  // one per author: { uid, username, el, nodes, best }
-    let focus = null;  // node whose trail is unfolded
+    let focus = null;  // node whose hover card is open
     let pinned = false;
     let echoId = null; // personal thought the cursor is resting on
+    let modalState = null; // { view: 'trail'|'profile', trail, profile, backProfile, backTrail }
+    let profileSeq = 0;
+    let activeLiveAvatar = null;
+    const profileCache = new Map();
     let rafId = 0;
     let lastT = 0;
     let glideUntil = 0;
@@ -304,18 +320,30 @@
         const node = { tr, el, far, nx: 0, ny: 0, x: 0, y: 0, placed: false, person: null };
         el.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'touch') hoverIn(node); });
         el.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') hoverOut(); });
-        el.addEventListener('focus', () => { if (el.matches(':focus-visible')) openFocus(node, true); });
+        el.addEventListener('focus', () => { if (el.matches(':focus-visible') && !modalState) openFocus(node, true); });
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
           haptic('tick');
-          openFocus(node, true);
+          openTrailWindow(node.tr, { far: node.far, backProfile: null });
         });
         let p = byUid.get(tr.uid);
         if (!p) {
-          const chip = document.createElement('span');
+          const chip = document.createElement('button');
+          chip.type = 'button';
           chip.className = 'ai-soc-person';
-          chip.setAttribute('aria-hidden', 'true');
+          chip.setAttribute('aria-label', `Open @${tr.username}'s profile`);
           chip.innerHTML = `<span class="ai-sop-av">${AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 26) : ''}</span><span class="ai-sop-name">@${esc(tr.username)}</span>`;
+          chip.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            haptic('tick');
+            openProfileWindow({
+              uid: tr.uid,
+              username: tr.username,
+              avatar: tr.avatar || null,
+              follower_count: tr.follower_count || 0,
+              is_following: Boolean(tr.is_following),
+            });
+          });
           p = { uid: tr.uid, username: tr.username, el: chip, nodes: [], best: 0, slot: 0, x: 0, y: 0 };
           byUid.set(tr.uid, p);
           persons.push(p);
@@ -355,8 +383,9 @@
       nodes.forEach((n) => n.el.classList.toggle('is-following', Boolean(n.tr.is_following)));
     }
 
-    /* ── Focus: unfolding a trail ─────────────────────────────── */
+    /* ── Focus: hover popover beside star ─────────────────────── */
     function hoverIn(node) {
+      if (modalState) return;
       clearTimeout(closeTimer);
       if (pinned && focus !== node) return;
       if (focus === node) return;
@@ -427,47 +456,362 @@
       document.body.classList.toggle('ai-soc-echo', any);
     }
 
-    /* ── Card ─────────────────────────────────────────────────── */
+    /* ── Hover Card (Account details + trail preview) ─────────── */
+    function fmtMonthYear(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    }
+
+    function plural(n, one, many) {
+      return `${n} ${n === 1 ? one : many}`;
+    }
+
     function renderCard(node) {
       const tr = node.tr;
       const AV = window.AfterimageAvatar;
-      const av = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 38) : '';
+      const av = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 36) : '';
       const traces = tr.traces || [];
       const theirs = node.person ? node.person.nodes.length : 1;
-      const meta = [theirs > 1 ? `${theirs} public trails` : '', relTime(tr.created_at)].filter(Boolean).join(' · ');
+      const followers = Number(tr.follower_count || 0);
+      const acctMeta = [
+        plural(theirs, 'public trail', 'public trails'),
+        followers > 0 ? plural(followers, 'follower', 'followers') : '',
+      ].filter(Boolean).join(' · ');
       const pips = [1, 2, 3, 4, 5].map((k) => `<i${k <= (6 - node.far) ? ' class="on"' : ''}></i>`).join('');
       const alignWords = ['Closely aligned today', 'Close to your thinking', 'Midway from yours', 'Different direction', 'Far from your thinking'];
       const alignLine = alignWords[clamp(node.far - 1, 0, 4)];
 
       card.innerHTML = `
         <div class="ai-sc-head">
-          <span class="ai-sc-av">${av}</span>
-          <span class="ai-sc-who"><strong>@${esc(tr.username)}</strong><span>${esc(meta)}</span></span>
-          <button type="button" class="ai-sc-btn" data-act="follow" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>
+          <button type="button" class="ai-sc-account" data-act="profile" data-uid="${esc(tr.uid)}" data-username="${esc(tr.username)}" title="View @${esc(tr.username)}'s profile">
+            <span class="ai-sc-av">${av}</span>
+            <span class="ai-sc-who">
+              <strong><span>@${esc(tr.username)}</span><span class="ai-sc-prof-cue" aria-hidden="true">Profile ›</span></strong>
+              <span data-acct-meta="${esc(tr.uid)}">${esc(acctMeta)}</span>
+            </span>
+          </button>
+          <button type="button" class="ai-sc-btn" data-act="follow" data-uid="${esc(tr.uid)}" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>
         </div>
-        <h3 class="ai-sc-title">${esc(tr.title)}</h3>
+        <button type="button" class="ai-sc-title-btn" data-act="open-trail" title="Open trail">
+          <h3 class="ai-sc-title">${esc(tr.title)}</h3>
+        </button>
         <div class="ai-sc-far" title="Alignment with your recent activity">
           <span class="ai-sc-pips" aria-hidden="true">${pips}</span>
           <span>${esc(alignLine)}</span>
-          <span class="ai-sc-count">${traces.length} ${traces.length === 1 ? 'trace' : 'traces'}</span>
+          <span class="ai-sc-count">${plural(traces.length, 'trace', 'traces')}</span>
         </div>
         <ol class="ai-sc-traces">
-          ${traces.slice(0, 6).map((t, i) => `
-            <li><button type="button" data-trace="${i}" title="Drift from here">
+          ${traces.slice(0, 3).map((t, i) => `
+            <li><button type="button" data-open-trace="${i}" title="Read trail from trace ${i + 1}">
               <span class="ai-sc-idx">${String(i + 1).padStart(2, '0')}</span>
               <span class="ai-sc-t">${esc(t.title || t.text)}</span>
               <span class="ai-sc-form">${esc(t.form || '')}</span>
             </button></li>`).join('')}
         </ol>
         <div class="ai-sc-foot">
-          <button type="button" class="ai-sc-btn" data-act="save">Save trail</button>
-          ${traces.length ? '<button type="button" class="ai-sc-btn primary" data-act="drift">Drift <span aria-hidden="true">→</span></button>' : ''}
+          <button type="button" class="ai-sc-btn" data-act="profile" data-uid="${esc(tr.uid)}" data-username="${esc(tr.username)}">View profile</button>
+          <button type="button" class="ai-sc-btn primary" data-act="open-trail">Open trail <span aria-hidden="true">→</span></button>
         </div>
       `;
       card.dataset.open = 'true';
       card.setAttribute('aria-hidden', 'false');
-      cardW = card.offsetWidth || 320;
-      cardH = card.offsetHeight || 300;
+      cardW = card.offsetWidth || 324;
+      cardH = card.offsetHeight || 280;
+    }
+
+    /* ── Full Trail Window & User Profile Window ──────────────── */
+    function cleanupLiveAvatar() {
+      if (activeLiveAvatar) {
+        try { activeLiveAvatar(); } catch {}
+        activeLiveAvatar = null;
+      }
+    }
+
+    function openModalShell() {
+      closeFocus();
+      document.body.classList.add('ai-soc-modal-open');
+      modalBackdrop.dataset.open = 'true';
+      modalBackdrop.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal() {
+      if (!modalState && modalBackdrop.dataset.open !== 'true') return;
+      profileSeq++;
+      cleanupLiveAvatar();
+      modalState = null;
+      document.body.classList.remove('ai-soc-modal-open');
+      modalBackdrop.dataset.open = 'false';
+      modalBackdrop.setAttribute('aria-hidden', 'true');
+    }
+
+    function isDistinctTitle(title, text) {
+      const a = String(title || '').trim().toLowerCase();
+      const b = String(text || '').trim().toLowerCase();
+      if (!a || !b) return false;
+      if (a === b) return false;
+      if (b.startsWith(a) || a.startsWith(b)) return false;
+      return true;
+    }
+
+    function openTrailWindow(tr, { far = null, backProfile = null, focusTraceIdx = -1 } = {}) {
+      if (!tr) return;
+      cleanupLiveAvatar();
+      const computedFar = far != null ? far : farOf(tr);
+      modalState = { view: 'trail', trail: tr, far: computedFar, backProfile: backProfile || null };
+      openModalShell();
+
+      const AV = window.AfterimageAvatar;
+      const av = AV?.renderSVG ? AV.renderSVG(tr.avatar || AV.DEFAULT_CODE, 30) : '';
+      const traces = Array.isArray(tr.traces) ? tr.traces : [];
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const totalPad = pad2(traces.length);
+      const pips = [1, 2, 3, 4, 5].map((k) => `<i${k <= (6 - computedFar) ? ' class="on"' : ''}></i>`).join('');
+      const alignWords = ['Closely aligned today', 'Close to your thinking', 'Midway from yours', 'Different direction', 'Far from your thinking'];
+      const alignLine = alignWords[clamp(computedFar - 1, 0, 4)];
+      const when = relTime(tr.created_at);
+      const myUid = window.__AI?.user?.uid || '';
+      const isMine = Boolean(myUid && tr.uid === myUid);
+
+      modal.className = 'ai-sm-trail-view';
+      modal.setAttribute('aria-label', `${tr.title} by @${tr.username}`);
+      modal.innerHTML = `
+        <div class="ai-sm-bar">
+          <div class="ai-sm-bar-left">
+            ${backProfile
+              ? `<button type="button" class="ai-sm-back" data-act="back-profile" aria-label="Back to @${esc(backProfile.username)}'s profile"><span aria-hidden="true">←</span><span class="ai-sm-author-av">${av}</span><span class="ai-sm-author-name">@${esc(backProfile.username)}</span></button>`
+              : `<button type="button" class="ai-sm-author" data-act="profile" data-uid="${esc(tr.uid)}" data-username="${esc(tr.username)}" title="View @${esc(tr.username)}'s profile">
+                  <span class="ai-sm-author-av">${av}</span>
+                  <span class="ai-sm-author-name">@${esc(tr.username)}</span>
+                  <span class="ai-sm-author-cue" aria-hidden="true">Profile ›</span>
+                </button>`}
+          </div>
+          <div class="ai-sm-bar-right">
+            ${!isMine ? `<button type="button" class="ai-sc-btn" data-act="follow" data-uid="${esc(tr.uid)}" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>` : ''}
+            <button type="button" class="ai-sc-btn" data-act="save">Save trail</button>
+            <button type="button" class="ai-sm-close" data-act="close" aria-label="Close">×</button>
+          </div>
+        </div>
+        <div class="ai-sm-scroll">
+          <header class="ai-sm-hero">
+            <h2 class="ai-sm-title">${esc(tr.title)}</h2>
+            <div class="ai-sm-meta">
+              ${typeof tr.proximity === 'number' || typeof tr.match === 'number' ? `<span class="ai-sc-pips" aria-hidden="true">${pips}</span><span>${esc(alignLine)}</span><span class="ai-sm-sep" aria-hidden="true">·</span>` : ''}
+              <span>${plural(traces.length, 'trace', 'traces')}</span>
+              ${when ? `<span class="ai-sm-sep" aria-hidden="true">·</span><span>${esc(when)}</span>` : ''}
+            </div>
+          </header>
+          <ol class="ai-sm-traces">
+            ${traces.length ? traces.map((t, i) => {
+              const showTitle = isDistinctTitle(t.title, t.text);
+              const bodyText = t.text || t.title || '';
+              return `
+                <li class="ai-sm-trace-wrap" data-trace-card="${i}">
+                  <article class="ai-sm-trace">
+                    <div class="ai-sm-t-head">
+                      <span class="ai-sm-t-step">${pad2(i + 1)} / ${totalPad}</span>
+                      ${t.form ? `<span class="ai-sm-t-form">${esc(t.form)}</span>` : ''}
+                    </div>
+                    ${showTitle ? `<h4 class="ai-sm-t-title">${esc(t.title)}</h4>` : ''}
+                    <p class="ai-sm-t-body">${esc(bodyText)}</p>
+                    ${t.source ? `<p class="ai-sm-t-src">${esc(t.source)}</p>` : ''}
+                    ${t.residue ? `<p class="ai-sm-t-res">${esc(t.residue)}</p>` : ''}
+                    <div class="ai-sm-t-foot">
+                      <button type="button" class="ai-sc-btn ai-sm-drift-btn" data-act="drift" data-trace="${i}">Drift from here <span aria-hidden="true">→</span></button>
+                    </div>
+                  </article>
+                </li>
+              `;
+            }).join('') : '<li class="ai-sm-empty">No traces recorded in this trail yet.</li>'}
+          </ol>
+        </div>
+      `;
+
+      const sc = modal.querySelector('.ai-sm-scroll');
+      if (sc) sc.scrollTop = 0;
+      if (focusTraceIdx > 0) {
+        requestAnimationFrame(() => {
+          modal.querySelector(`[data-trace-card="${focusTraceIdx}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+    }
+
+    function buildLocalProfile(seed) {
+      const uid = String(seed?.uid || '').trim();
+      const username = String(seed?.username || '').trim();
+      const cached = uid ? profileCache.get(uid) : null;
+      const matchingNodes = nodes.filter((n) => (uid && n.tr.uid === uid) || (username && String(n.tr.username || '').toLowerCase() === username.toLowerCase()));
+      const localTrails = matchingNodes.map((n) => n.tr);
+      const first = matchingNodes[0]?.tr || cached || seed || {};
+      const trails = cached?.trails?.length ? cached.trails : localTrails;
+      const myUid = window.__AI?.user?.uid || '';
+      return {
+        uid: uid || first.uid || '',
+        username: username || first.username || 'explorer',
+        avatar: seed?.avatar ?? cached?.avatar ?? first.avatar ?? null,
+        created_at: cached?.created_at || null,
+        follower_count: typeof cached?.follower_count === 'number' ? cached.follower_count : Number(first.follower_count || 0),
+        following_count: typeof cached?.following_count === 'number' ? cached.following_count : 0,
+        trail_count: trails.length,
+        is_following: typeof first.is_following === 'boolean' ? first.is_following : Boolean(cached?.is_following),
+        is_me: Boolean(myUid && (uid || first.uid) === myUid),
+        trails,
+      };
+    }
+
+    function renderProfileModal(profile, { backTrail = null, loading = false } = {}) {
+      cleanupLiveAvatar();
+      const AV = window.AfterimageAvatar;
+      const trails = Array.isArray(profile.trails) ? profile.trails : [];
+      const joined = fmtMonthYear(profile.created_at);
+      const statsParts = [
+        plural(trails.length, 'public trail', 'public trails'),
+        plural(Number(profile.follower_count || 0), 'follower', 'followers'),
+        joined ? `Joined ${joined}` : '',
+      ].filter(Boolean);
+
+      modal.className = 'ai-sm-profile-view';
+      modal.setAttribute('aria-label', `@${profile.username}'s profile`);
+      modal.innerHTML = `
+        <div class="ai-sm-bar">
+          <div class="ai-sm-bar-left">
+            ${backTrail ? `<button type="button" class="ai-sm-back" data-act="back-trail"><span aria-hidden="true">←</span><span>Back to trail</span></button>` : '<span class="ai-sm-kicker">Profile</span>'}
+          </div>
+          <div class="ai-sm-bar-right">
+            <button type="button" class="ai-sm-close" data-act="close" aria-label="Close">×</button>
+          </div>
+        </div>
+        <div class="ai-sm-scroll">
+          <section class="ai-sp-hero">
+            <div class="ai-sp-av" aria-hidden="true">${AV?.renderSVG ? AV.renderSVG(profile.avatar || AV.DEFAULT_CODE, 60) : ''}</div>
+            <div class="ai-sp-id">
+              <h2 class="ai-sp-name">@${esc(profile.username)}</h2>
+              <p class="ai-sp-stats" data-profile-stats="${esc(profile.uid)}">${esc(statsParts.join(' · '))}</p>
+            </div>
+            ${!profile.is_me ? `<button type="button" class="ai-sc-btn ai-sp-follow" data-act="follow" data-uid="${esc(profile.uid)}" aria-pressed="${profile.is_following ? 'true' : 'false'}">${profile.is_following ? 'Following' : 'Follow'}</button>` : ''}
+          </section>
+          <section class="ai-sp-section">
+            <div class="ai-sp-sec-head">
+              <span>Public trails</span>
+              <span class="ai-sp-sec-count">${trails.length}</span>
+            </div>
+            ${trails.length ? `
+              <ul class="ai-sp-list">
+                ${trails.map((tr, idx) => {
+                  const tList = Array.isArray(tr.traces) ? tr.traces : [];
+                  const preview = tr.summary || tList[0]?.text || tList[0]?.title || '';
+                  const when = relTime(tr.created_at);
+                  return `
+                    <li>
+                      <button type="button" class="ai-sp-trail" data-open-profile-trail="${idx}">
+                        <div class="ai-sp-tr-top">
+                          <strong class="ai-sp-tr-title">${esc(tr.title)}</strong>
+                          <span class="ai-sp-tr-arr" aria-hidden="true">→</span>
+                        </div>
+                        <div class="ai-sp-tr-meta">${plural(tList.length, 'trace', 'traces')}${when ? ` · ${esc(when)}` : ''}</div>
+                        ${preview ? `<p class="ai-sp-tr-preview">${esc(preview)}</p>` : ''}
+                      </button>
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+            ` : `<p class="ai-sm-empty">${loading ? 'Loading public trails…' : 'No public trails shared yet.'}</p>`}
+          </section>
+        </div>
+      `;
+
+      // Mount subtle live breathing avatar if available
+      const avHost = modal.querySelector('.ai-sp-av');
+      if (avHost && typeof AV?.mountLive === 'function') {
+        try {
+          const handle = AV.mountLive(avHost, profile.avatar || AV.DEFAULT_CODE, { size: 60 });
+          if (handle && typeof handle.destroy === 'function') activeLiveAvatar = () => handle.destroy();
+        } catch {}
+      }
+    }
+
+    async function openProfileWindow(seed, { backTrail = null } = {}) {
+      const seq = ++profileSeq;
+      const initial = buildLocalProfile(seed);
+      modalState = { view: 'profile', profile: initial, backTrail: backTrail || null };
+      openModalShell();
+      renderProfileModal(initial, { backTrail, loading: true });
+
+      const params = new URLSearchParams();
+      if (initial.uid) params.set('uid', initial.uid);
+      if (initial.username) params.set('username', initial.username);
+      if (!params.toString()) return;
+
+      try {
+        const res = await fetch(`/api/social/profile?${params.toString()}`);
+        const data = await res.json().catch(() => null);
+        if (seq !== profileSeq || !modalState || modalState.view !== 'profile') return;
+        if (data?.ok && data.profile) {
+          const fresh = data.profile;
+          if (fresh.uid) profileCache.set(fresh.uid, fresh);
+          // Sync live follow/follower counts back to sky nodes
+          nodes.forEach((n) => {
+            if (n.tr.uid === fresh.uid) {
+              n.tr.is_following = Boolean(fresh.is_following);
+              n.tr.follower_count = Number(fresh.follower_count || 0);
+            }
+          });
+          markFollowing();
+          modalState.profile = fresh;
+          renderProfileModal(fresh, { backTrail });
+        }
+      } catch {}
+    }
+
+    function syncFollowUI(targetUid, following, followerCount) {
+      const escSel = window.CSS?.escape ? window.CSS.escape(targetUid) : String(targetUid).replace(/"/g, '\\"');
+      nodes.forEach((n) => {
+        if (n.tr.uid === targetUid) {
+          n.tr.is_following = following;
+          if (typeof followerCount === 'number') n.tr.follower_count = followerCount;
+        }
+      });
+      markFollowing();
+      const cached = profileCache.get(targetUid);
+      if (cached) {
+        cached.is_following = following;
+        if (typeof followerCount === 'number') cached.follower_count = followerCount;
+        (cached.trails || []).forEach((t) => {
+          t.is_following = following;
+          if (typeof followerCount === 'number') t.follower_count = followerCount;
+        });
+      }
+      if (modalState?.trail?.uid === targetUid) {
+        modalState.trail.is_following = following;
+        if (typeof followerCount === 'number') modalState.trail.follower_count = followerCount;
+      }
+      if (modalState?.profile?.uid === targetUid) {
+        modalState.profile.is_following = following;
+        if (typeof followerCount === 'number') modalState.profile.follower_count = followerCount;
+        const joined = fmtMonthYear(modalState.profile.created_at);
+        const count = (modalState.profile.trails || []).length;
+        const statsEl = modal.querySelector(`[data-profile-stats="${escSel}"]`);
+        if (statsEl) {
+          statsEl.textContent = [
+            plural(count, 'public trail', 'public trails'),
+            plural(Number(modalState.profile.follower_count || 0), 'follower', 'followers'),
+            joined ? `Joined ${joined}` : '',
+          ].filter(Boolean).join(' · ');
+        }
+      }
+      const acctMetaEl = card.querySelector(`[data-acct-meta="${escSel}"]`);
+      if (acctMetaEl && typeof followerCount === 'number') {
+        const theirs = nodes.filter((n) => n.tr.uid === targetUid).length || 1;
+        acctMetaEl.textContent = [
+          plural(theirs, 'public trail', 'public trails'),
+          followerCount > 0 ? plural(followerCount, 'follower', 'followers') : '',
+        ].filter(Boolean).join(' · ');
+      }
+      document.querySelectorAll(`[data-act="follow"][data-uid="${escSel}"]`).forEach((b) => {
+        b.setAttribute('aria-pressed', String(following));
+        b.textContent = following ? 'Following' : 'Follow';
+      });
     }
 
     function copyTrailLocally(tr) {
@@ -484,7 +828,7 @@
           text: t.text || t.title || '',
           lit: t.text || t.title || '',
           body: t.text || '',
-          src: `@${tr.username}`,
+          src: t.source ? `${t.source} · @${tr.username}` : `@${tr.username}`,
         };
       });
       if (ids.length) {
@@ -494,67 +838,97 @@
       return ids;
     }
 
-    async function act(kind, btn, traceIdx) {
-      const node = focus;
-      if (!node) return;
-      const tr = node.tr;
-      const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-
-      if (kind === 'follow') {
-        try {
-          const r = await post('/api/social/follow', { target_uid: tr.uid });
-          if (r.status === 401) { document.querySelector('header .auth-btn')?.click(); return; }
-          const j = await r.json().catch(() => null);
-          if (!j?.ok) return;
-          nodes.forEach((n) => { if (n.tr.uid === tr.uid) n.tr.is_following = j.following; });
-          markFollowing();
-          btn.setAttribute('aria-pressed', String(j.following));
-          btn.textContent = j.following ? 'Following' : 'Follow';
-          haptic('tick');
-        } catch {}
-        return;
-      }
-
-      if (kind === 'save') {
-        btn.disabled = true;
-        try {
-          const ids = copyTrailLocally(tr);
-          if (ids.length) {
-            const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
-            const title = `${tr.title} (@${tr.username})`;
-            if (!seqs.some((s) => s?.title === title)) {
-              seqs.push({ title, items: ids, at: Date.now(), visibility: 'private' });
-              localStorage.setItem('afterimage.sequences', JSON.stringify(seqs));
-              post('/api/trails', { trails: seqs }).catch(() => {});
-            }
-          }
-        } catch {}
-        post('/api/social/save', { trail_id: tr.id }).catch(() => {});
-        btn.textContent = 'Saved to Trails';
+    async function runFollow(targetUid, btn) {
+      if (!targetUid) return;
+      try {
+        const r = await fetch('/api/social/follow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target_uid: targetUid }),
+        });
+        if (r.status === 401) { document.querySelector('header .auth-btn')?.click(); return; }
+        const j = await r.json().catch(() => null);
+        if (!j?.ok) return;
+        syncFollowUI(targetUid, Boolean(j.following), typeof j.follower_count === 'number' ? j.follower_count : undefined);
         haptic('tick');
-        return;
-      }
+      } catch {}
+    }
 
-      if (kind === 'drift') {
-        try {
-          const ids = copyTrailLocally(tr);
-          const i = clamp(Number(traceIdx) || 0, 0, ids.length - 1);
-          if (!ids.length) return;
-          closeFocus();
-          window.__AI_BRANCH_FROM?.(ids[i], tr.traces[i]?.title || tr.title);
-        } catch {}
-      }
+    function runSave(tr, btn) {
+      if (!tr) return;
+      if (btn) btn.disabled = true;
+      try {
+        const ids = copyTrailLocally(tr);
+        if (ids.length) {
+          const seqs = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+          const title = `${tr.title} (@${tr.username})`;
+          if (!seqs.some((s) => s?.title === title)) {
+            seqs.push({ title, items: ids, at: Date.now(), visibility: 'private' });
+            localStorage.setItem('afterimage.sequences', JSON.stringify(seqs));
+            fetch('/api/trails', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ trails: seqs }),
+            }).catch(() => {});
+          }
+        }
+      } catch {}
+      fetch('/api/social/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trail_id: tr.id }),
+      }).catch(() => {});
+      if (btn) btn.textContent = 'Saved to Trails';
+      haptic('tick');
+    }
+
+    function runDrift(tr, traceIdx) {
+      if (!tr) return;
+      try {
+        const ids = copyTrailLocally(tr);
+        if (!ids.length) return;
+        const i = clamp(Number(traceIdx) || 0, 0, ids.length - 1);
+        closeFocus();
+        closeModal();
+        window.__AI_BRANCH_FROM?.(ids[i], tr.traces[i]?.title || tr.title);
+      } catch {}
     }
 
     card.addEventListener('click', (ev) => {
-      const row = ev.target.closest('button[data-trace]');
-      if (row) { act('drift', row, row.dataset.trace); return; }
-      const b = ev.target.closest('button[data-act]');
-      if (b) act(b.dataset.act, b, 0);
+      ev.stopPropagation();
+      const followBtn = ev.target.closest('button[data-act="follow"]');
+      if (followBtn) {
+        runFollow(followBtn.dataset.uid || focus?.tr?.uid, followBtn);
+        return;
+      }
+      const profBtn = ev.target.closest('[data-act="profile"]');
+      if (profBtn) {
+        const tr = focus?.tr;
+        haptic('tick');
+        openProfileWindow({
+          uid: profBtn.dataset.uid || tr?.uid,
+          username: profBtn.dataset.username || tr?.username,
+          avatar: tr?.avatar || null,
+          follower_count: tr?.follower_count || 0,
+          is_following: Boolean(tr?.is_following),
+        });
+        return;
+      }
+      const row = ev.target.closest('button[data-open-trace]');
+      if (row && focus?.tr) {
+        haptic('tick');
+        openTrailWindow(focus.tr, { far: focus.far, focusTraceIdx: Number(row.dataset.openTrace) || 0 });
+        return;
+      }
+      const openBtn = ev.target.closest('[data-act="open-trail"]');
+      if (openBtn && focus?.tr) {
+        haptic('tick');
+        openTrailWindow(focus.tr, { far: focus.far });
+      }
     });
     card.addEventListener('pointerover', (ev) => {
-      const row = ev.target.closest('button[data-trace]');
-      const idx = row ? Number(row.dataset.trace) : -1;
+      const row = ev.target.closest('button[data-open-trace]');
+      const idx = row ? Number(row.dataset.openTrace) : -1;
       satellites.forEach((g, i) => g.classList.toggle('is-hot', i === idx - 1));
       if (focus) focus.el.classList.toggle('is-hot', idx === 0);
     });
@@ -563,6 +937,75 @@
       satellites.forEach((g) => g.classList.remove('is-hot'));
       focus?.el.classList.remove('is-hot');
       hoverOut();
+    });
+
+    /* Modal click + scroll isolation */
+    modalBackdrop.addEventListener('click', (ev) => {
+      if (ev.target === modalBackdrop) closeModal();
+    });
+    modalBackdrop.addEventListener('wheel', (ev) => ev.stopPropagation(), { passive: true });
+    modalBackdrop.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    modal.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const closeBtn = ev.target.closest('[data-act="close"]');
+      if (closeBtn) { closeModal(); return; }
+
+      const backProf = ev.target.closest('[data-act="back-profile"]');
+      if (backProf && modalState?.backProfile) {
+        haptic('tick');
+        openProfileWindow(modalState.backProfile, { backTrail: null });
+        return;
+      }
+
+      const backTr = ev.target.closest('[data-act="back-trail"]');
+      if (backTr && modalState?.backTrail) {
+        haptic('tick');
+        openTrailWindow(modalState.backTrail, { backProfile: null });
+        return;
+      }
+
+      const followBtn = ev.target.closest('button[data-act="follow"]');
+      if (followBtn) {
+        runFollow(followBtn.dataset.uid, followBtn);
+        return;
+      }
+
+      const saveBtn = ev.target.closest('button[data-act="save"]');
+      if (saveBtn && modalState?.trail) {
+        runSave(modalState.trail, saveBtn);
+        return;
+      }
+
+      const driftBtn = ev.target.closest('button[data-act="drift"]');
+      if (driftBtn && modalState?.trail) {
+        haptic('mid');
+        runDrift(modalState.trail, driftBtn.dataset.trace);
+        return;
+      }
+
+      const profBtn = ev.target.closest('[data-act="profile"]');
+      if (profBtn) {
+        haptic('tick');
+        const tr = modalState?.trail || null;
+        openProfileWindow({
+          uid: profBtn.dataset.uid || tr?.uid,
+          username: profBtn.dataset.username || tr?.username,
+          avatar: tr?.avatar || null,
+          follower_count: tr?.follower_count || 0,
+          is_following: Boolean(tr?.is_following),
+        }, { backTrail: tr });
+        return;
+      }
+
+      const trCard = ev.target.closest('button[data-open-profile-trail]');
+      if (trCard && modalState?.view === 'profile') {
+        const idx = Number(trCard.dataset.openProfileTrail);
+        const chosen = modalState.profile?.trails?.[idx];
+        if (chosen) {
+          haptic('tick');
+          openTrailWindow(chosen, { backProfile: modalState.profile });
+        }
+      }
     });
 
     /* ── Per-frame placement ──────────────────────────────────── */
@@ -690,6 +1133,7 @@
       }
       loadSeq++;
       closeFocus();
+      closeModal();
       setEcho(null);
       setStatus('');
       setCount(0);
@@ -742,7 +1186,10 @@
       if (focus && !ev.target.closest('#ai-social-card, .ai-soc-star')) closeFocus();
     });
     document.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape' && focus) { ev.stopPropagation(); closeFocus(); }
+      if (ev.key === 'Escape') {
+        if (modalState) { ev.stopPropagation(); closeModal(); return; }
+        if (focus) { ev.stopPropagation(); closeFocus(); }
+      }
     }, true);
     window.addEventListener('resize', placeThumb, { passive: true });
 

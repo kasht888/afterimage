@@ -4985,7 +4985,7 @@
             <stop offset="100%" stop-color="rgba(255,255,255,0.44)"/>
           </linearGradient>
           <g id="ai-rail-union">
-            <rect class="s-rail" x="0" y="0" width="54" height="246" rx="27"/>
+            <rect class="s-rail" x="0" y="0" width="54" height="204" rx="27"/>
             <path class="s-neck" d=""/>
             <rect class="s-panel" x="68" y="0" width="0" height="0" rx="22"/>
           </g>
@@ -5004,9 +5004,6 @@
       </svg>
       <div class="ai-rail-pill" role="tablist" aria-orientation="vertical">
         <div class="ai-rail-thumb" aria-hidden="true"></div>
-        <button type="button" class="ai-rail-btn active" data-tab="all" aria-label="All traces">
-          <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h1v1H6zM5 2h3v1H5zM4 3h5v1H4zM3 4h7v1H3zM2 5h9v1H2zM1 6h11v1H1zM3 7h7v2H3zM3 9h2v3H3zM8 9h2v3H8z"/></svg>
-        </button>
         <button type="button" class="ai-rail-btn" data-tab="distance" aria-label="Distance">
           <svg viewBox="0 0 13 13" width="18" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h5v1H4zM2 2h2v1H2zM9 2h2v1H9zM2 3h1v1H2zM10 3h1v1h-1zM1 4h1v5H1zM11 4h1v5h-1zM2 9h1v1H2zM10 9h1v1h-1zM2 10h2v1H2zM9 10h2v1H9zM4 11h5v1H4zM5 4h3v1H5zM4 5h1v3H4zM8 5h1v3H8zM5 8h3v1H5zM6 6h1v1H6z"/></svg>
           <span class="ai-rail-dot"></span>
@@ -5165,9 +5162,22 @@
     };
 
     const aimAtTab = (tab) => {
-      const idx = Math.max(0, btns.findIndex((b) => b.dataset.tab === tab));
+      if (!tab) {
+        btns.forEach((b) => b.classList.remove('active'));
+        thumb.classList.remove('is-shown');
+        kick();
+        return;
+      }
+      const idx = btns.findIndex((b) => b.dataset.tab === tab);
+      if (idx < 0) {
+        btns.forEach((b) => b.classList.remove('active'));
+        thumb.classList.remove('is-shown');
+        kick();
+        return;
+      }
       const btn = btns[idx];
       btns.forEach((b) => b.classList.toggle('active', b === btn));
+      thumb.classList.add('is-shown');
       const btnW = btn?.offsetWidth || 42;
       const btnH = btn?.offsetHeight || 42;
       const thumbW = thumb.offsetWidth || btnW;
@@ -5185,7 +5195,7 @@
         S.thumbY = S.tThumbY;
       }
 
-      const rh = pill.offsetHeight || 258;
+      const rh = pill.offsetHeight || 210;
       const pw = Math.max(226, pop.offsetWidth || 236);
       const ph = Math.max(96, pop.offsetHeight || 110);
       S.tPW = pw;
@@ -5242,7 +5252,7 @@
       openTab = null;
       S.tOpen = 0;
       rail.classList.remove('is-open');
-      aimAtTab('all');
+      aimAtTab(null);
       syncDots();
     };
 
@@ -5263,22 +5273,7 @@
 
     const renderPop = (tab, autoFocusSearch = false) => {
       const st = getState();
-      if (tab === 'all') {
-        const hasAny = (st.show && st.show !== 'all') || (st.when && st.when !== 'all') || Boolean(st.search);
-        pop.innerHTML = `<div class="ai-rail-pop-inner">
-          <p class="ai-rail-title">All traces</p>
-          <p class="ai-rail-reset-note">${hasAny ? 'Filters are active on your cosmos.' : 'Showing all traces in your cosmos.'}</p>
-          ${hasAny ? '<button type="button" class="ai-rail-reset-btn">Reset all filters</button>' : ''}
-        </div>`;
-        pop.querySelector('.ai-rail-reset-btn')?.addEventListener('click', () => {
-          window.__AI_COSMOS?.setShow('all');
-          window.__AI_COSMOS?.setWhen('all');
-          window.__AI_COSMOS?.setSearch('');
-          renderPop('all');
-          requestAnimationFrame(() => aimAtTab('all'));
-          syncDots();
-        });
-      } else if (tab === 'distance') {
+      if (tab === 'distance') {
         const val = typeof st.zoom === 'number' && Number.isFinite(st.zoom)
           ? Math.max(0, Math.min(2, st.zoom))
           : (st.distance === 'words' ? 2 : st.distance === 'titles' ? 1 : 0);
@@ -5409,13 +5404,6 @@
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const tab = btn.dataset.tab;
-        if (tab === 'all') {
-          window.__AI_COSMOS?.setShow('all');
-          window.__AI_COSMOS?.setWhen('all');
-          window.__AI_COSMOS?.setSearch('');
-          closePop();
-          return;
-        }
         if (openTab === tab && ev.pointerType === 'touch') {
           closePop();
           return;
@@ -5457,10 +5445,10 @@
     new MutationObserver(() => {
       syncDots();
       if (document.body.dataset.view !== 'cosmos' && openTab) closePop();
-      if (document.body.dataset.view === 'cosmos' && !openTab) moveThumb('all');
+      if (document.body.dataset.view === 'cosmos' && !openTab) moveThumb(null);
     }).observe(document.body, { attributes: true, attributeFilter: ['data-view', 'data-distance'] });
 
-    moveThumb('all');
+    moveThumb(null);
     syncDots();
   }
 

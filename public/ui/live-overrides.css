@@ -427,9 +427,14 @@ body[data-view="cosmos"] #ai-cosmos-rail {
     inset 0 1.5px 1.5px rgba(255, 236, 246, 0.54),
     inset 0 -1px 1.5px rgba(240, 123, 180, 0.32),
     0 0 22px rgba(240, 123, 180, 0.42);
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1);
   pointer-events: none;
   z-index: 0;
-  will-change: transform;
+  will-change: transform, opacity;
+}
+.ai-rail-thumb.is-shown {
+  opacity: 1;
 }
 .ai-rail-btn {
   position: relative;
@@ -2530,6 +2535,20 @@ body:has(.auth-backdrop[data-open="true"]) :is(#drift, #keeping, #trails, #arriv
 [data-tip]:focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+/* Keep Save trail / Add to trail cleanly separated from trail stars & connector lines */
+.trail .action {
+  margin-left: 8px;
+  translate: 0 -2px;
+}
+@media (max-width: 1100px) {
+  .trail {
+    gap: 2px 10px;
+  }
+  .trail .action {
+    margin-left: 4px;
+    translate: none;
+  }
 }
 #keep-trail[data-tip]::after {
   inset: auto !important;

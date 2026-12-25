@@ -421,6 +421,20 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 200, { ok: true, removed }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
+    if (req.method === 'GET' && path === '/api/social/profile') {
+      const curUser = auth.getUser(req);
+      const targetUid = String(url.searchParams.get('uid') || '').trim();
+      const username = String(url.searchParams.get('username') || '').trim();
+      if (!targetUid && !username) {
+        return send(req, res, 400, { error: 'uid or username is required.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      const profile = social.getUserProfile({ viewerUid: curUser?.uid || null, targetUid, username });
+      if (!profile) {
+        return send(req, res, 404, { error: 'Profile not found.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+      }
+      return send(req, res, 200, { ok: true, profile }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
+    }
+
     if (req.method === 'POST' && path === '/api/social/follow') {
       const curUser = auth.getUser(req);
       if (!curUser) return send(req, res, 401, { error: 'Sign in to follow creators.' }, 'application/json; charset=utf-8', 'no-store', cookieHdr);

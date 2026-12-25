@@ -49,6 +49,7 @@
     transition: opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1);
   }
   body.ai-soc-focus header .auth-bar,
+  body.ai-soc-modal-open header .auth-bar,
   body:has(.auth-backdrop[data-open="true"]) header .auth-bar,
   body:has(.auth-backdrop[data-open="true"]) header .auth-bar * {
     opacity: 0 !important;
@@ -200,7 +201,7 @@
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: 60px !important;
+    height: 50px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     -webkit-overflow-scrolling: touch;
@@ -208,11 +209,15 @@
     pointer-events: auto !important;
   }
   body .trail ol {
+    margin-top: -19px !important;
     overflow: visible !important;
   }
-  body .trail #keep-trail {
+  body .trail #keep-trail,
+  body .trail #add-trail {
     align-self: flex-start !important;
-    margin: -18px 0 0 2px !important;
+    margin: 2px 0 0 2px !important;
+    translate: none !important;
+    min-height: 24px !important;
     max-width: 100% !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -626,9 +631,58 @@
     box-shadow: inset 0 0 0 1px rgba(156, 232, 255, 0.3);
   }
 
-  /* An open trail card owns the bottom of the screen: both bars step back */
+  /* Full Trail & User Profile window adapts into a clean phone sheet */
+  #ai-social-backdrop {
+    align-items: flex-end;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px calc(max(10px, env(safe-area-inset-bottom, 0px) - 6px) + 4px);
+  }
+  #ai-social-modal {
+    width: 100%;
+    max-height: min(82vh, calc(100dvh - env(safe-area-inset-top, 0px) - 24px));
+    border-radius: 22px;
+    transform: translateY(18px);
+    transition: opacity 0.18s ease, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  #ai-social-backdrop[data-open="true"] #ai-social-modal {
+    transform: translateY(0);
+  }
+  .ai-sm-bar {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+  .ai-sm-author-cue { display: none; }
+  .ai-sm-bar-right .ai-sc-btn {
+    height: 30px;
+    padding: 0 11px;
+    font-size: 11.5px;
+  }
+  .ai-sm-scroll {
+    padding: 14px 14px 20px;
+  }
+  .ai-sm-title { font-size: 26px; }
+  .ai-sm-trace {
+    padding: 14px 14px 12px;
+    border-radius: 15px;
+  }
+  .ai-sm-t-body { font-size: 14.5px; line-height: 1.5; }
+  .ai-sp-hero {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 14px;
+  }
+  .ai-sp-av { width: 56px; height: 56px; }
+  .ai-sp-av canvas,
+  .ai-sp-av svg { width: 48px; height: 48px; }
+  .ai-sp-name { font-size: 26px; }
+  .ai-sp-follow { margin-left: auto; height: 32px; padding: 0 14px; font-size: 12px; }
+  .ai-sp-trail { padding: 12px 14px; border-radius: 14px; }
+  .ai-sp-tr-title { font-size: 20px; }
+
+  /* An open trail card or window owns the screen: both bars step back */
   body.ai-soc-focus #ai-soc-arrange,
-  body.ai-soc-focus #ai-cosmos-rail {
+  body.ai-soc-focus #ai-cosmos-rail,
+  body.ai-soc-modal-open #ai-soc-arrange,
+  body.ai-soc-modal-open #ai-cosmos-rail {
     opacity: 0;
     pointer-events: none;
   }
