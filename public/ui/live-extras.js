@@ -447,7 +447,23 @@
       if (method === 'GET' && /\/api\/source$/.test(pathOnly) && activeFilterMode !== 'open' && typeof input === 'string' && !input.includes('filter=')) {
         finalInput = `${input}${input.includes('?') ? '&' : '?'}filter=${encodeURIComponent(activeFilterMode)}`;
       }
+      if (method === 'POST') {
+        if (/\/api\/keeps$/.test(pathOnly)) {
+          window.__AI_AVATAR_REACT?.('think', { duration: 15000 });
+        } else if (/\/api\/drift\/(expand|stranger)$/.test(pathOnly)) {
+          window.__AI_AVATAR_REACT?.('think', { duration: 8000 });
+        }
+      }
       res = await origFetch(finalInput, nextInit);
+      if (res.ok && method === 'POST') {
+        if (/\/api\/(trails|social\/save)$/.test(pathOnly)) {
+          window.__AI_AVATAR_REACT?.('happy', { duration: 3200 });
+        } else if (/\/api\/keeps$/.test(pathOnly)) {
+          window.__AI_AVATAR_REACT?.('happy', { duration: 2800 });
+        } else if (/\/api\/drift\/stranger$/.test(pathOnly)) {
+          window.__AI_AVATAR_REACT?.('happy', { duration: 1100 });
+        }
+      }
     } finally {
       if (isLiveUserAction) {
         liveApiInflight = Math.max(0, liveApiInflight - 1);
@@ -1608,6 +1624,22 @@
 		let currentUser = null;
 		const AV = () => window.AfterimageAvatar;
 		let activeAvatarCode = AV() ? AV().getStoredCode() : '';
+		let liveBot = null;
+
+		const mountOrUpdateLiveBot = (el, code, size = 48) => {
+			if (!el || !AV()) return;
+			if (liveBot) {
+				try { liveBot.destroy(); } catch {}
+				liveBot = null;
+			}
+			if (typeof AV().mountLive === 'function') {
+				liveBot = AV().mountLive(el, code, { size });
+			} else {
+				el.innerHTML = AV().renderSVG(code, size);
+			}
+			const st = AV().decode(code);
+			if (st?.colour) el.style.setProperty('--bot-col', st.colour);
+		};
 
 		const paintAvatarSlot = (el, code, size = 40) => {
 			if (!el || !AV()) return;
@@ -1615,6 +1647,79 @@
 			const st = AV().decode(code);
 			if (st?.colour) el.style.setProperty('--bot-col', st.colour);
 		};
+
+		window.__AI_AVATAR_REACT = (mood, opt) => {
+			if (liveBot && typeof liveBot.setMood === 'function') {
+				liveBot.setMood(mood, opt);
+			}
+		};
+
+		// Global reactive wiring: happy on trail save/keep, thinking on swipe/drift/refresh, playful boops & glances
+		let dragSettleTimer = 0;
+		let wasDragging = false;
+		window.addEventListener('ai:peek', (ev) => {
+			const dir = ev?.detail?.dir;
+			if (dir) {
+				clearTimeout(dragSettleTimer);
+				window.__AI_AVATAR_REACT?.('think', { dir, duration: 2600 });
+			}
+		});
+		new MutationObserver(() => {
+			const dragging = document.body.classList.contains('ai-dragging');
+			if (dragging) {
+				wasDragging = true;
+				clearTimeout(dragSettleTimer);
+				window.__AI_AVATAR_REACT?.('think', { duration: 4000 });
+			} else if (wasDragging) {
+				wasDragging = false;
+				clearTimeout(dragSettleTimer);
+				dragSettleTimer = setTimeout(() => {
+					if (!document.querySelector('.neighbour.loading')) {
+						window.__AI_AVATAR_REACT?.('idle');
+					}
+				}, 320);
+			}
+		}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+		window.addEventListener('ai:node', () => {
+			clearTimeout(dragSettleTimer);
+			if (document.querySelector('.neighbour.loading')) {
+				window.__AI_AVATAR_REACT?.('think', { duration: 2400 });
+			} else {
+				window.__AI_AVATAR_REACT?.('happy', { duration: 950 });
+			}
+		});
+
+		document.addEventListener('click', (ev) => {
+			const t = ev.target;
+			if (!t || !t.closest) return;
+			if (t.closest('#keep-trail, #add-trail, #sequence')) {
+				window.__AI_AVATAR_REACT?.('happy', { duration: 3200 });
+			} else if (t.closest('#refresh-all, .neighbour .again')) {
+				const dir = t.closest('.neighbour[data-dir]')?.dataset?.dir || '';
+				window.__AI_AVATAR_REACT?.('think', { dir, duration: 2600 });
+			} else if (t.closest('.neighbour[data-dir] .go')) {
+				const dir = t.closest('.neighbour[data-dir]')?.dataset?.dir || '';
+				window.__AI_AVATAR_REACT?.('think', { dir, duration: 1600 });
+			}
+		}, true);
+
+		document.addEventListener('change', (ev) => {
+			if (ev.target?.closest?.('.dial')) {
+				window.__AI_AVATAR_REACT?.('think', { dir: 'stranger', duration: 2400 });
+			}
+		}, true);
+
+		let lastPtrLook = 0;
+		window.addEventListener('pointermove', (ev) => {
+			if (ev.pointerType !== 'mouse' || !liveBot) return;
+			const now = performance.now();
+			if (now - lastPtrLook < 90) return;
+			lastPtrLook = now;
+			const nx = (ev.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+			const ny = (ev.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+			liveBot.lookAt(nx * 0.85, ny * 0.75);
+		}, { passive: true });
 
 		const persistAvatarServer = async (code) => {
 			if (!currentUser?.username) return;
@@ -1633,7 +1738,8 @@
 			AV().setStoredCode(code);
 			if (currentUser) currentUser.avatar = code;
 			paintAvatarSlot(backdrop.querySelector('#ai-auth-avatar-btn'), code, 64);
-			bar.querySelectorAll('.auth-avatar-slot').forEach((slot) => {
+			if (liveBot) liveBot.setCode(code);
+			bar.querySelectorAll('.auth-avatar-slot:not(.auth-avatar-circle):not(.auth-guest-av)').forEach((slot) => {
 				const sz = Number(slot.dataset.size || 36);
 				paintAvatarSlot(slot, code, sz);
 			});
@@ -1668,6 +1774,7 @@
 			if (ev?.detail?.code && ev.detail.code !== activeAvatarCode) {
 				applyAvatarCode(ev.detail.code, false);
 			}
+			window.__AI_AVATAR_REACT?.('happy', { duration: 2400 });
 		});
 
 		const renderBar = (user) => {
@@ -1689,9 +1796,9 @@
 				trigger.setAttribute("aria-haspopup", "menu");
 				trigger.setAttribute("aria-expanded", "false");
 				trigger.setAttribute("aria-label", `@${currentUser.username}`);
-				trigger.innerHTML = `<span class="auth-user"></span><span class="auth-avatar-slot auth-avatar-circle" data-size="46"></span>`;
+				trigger.innerHTML = `<span class="auth-user"></span><span class="auth-avatar-slot auth-avatar-circle" data-size="48"></span>`;
 				trigger.querySelector(".auth-user").textContent = "@" + currentUser.username;
-				paintAvatarSlot(trigger.querySelector(".auth-avatar-slot"), activeAvatarCode, 46);
+				mountOrUpdateLiveBot(trigger.querySelector(".auth-avatar-slot"), activeAvatarCode, 48);
 
 				const menu = document.createElement("div");
 				menu.className = "auth-profile-menu";
@@ -1729,6 +1836,7 @@
 				});
 				trigger.addEventListener("click", (ev) => {
 					ev.stopPropagation();
+					window.__AI_AVATAR_REACT?.('boop');
 					setMenuOpen(wrap.dataset.open !== "true");
 				});
 				menu.addEventListener("click", async (ev) => {
@@ -1794,8 +1902,13 @@
 				const inBtn = document.createElement("button");
 				inBtn.type = "button";
 				inBtn.className = "auth-btn";
-				inBtn.textContent = "Log in";
-				inBtn.addEventListener("click", () => openModal("login"));
+				inBtn.setAttribute("aria-label", "Log in");
+				inBtn.innerHTML = `<span class="auth-avatar-slot auth-guest-av" data-size="44" aria-hidden="true"></span><span class="auth-btn-lbl">Log in</span>`;
+				mountOrUpdateLiveBot(inBtn.querySelector(".auth-guest-av"), activeAvatarCode, 44);
+				inBtn.addEventListener("click", () => {
+					window.__AI_AVATAR_REACT?.('boop');
+					openModal("login");
+				});
 				bar.append(inBtn);
 			}
 		};

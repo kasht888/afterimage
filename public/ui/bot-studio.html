@@ -211,14 +211,7 @@ html.day .sw{box-shadow:inset 0 0 0 1px rgba(22,22,29,.14)}
         <canvas id="bot" role="img" aria-label="Your bot"></canvas>
         <span class="state" id="stateLine" aria-hidden="true">Idle</span>
       </div>
-      <div class="dock-controls">
-        <div class="seg glass" id="moods" role="radiogroup" aria-label="Mood"><i class="pill" aria-hidden="true"></i></div>
-        <div class="px-pill glass">
-          <label for="cells">Pixels</label>
-          <input type="range" id="cells" min="0" max="12" step="1" aria-label="Pixels">
-          <output id="cellsOut" for="cells">64 px</output>
-        </div>
-      </div>
+      <div class="seg glass" id="moods" role="radiogroup" aria-label="Mood"><i class="pill" aria-hidden="true"></i></div>
     </div>
     <div class="acts">
       <div class="menu">
@@ -255,7 +248,7 @@ html.day .sw{box-shadow:inset 0 0 0 1px rgba(22,22,29,.14)}
 <div class="tip" id="tip" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/bot-avatar.js?v=2"></script>
+<script src="/bot-avatar.js?v=3"></script>
 <script>
 {
 'use strict';
@@ -278,10 +271,7 @@ const decode = window.AfterimageAvatar.decode;
 const DEFAULT = window.AfterimageAvatar.DEFAULT;
 
 let st = decode(params.get('code')) || decode(store.get('pb-bot')) || decode(store.get('pb-draft')) || Object.assign({}, DEFAULT);
-st.look = 'led';
-st.ground = 'matrix';
-st.outline = false;
-if (!params.get('code') && !store.get('pb-bot')) st.cells = 64;
+if (!params.get('code') && !store.get('pb-bot')) { st.look = 'pixel'; st.cells = 64; }
 let saved = params.get('code') || store.get('pb-bot');
 let preview = null;
 const past = [], future = [];
@@ -458,7 +448,8 @@ function drawFallback(s, anim) {
 const TABS = [
   { id: 'bot', name: 'Bot', secs: [{ field: 'shape', label: 'Shape', opts: () => B.BOTS.map(b => [b.id, b.name]) }] },
   { id: 'face', name: 'Face', secs: [{ field: 'eyes', label: 'Eyes', opts: () => B.EYES.map(e => [e.id, e.name]) }, { field: 'mouth', label: 'Mouth', opts: () => B.MOUTHS }] },
-  { id: 'extras', name: 'Extras', secs: [{ field: 'top', label: 'On top', opts: () => B.TOPS }, { field: 'faceX', label: 'On the face', opts: () => B.FACES }] }
+  { id: 'extras', name: 'Extras', secs: [{ field: 'top', label: 'On top', opts: () => B.TOPS }, { field: 'faceX', label: 'On the face', opts: () => B.FACES }] },
+  { id: 'look', name: 'Look', secs: [] }
 ];
 let tab = TABS[0];
 const tabsEl = $('#tabs'), body = $('#body');
@@ -478,14 +469,16 @@ function openTab(id) {
   for (const b of $$('[role=tab]', tabsEl)) { const on = b.dataset.tab === tab.id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
   slide(tabsEl);
   body.setAttribute('aria-labelledby', 'tab-' + tab.id);
-  body.innerHTML = tab.secs.map(s => `<section class="sec"><div class="head"><h2 id="h-${s.field}">${s.label}</h2></div><div class="grid" role="radiogroup" aria-labelledby="h-${s.field}" data-field="${s.field}">${s.opts().map(([id, name]) => `<button class="th" type="button" role="radio" data-id="${id}" aria-label="${esc(name)}" data-tip="${esc(name)}"><canvas width="32" height="32"></canvas></button>`).join('')}</div></section>`).join('');
+  if (tab.id === 'look') body.innerHTML = lookHTML();
+  else body.innerHTML = tab.secs.map(s => `<section class="sec"><div class="head"><h2 id="h-${s.field}">${s.label}</h2></div><div class="grid" role="radiogroup" aria-labelledby="h-${s.field}" data-field="${s.field}">${s.opts().map(([id, name]) => `<button class="th" type="button" role="radio" data-id="${id}" aria-label="${esc(name)}" data-tip="${esc(name)}"><canvas width="32" height="32"></canvas></button>`).join('')}</div></section>`).join('');
   body.classList.remove('swap'); void body.offsetWidth; if (!reduce) body.classList.add('swap');
   body.scrollTop = 0;
-  thumbKey = ''; renderUI();
+  thumbKey = ''; lookKey = ''; renderUI();
 }
 
 let thumbKey = '';
 function renderThumbs() {
+  if (tab.id === 'look') return renderLook();
   const s = st, key = tab.id + encode(Object.assign({}, s, { mood: 'idle' }));
   for (const grid of $$('.grid', body)) {
     const field = grid.dataset.field;
@@ -493,12 +486,13 @@ function renderThumbs() {
   }
   if (key === thumbKey) return;
   thumbKey = key;
+  const look = s.look === 'led' ? 'pixel' : s.look;
   for (const grid of $$('.grid', body)) {
     const field = grid.dataset.field;
     for (const b of grid.children) {
       const v = b.dataset.id, t = Object.assign({}, s, { [field]: v, mood: 'idle' });
       if (field === 'shape') Object.assign(t, { colour: B.byId(B.BOTS, v).colour, top: 'none', faceX: 'none', mouth: 'none' });
-      const out = PX.sprite(t, Object.assign({ cells: 32, look: 'led', outline: false }, framing(field, t)));
+      const out = PX.sprite(t, Object.assign({ cells: 32, look, outline: s.outline }, framing(field, t)));
       b.firstChild.getContext('2d').putImageData(new ImageData(out.rgba, 32, 32), 0, 0);
     }
   }
@@ -531,18 +525,46 @@ body.addEventListener('click', e => {
     const wasPreview = preview && encode(Object.assign({}, st, patch)) === encode(preview);
     if (wasPreview) { past.push(encode(st)); future.length = 0; st = Object.assign({}, st, patch); preview = null; store.set('pb-draft', encode(st)); renderUI(); }
     else commit(patch);
+    return;
   }
+  const l = e.target.closest('.look'); if (l) return commit({ look: l.dataset.id });
+  const c = e.target.closest('.chip[data-ground]'); if (c) return commit({ ground: c.dataset.ground });
+  const o = e.target.closest('#outline'); if (o) return commit({ outline: !st.outline });
 });
-const cellsIn = $('#cells'), cellsOut = $('#cellsOut');
-cellsIn.max = String(CELLS.length - 1);
-cellsIn.addEventListener('input', () => { commit({ cells: CELLS[+cellsIn.value] }, { record: false }); cellsOut.value = st.cells + ' px'; });
-cellsIn.addEventListener('change', () => { past.push(encode(st)); future.length = 0; });
+body.addEventListener('input', e => { if (e.target.id === 'cells') { commit({ cells: CELLS[+e.target.value] }, { record: false }); const out = $('#cellsOut'); if (out) out.value = st.cells + ' px'; } });
+body.addEventListener('change', e => { if (e.target.id === 'cells') { past.push(encode(st)); future.length = 0; } });
+
+function lookHTML() {
+  return `<section class="sec"><div class="head"><h2 id="h-look">Shader</h2></div><div class="looks" role="radiogroup" aria-labelledby="h-look">${PX.LOOKS.map(([id, name]) => `<button class="look" type="button" role="radio" data-id="${id}"><canvas width="96" height="96" aria-hidden="true"></canvas>${name}</button>`).join('')}</div></section>
+  <section class="sec"><div class="head"><h2 id="h-cells">Pixels</h2></div><div class="range"><input type="range" id="cells" min="0" max="${CELLS.length - 1}" step="1" aria-labelledby="h-cells"><output id="cellsOut" for="cells"></output></div></section>
+  <section class="sec"><div class="head"><h2 id="h-ground">Ground</h2></div><div class="chips" role="radiogroup" aria-labelledby="h-ground">${PX.GROUNDS.map(([id, name]) => `<button class="chip" type="button" role="radio" data-ground="${id}">${name}</button>`).join('')}</div></section>
+  <section class="sec"><div class="head"><h2>Edges</h2></div><div class="chips"><button class="chip" type="button" id="outline" aria-pressed="true">Outline</button></div></section>`;
+}
+let lookKey = '';
+function renderLook() {
+  for (const b of $$('.look', body)) { const on = b.dataset.id === st.look; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  const r = $('#cells'); if (r && document.activeElement !== r) r.value = String(Math.max(0, CELLS.indexOf(st.cells)));
+  const out = $('#cellsOut'); if (out) out.value = st.cells + ' px';
+  for (const c of $$('.chip[data-ground]', body)) { const on = c.dataset.ground === st.ground; c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; c.disabled = st.look === 'paper'; }
+  const o = $('#outline'); if (o) { o.setAttribute('aria-pressed', st.outline); o.disabled = st.look === 'led'; }
+  const key = encode(Object.assign({}, st, { look: 'pixel', mood: 'idle' }));
+  if (key === lookKey) return; lookKey = key;
+  for (const b of $$('.look', body)) {
+    const c = b.querySelector('canvas'), look = b.dataset.id, s = Object.assign({}, st, { look, mood: 'idle' });
+    if (R) {
+      R.drawScene(s, {}); sceneKey = '';
+      const fr = stillFrame(s, 28, look === 'paper' ? 4 : 2); fr.card = 1.12; fr.pos = [0, 0.02, 0];
+      const img = R.snapshot(fr, 96);
+      c.getContext('2d').putImageData(img, 0, 0);
+    } else { const sp2 = PX.sprite(s, { cells: 28, look: look === 'led' ? 'pixel' : look, card: 1 }); const t = document.createElement('canvas'); t.width = t.height = 28; t.getContext('2d').putImageData(new ImageData(sp2.rgba, 28, 28), 0, 0); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 96, 96); g.drawImage(t, 0, 0, 96, 96); }
+  }
+}
 
 function stillFrame(s, cells, ground) {
-  const body = PX.rgb(s.colour), g = ground != null ? ground : ['matrix', 'none', 'night', 'tint'].indexOf(s.ground);
-  return { cells, rot: [0, 0, 0], pos: [0, -0.04, 0], scale: [1, 1], card: 0.84, look: 'led', pal: PX.palette(s, 'led'), outline: false, parts: [],
-    shadow: [0, 0, 0, 0], light: PX.lightOf(s), reveal: 1, groundCode: g, bg: g === 3 ? PX.mix(body, [0, 0, 0], 0.82) : [0.05, 0.05, 0.075],
-    dim: [1, 1, 1], dimA: 0.075 };
+  const body = PX.rgb(s.colour), g = ground != null ? ground : s.look === 'paper' ? 4 : ['matrix', 'none', 'night', 'tint'].indexOf(s.ground);
+  return { cells, rot: [0, 0, 0], pos: [0, -0.04, 0], scale: [1, 1], card: 0.84, look: s.look, pal: PX.palette(s, s.look), outline: s.outline && s.look !== 'led', parts: [],
+    shadow: [0, 0, 0, 0], light: PX.lightOf(s), reveal: 1, groundCode: g, bg: g === 4 ? PX.rgb(PX.PAPER.ground) : g === 3 ? PX.mix(body, [0, 0, 0], 0.82) : [0.05, 0.05, 0.075],
+    dim: g === 4 ? PX.rgb(PX.PAPER.ink) : [1, 1, 1], dimA: g === 4 ? 0 : 0.075 };
 }
 
 const foot = $('#foot');
@@ -579,8 +601,6 @@ document.addEventListener('keydown', e => {
 function renderUI() {
   for (const b of $$('button', moodsEl)) { const on = b.dataset.id === st.mood; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
   slide(moodsEl);
-  if (document.activeElement !== cellsIn) cellsIn.value = String(Math.max(0, CELLS.indexOf(st.cells)));
-  cellsOut.value = st.cells + ' px';
   for (const b of $$('.sw[data-c]', foot)) { const on = b.dataset.c.toUpperCase() === st.colour.toUpperCase(); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
   anyIn.value = st.colour.toLowerCase();
   $('#ownColour').hidden = st.colour.toUpperCase() === B.byId(B.BOTS, st.shape).colour.toUpperCase();
@@ -634,7 +654,7 @@ function menu(btnSel, listSel) {
 }
 menu('#exportBtn', '#exportList'); menu('#copyBtn', '#copyList');
 const codeIn = $('#codeIn');
-codeIn.addEventListener('input', () => { const s = decode(codeIn.value); codeIn.setAttribute('aria-invalid', s ? 'false' : 'true'); if (s) { s.look = 'led'; s.ground = 'matrix'; s.outline = false; commit(s); toast('Bot loaded'); codeIn.value = ''; } });
+codeIn.addEventListener('input', () => { const s = decode(codeIn.value); codeIn.setAttribute('aria-invalid', s ? 'false' : 'true'); if (s) { commit(s); toast('Bot loaded'); codeIn.value = ''; } });
 
 function pngCanvas(size) {
   const c = document.createElement('canvas'); c.width = c.height = size;

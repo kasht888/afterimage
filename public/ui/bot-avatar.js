@@ -139,6 +139,8 @@
 
   function drawMouth(c, bot, st, a) {
     var id = st.mouth;
+    if ((a.happy || 0) > 0.55) id = 'grin';
+    else if ((a.think || 0) > 0.55 && id === 'none') id = 'oh';
     if (id === 'none') return;
     var F = bot.face, s = F[2], m = bot.eyeMat === 'glow' ? 'glow' : 'ink';
     if ((a.happy || 0) > 0.5) id = 'grin';
@@ -547,7 +549,7 @@
     ['mood', MOODS.map(function (m) { return m[0]; })],
     ['outline', ['1', '0']],
   ];
-  var DEFAULT = { shape: 'blob', colour: '#F2A65A', eyes: 'capsule', mouth: 'none', top: 'antenna', faceX: 'none', look: 'led', cells: 64, ground: 'matrix', outline: false, mood: 'idle' };
+  var DEFAULT = { shape: 'blob', colour: '#F2A65A', eyes: 'capsule', mouth: 'none', top: 'antenna', faceX: 'none', look: 'pixel', cells: 64, ground: 'matrix', outline: true, mood: 'idle' };
   var CODE_RE = /^pb1\.([0-9a-z]{6,})\.([0-9a-f]{6})$/i;
   var SWATCH_HEX = ['#F4F1EA', '#B9774B', '#E5484D', '#FF6B4A', '#F2A65A', '#FFD23F', '#6FD08C', '#2DB5A8', '#5AA6F2', '#3D6BFF', '#8C6CF0', '#FF8FB1'];
 
@@ -583,10 +585,10 @@
       mouth: Math.random() < 0.55 ? 'none' : pick(MOUTHS)[0],
       top: Math.random() < 0.4 ? 'none' : pick(TOPS)[0],
       faceX: Math.random() < 0.65 ? 'none' : pick(FACES)[0],
-      look: 'led',
+      look: 'pixel',
       cells: 48,
       ground: 'matrix',
-      outline: false,
+      outline: true,
     }));
   }
 
@@ -595,19 +597,369 @@
     opts = opts || {};
     var safeCode = isValidCode(code) ? String(code).trim() : encode(DEFAULT);
     var sz = size || 64;
-    var key = safeCode + '|' + sz + '|' + (opts.withGround ? 1 : 0) + '|led';
-    if (svgCache.has(key)) return svgCache.get(key);
     var st = decode(safeCode) || DEFAULT;
-    var cells = Math.min(32, Math.max(20, st.cells || 32));
-    var out = sprite(st, { cells: cells, look: 'led', card: 0.92, outline: false });
+    var useLook = opts.look || st.look || 'pixel';
+    var isLed = useLook === 'led';
+    var useOutline = opts.outline != null ? opts.outline : (isLed ? false : st.outline !== false);
+    var key = opts.anim ? '' : (safeCode + '|' + sz + '|' + (opts.withGround ? 1 : 0) + '|' + useLook + '|' + (useOutline ? 1 : 0));
+    if (key && svgCache.has(key)) return svgCache.get(key);
+    var cells = Math.min(34, Math.max(20, opts.cells || st.cells || 32));
+    var out = sprite(st, { cells: cells, look: useLook, card: 0.92, outline: useOutline, anim: opts.anim });
     var g = null;
     if (opts.withGround) {
-      g = st.ground === 'night' ? '#0D0D13' : st.ground === 'tint' ? hex(mix(rgb(st.colour), [0, 0, 0], 0.82)) : null;
+      g = useLook === 'paper' ? PAPER.ground : st.ground === 'night' ? '#0D0D13' : st.ground === 'tint' ? hex(mix(rgb(st.colour), [0, 0, 0], 0.82)) : null;
     }
-    var svg = spriteSVG(out, sz, g, { led: true });
-    svgCache.set(key, svg);
-    if (svgCache.size > 80) svgCache.delete(svgCache.keys().next().value);
+    var svg = spriteSVG(out, sz, g, { led: isLed });
+    if (key) {
+      svgCache.set(key, svg);
+      if (svgCache.size > 80) svgCache.delete(svgCache.keys().next().value);
+    }
     return svg;
+  }
+
+  /* Lightweight reactive live character renderer for header / mobile dock (0% CPU at rest) */
+  function mountLive(container, initialCode, opts) {
+    if (!container) return null;
+    opts = opts || {};
+    var size = opts.size || 48;
+    var dpr = Math.min(root.devicePixelRatio || 1, 2);
+    var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    var canvas = document.createElement('canvas');
+    canvas.className = 'ai-live-bot';
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    canvas.setAttribute('aria-hidden', 'true');
+    container.replaceChildren(canvas);
+    var ctx = canvas.getContext('2d');
+
+    var code = isValidCode(initialCode) ? initialCode : getStoredCode();
+    var st = decode(code) || DEFAULT;
+    if (st.colour) container.style.setProperty('--bot-col', st.colour);
+
+    var mood = 'idle';
+    var moodUntil = 0;
+    var moodStart = 0;
+    var dirLook = { x: 0, y: 0 };
+    var ptrLook = { x: 0, y: 0, last: 0 };
+    var boopedAt = -9;
+    var blinkUntil = 0;
+    var nextBlinkAt = 0;
+    var glance = { until: 0, x: 0, y: 0 };
+    var bits = [];
+    var raf = 0;
+    var blinkTimer = 0;
+    var destroyed = false;
+    var lastFrame = performance.now();
+    var lastDraw = 0;
+    var t = 0;
+
+    // Springs matching Bot Studio feel
+    function mkS(x, k, d) { return { x: x, v: 0, t: x, k: k, d: d }; }
+    var sp = {
+      sx: mkS(1, 480, 18),
+      sy: mkS(1, 480, 17),
+      jump: mkS(0, 260, 20),
+      rz: mkS(0, 180, 16),
+      lx: mkS(0, 180, 20),
+      ly: mkS(0, 180, 20),
+      happy: mkS(0, 280, 24),
+      think: mkS(0, 220, 22),
+      open: mkS(1, 950, 38),
+      ax: mkS(0, 110, 8),
+      ay: mkS(0, 130, 9),
+    };
+
+    var tmpC = document.createElement('canvas');
+    var tmpCtx = tmpC.getContext('2d');
+    var lastSpriteKey = '';
+    var lastSprite = null;
+
+    function drawFrame() {
+      var W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      var useLook = st.look || 'pixel';
+      var isLed = useLook === 'led';
+      var cells = Math.min(30, Math.max(22, st.cells ? Math.round(st.cells * 0.45) : 26));
+      var useOutline = isLed ? false : st.outline !== false;
+      var tm = Math.max(0, t - moodStart);
+      var squint = mood === 'think' ? 0.36 * sp.think.x : 0;
+      var anim = {
+        t: t,
+        open: sp.open.x,
+        happy: sp.happy.x,
+        think: sp.think.x,
+        lookX: sp.lx.x,
+        lookY: sp.ly.x,
+        squint: squint,
+        squintEye: Math.floor(tm / 0.9) % 2,
+        antX: sp.ax.x,
+        antY: sp.ay.x,
+      };
+      var bot = byId(BOTS, st.shape);
+      var moving = bot.sway || bot.spin || bot.tentacles || st.top === 'halo' || st.top === 'flower';
+      var sKey = code + '|' + cells + '|' + [anim.open, anim.happy, anim.think, anim.lookX, anim.lookY, anim.squint, anim.antX, anim.antY].map(function (v) { return (Math.round(v * 14) / 14).toFixed(2); }).join(',') + (moving ? '|' + ((t * 12) | 0) : '');
+      if (sKey !== lastSpriteKey || !lastSprite) {
+        lastSprite = sprite(st, { cells: cells, look: useLook, card: 0.88, outline: useOutline, anim: anim });
+        lastSpriteKey = sKey;
+      }
+
+      var pad = W * 0.08;
+      var drawSize = W - pad * 2;
+      var jumpPx = sp.jump.x * W * 0.45;
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.86 - jumpPx);
+      ctx.rotate(sp.rz.x);
+      ctx.scale(sp.sx.x, sp.sy.x);
+      ctx.translate(-drawSize * 0.5, -drawSize * 0.86);
+
+      if (isLed) {
+        var N = lastSprite.cells, rgba = lastSprite.rgba, step = drawSize / N, rad = step * 0.38;
+        for (var y = 0; y < N; y++) {
+          for (var x = 0; x < N; x++) {
+            var k = (y * N + x) * 4;
+            if (!rgba[k + 3]) continue;
+            ctx.fillStyle = 'rgb(' + rgba[k] + ',' + rgba[k + 1] + ',' + rgba[k + 2] + ')';
+            ctx.beginPath();
+            ctx.arc((x + 0.5) * step, (y + 0.5) * step, rad, 0, 6.2832);
+            ctx.fill();
+          }
+        }
+      } else {
+        if (tmpC.width !== lastSprite.cells) { tmpC.width = tmpC.height = lastSprite.cells; }
+        tmpCtx.putImageData(new ImageData(lastSprite.rgba, lastSprite.cells, lastSprite.cells), 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tmpC, 0, 0, drawSize, drawSize);
+      }
+      ctx.restore();
+
+      // Pixel sparkles (happy / boop) + orbiting thought dots (think)
+      if (!reduce) {
+        var pxUnit = Math.max(1.5, W / 28);
+        for (var i = 0; i < bits.length; i++) {
+          var b = bits[i];
+          var alpha = Math.min(1, b.life * 3.2);
+          ctx.fillStyle = b.color || 'rgba(255,216,102,' + alpha.toFixed(2) + ')';
+          ctx.globalAlpha = alpha;
+          var bx = W * 0.5 + b.x * W * 0.45;
+          var by = H * 0.46 - b.y * H * 0.45;
+          var arm = pxUnit * (b.r || 1.2);
+          ctx.fillRect(Math.round(bx - arm), Math.round(by - pxUnit * 0.5), Math.round(arm * 2), Math.round(pxUnit));
+          ctx.fillRect(Math.round(bx - pxUnit * 0.5), Math.round(by - arm), Math.round(pxUnit), Math.round(arm * 2));
+        }
+        ctx.globalAlpha = 1;
+
+        if (sp.think.x > 0.25) {
+          var hy = H * 0.14 - jumpPx * 0.4;
+          for (var j = 0; j < 3; j++) {
+            var a = t * 3.6 + j * 2.094;
+            var dx = W * 0.5 + Math.cos(a) * W * 0.19;
+            var dy = hy + Math.sin(a) * H * 0.045;
+            var dotR = pxUnit * (0.75 + 0.35 * Math.sin(a)) * sp.think.x;
+            ctx.fillStyle = j === 1 ? '#FFD866' : '#FF8FB1';
+            ctx.globalAlpha = 0.88 * sp.think.x;
+            ctx.fillRect(Math.round(dx - dotR), Math.round(dy - dotR), Math.max(2, Math.round(dotR * 2)), Math.max(2, Math.round(dotR * 2)));
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    function settled() {
+      for (var k in sp) {
+        if (Math.abs(sp[k].x - sp[k].t) > 0.004 || Math.abs(sp[k].v) > 0.02) return false;
+      }
+      return true;
+    }
+
+    function scheduleNextBlink() {
+      clearTimeout(blinkTimer);
+      if (destroyed || reduce) return;
+      blinkTimer = setTimeout(function () {
+        if (destroyed || document.hidden || !canvas.isConnected) return;
+        if (canvas.offsetParent === null) { scheduleNextBlink(); return; }
+        blinkUntil = t + 0.13;
+        wake();
+      }, 2800 + Math.random() * 3200);
+    }
+
+    function step(now) {
+      raf = 0;
+      if (destroyed || !canvas.isConnected) { destroy(); return; }
+      if (document.hidden || canvas.offsetParent === null) return;
+      var elapsed = now - lastDraw;
+      if (elapsed < 34) { raf = requestAnimationFrame(step); return; } // ~28fps crisp pixel rhythm
+      var dt = Math.min(0.05, Math.max(0.008, (now - lastFrame) / 1000));
+      lastFrame = now;
+      lastDraw = now;
+      t += dt;
+
+      if (mood !== 'idle' && moodUntil > 0 && now >= moodUntil) {
+        mood = 'idle';
+        moodUntil = 0;
+        dirLook.x = 0;
+        dirLook.y = 0;
+      }
+
+      var tm = t - moodStart;
+      var lookX = 0, lookY = 0;
+      if (mood === 'think') {
+        if (dirLook.x || dirLook.y) {
+          lookX = dirLook.x;
+          lookY = dirLook.y;
+        } else {
+          lookX = (Math.floor(tm / 0.85) % 2 ? -0.8 : 0.85);
+          lookY = -0.85;
+        }
+      } else if (now - ptrLook.last < 1800) {
+        lookX = ptrLook.x;
+        lookY = ptrLook.y;
+      } else if (t < glance.until) {
+        lookX = glance.x;
+        lookY = glance.y;
+      }
+
+      sp.think.t = mood === 'think' ? 1 : 0;
+      sp.happy.t = (mood === 'happy' || (t - boopedAt < 0.72)) ? 1 : 0;
+      sp.lx.t = reduce ? 0 : lookX;
+      sp.ly.t = reduce ? 0 : lookY;
+      sp.rz.t = reduce ? 0 : (mood === 'think' ? Math.sin(t * 2.4) * 0.09 + (dirLook.x * 0.08) : (mood === 'happy' ? Math.sin(t * 5.2) * 0.06 : 0));
+      sp.open.t = (!reduce && t < blinkUntil && sp.happy.x < 0.3) ? 0 : 1;
+
+      var hopSx = 1, hopSy = 1;
+      sp.jump.t = 0;
+      if (mood === 'happy' && !reduce) {
+        var ph = (tm % 1.05) / 1.05;
+        if (ph < 0.16) { hopSy = 0.84; hopSx = 1.12; }
+        else if (ph < 0.48) { sp.jump.t = 0.18; hopSy = 1.1; hopSx = 0.92; }
+        if (Math.random() < dt * 4.5 && bits.length < 10) {
+          var ang = Math.random() * 6.2832;
+          bits.push({ x: Math.cos(ang) * 0.72, y: 0.15 + Math.sin(ang) * 0.62, vx: Math.cos(ang) * 0.25, vy: 0.35 + Math.random() * 0.35, life: 0.55, r: 1.15, color: Math.random() < 0.5 ? '#FFD866' : '#FFF4E2' });
+        }
+      }
+      var breath = (reduce || mood !== 'idle') ? 0 : Math.sin(t * 2.2) * 0.015;
+      sp.sx.t = hopSx * (1 - breath * 0.5);
+      sp.sy.t = hopSy * (1 + breath);
+
+      for (var k in sp) {
+        var s = sp[k];
+        for (var sub = 0; sub < 2; sub++) {
+          var h = dt * 0.5, acc = -s.k * (s.x - s.t) - s.d * s.v;
+          s.v += acc * h;
+          s.x += s.v * h;
+        }
+      }
+      sp.ax.t = -sp.rz.v * 0.35;
+      sp.ay.t = -sp.jump.v * 0.3;
+
+      for (var bi = bits.length - 1; bi >= 0; bi--) {
+        var bp = bits[bi];
+        bp.life -= dt;
+        if (bp.life <= 0) { bits.splice(bi, 1); continue; }
+        bp.x += bp.vx * dt;
+        bp.y += bp.vy * dt;
+        bp.vy -= 1.4 * dt;
+      }
+
+      drawFrame();
+
+      var active = mood !== 'idle' || bits.length > 0 || !settled() || t < blinkUntil + 0.15 || (t - boopedAt < 0.8) || (now - ptrLook.last < 1600);
+      if (active) {
+        raf = requestAnimationFrame(step);
+      } else {
+        scheduleNextBlink();
+      }
+    }
+
+    function wake() {
+      if (destroyed || document.hidden || !canvas.isConnected) return;
+      if (!raf) {
+        lastFrame = performance.now();
+        lastDraw = 0;
+        raf = requestAnimationFrame(step);
+      }
+    }
+
+    function setMood(nextMood, opt) {
+      opt = opt || {};
+      var m = (nextMood === 'happy' || nextMood === 'think' || nextMood === 'boop') ? nextMood : 'idle';
+      if (m === 'boop') {
+        if (!reduce) {
+          sp.sy.x = 0.72;
+          sp.sx.x = 1.24;
+          sp.jump.v += 2.1;
+          sp.ay.v -= 8;
+          for (var i = 0; i < 6; i++) {
+            var a = -Math.PI * 0.5 + (i - 2.5) * 0.46;
+            bits.push({ x: 0, y: 0.2, vx: Math.cos(a) * 0.85, vy: -Math.sin(a) * 0.95, life: 0.65, r: 1.3, color: i % 2 ? '#FFD866' : '#FF8FB1' });
+          }
+        }
+        boopedAt = t;
+        wake();
+        return;
+      }
+      var was = mood;
+      mood = m;
+      if (was !== m) moodStart = t;
+      moodUntil = (m !== 'idle' && opt.duration) ? (performance.now() + opt.duration) : 0;
+      if (opt.dir) {
+        var dMap = { deeper: [0, -1], closer: [0, 1], kin: [-1, 0], stranger: [1, 0] };
+        var dv = dMap[opt.dir] || [0, 0];
+        dirLook.x = dv[0];
+        dirLook.y = dv[1];
+      } else if (m !== 'think') {
+        dirLook.x = 0;
+        dirLook.y = 0;
+      }
+      if (m === 'happy' && !reduce) {
+        sp.sy.x = 0.78;
+        sp.sx.x = 1.18;
+        sp.jump.v += 1.9;
+        for (var k = 0; k < 5; k++) {
+          var ag = -Math.PI * 0.5 + (k - 2) * 0.5;
+          bits.push({ x: Math.cos(ag) * 0.25, y: 0.22, vx: Math.cos(ag) * 0.7, vy: -Math.sin(ag) * 0.85, life: 0.68, r: 1.25, color: k % 2 ? '#FFD866' : '#FFF4E2' });
+        }
+      }
+      if (reduce) {
+        sp.happy.x = sp.happy.t = m === 'happy' ? 1 : 0;
+        sp.think.x = sp.think.t = m === 'think' ? 1 : 0;
+        drawFrame();
+      } else {
+        wake();
+      }
+    }
+
+    function setCode(nextCode) {
+      if (!isValidCode(nextCode)) return;
+      code = nextCode;
+      st = decode(code) || DEFAULT;
+      lastSpriteKey = '';
+      if (st.colour) container.style.setProperty('--bot-col', st.colour);
+      drawFrame();
+      wake();
+    }
+
+    function lookAt(nx, ny) {
+      if (reduce || mood !== 'idle') return;
+      ptrLook.x = Math.max(-1, Math.min(1, nx));
+      ptrLook.y = Math.max(-1, Math.min(1, ny));
+      ptrLook.last = performance.now();
+      wake();
+    }
+
+    function onVis() { if (!document.hidden) wake(); }
+    document.addEventListener('visibilitychange', onVis);
+
+    function destroy() {
+      destroyed = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(blinkTimer);
+      document.removeEventListener('visibilitychange', onVis);
+    }
+
+    drawFrame();
+    scheduleNextBlink();
+    return { setMood: setMood, setCode: setCode, lookAt: lookAt, wake: wake, destroy: destroy };
   }
 
   function getStoredCode() {
@@ -680,7 +1032,7 @@
     var code = isValidCode(opts.code) ? opts.code : getStoredCode();
     activeSaveCb = typeof opts.onSave === 'function' ? opts.onSave : null;
     var frame = modal.querySelector('iframe');
-    frame.src = '/bot-studio.html?embedded=1&v=2&code=' + encodeURIComponent(code);
+    frame.src = '/bot-studio.html?embedded=1&v=3&code=' + encodeURIComponent(code);
     modal.dataset.open = 'true';
     modal.setAttribute('aria-hidden', 'false');
   }
@@ -693,6 +1045,7 @@
     isValidCode: isValidCode,
     randomCode: randomCode,
     renderSVG: renderSVG,
+    mountLive: mountLive,
     getStoredCode: getStoredCode,
     setStoredCode: setStoredCode,
     openStudio: openStudio,

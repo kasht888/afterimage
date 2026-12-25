@@ -2,69 +2,151 @@
 @media (max-width: 640px) {
   body header {
     flex-wrap: nowrap;
-    gap: 10px;
-    padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
-    padding-left: calc(env(safe-area-inset-left, 0px) + 16px) !important;
-    padding-right: calc(env(safe-area-inset-right, 0px) + 16px) !important;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+    padding-left: calc(env(safe-area-inset-left, 0px) + 12px) !important;
+    padding-right: calc(env(safe-area-inset-right, 0px) + 12px) !important;
     background: transparent !important;
     z-index: 40 !important;
   }
-  body #space { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100lvh !important; min-height: 100vh !important; }
-  body header .controls { display: inline-flex !important; flex: none !important; gap: 6px; align-items: center; margin-left: auto !important; }
-  body header .extras { gap: 6px !important; }
-  body header .auth-bar {
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    margin-left: 4px !important;
-    gap: 6px !important;
-    flex: none !important;
+  /* Mobile: remove top-left afterimage brand so Your Trail owns the top-left 35% cleanly */
+  body header .brand {
+    display: none !important;
   }
-  body header .auth-bar .auth-btn {
+  body #space { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100lvh !important; min-height: 100vh !important; }
+  /* Top-right controls: Why? + How far (horizontal, matching web UI) */
+  body header .controls {
+    display: inline-flex !important;
+    flex: none !important;
+    gap: 8px !important;
+    align-items: center !important;
+    margin-left: auto !important;
+    max-width: 60vw;
+  }
+  body header .extras { gap: 4px !important; }
+  body header .extras button { min-height: 34px; padding: 0 5px; font-size: 12px; }
+  body:not([data-view="drift"]) header .extras {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  /* Move top-right character / account control into bottom-left dock slot (replacing ?) */
+  body header .auth-bar {
+    position: fixed !important;
+    left: calc(50% - 136px) !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 33px) !important;
+    transform: translateX(-50%) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     visibility: visible !important;
     opacity: 1 !important;
-    padding: 7px 14px !important;
-    border-radius: 999px !important;
-    border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(20, 22, 34, 0.52) 100%) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    backdrop-filter: blur(16px) !important;
-    color: #ffffff !important;
-    font-size: 13px !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    flex: none !important;
+    z-index: 42 !important;
+    transition: opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  body.ai-soc-focus header .auth-bar,
+  body:has(.auth-backdrop[data-open="true"]) header .auth-bar,
+  body:has(.auth-backdrop[data-open="true"]) header .auth-bar * {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  body header .auth-bar .auth-avatar-circle {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+  }
+  body header .auth-bar .auth-profile-trigger .auth-user {
+    display: none !important;
+  }
+  body header .auth-bar .auth-profile-menu {
+    top: auto !important;
+    bottom: calc(100% + 14px) !important;
+    left: -6px !important;
+    right: auto !important;
+    transform-origin: bottom left !important;
+    transform: translateY(6px) scale(0.97);
+  }
+  body header .auth-bar .auth-profile-menu::before {
+    top: auto;
+    bottom: -14px;
+  }
+  body header .auth-bar .auth-profile-wrap[data-open="true"] .auth-profile-menu {
+    transform: translateY(0) scale(1);
+  }
+  body header .auth-bar .auth-btn {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    padding: 0 !important;
+    width: 54px !important;
+    min-height: 54px !important;
+    border-radius: 16px !important;
+    border: 0 !important;
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    color: rgba(244, 241, 234, 0.86) !important;
+    font-size: 10px !important;
     font-weight: 500 !important;
+    line-height: 1 !important;
+    letter-spacing: 0.02em !important;
     white-space: nowrap !important;
     -webkit-appearance: none !important;
+  }
+  body header .auth-bar .auth-guest-av {
+    display: inline-grid !important;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  body header .auth-bar .auth-btn .auth-btn-lbl {
+    display: block !important;
+    opacity: 0.78;
   }
   body .dock .ways { padding: 6px !important; gap: 4px !important; }
   body .dock .ways button { width: 54px !important; height: 46px !important; min-width: 54px !important; padding: 0 !important; gap: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
   body .dock .ways button .dock-lbl { display: none !important; }
   body header #ai-top-share,
   body #ai-share-btn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
-  /* How far only changes the Stranger direction, so it belongs to Stranger: five stars
-     running down the right edge on the same axis, straight after the Stranger label.
-     The label is its caption, so the dial's own legend is not shown. */
-  body .dial legend { display: none; }
+  /* Top-right How far: horizontal just like the web UI */
+  body .dial legend {
+    display: block !important;
+    float: none !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    margin: 0 3px 0 0 !important;
+    padding: 0 !important;
+    white-space: nowrap !important;
+  }
   body .dial {
-    position: fixed !important;
-    left: calc(100% - 44px) !important;
+    position: static !important;
+    left: auto !important;
     right: auto !important;
-    top: calc(50% - 19px + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2 + var(--far-drop, 126px)) !important;
+    top: auto !important;
     bottom: auto !important;
-    transform: translate(-50%, -50%) rotate(90deg) !important;
-    transform-origin: center center !important;
-    height: 36px;
+    transform: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 34px !important;
     margin: 0 !important;
     padding: 0 !important;
-    border: 0;
-    z-index: 15 !important;
+    border: 0 !important;
+    z-index: auto !important;
     pointer-events: auto !important;
   }
-  body .dial input { width: 26px; height: 36px; }
+  body .dial input { width: 20px !important; height: 34px !important; }
   body:not([data-view="drift"]) .dial {
     opacity: 0 !important;
+    visibility: hidden !important;
     pointer-events: none !important;
   }
   body:not([data-view="drift"]) .trail,
@@ -73,26 +155,32 @@
     visibility: hidden !important;
     pointer-events: none !important;
   }
+  /* Top-left Your Trail: strictly bounded to 35% of viewport width with zero overlap */
   body .trail {
-    position: fixed;
-    top: 22px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    padding: 0;
-    margin: 0;
-    z-index: 6;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-    max-width: calc(100vw - 24px);
-    width: max-content;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 4px) !important;
+    left: calc(env(safe-area-inset-left, 0px) + 10px) !important;
+    right: auto !important;
+    transform: none !important;
+    translate: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    z-index: 41 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    width: 35vw !important;
+    max-width: 35vw !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
   }
   body .trail .sky {
-    display: block;
-    max-width: calc(100vw - 24px) !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 60px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     -webkit-overflow-scrolling: touch;
@@ -103,10 +191,15 @@
     overflow: visible !important;
   }
   body .trail #keep-trail {
-    margin: -24px 0 0 !important;
-    font-size: 12px !important;
+    align-self: flex-start !important;
+    margin: -18px 0 0 2px !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 11.5px !important;
     line-height: 1.2 !important;
-    padding: 2px 6px !important;
+    padding: 2px 4px !important;
     pointer-events: auto !important;
   }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -152,7 +245,7 @@
   body #keeping #found li { padding-left: 26px !important; }
   body #keeping #found li::before { top: -18px !important; left: -20px !important; }
   body #cosmos-head { top: 96px; }
-  body #trails { inset: calc(env(safe-area-inset-top, 0px) + 74px) 10px calc(env(safe-area-inset-bottom, 0px) + 86px) !important; }
+  body #trails { inset: calc(env(safe-area-inset-top, 0px) + 20px) 10px calc(env(safe-area-inset-bottom, 0px) + 86px) !important; }
 }
 @media (max-width: 640px) {
   body #drift .neighbour .go :is(.title, .meta) { display: none !important; }
@@ -334,15 +427,15 @@
 /* ── Phone layout pass: centred dock, drift strip ───────────── */
 @media (max-width: 640px) {
   /* Dock: the nav pill sits on the screen's centre line. An empty slot the size of the
-     Keep orb balances it, and the guide button sits in that slot. */
+     Keep orb balances it, and the reactive character lives in that bottom-left slot. */
   body .dock::before { content: ""; flex: none; width: 64px; height: 1px; }
   /* The page draws under the iPhone home indicator (viewport-fit=cover), so the dock clears it */
   body .dock { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  /* Remove the mobile ? guide trigger — character replaces it in bottom-left */
   body #ai-guide-trigger {
-    left: calc(50% - 157.5px);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
-    width: 32px;
-    height: 32px;
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 
   /* Drift: Closer and the reading column move up 36px to make room for one strip of
@@ -359,33 +452,34 @@
   }
   body #ai-filter-pill button { height: 28px; padding: 0 11px; font-size: 11.5px; }
 
-  /* Option B (?mctl=b): Open | Academic in the header centre, where Cosmos keeps
-     Personal | Social. */
+  /* Option B (?mctl=b): Open | Academic in the header centre */
   html[data-mctl="b"] body #ai-filter-pill {
-    top: calc(env(safe-area-inset-top, 0px) + 20px);
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
     bottom: auto;
     left: 50%;
     right: auto;
     translate: -50% 0;
     z-index: 41;
   }
-  html[data-mctl="b"] body .trail { translate: 0 22px; }
+  html[data-mctl="b"] body .trail { translate: none !important; }
 }
 @media (max-width: 350px) {
-  /* Too narrow for a centred pill plus two side slots */
-  body .dock::before { display: none; }
-  body #ai-guide-trigger { left: auto; right: 70px; top: calc(env(safe-area-inset-top, 0px) + 21px); bottom: auto; }
+  /* Ultra-narrow screens (320px): scale dock & controls so top-left 35% trail, top-right How far, and bottom-left character stay clean */
+  body .dock { gap: 6px; }
+  body .dock::before { width: 52px; }
+  body .dock .ways button { width: 46px !important; min-width: 46px !important; }
+  body .dock .keep { width: 52px !important; height: 52px !important; }
+  body header .auth-bar { left: calc(50% - 114px) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px) !important; }
+  body header .auth-bar .auth-avatar-circle { width: 46px !important; height: 46px !important; min-width: 46px !important; }
+  body header .controls { gap: 4px !important; }
+  body .dial input { width: 17px !important; }
+  body .trail { width: 33vw !important; max-width: 33vw !important; }
 }
 @media (min-width: 351px) and (max-width: 372px) {
   /* Small Android widths: tighten the dock so the Keep orb stays round */
   body .dock { gap: 8px; }
   body .dock .keep { flex: none; }
-  body #ai-guide-trigger { left: calc(50% - 153.5px); }
-}
-@media (max-width: 640px) and (max-height: 700px) {
-  /* Short screens: a tighter How far so it ends beside the reading column, not beside Closer */
-  body .dial { --far-drop: 111px; }
-  body .dial input { width: 20px; }
+  body header .auth-bar { left: calc(50% - 132px) !important; }
 }
 
 /* ── iOS Safari pass ────────────────────────────────────────── */
@@ -418,7 +512,6 @@
 
   /* 3. Home-screen app: the page draws under the status bar (black-translucent), and only
         the header allowed for it. The Drift rows now start below it too. */
-  body .trail { top: calc(env(safe-area-inset-top, 0px) + 22px); }
   body #drift .neighbour[data-dir="deeper"] { top: calc(env(safe-area-inset-top, 0px) + 112px); }
   body #drift .fovea { top: calc(env(safe-area-inset-top, 0px) + 164px); }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) {
