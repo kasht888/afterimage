@@ -559,3 +559,50 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+// Layout options for the phone drift controls while the placement is being chosen: ?mctl=b
+(() => {
+  const m = new URLSearchParams(location.search).get('mctl');
+  if (m) document.documentElement.dataset.mctl = m;
+})();
+
+// Cosmos on phones: the Social sky gets its three layouts in the bar slot above the dock,
+// and the how-to line leaves after the first touch on the sky.
+(() => {
+  const phone = () => window.matchMedia('(max-width: 640px)').matches;
+  const NAMES = [['near', 'Near you'], ['people', 'People'], ['far', 'Distance']];
+  const boot = () => {
+    if (document.getElementById('ai-soc-arrange')) return;
+    const bar = document.createElement('div');
+    bar.id = 'ai-soc-arrange';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Arrange the social sky');
+    bar.innerHTML = NAMES.map(([k, l]) => `<button type="button" data-arrange="${k}" aria-pressed="false">${l}</button>`).join('');
+    document.body.appendChild(bar);
+    const sync = () => {
+      const cur = document.body.dataset.socialArrange || 'near';
+      bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.arrange === cur)));
+    };
+    bar.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button[data-arrange]');
+      if (!b) return;
+      window.__AI_SOCIAL?.setArrangement?.(b.dataset.arrange);
+      sync();
+    });
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-social-arrange'] });
+    sync();
+
+    let seen = false;
+    try { seen = localStorage.getItem('afterimage.cosmosHintSeen') === '1'; } catch {}
+    if (seen) document.body.classList.add('ai-hint-seen');
+    document.addEventListener('pointerdown', (ev) => {
+      if (seen || !phone() || document.body.dataset.view !== 'cosmos') return;
+      if (ev.target.closest?.('.dock, header, #ai-cosmos-rail, #ai-soc-arrange, #ai-cosmos-layer-toggle')) return;
+      seen = true;
+      document.body.classList.add('ai-hint-seen');
+      try { localStorage.setItem('afterimage.cosmosHintSeen', '1'); } catch {}
+    }, true);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

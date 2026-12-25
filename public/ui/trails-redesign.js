@@ -1901,6 +1901,28 @@
       .ai-win-name {
         font-size: 13px;
       }
+
+      /* 16px stops iOS Safari zooming the page when the field takes focus */
+      .ai-f-search input { font-size: 16px; }
+      /* Phone: nothing may be wider than the sheet */
+      .ai-f-head-left { flex-wrap: wrap; }
+      .ai-f-title { flex: 1 0 100%; min-width: 0; }
+      .ai-f-head-right { flex: 1 0 100%; justify-content: flex-start; }
+      .ai-f-head-right .ai-f-head-del { margin-left: auto; }
+      .ai-c-slide { flex: 0 0 88%; min-width: 0; }
+      .ai-c-viewport::after { flex: 0 0 max(14px, calc(100% - 88% - 28px)); }
+      .ai-c-slide-kicker > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ai-c-slide-kicker > span:first-child { flex: none; }
+      .sitem { min-width: 0; }
+      .sitem .ctrl { flex-wrap: wrap !important; row-gap: 6px !important; }
+      .sitem .ctrl .mini-btn:last-child { margin-left: auto !important; }
+      /* One row under the cards: scrubber on the left, actions on the right. Swiping replaces the arrows. */
+      .ai-c-arrows { display: none; }
+      .ai-c-left { flex: 1 1 auto; min-width: 0; }
+      .ai-c-dots-pill { flex: 1 1 auto; min-width: 0; }
+      .ai-c-scrub { flex: 1 1 auto; min-width: 40px; width: auto; }
+      .ai-c-counter { flex: none; white-space: nowrap; }
+      .ai-c-controls { flex: none; flex-wrap: nowrap; }
     }
   `;
 

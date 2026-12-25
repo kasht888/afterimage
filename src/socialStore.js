@@ -373,10 +373,12 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
       let bestSim = userEssence ? essenceSimilarity(userEssence, trEss) : 0.22;
       let anchorId = null;
       let anchorTitle = '';
+      const nearby = [];
       if (Array.isArray(userTraces) && userTraces.length) {
         let topTraceSim = -1;
         for (const ut of userTraces) {
           const s = essenceSimilarity(`${ut.title || ''} ${ut.essence || ''} ${ut.text || ''}`, trEss);
+          if (ut.id && s > 0.04) nearby.push({ id: ut.id, sim: Number(s.toFixed(3)) });
           if (s > topTraceSim) {
             topTraceSim = s;
             anchorId = ut.id || null;
@@ -408,6 +410,8 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
         published: Boolean(tr.published),
         anchor_id: anchorId,
         anchor_title: anchorTitle,
+        // Every personal trace this trail sits near, strongest first (the top one is anchor_id)
+        anchors: nearby.sort((a, b) => b.sim - a.sim).slice(0, 3),
         angle: Number(hashAngle(tr.id).toFixed(3)),
         match: Number(Math.min(0.99, Math.max(0.12, bestSim * 1.65)).toFixed(2)),
         proximity: Number(proximity.toFixed(2)),

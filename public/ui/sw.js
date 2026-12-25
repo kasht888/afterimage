@@ -1,16 +1,18 @@
 // Afterimage Service Worker — full offline shell + network-first live freshness
-const CACHE_NAME = 'afterimage-shell-v3';
+const CACHE_NAME = 'afterimage-shell-v4';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/live-overrides.css',
+  '/social-cosmos.css',
   '/mobile-overrides.css',
   '/bot-avatar.js',
   '/holo-share.js',
   '/cosmos-constellation.js',
   '/live-extras.js',
+  '/social-cosmos.js',
   '/trails-redesign.js',
   '/mobile-ux.js',
 ];
@@ -22,8 +24,8 @@ const isCacheablePath = (pathname) => (
   pathname.startsWith('/assets/') ||
   pathname.startsWith('/icons/') ||
   pathname.startsWith('/scenes/') ||
-  /^\/(live-overrides|mobile-overrides)\.css$/i.test(pathname) ||
-  /^\/(bot-avatar|holo-share|cosmos-constellation|live-extras|trails-redesign|mobile-ux)\.js$/i.test(pathname)
+  /^\/(live-overrides|mobile-overrides|social-cosmos)\.css$/i.test(pathname) ||
+  /^\/(bot-avatar|holo-share|cosmos-constellation|live-extras|social-cosmos|trails-redesign|mobile-ux)\.js$/i.test(pathname)
 );
 
 self.addEventListener('install', (event) => {
