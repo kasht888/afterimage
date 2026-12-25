@@ -245,7 +245,7 @@
   body #drift .neighbour[data-dir] { position: absolute; padding: 6px; gap: 4px; margin: 0; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) { left: 50% !important; right: auto !important; width: min(360px, 100vw - 32px); transform: none !important; translate: -50% 0; }
   body #drift .neighbour[data-dir="deeper"] { top: 112px; bottom: auto; }
-  body #drift .neighbour[data-dir="closer"] { top: auto; bottom: 108px; }
+  body #drift .neighbour[data-dir="closer"] { top: auto; bottom: 136px; }
   body #drift .neighbour .title { filter: none; color: color-mix(in srgb, var(--retina) 92%, transparent); -webkit-line-clamp: 1; line-clamp: 1; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) .title { font-size: 20px; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) {
@@ -253,22 +253,22 @@
     top: 50%; bottom: auto; right: auto; width: var(--len); translate: 0 -50%; transform: none;
     align-items: center; text-align: center; gap: 4px;
   }
-  body #drift .neighbour[data-dir="kin"] { left: calc(30px - var(--len) / 2); rotate: -90deg; }
-  body #drift .neighbour[data-dir="stranger"] { left: calc(100vw - 30px - var(--len) / 2); rotate: 90deg; }
+  body #drift .neighbour[data-dir="kin"] { left: calc(44px - var(--len) / 2); rotate: -90deg; }
+  body #drift .neighbour[data-dir="stranger"] { left: calc(100vw - 44px - var(--len) / 2); rotate: 90deg; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) :is(.go, .label) { align-items: center; text-align: center; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .title { font-size: 19px; max-width: min(340px, 100%); margin-inline: auto; }
   body #drift .neighbour::before { opacity: .2; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { opacity: .17; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"])::before { top: calc(50% - 170px); left: calc(50% - 240px); right: auto; width: 480px; height: 340px; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { top: calc(50% - 180px - 84px); left: calc(50% - 240px); right: auto; width: 480px; height: 360px; }
-  body #drift .fovea { position: absolute; top: 112px; bottom: 142px; left: 50px; right: 50px; width: auto; max-height: none; translate: none; display: flex; flex-direction: column; justify-content: center; gap: 8px; overflow: visible !important; }
-  body #drift #trace { flex: 0 1 auto !important; min-height: 0; overflow: visible !important; overflow-y: visible !important; scrollbar-width: none; -webkit-mask-image: none !important; mask-image: none !important; }
+  body #drift .fovea { position: absolute; top: 164px; bottom: 188px; left: 72px; right: 72px; width: auto; max-height: none; translate: none; display: flex; flex-direction: column; gap: 10px; overflow: hidden !important; }
+  body #drift #trace { flex: 1 1 auto !important; min-height: 0; overflow: hidden !important; overflow-y: hidden !important; scrollbar-width: none; -webkit-mask-image: none !important; mask-image: none !important; touch-action: none !important; }
   body #drift #trace.trace { padding: 0; }
-  body #drift #trace > .form { margin-bottom: 6px !important; }
-  body #drift #trace > :is(blockquote, .lines) { font-size: calc(16.5px * var(--ai-fovea-scale, 1)); line-height: 1.44; }
-  body #drift #trace > :is(.context, .residue) { font-size: calc(13px * var(--ai-fovea-scale, 1)); line-height: 1.42; margin-top: calc(12px * var(--ai-fovea-scale, 1)) !important; }
+  body #drift #trace > .form { margin-bottom: calc(10px * var(--ai-fovea-scale, 1)) !important; }
+  body #drift #trace > :is(blockquote, .lines) { font-size: calc(17px * var(--ai-fovea-scale, 1)); line-height: 1.5; }
+  body #drift #trace > :is(.context, .residue) { font-size: calc(13.5px * var(--ai-fovea-scale, 1)); line-height: 1.46; margin-top: calc(16px * var(--ai-fovea-scale, 1)) !important; }
   body #drift #arrival { display: none !important; }
-  body #drift .fovea > .hint { margin: 0; font-size: 11.5px; line-height: 1.32; }
+  body #drift .fovea > .hint { margin: 0; font-size: 12px; line-height: 1.35; }
   body #drift .fovea .actions { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; padding: 2px 0 0 !important; margin: 0 !important; flex-wrap: nowrap !important; }
   body #drift .fovea .actions .action { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 38px !important; height: 38px !important; min-width: 38px !important; padding: 0 !important; margin: 0 !important; }
   body #drift .fovea .actions .action[hidden]:not(#refresh-all) { display: none !important; }
@@ -317,11 +317,11 @@
   }
   .ai-lock-bar.on { opacity: 1; }
   .ai-lock-bar[data-dir="deeper"] {
-    top: calc(env(safe-area-inset-top, 0px) + 74px); left: 50%; width: min(200px, 56vw); height: 2px;
+    top: calc(env(safe-area-inset-top, 0px) + 100px); left: 50%; width: min(200px, 56vw); height: 2px;
     transform: translateX(-50%);
   }
   .ai-lock-bar[data-dir="closer"] {
-    bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 104px); left: 50%; width: min(200px, 56vw); height: 2px;
+    bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 124px); left: 50%; width: min(200px, 56vw); height: 2px;
     transform: translateX(-50%);
   }
   .ai-lock-bar[data-dir="kin"] {
@@ -472,15 +472,15 @@
     pointer-events: none !important;
   }
 
-  /* Drift: generous vertical & horizontal reading area, zero scrolling, utilizing space freed from #arrival */
-  body #drift .neighbour[data-dir="closer"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 108px); }
-  body #drift .fovea { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 138px); }
-  body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) { top: calc(50% - 14px); }
+  /* Drift: classic framed compass & reading column, zero scrolling inside #trace */
+  body #drift .neighbour[data-dir="closer"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 136px); }
+  body #drift .fovea { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 188px); }
+  body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) { top: calc(50% - 19px); }
   body #ai-filter-pill {
     left: 50%;
     right: auto;
     translate: -50% 0;
-    bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 74px);
+    bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 78px);
     padding: 2px;
   }
   body #ai-filter-pill button { height: 28px; padding: 0 11px; font-size: 11.5px; }
@@ -537,7 +537,7 @@
   body #thoughts { overflow: hidden; }
   @supports (overflow: clip) { body #thoughts { overflow: clip; } }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) { width: min(360px, 100% - 32px); }
-  body #drift .neighbour[data-dir="stranger"] { left: calc(100% - 30px - var(--len) / 2); }
+  body #drift .neighbour[data-dir="stranger"] { left: calc(100% - 44px - var(--len) / 2); }
 
   /* 2. Safari zooms the whole page when a field under 16px takes focus and does not zoom
         back, which leaves everything off-centre. */
@@ -545,12 +545,12 @@
   body #ai-fb-input { font-size: 16px; }
 
   /* 3. Home-screen app: the page draws under the status bar (black-translucent), and only
-        the header allowed for it. The Drift rows now start below it with generous center height. */
-  body #drift .neighbour[data-dir="deeper"] { top: calc(env(safe-area-inset-top, 0px) + 80px); }
-  body #drift .fovea { top: calc(env(safe-area-inset-top, 0px) + 110px); }
+        the header allowed for it. The Drift rows start below it matching the balanced compass. */
+  body #drift .neighbour[data-dir="deeper"] { top: calc(env(safe-area-inset-top, 0px) + 112px); }
+  body #drift .fovea { top: calc(env(safe-area-inset-top, 0px) + 164px); }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) {
-    --len: min(520px, 100vh - 300px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    top: calc(50% - 14px + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
+    --len: min(520px, 100vh - 340px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    top: calc(50% - 19px + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
   }
 }
 

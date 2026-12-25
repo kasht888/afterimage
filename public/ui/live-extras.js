@@ -6539,14 +6539,19 @@
         if (availH <= 0) return;
 
         let scale = 1;
-        for (let step = 0; step < 6; step++) {
-          const needed = fovea.scrollHeight;
-          if (needed <= availH + 2) break;
+        for (let step = 0; step < 7; step++) {
+          const traceOver = isPhone && trace.clientHeight > 40 ? Math.max(0, trace.scrollHeight - trace.clientHeight) : 0;
+          const foveaOver = isPhone
+            ? Math.max(0, fovea.scrollHeight - fovea.clientHeight)
+            : Math.max(0, fovea.scrollHeight - availH);
+          const over = Math.max(traceOver, foveaOver);
+          if (over <= 2) break;
           if (step === 0) fovea.classList.add('is-tight');
-          const ratio = Math.sqrt(availH / Math.max(availH + 1, needed));
-          scale = Math.max(0.68, Math.min(scale - 0.04, scale * ratio));
+          const basis = traceOver >= foveaOver && trace.clientHeight > 40 ? trace.clientHeight : availH;
+          const ratio = Math.sqrt(basis / (basis + over));
+          scale = Math.max(0.66, Math.min(scale - 0.04, scale * ratio));
           fovea.style.setProperty('--ai-fovea-scale', scale.toFixed(3));
-          if (scale <= 0.681) break;
+          if (scale <= 0.661) break;
         }
         trace.scrollTop = 0;
       };
