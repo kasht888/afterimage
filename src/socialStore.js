@@ -94,6 +94,7 @@ function readUserSessionTrails(dataDir, user) {
             const trItem = { title: hit.title, form: hit.form, text: hit.text };
             if (hit.source) trItem.source = hit.source;
             if (hit.residue) trItem.residue = hit.residue;
+            if (hit.essence) trItem.essence = hit.essence;
             traces.push(trItem);
             if (hit.essence) essenceParts.push(hit.essence);
           }
@@ -140,6 +141,7 @@ function readUserSessionTrails(dataDir, user) {
     const traces = recent.map((k) => {
       const text = cleanStr(k.raw_keep || k.base_proposition || k.essence || '', 800);
       const residue = cleanStr(k.essence || k.feeling_tension || '', 240);
+      const trEss = cleanStr(`${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`, 360);
       const item = {
         title: cleanStr(k.raw_keep || k.essence || 'Thought', 110),
         form: cleanStr(k.keep_form || 'passage', 20),
@@ -148,6 +150,7 @@ function readUserSessionTrails(dataDir, user) {
       const src = readSourceLabel(k.source || k.from);
       if (src) item.source = src;
       if (residue && residue.toLowerCase() !== text.toLowerCase()) item.residue = residue;
+      if (trEss) item.essence = trEss;
       return item;
     }).filter((t) => t.title || t.text);
     if (traces.length) {
@@ -459,6 +462,7 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
         avatar: tr.avatar || null,
         title: tr.title,
         summary: tr.summary,
+        essence: cleanStr(tr.essence || `${tr.title} ${tr.summary}`, 420),
         traces: tr.traces || [],
         trace_count: (tr.traces || []).length,
         saves: Number(tr.saves || 0),
@@ -495,11 +499,48 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
       delete item._rawSim;
     });
 
+    // Collect the current user's own public trails (strictly excluding private trails)
+    // so they can hover/select any public trail or trace on the center "You" dot to inspect proximity.
+    const myPublicTrails = [];
+    if (uid) {
+      const seenMy = new Set();
+      for (const tr of db.trails) {
+        if (tr.uid !== uid) continue;
+        const k = String(tr.title || '').trim().toLowerCase();
+        seenMy.add(k);
+        myPublicTrails.push({
+          id: tr.id,
+          title: cleanStr(tr.title, 80),
+          summary: cleanStr(tr.summary, 220),
+          essence: cleanStr(tr.essence || `${tr.title} ${tr.summary}`, 480),
+          traces: (tr.traces || []).slice(0, 18),
+          created_at: tr.created_at,
+        });
+      }
+      const meUser = userMap.get(uid);
+      if (meUser) {
+        for (const tr of readUserSessionTrails(dataDir, meUser)) {
+          const k = String(tr.title || '').trim().toLowerCase();
+          if (seenMy.has(k)) continue;
+          seenMy.add(k);
+          myPublicTrails.push({
+            id: tr.id,
+            title: tr.title,
+            summary: tr.summary,
+            essence: cleanStr(tr.essence || `${tr.title} ${tr.summary}`, 480),
+            traces: (tr.traces || []).slice(0, 18),
+            created_at: tr.created_at,
+          });
+        }
+      }
+    }
+
     const activeUids = new Set(scored.map((t) => t.uid));
     return {
       trails: scored.slice(0, 60),
       following,
       myPublicIds,
+      myPublicTrails,
       stats: {
         users: realUsers.length,
         explorers: activeUids.size,

@@ -18,6 +18,53 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const MAX_SATELLITES = 5;
 
+  const ESSENCE_STOP = new Set([
+    'the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about',
+    'have', 'has', 'had', 'were', 'was', 'are', 'been', 'being', 'will', 'would', 'could',
+    'should', 'just', 'like', 'more', 'most', 'some', 'such', 'only', 'also', 'very', 'than',
+    'then', 'when', 'where', 'what', 'which', 'while', 'who', 'how', 'why', 'not', 'but',
+    'out', 'off', 'all', 'any', 'can', 'her', 'his', 'him', 'she', 'they', 'them', 'their',
+    'our', 'your', 'you', 'its', 'one', 'two', 'still', 'even', 'much', 'way', 'through',
+    'between', 'after', 'before', 'without', 'within', 'there', 'here', 'each', 'other',
+    'same', 'own', 'thing', 'things', 'something', 'someone', 'nothing', 'everything',
+    'underneath', 'instance', 'both', 'leap', 'kept', 'afterimage',
+  ]);
+  function stemEssence(w) {
+    let s = String(w || '').toLowerCase();
+    if (s.length > 5 && s.endsWith('ingly')) s = s.slice(0, -5);
+    else if (s.length > 5 && s.endsWith('ness')) s = s.slice(0, -4);
+    else if (s.length > 5 && s.endsWith('ment')) s = s.slice(0, -4);
+    else if (s.length > 4 && s.endsWith('ing')) s = s.slice(0, -3);
+    else if (s.length > 4 && s.endsWith('ion')) s = s.slice(0, -3);
+    else if (s.length > 4 && s.endsWith('ed')) s = s.slice(0, -2);
+    else if (s.length > 4 && s.endsWith('ly')) s = s.slice(0, -2);
+    else if (s.length > 3 && s.endsWith('es')) s = s.slice(0, -2);
+    else if (s.length > 3 && s.endsWith('s')) s = s.slice(0, -1);
+    return s;
+  }
+  function essenceMap(text) {
+    const raw = String(text || '').toLowerCase().match(/[a-z]{3,}/g) || [];
+    const m = new Map();
+    for (const w of raw) {
+      if (ESSENCE_STOP.has(w)) continue;
+      const st = stemEssence(w);
+      if (st.length >= 3 && !ESSENCE_STOP.has(st)) m.set(st, (m.get(st) || 0) + 1);
+    }
+    return m;
+  }
+  function essenceCosine(mapA, mapB) {
+    if (!mapA?.size || !mapB?.size) return 0;
+    let dot = 0, normA = 0, normB = 0;
+    for (const [k, va] of mapA) {
+      normA += va * va;
+      const vb = mapB.get(k);
+      if (vb) dot += va * vb;
+    }
+    for (const vb of mapB.values()) normB += vb * vb;
+    if (!normA || !normB) return 0;
+    return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+  }
+
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const isCosmos = () => document.body.dataset.view === 'cosmos';
@@ -114,17 +161,29 @@
       return g;
     });
     sky.appendChild(lines);
-    const meDot = document.createElement('div');
+    const meDot = document.createElement('button');
+    meDot.type = 'button';
     meDot.id = 'ai-social-me';
-    meDot.setAttribute('aria-label', 'Your recent thinking');
+    meDot.setAttribute('aria-label', 'Choose a public trail or trace to compare');
+    meDot.setAttribute('aria-haspopup', 'dialog');
+    meDot.setAttribute('aria-expanded', 'false');
     meDot.innerHTML = `
       <span class="ai-sme-ripple" aria-hidden="true"></span>
       <span class="ai-sme-halo" aria-hidden="true"></span>
+      <span class="ai-sme-ring" aria-hidden="true"></span>
       <span class="ai-sme-core" aria-hidden="true"></span>
       <span class="ai-sme-lbl" aria-hidden="true">You</span>
     `;
     sky.appendChild(meDot);
     document.body.appendChild(sky);
+
+    const mePicker = document.createElement('div');
+    mePicker.id = 'ai-me-picker';
+    mePicker.dataset.open = 'false';
+    mePicker.setAttribute('role', 'dialog');
+    mePicker.setAttribute('aria-label', 'Choose a public trail or trace');
+    mePicker.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(mePicker);
 
     const card = document.createElement('div');
     card.id = 'ai-social-card';
@@ -163,8 +222,16 @@
     } catch {}
     document.body.dataset.socialArrange = arrangement;
 
-    let nodes = [];    // one per public trail: { tr, el, nx, ny, x, y, placed, far, person }
+    let nodes = [];    // one per public trail: { tr, el, nx, ny, x, y, placed, far, person, baseProximity, baseMatch, baseFar, essMap }
     let persons = [];  // one per author: { uid, username, el, nodes, best }
+    let myServerPublicTrails = [];
+    let myCatalog = { trails: [], traces: [] };
+    let pickerTab = 'trails'; // 'trails' | 'traces'
+    let pinnedLens = null;    // locked public trail or trace chosen on "You"
+    let previewLens = null;   // live hover preview inside #ai-me-picker
+    let pickerOpen = false;
+    let pickerOpenTimer = 0;
+    let pickerCloseTimer = 0;
     let focus = null;  // node whose hover card is open
     let pinned = false;
     let echoId = null; // personal thought the cursor is resting on
@@ -297,6 +364,352 @@
       }
     }
 
+    /* ── Public Trail / Trace Center Lens ("You" hover & picker) ── */
+    function collectMyPublicCatalog() {
+      const trails = [];
+      const traces = [];
+      const seenTrail = new Set();
+      const seenTrace = new Set();
+
+      const addTrail = (id, title, rawTraces, essenceText) => {
+        const cleanTitle = String(title || '').trim();
+        if (!cleanTitle) return;
+        const tk = cleanTitle.toLowerCase();
+        if (seenTrail.has(tk)) return;
+        seenTrail.add(tk);
+
+        const cleanTraces = [];
+        for (let i = 0; i < (rawTraces || []).length; i++) {
+          const t = rawTraces[i];
+          const tTitle = String(t?.title || t?.text || '').replace(/\s+/g, ' ').trim();
+          const tText = String(t?.text || t?.lit || t?.body || tTitle).replace(/\s+/g, ' ').trim();
+          if (!tTitle && !tText) continue;
+          const tEss = `${tTitle} ${tText} ${t?.essence || ''} ${t?.residue || t?.res || ''}`.trim();
+          const traceItem = {
+            kind: 'trace',
+            id: `${id}::${i}`,
+            title: tTitle.slice(0, 84),
+            text: tText.slice(0, 220),
+            form: String(t?.form || t?.formKey || '').trim(),
+            trailTitle: cleanTitle,
+            essence: tEss,
+            essMap: essenceMap(tEss),
+          };
+          cleanTraces.push(traceItem);
+          const trk = tTitle.toLowerCase().slice(0, 64);
+          if (!seenTrace.has(trk)) {
+            seenTrace.add(trk);
+            traces.push(traceItem);
+          }
+        }
+
+        const fullEss = `${cleanTitle} ${essenceText || ''} ${cleanTraces.map((x) => x.essence).join(' ')}`.trim();
+        trails.push({
+          kind: 'trail',
+          id: String(id || tk),
+          title: cleanTitle.slice(0, 80),
+          traceCount: cleanTraces.length,
+          essence: fullEss,
+          essMap: essenceMap(fullEss),
+        });
+      };
+
+      // Collect locally private trail titles first so freshly-privatized trails never leak from server cache
+      const localPrivateTitles = new Set();
+      let localSeqs = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem('afterimage.sequences') || '[]');
+        if (Array.isArray(parsed)) {
+          localSeqs = parsed;
+          for (const s of parsed) {
+            if (s && s.visibility === 'private' && s.title) {
+              localPrivateTitles.add(String(s.title).trim().toLowerCase());
+            }
+          }
+        }
+      } catch {}
+
+      // 1. Server-synced public trails for current user (excludes private & freshly privatized trails)
+      for (const tr of myServerPublicTrails || []) {
+        const tk = String(tr?.title || '').trim().toLowerCase();
+        if (tk && localPrivateTitles.has(tk)) continue;
+        addTrail(tr.id, tr.title, tr.traces || [], `${tr.summary || ''} ${tr.essence || ''}`);
+      }
+
+      // 2. Local saved public trails (respects visibility !== 'private' toggled in Trails page)
+      try {
+        const localT = JSON.parse(localStorage.getItem('afterimage.localTraces') || '{}');
+        const liveT = window.__AI?.T || {};
+        if (localSeqs.length) {
+          localSeqs.forEach((s, idx) => {
+            if (!s || s.visibility === 'private') return;
+            const itemIds = Array.isArray(s.items) ? s.items : [];
+            const resolved = itemIds.map((nid) => {
+              const n = liveT[nid] || localT[nid];
+              if (!n) return null;
+              return {
+                title: n.title || n.text || n.lit || '',
+                text: n.text || n.lit || n.body || n.title || '',
+                form: n.form || n.formKey || '',
+                essence: `${n.res || n.residue || ''} ${n.meta?.essence || ''} ${n.meta?.feeling || ''} ${n.meta?.base || ''}`,
+              };
+            }).filter(Boolean);
+            addTrail(`loc_${idx}_${s.title || ''}`, s.title || resolved[0]?.title || 'Untitled trail', resolved, '');
+          });
+        }
+      } catch {}
+
+      myCatalog = { trails, traces };
+      return myCatalog;
+    }
+
+    function activeLens() {
+      return previewLens || pinnedLens || null;
+    }
+
+    function updateMeDotLabel() {
+      const lbl = meDot.querySelector('.ai-sme-lbl');
+      const lens = activeLens();
+      meDot.classList.toggle('has-lens', Boolean(lens));
+      if (!lbl) return;
+      if (lens) {
+        const short = lens.title.length > 26 ? `${lens.title.slice(0, 25)}…` : lens.title;
+        lbl.textContent = short;
+      } else {
+        lbl.textContent = 'You';
+      }
+    }
+
+    function applyCenterLens(lens, { pulse = false } = {}) {
+      if (!nodes.length) {
+        updateMeDotLabel();
+        return;
+      }
+      if (!lens) {
+        nodes.forEach((n) => {
+          n.tr.proximity = n.baseProximity;
+          n.tr.match = n.baseMatch;
+          n.far = n.baseFar;
+          n.el.style.setProperty('--s', (1.3 - (n.far - 1) * 0.13).toFixed(2));
+          n.el.classList.remove('is-near-lens', 'is-far-lens');
+        });
+      } else {
+        const lMap = lens.essMap || essenceMap(lens.essence || lens.title);
+        const scored = nodes.map((n) => {
+          const trailSim = essenceCosine(lMap, n.essMap);
+          let bestTraceSim = 0;
+          for (const tm of n.traceMaps) {
+            const ts = essenceCosine(lMap, tm);
+            if (ts > bestTraceSim) bestTraceSim = ts;
+          }
+          const sim = Math.max(trailSim, bestTraceSim * 0.92);
+          return { n, sim };
+        });
+        scored.sort((a, b) => b.sim - a.sim || (a.n.baseProximity - b.n.baseProximity));
+        const total = scored.length;
+        scored.forEach(({ n, sim }, idx) => {
+          const rankNorm = total > 1 ? idx / (total - 1) : 0.22;
+          const absDist = clamp(1 - sim * 1.55, 0.14, 0.96);
+          const prox = clamp(absDist * 0.58 + (0.16 + rankNorm * 0.8) * 0.42, 0.16, 0.96);
+          n.tr.proximity = Number(prox.toFixed(2));
+          n.tr.match = Number(clamp(sim * 1.7, 0.08, 0.99).toFixed(2));
+          n.far = farOf(n.tr);
+          n.el.style.setProperty('--s', (1.36 - (n.far - 1) * 0.14).toFixed(2));
+          n.el.classList.toggle('is-near-lens', n.far <= 2);
+          n.el.classList.toggle('is-far-lens', n.far >= 4);
+        });
+      }
+      persons.forEach((p) => {
+        p.best = p.nodes.reduce((m, n) => Math.max(m, Number(n.tr.match) || 0), 0);
+      });
+      persons.sort((a, b) => b.best - a.best).forEach((p, i) => { p.slot = i; });
+      glideUntil = performance.now() + 920;
+      document.body.classList.toggle('ai-soc-lens-active', Boolean(lens));
+      updateMeDotLabel();
+      if (pulse) {
+        meDot.classList.remove('is-pulse');
+        void meDot.offsetWidth;
+        meDot.classList.add('is-pulse');
+      }
+    }
+
+    function positionMePicker() {
+      if (!pickerOpen) return;
+      if (isPhone()) {
+        mePicker.style.transform = '';
+        return;
+      }
+      const W = window.innerWidth || 1280;
+      const H = window.innerHeight || 800;
+      const pw = mePicker.offsetWidth || 312;
+      const ph = mePicker.offsetHeight || 320;
+      const rightSpace = W - (skyState.cx + 28);
+      const side = rightSpace >= pw + 16 ? 1 : -1;
+      const left = side > 0 ? skyState.cx + 28 : skyState.cx - 28 - pw;
+      const top = clamp(skyState.cy - ph * 0.42, 72, Math.max(72, H - 102 - ph));
+      mePicker.style.transform = `translate3d(${Math.round(clamp(left, 14, W - pw - 14))}px, ${Math.round(top)}px, 0)`;
+      mePicker.style.setProperty('--ox', side > 0 ? '0%' : '100%');
+    }
+
+    function countCloseMatches(item) {
+      if (!nodes.length || !item) return 0;
+      const lMap = item.essMap || essenceMap(item.essence || item.title);
+      let c = 0;
+      for (const n of nodes) {
+        let s = essenceCosine(lMap, n.essMap);
+        for (const tm of n.traceMaps) {
+          const ts = essenceCosine(lMap, tm) * 0.92;
+          if (ts > s) s = ts;
+        }
+        if (s >= 0.14) c++;
+      }
+      return c;
+    }
+
+    function renderMePicker() {
+      collectMyPublicCatalog();
+      const list = pickerTab === 'traces' ? myCatalog.traces : myCatalog.trails;
+      mePicker.innerHTML = `
+        <div class="ai-mp-head">
+          <div class="ai-mp-title-row">
+            <span class="ai-mp-kicker">Compare from</span>
+            ${pinnedLens ? '<button type="button" class="ai-mp-reset" data-mp-reset="1">Reset</button>' : ''}
+          </div>
+          <div class="ai-mp-tabs" role="tablist" aria-label="Public trails or traces">
+            <button type="button" role="tab" data-mp-tab="trails" aria-selected="${pickerTab === 'trails'}">Public trails <span>${myCatalog.trails.length}</span></button>
+            <button type="button" role="tab" data-mp-tab="traces" aria-selected="${pickerTab === 'traces'}">Traces <span>${myCatalog.traces.length}</span></button>
+          </div>
+        </div>
+        ${pinnedLens ? `<div class="ai-mp-active">Active: <strong>${esc(pinnedLens.title)}</strong></div>` : ''}
+        <div class="ai-mp-list" role="listbox" aria-label="Your public ${pickerTab}">
+          ${list.length ? list.map((item, idx) => {
+            const isPinned = Boolean(pinnedLens && pinnedLens.kind === item.kind && pinnedLens.id === item.id);
+            const closeN = countCloseMatches(item);
+            const sub = item.kind === 'trail'
+              ? `${item.traceCount} ${item.traceCount === 1 ? 'trace' : 'traces'}`
+              : [item.form, item.trailTitle].filter(Boolean).join(' · ');
+            return `
+              <button type="button" class="ai-mp-item${isPinned ? ' is-pinned' : ''}" role="option" aria-selected="${isPinned}" data-mp-idx="${idx}">
+                <span class="ai-mp-item-main">
+                  <strong class="ai-mp-item-title">${esc(item.title)}</strong>
+                  ${sub ? `<span class="ai-mp-item-sub">${esc(sub)}</span>` : ''}
+                </span>
+                ${closeN > 0 ? `<span class="ai-mp-near">${closeN} near</span>` : ''}
+              </button>
+            `;
+          }).join('') : `
+            <p class="ai-mp-empty">No public ${pickerTab} yet. Switch any trail to Public in Trails to see how close it sits to others here.</p>
+          `}
+        </div>
+      `;
+      requestAnimationFrame(positionMePicker);
+    }
+
+    function openMePicker() {
+      clearTimeout(pickerOpenTimer);
+      clearTimeout(pickerCloseTimer);
+      if (modalState) return;
+      closeFocus();
+      pickerOpen = true;
+      meDot.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('ai-me-picker-open');
+      renderMePicker();
+      mePicker.dataset.open = 'true';
+      mePicker.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeMePicker() {
+      clearTimeout(pickerOpenTimer);
+      clearTimeout(pickerCloseTimer);
+      if (!pickerOpen) return;
+      pickerOpen = false;
+      meDot.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('ai-me-picker-open');
+      mePicker.dataset.open = 'false';
+      mePicker.setAttribute('aria-hidden', 'true');
+      if (previewLens) {
+        previewLens = null;
+        applyCenterLens(pinnedLens);
+      }
+    }
+
+    meDot.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    meDot.addEventListener('pointerenter', (ev) => {
+      if (ev.pointerType === 'touch' || modalState) return;
+      clearTimeout(pickerCloseTimer);
+      if (pickerOpen) return;
+      clearTimeout(pickerOpenTimer);
+      pickerOpenTimer = setTimeout(openMePicker, 130);
+    });
+    meDot.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      clearTimeout(pickerOpenTimer);
+      clearTimeout(pickerCloseTimer);
+      pickerCloseTimer = setTimeout(closeMePicker, 240);
+    });
+    meDot.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      haptic('tick');
+      if (pickerOpen) closeMePicker();
+      else openMePicker();
+    });
+
+    mePicker.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    mePicker.addEventListener('wheel', (ev) => ev.stopPropagation(), { passive: true });
+    mePicker.addEventListener('pointerenter', () => clearTimeout(pickerCloseTimer));
+    mePicker.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      if (previewLens) {
+        previewLens = null;
+        applyCenterLens(pinnedLens);
+      }
+      clearTimeout(pickerCloseTimer);
+      pickerCloseTimer = setTimeout(closeMePicker, 220);
+    });
+    mePicker.addEventListener('pointerover', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      const row = ev.target.closest('button[data-mp-idx]');
+      if (!row) return;
+      const list = pickerTab === 'traces' ? myCatalog.traces : myCatalog.trails;
+      const item = list[Number(row.dataset.mpIdx)];
+      if (!item || (previewLens && previewLens.id === item.id && previewLens.kind === item.kind)) return;
+      previewLens = item;
+      applyCenterLens(item);
+    });
+    mePicker.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const tabBtn = ev.target.closest('button[data-mp-tab]');
+      if (tabBtn) {
+        const next = tabBtn.dataset.mpTab === 'traces' ? 'traces' : 'trails';
+        if (next !== pickerTab) {
+          pickerTab = next;
+          haptic('tick');
+          renderMePicker();
+        }
+        return;
+      }
+      if (ev.target.closest('[data-mp-reset]')) {
+        haptic('tick');
+        pinnedLens = null;
+        previewLens = null;
+        applyCenterLens(null, { pulse: true });
+        renderMePicker();
+        return;
+      }
+      const row = ev.target.closest('button[data-mp-idx]');
+      if (row) {
+        const list = pickerTab === 'traces' ? myCatalog.traces : myCatalog.trails;
+        const item = list[Number(row.dataset.mpIdx)];
+        if (!item) return;
+        haptic('mid');
+        const already = pinnedLens && pinnedLens.kind === item.kind && pinnedLens.id === item.id;
+        pinnedLens = already ? null : item;
+        previewLens = null;
+        applyCenterLens(pinnedLens, { pulse: true });
+        closeMePicker();
+      }
+    });
+
     /* ── Building the sky ─────────────────────────────────────── */
     function build(trails) {
       nodes.forEach((n) => n.el.remove());
@@ -321,7 +734,23 @@
           <span class="ai-ss-body" aria-hidden="true"><span class="ai-ss-glow"></span><span class="ai-ss-core"></span></span>
           <span class="ai-ss-tag" aria-hidden="true"><b>@${esc(tr.username)}</b>${esc(tr.title)}</span>
         `;
-        const node = { tr, el, far, nx: 0, ny: 0, x: 0, y: 0, placed: false, person: null };
+        const essFull = `${tr.title || ''} ${tr.summary || ''} ${tr.essence || ''} ${(tr.traces || []).map((t) => `${t.title || ''} ${t.text || ''}`).join(' ')}`;
+        const node = {
+          tr,
+          el,
+          far,
+          baseProximity: typeof tr.proximity === 'number' ? tr.proximity : 0.6,
+          baseMatch: Number(tr.match) || 0.2,
+          baseFar: far,
+          essMap: essenceMap(essFull),
+          traceMaps: (tr.traces || []).slice(0, 12).map((t) => essenceMap(`${t.title || ''} ${t.text || ''} ${t.essence || ''}`)),
+          nx: 0,
+          ny: 0,
+          x: 0,
+          y: 0,
+          placed: false,
+          person: null,
+        };
         el.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'touch') hoverIn(node); });
         el.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') hoverOut(); });
         el.addEventListener('focus', () => { if (el.matches(':focus-visible') && !modalState) openFocus(node, true); });
@@ -407,6 +836,7 @@
     function openFocus(node, pin) {
       clearTimeout(openTimer);
       clearTimeout(closeTimer);
+      closeMePicker();
       if (pin) pinned = true;
       if (focus === node) return;
       focus = node;
@@ -485,7 +915,18 @@
       ].filter(Boolean).join(' · ');
       const pips = [1, 2, 3, 4, 5].map((k) => `<i${k <= (6 - node.far) ? ' class="on"' : ''}></i>`).join('');
       const alignWords = ['Closely aligned today', 'Close to your thinking', 'Midway from yours', 'Different direction', 'Far from your thinking'];
-      const alignLine = alignWords[clamp(node.far - 1, 0, 4)];
+      const curLens = activeLens();
+      const lensShort = curLens ? (curLens.title.length > 26 ? `${curLens.title.slice(0, 25)}…` : curLens.title) : '';
+      const lensWords = curLens
+        ? [
+            `Very close to “${lensShort}”`,
+            `Close to “${lensShort}”`,
+            `Midway from “${lensShort}”`,
+            `Different from “${lensShort}”`,
+            `Far from “${lensShort}”`,
+          ]
+        : alignWords;
+      const alignLine = lensWords[clamp(node.far - 1, 0, 4)];
 
       card.innerHTML = `
         <div class="ai-sc-head">
@@ -535,6 +976,7 @@
 
     function openModalShell() {
       closeFocus();
+      closeMePicker();
       document.body.classList.add('ai-soc-modal-open');
       modalBackdrop.dataset.open = 'true';
       modalBackdrop.setAttribute('aria-hidden', 'false');
@@ -573,7 +1015,18 @@
       const totalPad = pad2(traces.length);
       const pips = [1, 2, 3, 4, 5].map((k) => `<i${k <= (6 - computedFar) ? ' class="on"' : ''}></i>`).join('');
       const alignWords = ['Closely aligned today', 'Close to your thinking', 'Midway from yours', 'Different direction', 'Far from your thinking'];
-      const alignLine = alignWords[clamp(computedFar - 1, 0, 4)];
+      const curLens = activeLens();
+      const lensShort = curLens ? (curLens.title.length > 32 ? `${curLens.title.slice(0, 31)}…` : curLens.title) : '';
+      const lensWords = curLens
+        ? [
+            `Very close to “${lensShort}”`,
+            `Close to “${lensShort}”`,
+            `Midway from “${lensShort}”`,
+            `Different from “${lensShort}”`,
+            `Far from “${lensShort}”`,
+          ]
+        : alignWords;
+      const alignLine = lensWords[clamp(computedFar - 1, 0, 4)];
       const when = relTime(tr.created_at);
       const myUid = window.__AI?.user?.uid || '';
       const isMine = Boolean(myUid && tr.uid === myUid);
@@ -1021,7 +1474,7 @@
       const active = layer === 'social' && isCosmos();
       if (!active) { rafId = 0; return; }
       rafId = requestAnimationFrame(frame);
-      if (document.hidden || !nodes.length) { lastT = now; return; }
+      if (document.hidden) { lastT = now; return; }
       let dt = (now - lastT) / 1000;
       lastT = now;
       if (!(dt > 0) || dt > 0.05) dt = 0.016;
@@ -1031,6 +1484,10 @@
       const W = window.innerWidth, H = window.innerHeight;
       sky.style.setProperty('--z', Math.min(1.42, Math.pow(zoom, 0.24)).toFixed(3));
       meDot.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+      if (!nodes.length) {
+        if (pickerOpen && !isPhone()) positionMePicker();
+        return;
+      }
       const targets = nodes.map((n, i) => targetFor(n, i));
       relax(targets);
       // Arrangement changes glide; ordinary frames track the camera zoom & pan 1:1
@@ -1072,6 +1529,7 @@
       }
 
       if (focus) drawFocus(W, H);
+      if (pickerOpen && !isPhone()) positionMePicker();
     }
 
     function drawFocus(W, H) {
@@ -1121,7 +1579,9 @@
         clearTimeout(slow);
         if (seq !== loadSeq || layer !== 'social' || !isCosmos()) return;
         const trails = Array.isArray(data?.trails) ? data.trails : [];
+        myServerPublicTrails = Array.isArray(data?.myPublicTrails) ? data.myPublicTrails : [];
         build(trails);
+        if (pinnedLens) applyCenterLens(pinnedLens);
         setStatus(nodes.length ? '' : 'No public trails yet. Set one of yours to Public in Trails and it will show up here for others.');
       } catch {
         clearTimeout(slow);
@@ -1142,7 +1602,12 @@
       }
       loadSeq++;
       closeFocus();
+      closeMePicker();
       closeModal();
+      pinnedLens = null;
+      previewLens = null;
+      document.body.classList.remove('ai-soc-lens-active');
+      updateMeDotLabel();
       setEcho(null);
       setStatus('');
       setCount(0);
@@ -1194,10 +1659,12 @@
 
     document.addEventListener('click', (ev) => {
       if (focus && !ev.target.closest('#ai-social-card, .ai-soc-star')) closeFocus();
+      if (pickerOpen && !ev.target.closest('#ai-me-picker, #ai-social-me')) closeMePicker();
     });
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') {
         if (modalState) { ev.stopPropagation(); closeModal(); return; }
+        if (pickerOpen) { ev.stopPropagation(); closeMePicker(); return; }
         if (focus) { ev.stopPropagation(); closeFocus(); }
       }
     }, true);

@@ -49,6 +49,7 @@
     transition: opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1);
   }
   body.ai-soc-focus header .auth-bar,
+  body.ai-me-picker-open header .auth-bar,
   body.ai-soc-modal-open header .auth-bar,
   body:has(.auth-backdrop[data-open="true"]) header .auth-bar,
   body:has(.auth-backdrop[data-open="true"]) header .auth-bar * {
@@ -713,9 +714,29 @@
   .ai-sp-trail { padding: 12px 14px; border-radius: 14px; }
   .ai-sp-tr-title { font-size: 20px; }
 
+  /* Center "You" Public Trail / Trace comparison picker adapts to a phone bottom sheet */
+  #ai-me-picker {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 74px);
+    width: auto;
+    max-height: min(56vh, 380px);
+    scale: 1;
+    translate: 0 16px;
+    transform-origin: 50% 100%;
+    transition: opacity 0.16s ease, translate 0.22s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.22s;
+  }
+  #ai-me-picker[data-open="true"] {
+    translate: 0 0;
+    transition: opacity 0.2s ease, translate 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+  }
+
   /* An open trail card or window owns the screen: both bars step back */
   body.ai-soc-focus #ai-soc-arrange,
   body.ai-soc-focus #ai-cosmos-rail,
+  body.ai-me-picker-open #ai-soc-arrange,
+  body.ai-me-picker-open #ai-cosmos-rail,
   body.ai-soc-modal-open #ai-soc-arrange,
   body.ai-soc-modal-open #ai-cosmos-rail {
     opacity: 0;
