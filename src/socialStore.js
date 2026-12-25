@@ -320,15 +320,16 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
     return next;
   }
 
-  function getSocialCosmos({ uid = null, userEssence = '', userTraces = [] } = {}) {
+  function getSocialCosmos({ uid = null, dailyEssence = '', userEssence = '', userTraces = [] } = {}) {
     const db = load();
     const realUsers = auth?.listPublicUsers ? auth.listPublicUsers() : [];
     const userMap = new Map(realUsers.map((u) => [u.uid, u]));
 
-    // 1. Explicitly published trails hydrated with live user profile (skip deleted users)
+    // 1. Explicitly published trails hydrated with live user profile (skip deleted users & current user's own trails)
     const merged = [];
     const seenKeys = new Set();
     for (const tr of db.trails) {
+      if (uid && tr.uid === uid) continue;
       const liveUser = userMap.get(tr.uid);
       if (userMap.size > 0 && !liveUser) continue;
       const key = `${tr.uid}::${String(tr.title || '').trim().toLowerCase()}`;
@@ -342,9 +343,10 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
       });
     }
 
-    // 2. Real registered users' trails from their sessions/u_<uid>/ directories (skips private trails)
+    // 2. Real registered users' trails from their sessions/u_<uid>/ directories (skips private & current user's own trails)
     const sessionTrails = scanRealUserTrails(realUsers);
     for (const tr of sessionTrails) {
+      if (uid && tr.uid === uid) continue;
       const key = `${tr.uid}::${String(tr.title || '').trim().toLowerCase()}`;
       if (seenKeys.has(key)) continue;
       seenKeys.add(key);
@@ -367,33 +369,39 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
       return ((h >>> 0) % 3600) / 3600 * Math.PI * 2;
     };
 
-    // Rank real trails by essence proximity + collective resonance gravity + best personal anchor trace
+    // Rank other people's trails by daily/recent activity alignment + essence resonance
     const scored = merged.map((tr) => {
       const trEss = `${tr.title} ${tr.summary} ${tr.essence}`;
-      let bestSim = userEssence ? essenceSimilarity(userEssence, trEss) : 0.22;
+      const dailySim = dailyEssence ? essenceSimilarity(dailyEssence, trEss) : 0;
+      const overallSim = userEssence ? essenceSimilarity(userEssence, trEss) : 0.18;
       let anchorId = null;
       let anchorTitle = '';
+      let topTraceSim = 0;
       const nearby = [];
       if (Array.isArray(userTraces) && userTraces.length) {
-        let topTraceSim = -1;
-        for (const ut of userTraces) {
-          const s = essenceSimilarity(`${ut.title || ''} ${ut.essence || ''} ${ut.text || ''}`, trEss);
+        let bestTrace = -1;
+        for (let idx = 0; idx < userTraces.length; idx++) {
+          const ut = userTraces[idx];
+          const recencyWeight = 0.72 + 0.38 * ((idx + 1) / userTraces.length);
+          const s = essenceSimilarity(`${ut.title || ''} ${ut.essence || ''} ${ut.text || ''}`, trEss) * recencyWeight;
           if (ut.id && s > 0.04) nearby.push({ id: ut.id, sim: Number(s.toFixed(3)) });
-          if (s > topTraceSim) {
-            topTraceSim = s;
+          if (s > bestTrace) {
+            bestTrace = s;
             anchorId = ut.id || null;
             anchorTitle = cleanStr(ut.title || ut.text || '', 68);
           }
         }
-        if (topTraceSim > bestSim) bestSim = topTraceSim;
+        topTraceSim = Math.max(0, bestTrace);
       }
+      const blendedSim = dailyEssence
+        ? Math.max(dailySim * 0.68 + overallSim * 0.32, topTraceSim * 0.8)
+        : Math.max(overallSim, topTraceSim);
 
       let resonance = 0;
       for (const other of merged) {
         if (other.id === tr.id) continue;
         resonance += essenceSimilarity(tr.essence, other.essence);
       }
-      const proximity = Math.max(0.14, Math.min(0.95, 1 - bestSim * 1.35));
       const gravity = Math.min(1, 0.32 + resonance * 0.22 + Math.min(0.35, Number(tr.saves || 0) * 0.03));
       return {
         id: tr.id,
@@ -406,24 +414,35 @@ export function createSocialStore(rootDir, { auth = null } = {}) {
         trace_count: (tr.traces || []).length,
         saves: Number(tr.saves || 0),
         is_following: following.includes(tr.uid),
-        is_mine: Boolean(uid && tr.uid === uid),
+        is_mine: false,
         published: Boolean(tr.published),
         anchor_id: anchorId,
         anchor_title: anchorTitle,
-        // Every personal trace this trail sits near, strongest first (the top one is anchor_id)
         anchors: nearby.sort((a, b) => b.sim - a.sim).slice(0, 3),
         angle: Number(hashAngle(tr.id).toFixed(3)),
-        match: Number(Math.min(0.99, Math.max(0.12, bestSim * 1.65)).toFixed(2)),
-        proximity: Number(proximity.toFixed(2)),
+        _rawSim: blendedSim,
+        match: Number(Math.min(0.99, Math.max(0.12, blendedSim * 1.65)).toFixed(2)),
+        proximity: 0.5,
         gravity: Number(gravity.toFixed(2)),
         created_at: tr.created_at,
       };
     });
 
     scored.sort((a, b) => {
-      const scoreA = a.match * 0.7 + a.gravity * 0.3 + (a.published ? 0.08 : 0);
-      const scoreB = b.match * 0.7 + b.gravity * 0.3 + (b.published ? 0.08 : 0);
+      const scoreA = a._rawSim * 0.78 + a.gravity * 0.18 + (a.published ? 0.04 : 0);
+      const scoreB = b._rawSim * 0.78 + b.gravity * 0.18 + (b.published ? 0.04 : 0);
       return scoreB - scoreA || String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    });
+
+    // Spread proximity cleanly across [0.16, 0.96] combining absolute alignment + relative rank
+    // so thoughts closest to your daily activity orbit near your center dot and divergent ones sit far out.
+    const total = scored.length;
+    scored.forEach((item, idx) => {
+      const rankNorm = total > 1 ? idx / (total - 1) : 0.22;
+      const absDist = Math.max(0.14, Math.min(0.96, 1 - item._rawSim * 1.45));
+      const prox = Math.max(0.16, Math.min(0.96, absDist * 0.55 + (0.16 + rankNorm * 0.8) * 0.45));
+      item.proximity = Number(prox.toFixed(2));
+      delete item._rawSim;
     });
 
     const activeUids = new Set(scored.map((t) => t.uid));

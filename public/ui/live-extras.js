@@ -5796,9 +5796,9 @@
         copy: 'Your path lights up across the top as you drift. Tap any star to jump back, or hit Save trail to keep the whole sequence together.',
       },
       {
-        kicker: '04 · Journals',
+        kicker: '04 · Trails',
         title: 'Browse your Trails',
-        copy: 'Slide through your traces like cards, switch to View as a trail for a vertical read, or swipe down (or tap the journal icon) to see all your notebooks.',
+        copy: 'Slide through your traces like cards, switch to View as a trail for a vertical read, or swipe down (or tap the trails icon) to see all your trails.',
       },
       {
         kicker: '05 · Cosmos',

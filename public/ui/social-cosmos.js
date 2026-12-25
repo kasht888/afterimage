@@ -36,9 +36,17 @@
     return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
-  // 1 (very near your thinking) … 5 (very far), the same scale as Drift's "How far" dial
-  function farOf(match) {
-    const m = Number(match) || 0;
+  // 1 (closest to your recent/daily activity) … 5 (most different), synced with radial proximity
+  function farOf(tr) {
+    const p = typeof tr?.proximity === 'number' ? tr.proximity : null;
+    if (p != null) {
+      if (p <= 0.30) return 1;
+      if (p <= 0.48) return 2;
+      if (p <= 0.66) return 3;
+      if (p <= 0.82) return 4;
+      return 5;
+    }
+    const m = Number(tr?.match) || 0;
     if (m >= 0.5) return 1;
     if (m >= 0.34) return 2;
     if (m >= 0.22) return 3;
@@ -106,10 +114,21 @@
       return g;
     });
     sky.appendChild(lines);
-    const anchorRing = document.createElement('span');
-    anchorRing.className = 'ai-soc-anchor';
-    anchorRing.setAttribute('aria-hidden', 'true');
-    sky.appendChild(anchorRing);
+    const convergeLayer = document.createElement('div');
+    convergeLayer.id = 'ai-soc-converge';
+    convergeLayer.setAttribute('aria-hidden', 'true');
+    sky.appendChild(convergeLayer);
+
+    const meDot = document.createElement('div');
+    meDot.id = 'ai-social-me';
+    meDot.setAttribute('aria-label', 'Your recent thinking');
+    meDot.innerHTML = `
+      <span class="ai-sme-ripple" aria-hidden="true"></span>
+      <span class="ai-sme-halo" aria-hidden="true"></span>
+      <span class="ai-sme-core" aria-hidden="true"></span>
+      <span class="ai-sme-lbl" aria-hidden="true">You</span>
+    `;
+    sky.appendChild(meDot);
     document.body.appendChild(sky);
 
     const card = document.createElement('div');
@@ -173,79 +192,110 @@
       requestAnimationFrame(placeThumb);
     }
 
-    /* ── Reading your sky ─────────────────────────────────────── */
-    function readSky() {
+    /* ── Reading your sky centre (all personal trails collapse into this single center dot) ── */
+    function capturePersonalPoints() {
       if (!thoughtsEl || !thoughtsEl.isConnected) thoughtsEl = document.getElementById('thoughts');
-      personal.clear();
-      if (!thoughtsEl) return;
+      const pts = [];
+      if (!thoughtsEl) return pts;
       const els = thoughtsEl.getElementsByClassName('thought');
-      let sx = 0, sy = 0, n = 0;
-      for (let i = 0; i < els.length; i++) {
+      for (let i = 0; i < els.length && pts.length < 26; i++) {
         const el = els[i];
         if (el.hidden) continue;
         const xy = parseXY(el);
-        if (!xy) continue;
-        if (el.dataset.id) personal.set(el.dataset.id, xy);
-        sx += xy[0];
-        sy += xy[1];
-        n++;
+        if (xy) pts.push(xy);
       }
-      skyState.count = n;
-      if (!n) {
-        skyState.cx = window.innerWidth / 2;
-        skyState.cy = window.innerHeight / 2;
-        skyState.ext = Math.min(window.innerWidth, window.innerHeight) * 0.3;
-        return;
-      }
-      const cx = sx / n, cy = sy / n;
-      let sum = 0;
-      personal.forEach((xy) => { sum += (xy[0] - cx) ** 2 + (xy[1] - cy) ** 2; });
-      skyState.cx = cx;
-      skyState.cy = cy;
-      // RMS radius of your stars: grows and shrinks with the camera, so every offset below scales with zoom
-      skyState.ext = Math.max(60, Math.sqrt(sum / n) * 1.35);
+      return pts;
     }
 
-    /* ── Where each trail belongs (in units of the sky's radius, measured from its centre) ── */
+    function readSky() {
+      const W = window.innerWidth || 1280;
+      const H = window.innerHeight || 800;
+      const topSafe = isPhone() ? 72 : 76;
+      const botSafe = isPhone() ? 168 : 112;
+      skyState.cx = W / 2;
+      skyState.cy = topSafe + (H - topSafe - botSafe) / 2;
+      skyState.ext = Math.max(96, Math.min(W * 0.43, (H - topSafe - botSafe) * 0.48));
+    }
+
+    let convergeTimer = 0;
+    function playConvergence(pts) {
+      clearTimeout(convergeTimer);
+      convergeLayer.replaceChildren();
+      readSky();
+      const { cx, cy } = skyState;
+      meDot.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+      meDot.classList.remove('is-in', 'is-pulse');
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const sample = pts.length ? pts : Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        const r = Math.min(window.innerWidth, window.innerHeight) * (0.22 + (i % 3) * 0.1);
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+      });
+      if (!reduce) {
+        sample.forEach(([sx, sy], idx) => {
+          const mote = document.createElement('span');
+          mote.className = 'ai-soc-mote';
+          const dist = Math.hypot(sx - cx, sy - cy);
+          const delay = Math.min(140, Math.round((dist / Math.max(180, skyState.ext * 1.6)) * 120));
+          mote.style.setProperty('--delay', `${delay}ms`);
+          mote.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${(0.85 + (idx % 3) * 0.2).toFixed(2)})`;
+          convergeLayer.appendChild(mote);
+        });
+        void convergeLayer.offsetWidth;
+        requestAnimationFrame(() => {
+          convergeLayer.querySelectorAll('.ai-soc-mote').forEach((m) => {
+            m.classList.add('is-merged');
+            m.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(0.25)`;
+          });
+        });
+        convergeTimer = setTimeout(() => {
+          convergeLayer.replaceChildren();
+        }, 720);
+      }
+      setTimeout(() => {
+        if (layer === 'social' && isCosmos()) {
+          meDot.classList.add('is-in', 'is-pulse');
+        }
+      }, reduce ? 0 : 190);
+    }
+
+    /* ── Radial alignment around YOUR center dot: closer = more aligned with recent/daily activity ── */
     function targetFor(node, i) {
-      const { cx, cy, ext } = skyState;
+      const { ext } = skyState;
       const tr = node.tr;
-      const prox = typeof tr.proximity === 'number' ? tr.proximity : 0.6;
+      const prox = clamp(typeof tr.proximity === 'number' ? tr.proximity : 0.6, 0.14, 0.98);
       const ang = typeof tr.angle === 'number' ? tr.angle : i * 2.39996;
+      const aspectY = isPhone() ? 0.96 : 0.84;
 
       if (arrangement === 'people' && node.person) {
         const p = node.person;
         const slotA = -Math.PI / 2 + (p.slot / Math.max(1, persons.length)) * Math.PI * 2;
-        const slotR = 1.22 + (p.slot % 2) * 0.16;
+        const pProx = clamp(1 - p.best * 1.15, 0.25, 0.95);
+        const slotR = 0.44 + pProx * 0.62;
         const px = Math.cos(slotA) * slotR;
-        const py = Math.sin(slotA) * slotR * 0.82;
+        const py = Math.sin(slotA) * slotR * aspectY;
         const k = p.nodes.indexOf(node);
         const spread = (k - (p.nodes.length - 1) / 2) * 0.62;
-        // Their trails sit on the side of the avatar that faces your sky
         const a = slotA + Math.PI + spread;
-        const r = 34 / ext;
+        const r = 32 / ext;
         return [px + Math.cos(a) * r, py + Math.sin(a) * r];
       }
 
       if (arrangement === 'far') {
-        const r = 0.3 + prox * 1.08;
-        return [Math.cos(ang) * r, Math.sin(ang) * r * 0.86];
+        const r = 0.24 + prox * 0.84;
+        return [Math.cos(ang) * r, Math.sin(ang) * r * aspectY];
       }
 
-      const a = tr.anchor_id ? personal.get(tr.anchor_id) : null;
-      if (a) {
-        const orbit = (30 + Math.pow(prox, 1.3) * 120) / 240;
-        return [(a[0] - cx) / ext + Math.cos(ang) * orbit, (a[1] - cy) / ext + Math.sin(ang) * orbit];
-      }
-      const r = 1.1 + (i % 4) * 0.13;
-      return [Math.cos(ang) * r, Math.sin(ang) * r * 0.86];
+      // Default "near": radial distance directly reflects alignment with your daily/recent thinking
+      const r = 0.24 + Math.pow(prox, 1.06) * 0.82;
+      return [Math.cos(ang) * r, Math.sin(ang) * r * aspectY];
     }
 
-    // Keep trail stars off each other and off your own stars (all in sky units)
+    // Keep trail stars off each other and clear of your center dot
     function relax(targets) {
-      const { cx, cy, ext } = skyState;
+      const { ext } = skyState;
       const minSoc = 30 / ext;
-      const minOwn = 24 / ext;
+      const minMe = 48 / ext;
       for (let pass = 0; pass < 2; pass++) {
         for (let i = 0; i < targets.length; i++) {
           const a = targets[i];
@@ -260,15 +310,11 @@
             a[0] -= dx * push; a[1] -= dy * push;
             b[0] += dx * push; b[1] += dy * push;
           }
-          if (arrangement === 'people') continue;
-          personal.forEach((xy) => {
-            let dx = a[0] - (xy[0] - cx) / ext, dy = a[1] - (xy[1] - cy) / ext;
-            let d = Math.hypot(dx, dy);
-            if (d >= minOwn) return;
-            if (d < 1e-5) { dx = 1; dy = 0; d = 1; }
-            a[0] += (dx / d) * (minOwn - d);
-            a[1] += (dy / d) * (minOwn - d);
-          });
+          let dMe = Math.hypot(a[0], a[1]);
+          if (dMe < minMe) {
+            if (dMe < 1e-5) { a[0] = minMe; a[1] = 0; }
+            else { a[0] = (a[0] / dMe) * minMe; a[1] = (a[1] / dMe) * minMe; }
+          }
         }
       }
     }
@@ -282,11 +328,13 @@
       const byUid = new Map();
       const AV = window.AfterimageAvatar;
 
-      trails.filter((tr) => !tr.is_mine).forEach((tr) => {
+      const myUid = window.__AI?.user?.uid || '';
+      const myUname = String(window.__AI?.user?.username || '').toLowerCase();
+      trails.filter((tr) => !tr.is_mine && (!myUid || tr.uid !== myUid) && (!myUname || String(tr.username || '').toLowerCase() !== myUname)).forEach((tr) => {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'ai-soc-star';
-        const far = farOf(tr.match);
+        const far = farOf(tr);
         el.style.setProperty('--s', (1.3 - (far - 1) * 0.13).toFixed(2));
         el.style.setProperty('--tw', `${(5.2 + (nodes.length * 0.83) % 3.4).toFixed(2)}s`);
         el.style.setProperty('--ph', `${(-(nodes.length * 1.37) % 6).toFixed(2)}s`);
@@ -336,7 +384,7 @@
         n.nx = targets[i][0];
         n.ny = targets[i][1];
         n.placed = true;
-        n.el.style.setProperty('--delay', `${Math.round((Math.hypot(n.nx, n.ny) / maxD) * 520)}ms`);
+        n.el.style.setProperty('--delay', `${220 + Math.round((Math.hypot(n.nx, n.ny) / maxD) * 440)}ms`);
       });
       frame(performance.now());
       requestAnimationFrame(() => {
@@ -391,9 +439,6 @@
       path.style.setProperty('--len', String(len));
       void lines.getBoundingClientRect();
       lines.classList.add('is-open');
-      anchorRing.classList.remove('is-on');
-      void anchorRing.offsetWidth;
-      if (node.tr.anchor_id && personal.has(node.tr.anchor_id)) anchorRing.classList.add('is-on');
       if (!rafId) frame(performance.now());
     }
 
@@ -407,7 +452,6 @@
       nodes.forEach((n) => n.el.classList.remove('is-focus', 'is-kin'));
       persons.forEach((p) => p.el.classList.remove('is-kin'));
       lines.classList.remove('is-open');
-      anchorRing.classList.remove('is-on');
       card.dataset.open = 'false';
       card.setAttribute('aria-hidden', 'true');
     }
@@ -433,10 +477,9 @@
       const traces = tr.traces || [];
       const theirs = node.person ? node.person.nodes.length : 1;
       const meta = [theirs > 1 ? `${theirs} public trails` : '', relTime(tr.created_at)].filter(Boolean).join(' · ');
-      const pips = [1, 2, 3, 4, 5].map((k) => `<i${k <= node.far ? ' class="on"' : ''}></i>`).join('');
-      const near = tr.anchor_title
-        ? `<p class="ai-sc-near"><span>Near your keep</span> “${esc(tr.anchor_title)}”</p>`
-        : '';
+      const pips = [1, 2, 3, 4, 5].map((k) => `<i${k <= (6 - node.far) ? ' class="on"' : ''}></i>`).join('');
+      const alignWords = ['Closely aligned today', 'Close to your thinking', 'Midway from yours', 'Different direction', 'Far from your thinking'];
+      const alignLine = alignWords[clamp(node.far - 1, 0, 4)];
 
       card.innerHTML = `
         <div class="ai-sc-head">
@@ -445,10 +488,9 @@
           <button type="button" class="ai-sc-btn" data-act="follow" aria-pressed="${tr.is_following ? 'true' : 'false'}">${tr.is_following ? 'Following' : 'Follow'}</button>
         </div>
         <h3 class="ai-sc-title">${esc(tr.title)}</h3>
-        ${near}
-        <div class="ai-sc-far" title="How far this trail is from your thinking">
+        <div class="ai-sc-far" title="Alignment with your recent activity">
           <span class="ai-sc-pips" aria-hidden="true">${pips}</span>
-          <span>${FAR_WORDS[node.far - 1]}</span>
+          <span>${esc(alignLine)}</span>
           <span class="ai-sc-count">${traces.length} ${traces.length === 1 ? 'trace' : 'traces'}</span>
         </div>
         <ol class="ai-sc-traces">
@@ -578,6 +620,7 @@
       readSky();
       const { cx, cy, ext } = skyState;
       const W = window.innerWidth, H = window.innerHeight;
+      meDot.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
       const targets = nodes.map((n, i) => targetFor(n, i));
       relax(targets);
       // Arrangement changes glide; ordinary frames track the camera exactly
@@ -607,37 +650,25 @@
           p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
         }
       } else if (arrangement === 'far') {
-        [0.3 + 0.33 * 1.08, 0.3 + 0.66 * 1.08, 0.3 + 1.08].forEach((r, i) => {
+        [0.24 + 0.30 * 0.84, 0.24 + 0.64 * 0.84, 0.24 + 0.98 * 0.84].forEach((r, i) => {
           rings[i].setAttribute('cx', cx.toFixed(1));
           rings[i].setAttribute('cy', cy.toFixed(1));
-          rings[i].setAttribute('r', (r * ext * 0.93).toFixed(1));
-          // Labels ride the ring where it is on screen: upper right on wide windows, top on tall ones
-          const R = r * ext * 0.93;
+          const R = r * ext * (isPhone() ? 0.96 : 0.92);
+          rings[i].setAttribute('r', R.toFixed(1));
           const ang = W > H ? -0.42 : -Math.PI / 2;
           ringLabels[i].setAttribute('x', (cx + Math.cos(ang) * R).toFixed(1));
-          ringLabels[i].setAttribute('y', (cy + Math.sin(ang) * R * 0.86 - 8).toFixed(1));
+          ringLabels[i].setAttribute('y', (cy + Math.sin(ang) * R * (isPhone() ? 0.96 : 0.84) - 8).toFixed(1));
         });
       }
 
       if (focus) drawFocus(W, H);
-      else if (ptrOnSky) {
-        let best = null, bestD = 26 * 26;
-        personal.forEach((xy, id) => {
-          const d = (xy[0] - ptrX) ** 2 + (xy[1] - ptrY) ** 2;
-          if (d < bestD) { bestD = d; best = id; }
-        });
-        setEcho(best);
-      } else setEcho(null);
     }
 
     function drawFocus(W, H) {
       const n = focus;
-      const tr = n.tr;
-      const anchor = tr.anchor_id ? personal.get(tr.anchor_id) : null;
-      const from = anchor || [skyState.cx, skyState.cy];
-      const vx = n.x - from[0], vy = n.y - from[1];
+      const vx = n.x - skyState.cx, vy = n.y - skyState.cy;
 
-      // The card goes on the side away from your thought; the trail unfolds up or down, leaning away from the card
+      // The card goes on the side away from center; the trail unfolds up or down, leaning away from the card
       let side = Math.abs(vx) > 8 ? Math.sign(vx) : (n.x < W / 2 ? 1 : -1);
       if (side > 0 && n.x + 30 + cardW > W - 16) side = -1;
       else if (side < 0 && n.x - 30 - cardW < 92) side = 1;
@@ -657,8 +688,6 @@
         satellites[i].setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)})`);
       }
       path.setAttribute('points', pts);
-
-      if (anchor) anchorRing.style.transform = `translate3d(${anchor[0].toFixed(1)}px, ${anchor[1].toFixed(1)}px, 0)`;
 
       if (isPhone()) {
         card.style.transform = '';
@@ -691,17 +720,26 @@
     }
 
     function setLayer(next) {
+      const was = layer;
       layer = next === 'social' ? 'social' : 'personal';
       toggle.querySelectorAll('button[data-layer]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.layer === layer)));
       placeThumb();
       const on = layer === 'social' && isCosmos();
+      const personalPts = (on && was !== 'social') ? capturePersonalPoints() : [];
       document.body.classList.toggle('ai-social-active', on);
-      if (on) { load(); return; }
+      if (on) {
+        playConvergence(personalPts);
+        load();
+        return;
+      }
       loadSeq++;
       closeFocus();
       setEcho(null);
       setStatus('');
       setCount(0);
+      clearTimeout(convergeTimer);
+      convergeLayer.replaceChildren();
+      meDot.classList.remove('is-in', 'is-pulse');
       sky.dataset.active = 'false';
       const leaving = nodes;
       const leavingPeople = persons;

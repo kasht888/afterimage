@@ -375,14 +375,25 @@ const server = http.createServer(async (req, res) => {
       const curUser = auth.getUser(req);
       const doc = ctx.store.read();
       const ledger = doc.ledger || [];
-      const userEssence = ledger.slice(-12).map((k) => `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`).join(' ');
+      const dayAgo = Date.now() - 36 * 60 * 60 * 1000;
+      const dailyItems = ledger.filter((k) => {
+        const ts = Date.parse(k.timestamp || k.created_at || '');
+        return Number.isFinite(ts) && ts >= dayAgo;
+      });
+      const recentSlice = dailyItems.length ? dailyItems.slice(-8) : ledger.slice(-4);
+      const dailyEssence = recentSlice
+        .map((k) => `${k.raw_keep || ''} ${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`)
+        .join(' ');
+      const userEssence = ledger.slice(-16)
+        .map((k) => `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`)
+        .join(' ');
       const userTraces = ledger.slice(-30).map((k) => ({
         id: k.keep_id,
         title: k.raw_keep || k.essence || '',
         essence: `${k.essence || ''} ${k.feeling_tension || ''} ${k.base_proposition || ''}`,
         text: k.raw_keep || '',
       }));
-      const data = social.getSocialCosmos({ uid: curUser?.uid || null, userEssence, userTraces });
+      const data = social.getSocialCosmos({ uid: curUser?.uid || null, dailyEssence, userEssence, userTraces });
       return send(req, res, 200, { ok: true, ...data }, 'application/json; charset=utf-8', 'no-store', cookieHdr);
     }
 
