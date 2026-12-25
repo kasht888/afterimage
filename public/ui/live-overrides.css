@@ -4101,22 +4101,74 @@ body[data-view="drift"] #ai-filter-pill {
 #ai-filter-pill button {
   position: relative;
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid transparent;
   background: transparent;
-  height: 28px;
-  padding: 0 11px;
+  width: 40px;
+  height: 30px;
+  padding: 0;
   border-radius: 999px;
-  color: var(--og-muted);
-  font: 500 11.5px/1 var(--ui, system-ui, sans-serif);
+  color: var(--og-ink);
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+#ai-filter-pill button .ai-lens-ico {
+  width: 20px;
+  height: 17.5px;
+  display: block;
+  opacity: 0.52;
+  pointer-events: none;
+  image-rendering: pixelated;
+  transition: opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1);
 }
 #ai-filter-pill button:active {
-  transform: scale(0.97);
+  transform: scale(0.95);
 }
 @media (hover: hover) {
-  #ai-filter-pill button:hover {
-    color: var(--og-ink);
+  #ai-filter-pill button:hover .ai-lens-ico {
+    opacity: 0.86;
+  }
+  #ai-filter-pill button[data-lens-tip]::before {
+    content: attr(data-lens-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    transform: translate(-50%, 4px);
+    padding: 5px 8px 4px;
+    border-radius: 0;
+    background: #0b0b10;
+    box-shadow: 0 -2px 0 0 var(--faint, #7c7a8e), 0 2px 0 0 var(--faint, #7c7a8e), -2px 0 0 0 var(--faint, #7c7a8e), 2px 0 0 0 var(--faint, #7c7a8e);
+    image-rendering: pixelated;
+    color: var(--retina, #f5f2ec);
+    font: 500 10px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+    z-index: 60;
+  }
+  #ai-filter-pill button[data-mode="academic"][data-lens-tip]::before {
+    left: auto;
+    right: 0;
+    transform: translate(0, 4px);
+  }
+  #ai-filter-pill button[data-lens-tip]:hover::before,
+  #ai-filter-pill button[data-lens-tip]:focus-visible::before {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  #ai-filter-pill button[data-mode="academic"][data-lens-tip]:hover::before,
+  #ai-filter-pill button[data-mode="academic"][data-lens-tip]:focus-visible::before {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  body.daylight #ai-filter-pill button[data-lens-tip]::before {
+    background: #ecebf0;
+    color: #16161d;
   }
 }
 #ai-filter-pill button[aria-checked="true"] {
@@ -4124,6 +4176,9 @@ body[data-view="drift"] #ai-filter-pill {
   border-color: rgba(255, 255, 255, 0.08);
   color: var(--og-ink);
   box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.32);
+}
+#ai-filter-pill button[aria-checked="true"] .ai-lens-ico {
+  opacity: 1;
 }
 #ai-filter-pill button[aria-checked="true"]::after {
   content: "";
@@ -4147,6 +4202,9 @@ body.daylight #ai-filter-pill button[aria-checked="true"] {
   border-color: rgba(22, 26, 44, 0.12);
   box-shadow: 0 2px 6px rgba(20, 24, 42, 0.06);
 }
+body.daylight #ai-filter-pill .mark8 .shade {
+  fill: rgba(22, 26, 44, 0.18);
+}
 @media (max-width: 640px) {
   #ai-filter-pill {
     right: 10px;
@@ -4154,9 +4212,13 @@ body.daylight #ai-filter-pill button[aria-checked="true"] {
     padding: 2px;
   }
   #ai-filter-pill button {
-    height: 24px;
-    padding: 0 8px;
-    font-size: 10.5px;
+    width: 36px;
+    height: 26px;
+    padding: 0;
+  }
+  #ai-filter-pill button .ai-lens-ico {
+    width: 18px;
+    height: 15.75px;
   }
 }
 

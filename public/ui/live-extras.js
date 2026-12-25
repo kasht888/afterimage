@@ -6368,17 +6368,35 @@
   }
 
   function initFilterAndProAndSocial() {
-    // 1. Open / Academic Filter Pill (Drift)
+    // 1. Open / Academic Filter Pill (Drift) — .mark8 pixel icons matching dock texture
     let filterBar = document.getElementById('ai-filter-pill');
     if (!filterBar) {
+      const LENS_MODES = [
+        [
+          'open',
+          'Open',
+          'Open — everyday & cultural lens',
+          'M5 0h5v1h-5zM3 1h9v1h-9zM2 2h4v1h-4zM8 2h5v1h-5zM2 3h4v1h-4zM9 3h4v1h-4zM1 4h6v1h-6zM10 4h4v1h-4zM1 5h2v1h-2zM5 5h2v1h-2zM9 5h5v1h-5zM1 6h2v1h-2zM5 6h2v1h-2zM9 6h5v1h-5zM1 7h2v1h-2zM6 7h2v1h-2zM10 7h4v1h-4zM1 8h2v1h-2zM6 8h2v1h-2zM11 8h3v1h-3zM2 9h2v1h-2zM6 9h1v1h-1zM11 9h2v1h-2zM2 10h3v1h-3zM10 10h3v1h-3zM3 11h9v1h-9zM5 12h5v1h-5z',
+        ],
+        [
+          'academic',
+          'Academic',
+          'Academic — papers & scholarly lens',
+          'M6 1h3v1h-3zM4 2h7v1h-7zM2 3h11v1h-11zM0 4h15v1h-15zM2 5h11v1h-11zM14 5h1v1h-1zM4 6h7v1h-7zM14 6h1v1h-1zM3 7h1v1h-1zM6 7h3v1h-3zM11 7h1v1h-1zM14 7h1v1h-1zM3 8h3v1h-3zM9 8h3v1h-3zM14 8h1v1h-1zM3 9h9v1h-9zM13 9h2v1h-2zM4 10h7v1h-7zM13 10h2v1h-2zM5 11h5v1h-5z',
+        ],
+      ];
       filterBar = document.createElement('div');
       filterBar.id = 'ai-filter-pill';
       filterBar.setAttribute('role', 'radiogroup');
       filterBar.setAttribute('aria-label', 'Reference lens');
-      filterBar.innerHTML = [
-        ['open', 'Open'],
-        ['academic', 'Academic'],
-      ].map(([id, lbl]) => `<button type="button" role="radio" data-mode="${id}" aria-checked="${activeFilterMode === id}">${lbl}</button>`).join('');
+      filterBar.innerHTML = LENS_MODES.map(([id, tip, label, d]) => (
+        `<button type="button" role="radio" data-mode="${id}" data-lens-tip="${tip}" aria-label="${label}" aria-checked="${activeFilterMode === id}">` +
+          `<svg class="mark8 ai-lens-ico" viewBox="0 0 16 14" width="20" height="17.5" shape-rendering="crispEdges" aria-hidden="true">` +
+            `<path class="shade" d="${d}" transform="translate(1 1)"/>` +
+            `<path d="${d}"/>` +
+          `</svg>` +
+        `</button>`
+      )).join('');
       document.body.appendChild(filterBar);
       filterBar.addEventListener('click', (ev) => {
         const btn = ev.target.closest('button[data-mode]');
