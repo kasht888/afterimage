@@ -242,7 +242,6 @@ body.daylight {
 
 .auth-profile-menu::after,
 .keep-type-menu::after,
-.auth-card::after,
 .ai-fb-wrap::after,
 .ai-cl-card::after,
 .ai-gd-card::after,
@@ -1980,7 +1979,11 @@ body[data-view="trails"] .glow {
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  transform: none !important; 
+  transform: none !important;
+}
+.auth-backdrop .auth-card::after {
+  content: none !important;
+  display: none !important;
 }
 .auth-backdrop .auth-head { display: block; margin-bottom: 22px; }
 .auth-backdrop .auth-tabs { gap: 28px; flex-wrap: wrap; }
