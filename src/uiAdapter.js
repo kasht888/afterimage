@@ -1,6 +1,9 @@
 // Adapts data/synthesis.md (4-lens living synthesis file) into the exact window.__AI
 // shape expected by the original Afterimage UI (../afterimage/app.html).
 import { applyEssenceAffinityLayout } from './affinity.js';
+import { stripInternalIds } from './slopFilter.js';
+
+const cleanText = (s) => stripInternalIds(s);
 
 const GLOWS = ['ember', 'rose', 'moss', 'lilac', 'tide', 'bone'];
 const FORM_FROM_KEEP = (k) => {
@@ -377,6 +380,32 @@ export function synthesisToUiState(doc, driftData = { nodes: {}, links: {}, conv
   }
 
   const AFFINITY = applyEssenceAffinityLayout(T);
+
+  // Scrub any internal keep/node IDs ("k_0019", "k 19", "[k_0019]") from every visible string before sending to UI
+  for (const node of Object.values(T)) {
+    if (!node || typeof node !== 'object') continue;
+    for (const f of ['title', 'lit', 'say', 'body', 'res', 'ctxA', 'act', 'slug', 'film', 'tag', 'tc']) {
+      if (typeof node[f] === 'string' && node[f]) node[f] = cleanText(node[f]);
+    }
+    if (Array.isArray(node.src)) node.src = node.src.map(cleanText).filter(Boolean);
+    if (Array.isArray(node.stamp)) node.stamp = node.stamp.map(cleanText).filter(Boolean);
+    if (Array.isArray(node.lines)) {
+      node.lines = node.lines.map((ln) => Array.isArray(ln) ? ln.map((v, idx) => (idx < 2 && typeof v === 'string' ? cleanText(v) : v)) : ln);
+    }
+    if (node.meta && typeof node.meta === 'object') {
+      for (const mf of ['why', 'source', 'base', 'feeling', 'domain']) {
+        if (typeof node.meta[mf] === 'string' && node.meta[mf]) node.meta[mf] = cleanText(node.meta[mf]);
+      }
+    }
+    if (node.r && typeof node.r === 'object') {
+      for (const dir of Object.keys(node.r)) {
+        if (typeof node.r[dir] === 'string' && node.r[dir]) node.r[dir] = cleanText(node.r[dir]);
+      }
+    }
+  }
+  for (const rg of Object.values(REG)) {
+    if (rg && typeof rg.name === 'string') rg.name = cleanText(rg.name) || 'Cosmos';
+  }
 
   const keepIds = ledger.map((k) => k.keep_id);
   const SEQ = keepIds.length

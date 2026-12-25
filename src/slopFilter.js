@@ -122,12 +122,30 @@ function capitalizeFirst(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+// Strip internal database/ledger IDs ("k_0019", "k 19", "[Previous Take: k_0019]", "ext_k_0019_deeper")
+export function stripInternalIds(input) {
+  let s = String(input || '');
+  if (!s) return '';
+  s = s
+    .replace(/\[(?:Previous Take:\s*)?k[_\s-]*0*\d+\]/gi, '')
+    .replace(/\(\s*(?:Previous Take:\s*)?k[_\s-]*0*\d+\s*\)/gi, '')
+    .replace(/\bext_k_\d+(?:_[a-z]+)?\b/gi, '')
+    .replace(/\bk_\d+\b/gi, '')
+    .replace(/\bk\s+0*\d{1,4}\b/gi, '')
+    .replace(/\s*·\s*·\s*/g, ' · ')
+    .replace(/^\s*[·,:-]+\s*/, '')
+    .replace(/\s*[·,:-]+\s*$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return s;
+}
+
 /**
  * Deterministic prose cleaner for Afterimage fields (essence, text, why, proof, base_proposition).
  * Pass `{ preserveAcademic: true }` for Deeper / Academic mode so legitimate scholarly terms stay intact.
  */
 export function scrubSlop(input, { preserveAcademic = false, isTitle = false } = {}) {
-  let s = String(input || '').trim();
+  let s = stripInternalIds(input);
   if (!s) return '';
 
   // Normalize em/en dashes cleanly

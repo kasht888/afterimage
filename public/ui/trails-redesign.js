@@ -854,13 +854,14 @@
     .ai-f-head-del:active {
       transform: scale(0.92);
     }
-    /* 2-Segment Sliding Liquid Glass Public | Private Switch */
+    /* Compact Icon-Only 2-Segment Sliding Liquid Glass Public | Private Switch */
     .ai-f-vis-switch {
       position: relative;
       display: inline-grid;
       grid-template-columns: 1fr 1fr;
       align-items: center;
-      height: 28px;
+      height: 30px;
+      width: 72px;
       padding: 2px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -894,26 +895,24 @@
       appearance: none;
       border: 0;
       background: transparent;
+      width: 100%;
       height: 100%;
-      padding: 0 9px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
       border-radius: 999px;
-      color: rgba(206, 204, 218, 0.56);
-      font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
-      font-size: 11px;
-      font-weight: 500;
+      color: rgba(206, 204, 218, 0.52);
       cursor: pointer;
-      white-space: nowrap;
-      transition: color 0.18s ease;
+      transition: color 0.18s ease, transform 0.14s ease;
+    }
+    .ai-f-vis-opt:active {
+      transform: scale(0.92);
     }
     .ai-f-vis-opt[aria-checked="true"] {
       color: #ffffff;
     }
     .ai-f-vis-opt:hover {
-      color: rgba(255, 255, 255, 0.9);
+      color: rgba(255, 255, 255, 0.92);
     }
 
     /* Right-hand Liquid Glass Action Controls (Search · Suggest a cut · View as a trail · Share) */
@@ -1890,16 +1889,16 @@
       .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 44px; }
       .ai-f-folders-btn { width: 36px; height: 36px; margin-bottom: 4px; padding: 0; flex: none; }
       .ai-f-topbar .ai-f-search {
-        width: 118px;
+        width: 110px;
         height: 36px;
         margin-bottom: 4px;
-        padding: 0 12px;
+        padding: 0 11px;
         gap: 6px;
         flex: none;
       }
       .ai-f-topbar .ai-f-search:focus-within,
       .ai-f-topbar .ai-f-search.has-q {
-        width: 158px;
+        width: 156px;
       }
       .ai-f-head {
         flex-direction: column;
@@ -2382,7 +2381,7 @@
         // Search bar sits right beside the all-trails icon on the trail headings topbar
         const searchLabel = document.createElement('label');
         searchLabel.className = `ai-f-search${searchQuery.trim() ? ' has-q' : ''}`;
-        searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search trails…" autocomplete="off" aria-label="Search trails" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
+        searchLabel.innerHTML = `${SEARCH_SVG}<input type="search" id="aiTrailSearch" placeholder="Search" autocomplete="off" aria-label="Search trails" /><button type="button" class="ai-f-search-clear" aria-label="Clear search" ${searchQuery.trim() ? '' : 'hidden'}>×</button>`;
         const searchInp = searchLabel.querySelector('#aiTrailSearch');
         const searchClr = searchLabel.querySelector('.ai-f-search-clear');
         searchInp.value = searchQuery;
@@ -2559,8 +2558,8 @@
         visSwitch.dataset.vis = isPrivate ? 'private' : 'public';
         visSwitch.innerHTML = `
           <span class="ai-f-vis-thumb" aria-hidden="true"></span>
-          <button type="button" role="radio" class="ai-f-vis-opt" data-v="public" aria-checked="${!isPrivate}">${GLOBE_SVG}<span>Public</span></button>
-          <button type="button" role="radio" class="ai-f-vis-opt" data-v="private" aria-checked="${isPrivate}">${LOCK_SVG}<span>Private</span></button>
+          <button type="button" role="radio" class="ai-f-vis-opt" data-v="public" aria-checked="${!isPrivate}" aria-label="Public trail" title="Public — visible in Social Cosmos">${GLOBE_SVG}</button>
+          <button type="button" role="radio" class="ai-f-vis-opt" data-v="private" aria-checked="${isPrivate}" aria-label="Private trail" title="Private — hidden from Social Cosmos">${LOCK_SVG}</button>
         `;
         const applyVis = (nextVis) => {
           const nextPriv = nextVis === 'private';
@@ -2687,8 +2686,17 @@
           if (addBtn) addBtn.textContent = '+ Add note';
         });
 
+        const scrubIdRe = /\[(?:Previous Take:\s*)?k[_\s-]*0*\d+\]|\(\s*(?:Previous Take:\s*)?k[_\s-]*0*\d+\s*\)|\bext_k_\d+(?:_[a-z]+)?\b|\bk_\d+\b|\bk\s+0*\d{1,4}\b/gi;
         items.forEach((it, idx) => {
           it.setAttribute('draggable', 'false');
+          // Scrub any stray internal keep IDs (e.g. "k_0019", "k 19") inside rendered card text
+          const tw = document.createTreeWalker(it, NodeFilter.SHOW_TEXT);
+          let tn;
+          while ((tn = tw.nextNode())) {
+            if (!tn.nodeValue || !scrubIdRe.test(tn.nodeValue)) continue;
+            scrubIdRe.lastIndex = 0;
+            tn.nodeValue = tn.nodeValue.replace(scrubIdRe, '').replace(/\s*·\s*·\s*/g, ' · ').replace(/\s{2,}/g, ' ').trim();
+          }
           // Top-right individual drift share button (distinct from trail-level Share in bottom nav)
           if (!it.querySelector('.ai-trace-share')) {
             const activeSeqS = savedSeqs[activeIdx];

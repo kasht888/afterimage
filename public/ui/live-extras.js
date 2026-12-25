@@ -451,17 +451,17 @@
         if (/\/api\/keeps$/.test(pathOnly)) {
           window.__AI_AVATAR_REACT?.('think', { duration: 15000 });
         } else if (/\/api\/drift\/(expand|stranger)$/.test(pathOnly)) {
-          window.__AI_AVATAR_REACT?.('think', { duration: 8000 });
+          window.__AI_AVATAR_REACT?.('think', { duration: 6000 });
         }
       }
       res = await origFetch(finalInput, nextInit);
       if (res.ok && method === 'POST') {
-        if (/\/api\/(trails|social\/save)$/.test(pathOnly)) {
-          window.__AI_AVATAR_REACT?.('happy', { duration: 3200 });
-        } else if (/\/api\/keeps$/.test(pathOnly)) {
+        if (/\/api\/social\/save$/.test(pathOnly)) {
           window.__AI_AVATAR_REACT?.('happy', { duration: 2800 });
-        } else if (/\/api\/drift\/stranger$/.test(pathOnly)) {
-          window.__AI_AVATAR_REACT?.('happy', { duration: 1100 });
+        } else if (/\/api\/keeps$/.test(pathOnly)) {
+          window.__AI_AVATAR_REACT?.('happy', { duration: 2600 });
+        } else if (/\/api\/drift\/(expand|stranger)$/.test(pathOnly)) {
+          window.__AI_AVATAR_REACT?.('idle');
         }
       }
     } finally {
@@ -1654,7 +1654,7 @@
 			}
 		};
 
-		// Global reactive wiring: happy on trail save/keep, thinking on swipe/drift/refresh, playful boops & glances
+		// Global reactive wiring: happy ONLY on explicit trail/keep/avatar save; thinking on active swipe/refresh/keep
 		let dragSettleTimer = 0;
 		let wasDragging = false;
 		window.addEventListener('ai:peek', (ev) => {
@@ -1677,36 +1677,37 @@
 					if (!document.querySelector('.neighbour.loading')) {
 						window.__AI_AVATAR_REACT?.('idle');
 					}
-				}, 320);
+				}, 240);
 			}
 		}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 		window.addEventListener('ai:node', () => {
 			clearTimeout(dragSettleTimer);
 			if (document.querySelector('.neighbour.loading')) {
-				window.__AI_AVATAR_REACT?.('think', { duration: 2400 });
+				window.__AI_AVATAR_REACT?.('think', { duration: 2200 });
 			} else {
-				window.__AI_AVATAR_REACT?.('happy', { duration: 950 });
+				window.__AI_AVATAR_REACT?.('idle');
 			}
 		});
 
 		document.addEventListener('click', (ev) => {
+			if (!ev.isTrusted) return;
 			const t = ev.target;
 			if (!t || !t.closest) return;
 			if (t.closest('#keep-trail, #add-trail, #sequence')) {
-				window.__AI_AVATAR_REACT?.('happy', { duration: 3200 });
+				window.__AI_AVATAR_REACT?.('happy', { duration: 3000 });
 			} else if (t.closest('#refresh-all, .neighbour .again')) {
 				const dir = t.closest('.neighbour[data-dir]')?.dataset?.dir || '';
-				window.__AI_AVATAR_REACT?.('think', { dir, duration: 2600 });
+				window.__AI_AVATAR_REACT?.('think', { dir, duration: 2400 });
 			} else if (t.closest('.neighbour[data-dir] .go')) {
 				const dir = t.closest('.neighbour[data-dir]')?.dataset?.dir || '';
-				window.__AI_AVATAR_REACT?.('think', { dir, duration: 1600 });
+				window.__AI_AVATAR_REACT?.('think', { dir, duration: 1400 });
 			}
 		}, true);
 
 		document.addEventListener('change', (ev) => {
-			if (ev.target?.closest?.('.dial')) {
-				window.__AI_AVATAR_REACT?.('think', { dir: 'stranger', duration: 2400 });
+			if (ev.isTrusted && ev.target?.closest?.('.dial')) {
+				window.__AI_AVATAR_REACT?.('think', { dir: 'stranger', duration: 2000 });
 			}
 		}, true);
 
@@ -1899,16 +1900,16 @@
 				wrap.append(trigger, menu);
 				bar.append(wrap);
 			} else {
+				if (liveBot) {
+					try { liveBot.destroy(); } catch {}
+					liveBot = null;
+				}
 				const inBtn = document.createElement("button");
 				inBtn.type = "button";
 				inBtn.className = "auth-btn";
 				inBtn.setAttribute("aria-label", "Log in");
-				inBtn.innerHTML = `<span class="auth-avatar-slot auth-guest-av" data-size="44" aria-hidden="true"></span><span class="auth-btn-lbl">Log in</span>`;
-				mountOrUpdateLiveBot(inBtn.querySelector(".auth-guest-av"), activeAvatarCode, 44);
-				inBtn.addEventListener("click", () => {
-					window.__AI_AVATAR_REACT?.('boop');
-					openModal("login");
-				});
+				inBtn.textContent = "Log in";
+				inBtn.addEventListener("click", () => openModal("login"));
 				bar.append(inBtn);
 			}
 		};
@@ -6416,6 +6417,22 @@
   }
 
   function boot() {
+    // Scrub any stray internal keep IDs ("k_0019", "k 19", "[k_0019]") from visible Drift DOM nodes
+    const scrubIdRe = /\[(?:Previous Take:\s*)?k[_\s-]*0*\d+\]|\(\s*(?:Previous Take:\s*)?k[_\s-]*0*\d+\s*\)|\bext_k_\d+(?:_[a-z]+)?\b|\bk_\d+\b|\bk\s+0*\d{1,4}\b/gi;
+    const scrubDriftIds = () => {
+      document.querySelectorAll('#trace, #arrival, #hint, #drift .neighbour .title, #drift .neighbour .meta, #thoughts .thought').forEach((rootEl) => {
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+        let tn;
+        while ((tn = walker.nextNode())) {
+          if (!tn.nodeValue || !scrubIdRe.test(tn.nodeValue)) continue;
+          scrubIdRe.lastIndex = 0;
+          tn.nodeValue = tn.nodeValue.replace(scrubIdRe, '').replace(/\s*·\s*·\s*/g, ' · ').replace(/\s{2,}/g, ' ').trim();
+        }
+      });
+    };
+    window.addEventListener('ai:node', () => requestAnimationFrame(scrubDriftIds));
+    setTimeout(scrubDriftIds, 180);
+
     initOfflineSync();
     initInAppReader();
     initFilterAndProAndSocial();
