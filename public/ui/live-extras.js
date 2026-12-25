@@ -336,7 +336,7 @@
         const q = n.title || '';
         const form = n.formKey || String(n.form || 'passage').toLowerCase();
         if (!q || (n.mine && (!src || /^(afterimage|kept|k_\d+)/i.test(src)))) return;
-        origFetch(`/api/source?q=${encodeURIComponent(q)}&src=${encodeURIComponent(src)}&form=${encodeURIComponent(form)}`).catch(() => {});
+        origFetch(`/api/source?q=${encodeURIComponent(q)}&src=${encodeURIComponent(src)}&form=${encodeURIComponent(form)}&filter=${encodeURIComponent(activeFilterMode)}`).catch(() => {});
       });
     }
   });
@@ -6033,23 +6033,34 @@
 
     const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-    const openReader = async (url, fallbackTitle = '') => {
-      if (!url) return;
+    const openReader = async (url, fallbackTitle = '', meta = null) => {
+      const rawUrl = String(url || '').trim();
+      const isHttp = /^https?:\/\//i.test(rawUrl);
+      const q = String(meta?.q || meta?.title || '').trim();
+      const src = String(meta?.src || '').trim();
+      const form = String(meta?.form || '').trim();
+      const filter = String(meta?.filter || (typeof window.__AI_GET_FILTER_MODE === 'function' ? window.__AI_GET_FILTER_MODE() : 'open')).trim();
+      if (!isHttp && !q && !src) return;
+
       const m = ensureModal();
-      activeUrl = url;
+      const reqKey = `${rawUrl}|${q}|${src}`;
+      activeUrl = reqKey;
       let host = '';
-      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+      if (isHttp) {
+        try { host = new URL(rawUrl).hostname.replace(/^www\./, ''); } catch {}
+      }
       const hostEl = m.querySelector('#ai-rd-host');
       const extEl = m.querySelector('#ai-rd-ext');
       const bodyEl = m.querySelector('#ai-rd-body');
       const scrollEl = m.querySelector('#ai-rd-scroll');
       m.querySelector('#ai-rd-keep-bar').hidden = true;
 
-      hostEl.textContent = host || 'Reader';
-      extEl.href = url;
+      hostEl.textContent = host || 'Finding source…';
+      extEl.href = isHttp ? rawUrl : '#';
+      extEl.hidden = !isHttp;
       bodyEl.innerHTML = `
-        <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host || 'Loading…')}</h2>
-        <p class="ai-rd-loading">Opening inside Afterimage…</p>
+        <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || q || host || 'Loading…')}</h2>
+        <p class="ai-rd-loading">${isHttp ? 'Opening inside Afterimage…' : 'Finding a readable reference…'}</p>
       `;
       scrollEl.scrollTop = 0;
       m.dataset.open = 'true';
@@ -6057,25 +6068,41 @@
       try { window.__AI_HAPTIC?.('tick'); } catch {}
 
       try {
-        const res = await origFetch(`/api/reader?url=${encodeURIComponent(url)}`);
+        const params = new URLSearchParams();
+        if (isHttp) params.set('url', rawUrl);
+        if (q) params.set('q', q);
+        if (src) params.set('src', src);
+        if (form) params.set('form', form);
+        if (filter) params.set('filter', filter);
+        const res = await origFetch(`/api/reader?${params.toString()}`);
         const data = await res.json().catch(() => null);
-        if (activeUrl !== url || m.dataset.open !== 'true') return;
+        if (activeUrl !== reqKey || m.dataset.open !== 'true') return;
         if (!data || !data.ok) {
+          extEl.hidden = true;
           bodyEl.innerHTML = `
-            <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host)}</h2>
-            <p class="ai-rd-desc">This page couldn’t be extracted into reader view.</p>
-            <a class="ai-rd-open-cta" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original page ↗</a>
+            <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || q || host || 'Unavailable')}</h2>
+            <p class="ai-rd-desc">${esc(data?.error || 'No verified readable source was found for this trace yet.')}</p>
           `;
           return;
         }
-        hostEl.textContent = data.site || data.host || host;
-        extEl.href = data.url || url;
+        const finalHref = /^https?:\/\//i.test(data.url || '') ? data.url : (isHttp ? rawUrl : '');
+        hostEl.textContent = data.site || data.host || host || 'Reader';
+        if (finalHref) {
+          extEl.href = finalHref;
+          extEl.hidden = false;
+        } else {
+          extEl.hidden = true;
+        }
 
         const imgHtml = data.image
           ? `<img class="ai-rd-img" src="${esc(data.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />`
           : '';
         const metaParts = [data.site || data.host, data.author].filter(Boolean);
+        if (data.recoveredFrom) metaParts.push('Live source · original link unavailable');
         const metaHtml = metaParts.length ? `<div class="ai-rd-meta">${esc(metaParts.join(' · '))}</div>` : '';
+        const ctaHtml = finalHref
+          ? `<div class="ai-rd-end"><a class="ai-rd-open-cta" href="${esc(finalHref)}" target="_blank" rel="noopener noreferrer">Read full source on ${esc(data.host || host || 'web')} ↗</a></div>`
+          : '';
 
         if (data.mode === 'article' && Array.isArray(data.blocks) && data.blocks.length) {
           const blocksHtml = data.blocks.map((b) => {
@@ -6088,27 +6115,42 @@
             <h2 class="ai-rd-title" id="ai-rd-title">${esc(data.title || fallbackTitle || host)}</h2>
             ${imgHtml}
             ${blocksHtml}
-            <div class="ai-rd-end">
-              <a class="ai-rd-open-cta" href="${esc(data.url || url)}" target="_blank" rel="noopener noreferrer">Read full source on ${esc(data.host || host)} ↗</a>
-            </div>
+            ${ctaHtml}
+          `;
+        } else if (data.mode === 'dead') {
+          bodyEl.innerHTML = `
+            ${metaHtml}
+            <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host || 'Page unavailable')}</h2>
+            <p class="ai-rd-desc">That page no longer exists or couldn’t be reached${data.status ? ` (HTTP ${esc(data.status)})` : ''}.</p>
+          `;
+        } else if (data.mode === 'blocked') {
+          bodyEl.innerHTML = `
+            ${metaHtml}
+            <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host || 'Reader blocked')}</h2>
+            <p class="ai-rd-desc">This site blocks in-app reading. You can open it directly in your browser if it’s still live.</p>
+            ${ctaHtml}
+          `;
+        } else if (data.mode === 'search' || data.mode === 'empty') {
+          bodyEl.innerHTML = `
+            ${metaHtml}
+            <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || q || host || 'No readable page')}</h2>
+            <p class="ai-rd-desc">No readable article could be found for this reference yet.</p>
           `;
         } else {
           bodyEl.innerHTML = `
             ${metaHtml}
             <h2 class="ai-rd-title" id="ai-rd-title">${esc(data.title || fallbackTitle || host)}</h2>
             ${imgHtml}
-            ${data.description ? `<p class="ai-rd-desc">${esc(data.description)}</p>` : '<p class="ai-rd-desc">This reference is an interactive page or directory that can’t be extracted directly.</p>'}
-            <div class="ai-rd-end">
-              <a class="ai-rd-open-cta" href="${esc(data.url || url)}" target="_blank" rel="noopener noreferrer">Continue on ${esc(data.host || host)} ↗</a>
-            </div>
+            <p class="ai-rd-desc">${esc(data.description || 'Only a brief preview is available for this source.')}</p>
+            ${ctaHtml}
           `;
         }
       } catch {
-        if (activeUrl !== url || m.dataset.open !== 'true') return;
+        if (activeUrl !== reqKey || m.dataset.open !== 'true') return;
         bodyEl.innerHTML = `
-          <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host)}</h2>
-          <p class="ai-rd-desc">Couldn’t load reader view while offline or blocked.</p>
-          <a class="ai-rd-open-cta" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original page ↗</a>
+          <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || host || 'Offline')}</h2>
+          <p class="ai-rd-desc">Couldn’t load reader view while offline or unreachable.</p>
+          ${isHttp ? `<a class="ai-rd-open-cta" href="${esc(rawUrl)}" target="_blank" rel="noopener noreferrer">Open original page ↗</a>` : ''}
         `;
       }
     };
@@ -6118,9 +6160,18 @@
     // Intercept #read-more clicks in Drift so references open inside Afterimage
     document.addEventListener('click', (ev) => {
       const a = ev.target?.closest?.('#read-more');
-      if (!a || !a.href || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+      if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+      const hrefAttr = a.getAttribute('href') || '';
+      const isHttp = /^https?:\/\//i.test(hrefAttr);
+      const meta = {
+        q: a.dataset.q || '',
+        src: a.dataset.src || '',
+        form: a.dataset.form || '',
+        filter: activeFilterMode,
+      };
+      if (!isHttp && !meta.q && !meta.src) return;
       ev.preventDefault();
-      openReader(a.href, a.title || a.dataset.tip || '');
+      openReader(isHttp ? a.href : '', a.title || a.dataset.tip || meta.src || meta.q, meta);
     }, true);
   }
 

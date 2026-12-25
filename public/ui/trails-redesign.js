@@ -2108,17 +2108,13 @@
     const fallbackReadMore = (meta) => {
       const q = String(meta.src || meta.title || '').replace(/[“”"'`]/g, '').trim().slice(0, 80);
       if (!q) return null;
-      const f = String(meta.form || '').toLowerCase();
-      const isFilm = f === 'scene' || f === 'dialogue' || /\b(film|movie|dir\.|cinema|episode|series)\b/i.test(`${meta.src} ${meta.title}`);
-      if (isFilm) return { url: `https://letterboxd.com/search/${encodeURIComponent(q)}/`, label: `Explore on Letterboxd · ${q.slice(0, 38)}` };
-      if (f === 'concept') return { url: `https://aeon.co/search?q=${encodeURIComponent(q)}`, label: `Read essays on Aeon · ${q.slice(0, 38)}` };
-      if (f === 'moment') return { url: `https://www.are.na/search/${encodeURIComponent(q)}`, label: `Explore on Are.na · ${q.slice(0, 38)}` };
-      return { url: `https://substack.com/search/${encodeURIComponent(q)}`, label: `Read essays on Substack · ${q.slice(0, 38)}` };
+      return { url: '', label: `Read more · ${q.slice(0, 38)}` };
     };
     const resolveReadMore = (meta) => {
-      const k = `${meta.form}|${meta.title}|${meta.src}`.toLowerCase();
+      const flt = typeof window.__AI_GET_FILTER_MODE === 'function' ? window.__AI_GET_FILTER_MODE() : 'open';
+      const k = `${flt}|${meta.form}|${meta.title}|${meta.src}`.toLowerCase();
       if (sourceCache.has(k)) return sourceCache.get(k);
-      const p = fetch(`/api/source?q=${encodeURIComponent(meta.title)}&src=${encodeURIComponent(meta.src)}&form=${encodeURIComponent(meta.form)}`)
+      const p = fetch(`/api/source?q=${encodeURIComponent(meta.title)}&src=${encodeURIComponent(meta.src)}&form=${encodeURIComponent(meta.form)}&filter=${encodeURIComponent(flt)}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => (j?.url ? j : null))
         .catch(() => null);
@@ -2576,7 +2572,7 @@
             if (fb && !ctrl.querySelector('.ai-read-more')) {
               const a = document.createElement('a');
               a.className = 'mini-btn ai-read-more';
-              a.href = fb.url;
+              a.href = '#read-more';
               a.target = '_blank';
               a.rel = 'noopener noreferrer';
               a.title = fb.label;
@@ -2585,16 +2581,23 @@
                 ev.stopPropagation();
                 if (!ev.metaKey && !ev.ctrlKey && !ev.shiftKey && typeof window.__AI_OPEN_READER === 'function') {
                   ev.preventDefault();
-                  window.__AI_OPEN_READER(a.href, a.title || bodyTxt);
+                  const h = a.getAttribute('href') || '';
+                  const flt = typeof window.__AI_GET_FILTER_MODE === 'function' ? window.__AI_GET_FILTER_MODE() : 'open';
+                  window.__AI_OPEN_READER(/^https?:\/\//i.test(h) ? h : '', a.title || bodyTxt, { q: meta.title, src: meta.src, form: meta.form, filter: flt });
+                } else if (!/^https?:\/\//i.test(a.getAttribute('href') || '')) {
+                  ev.preventDefault();
                 }
               });
               if (rmBtn) ctrl.insertBefore(a, rmBtn);
               else ctrl.appendChild(a);
               if (cleanSrc || bodyTxt.length >= 6) {
                 resolveReadMore(meta).then((hit) => {
-                  if (hit?.url && a.isConnected) {
+                  if (!a.isConnected) return;
+                  if (hit?.url) {
                     a.href = hit.url;
                     a.title = hit.label || 'Read more';
+                  } else {
+                    a.remove();
                   }
                 });
               }

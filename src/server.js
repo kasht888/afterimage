@@ -309,8 +309,13 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && path === '/api/reader') {
       const targetUrl = url.searchParams.get('url') || '';
-      const data = await fetchReaderContent(targetUrl);
-      return send(req, res, data.ok ? 200 : 400, data, 'application/json; charset=utf-8', 'public, max-age=1800');
+      const q = url.searchParams.get('q') || '';
+      const src = url.searchParams.get('src') || '';
+      const form = url.searchParams.get('form') || '';
+      const filter = url.searchParams.get('filter') || 'open';
+      const data = await fetchReaderContent(targetUrl, { q, src, form, filter, fallbackLookup: media.lookupSource });
+      const cacheHdr = data.ok && data.mode === 'article' && !data.recoveredFrom ? 'public, max-age=1800' : 'no-store';
+      return send(req, res, data.ok ? 200 : 400, data, 'application/json; charset=utf-8', cacheHdr);
     }
 
     if (req.method === 'GET' && path === '/api/source') {
@@ -319,7 +324,8 @@ const server = http.createServer(async (req, res) => {
       const form = url.searchParams.get('form') || '';
       const filter = url.searchParams.get('filter') || 'open';
       const info = await media.lookupSource({ title: q, source: src, form, filter });
-      return send(req, res, 200, info, 'application/json; charset=utf-8', 'public, max-age=3600');
+      const cacheHdr = info?.verified && info?.url ? 'public, max-age=3600' : 'no-store';
+      return send(req, res, 200, info, 'application/json; charset=utf-8', cacheHdr);
     }
 
     if (req.method === 'POST' && path === '/api/convert') {

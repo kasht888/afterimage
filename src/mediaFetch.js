@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { searchWebArticle } from './webSearch.js';
 
-const UA = 'AfterImageNeo/1.0 (local prototype; Wikimedia REST image lookup)';
+const UA = 'AfterimageReader/1.0 (+https://afterimage.web.app; mailto:hello@afterimage.web.app)';
+const CONTACT_MAIL = 'hello@afterimage.web.app';
 
 const cleanQuery = (s) => String(s || '')
   .replace(/\[External[^\]]*\]/gi, '')
@@ -13,57 +14,179 @@ const cleanQuery = (s) => String(s || '')
   .replace(/\s+/g, ' ')
   .trim();
 
+const stripParensYear = (s) => String(s || '')
+  .replace(/\(\s*(?:dir\.?|directed by|ed\.?|trans\.?)?\s*[^)]*\d{4}[^)]*\)/gi, '')
+  .replace(/\(\s*\d{4}[^)]*\)/g, '')
+  .replace(/\s+/g, ' ')
+  .trim();
+
 function candidateQueries(title, source) {
   const out = [];
-  const src = cleanQuery(source);
-  const ttl = cleanQuery(title);
-  // Prefer concrete named work / person / event from source first (strip parenthetical year if long)
-  if (src && src.length >= 3) {
-    out.push(src.replace(/\(\s*\d{4}[^)]*\)/g, '').trim());
-    const firstPart = src.split(/[·|—–,]/)[0]?.trim();
-    if (firstPart && firstPart.length >= 3) out.push(firstPart);
+  const srcRaw = cleanQuery(source);
+  const srcNoYr = stripParensYear(srcRaw);
+  const ttl = stripParensYear(cleanQuery(title));
+
+  // Prefer the concrete named work from "Author, Work Title (Year)" or "Work Title (dir. Name, Year)"
+  if (srcNoYr && srcNoYr.length >= 3) {
+    const parts = srcNoYr.split(/[,|—–·]/).map((p) => p.trim()).filter((p) => p.length >= 3);
+    if (parts.length >= 2) {
+      // Second part is usually the work title ("Gaston Bachelard, The Poetics of Space")
+      out.push(parts[1]);
+      out.push(`${parts[1]} ${parts[0]}`);
+      out.push(parts[0]);
+    }
+    out.push(srcNoYr);
   }
-  if (ttl && ttl.length >= 3) out.push(ttl);
-  return [...new Set(out.filter((q) => q && q.length >= 3))].slice(0, 3);
+  if (ttl && ttl.length >= 3) {
+    out.push(ttl);
+  }
+  // Keep concise queries first and deduplicate case-insensitively
+  const seen = new Set();
+  const deduped = [];
+  for (const q of out) {
+    const norm = q.replace(/\s+/g, ' ').trim().slice(0, 96);
+    if (norm.length < 3) continue;
+    const k = norm.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    deduped.push(norm);
+  }
+  return deduped.slice(0, 4);
 }
 
-async function fetchJSON(url, timeoutMs = 2600) {
+async function fetchJSON(url, timeoutMs = 3000) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    headers: {
+      'User-Agent': UA,
+      Accept: 'application/json',
+      'Accept-Language': 'en-US,en;q=0.9',
+    },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) return null;
   return res.json();
 }
 
+async function fetchText(url, timeoutMs = 3000) {
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': UA,
+      Accept: 'application/atom+xml,application/xml,text/xml;q=0.9,*/*;q=0.5',
+      'Accept-Language': 'en-US,en;q=0.9',
+    },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) return '';
+  return res.text();
+}
+
 const decodeHtml = (s) => String(s || '')
   .replace(/<[^>]+>/g, '')
-  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (_, n) => {
+    const cp = Number(n);
+    return Number.isFinite(cp) && cp > 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : '';
+  })
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => {
+    const cp = parseInt(h, 16);
+    return Number.isFinite(cp) && cp > 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : '';
+  })
   .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#039;/g, "'").replace(/&nbsp;/g, ' ')
+  .replace(/&hellip;/g, '…').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–')
   .replace(/\s+/g, ' ')
   .trim();
 
-const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about', 'film', 'movie', 'book', 'novel', 'poem', 'song', 'scene', 'story', 'work', 'how', 'why', 'what', 'when', 'where', 'your', 'our', 'their', 'not', 'but']);
-const tokens = (s) => [...new Set(String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w.length >= 3 && !STOP.has(w)))];
+const STOP = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'under', 'about',
+  'film', 'movie', 'book', 'novel', 'poem', 'song', 'scene', 'story', 'work', 'essay',
+  'how', 'why', 'what', 'when', 'where', 'your', 'our', 'their', 'not', 'but', 'its',
+  'dir', 'directed', 'chapter', 'edition', 'vol', 'part',
+]);
+const tokens = (s) => [...new Set(
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter((w) => w.length >= 3 && !STOP.has(w))
+)];
+
 const titleMatches = (query, pageTitle) => {
   const qt = tokens(query);
   const pt = tokens(pageTitle);
   if (!qt.length || !pt.length) return false;
   const overlap = qt.filter((w) => pt.includes(w)).length;
+  if (qt.length === 1) return overlap === 1 && pt.length <= 5;
   const need = Math.min(2, qt.length, pt.length);
   return overlap >= need && (overlap / Math.min(qt.length, pt.length) >= 0.5 || overlap >= 2);
 };
 
+const normUrl = (u) => {
+  try {
+    const parsed = new URL(String(u || '').trim());
+    parsed.hash = '';
+    return parsed.href.replace(/\/$/, '').toLowerCase();
+  } catch {
+    return String(u || '').trim().toLowerCase();
+  }
+};
+
+const isSearchUrl = (u) => /(?:^|\/\/|\.)(google\.[^/]+\/search|bing\.com\/search|duckduckgo\.com\/\?|substack\.com\/search|letterboxd\.com\/search|aeon\.co\/search|are\.na\/search|openalex\.org\/works\?search=)/i.test(String(u || ''));
+
+const BAD_TITLE_RE = /\b(404|not found|page not found|access denied|just a moment|attention required|domain for sale|parked domain|forbidden|error)\b/i;
+
+// Verify that third-party links (HN / Are.na / OpenAlex / Serper / Tavily) are alive and readable.
+const LIVE_CACHE = new Map();
+async function verifyReachable(url, timeoutMs = 1500) {
+  if (!url || !/^https?:\/\//i.test(url) || isSearchUrl(url) || /\.pdf(\?|$)/i.test(url)) return false;
+  const k = normUrl(url);
+  if (LIVE_CACHE.has(k)) return LIVE_CACHE.get(k);
+  let ok = false;
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.ok) {
+      const ct = String(res.headers.get('content-type') || '').toLowerCase();
+      ok = !ct || ct.includes('html') || ct.includes('xhtml') || ct.includes('text/plain');
+    } else if (res.status === 405 || res.status === 403 || res.status === 400) {
+      const g = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'User-Agent': UA,
+          Accept: 'text/html,application/xhtml+xml;q=0.9',
+          'Accept-Language': 'en-US,en;q=0.9',
+          Range: 'bytes=0-4096',
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (g.ok) {
+        const chunk = (await g.text()).slice(0, 4096);
+        const tt = (chunk.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+        const ct = String(g.headers.get('content-type') || '').toLowerCase();
+        ok = (!ct || ct.includes('html') || ct.includes('text/plain')) && !BAD_TITLE_RE.test(decodeHtml(tt));
+      }
+    }
+  } catch {
+    ok = false;
+  }
+  if (LIVE_CACHE.size > 400) LIVE_CACHE.delete(LIVE_CACHE.keys().next().value);
+  LIVE_CACHE.set(k, ok);
+  return ok;
+}
+
 async function searchWikipediaImage(query) {
   const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=3&format=json`;
-  const sJson = await fetchJSON(sUrl);
+  const sJson = await fetchJSON(sUrl, 2600);
   const hits = (sJson?.query?.search || []).filter((h) => titleMatches(query, h.title));
   if (!hits.length) return null;
 
   const titles = hits.map((h) => h.title).join('|');
   const pUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}&prop=pageimages|info&pithumbsize=640&inprop=url&format=json`;
-  const pJson = await fetchJSON(pUrl);
+  const pJson = await fetchJSON(pUrl, 2600);
   const pages = Object.values(pJson?.query?.pages || {});
 
   for (const hit of hits) {
@@ -84,7 +207,7 @@ async function searchWikipediaImage(query) {
 
 async function searchCommonsImage(query) {
   const cUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=imageinfo&iiprop=url|mime&iiurlwidth=640&format=json`;
-  const cJson = await fetchJSON(cUrl);
+  const cJson = await fetchJSON(cUrl, 2600);
   const pages = Object.values(cJson?.query?.pages || {});
   for (const page of pages) {
     const info = page.imageinfo?.[0];
@@ -162,200 +285,270 @@ export function createMediaFetcher(rootDir) {
   }
 
   const srcMem = new Map();
+  const srcMiss = new Map(); // short-TTL negative cache so transient slowness never poisons permanently
   const srcInflight = new Map();
 
-  const SKIP_HOST = /(^|\.)(wikipedia\.org|arxiv\.org|doi\.org|pubmed\.|ncbi\.nlm\.|springer\.|sciencedirect\.|wiley\.|researchgate\.|academia\.edu|jstor\.org\/stable|pdf$)/i;
+  const SKIP_EXT_HOST = /(^|\.)(wikipedia\.org|arxiv\.org|doi\.org|pubmed\.|ncbi\.nlm\.|springer\.|sciencedirect\.|wiley\.|researchgate\.|academia\.edu|jstor\.org\/stable)/i;
 
-  async function searchHackerNews(query) {
+  const isExcluded = (url, excludeSet) => excludeSet && excludeSet.has(normUrl(url));
+
+  async function searchWikipediaArticle(queries, excludeSet) {
+    for (const q of queries.slice(0, 2)) {
+      const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=4&format=json`;
+      const sJson = await fetchJSON(sUrl, 2400);
+      const hits = sJson?.query?.search || [];
+      for (const h of hits) {
+        const title = decodeHtml(h?.title || '');
+        if (!title || /\(disambiguation\)$/i.test(title)) continue;
+        // Accept strict title match, or strong snippet/title match on first query hit
+        if (!titleMatches(q, title)) {
+          const snip = decodeHtml(h?.snippet || '');
+          if (!titleMatches(q, `${title} ${snip}`)) continue;
+        }
+        const url = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+        if (isExcluded(url, excludeSet)) continue;
+        return { url, label: `Wikipedia · ${title.slice(0, 52)}`, verified: true, kind: 'wikipedia' };
+      }
+    }
+    return null;
+  }
+
+  async function searchHackerNews(query, excludeSet) {
     const u = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(query)}&tags=story&hitsPerPage=6`;
     const json = await fetchJSON(u, 2200);
     const hits = (json?.hits || []).filter((h) => h.title && titleMatches(query, h.title));
-    // Prefer real essays/blogs/magazine articles linked from HN, or active HN discussion threads
     for (const h of hits) {
       const title = decodeHtml(h.title).slice(0, 52);
-      if (h.url && /^https?:\/\//i.test(h.url) && !/\.pdf(\?|$)/i.test(h.url)) {
+      if (h.url && /^https?:\/\//i.test(h.url) && !/\.pdf(\?|$)/i.test(h.url) && !isExcluded(h.url, excludeSet)) {
         try {
           const host = new URL(h.url).hostname.replace(/^www\./, '');
-          if (!SKIP_HOST.test(host)) {
-            return { url: h.url, label: `${host} · ${title}` };
+          if (!SKIP_EXT_HOST.test(host) && (await verifyReachable(h.url, 1500))) {
+            return { url: h.url, label: `${host} · ${title}`, verified: true, kind: 'article' };
           }
         } catch {}
       }
       if (h.objectID && (Number(h.num_comments) || 0) >= 8) {
-        return {
-          url: `https://news.ycombinator.com/item?id=${h.objectID}`,
-          label: `Hacker News thread · ${title}`,
-        };
+        const threadUrl = `https://news.ycombinator.com/item?id=${h.objectID}`;
+        if (!isExcluded(threadUrl, excludeSet)) {
+          return { url: threadUrl, label: `Hacker News · ${title}`, verified: true, kind: 'hn' };
+        }
       }
     }
     return null;
   }
 
-  async function searchMagazineWP(siteName, endpoint, query) {
+  async function searchMagazineWP(siteName, endpoint, query, excludeSet) {
     const u = `${endpoint}?search=${encodeURIComponent(query)}&per_page=3&_fields=title,link`;
-    const json = await fetchJSON(u, 2200);
+    const json = await fetchJSON(u, 2400);
     if (!Array.isArray(json)) return null;
     for (const post of json) {
       const title = decodeHtml(post?.title?.rendered || '');
       const url = post?.link;
-      if (url && title && titleMatches(query, title)) {
-        return { url, label: `${siteName} · ${title.slice(0, 46)}` };
+      if (url && title && titleMatches(query, title) && !isExcluded(url, excludeSet)) {
+        return { url, label: `${siteName} · ${title.slice(0, 48)}`, verified: true, kind: 'article' };
       }
     }
     return null;
   }
 
-  async function searchArena(query) {
+  async function searchArena(query, excludeSet) {
     const u = `https://api.are.na/v2/search?q=${encodeURIComponent(query)}&per=4`;
     const json = await fetchJSON(u, 2200);
-    for (const b of (json?.blocks || [])) {
-      const bUrl = b?.source?.url;
-      const title = decodeHtml(b?.title || b?.generated_title || '');
-      if (bUrl && /^https?:\/\//i.test(bUrl) && !/\.pdf(\?|$)/i.test(bUrl) && titleMatches(query, `${title} ${bUrl}`)) {
-        try {
-          const host = new URL(bUrl).hostname.replace(/^www\./, '');
-          if (!SKIP_HOST.test(host)) return { url: bUrl, label: `${host} · ${(title || query).slice(0, 46)}` };
-        } catch {}
-      }
-    }
     for (const ch of (json?.channels || [])) {
       const slug = ch?.slug;
       const userSlug = ch?.user?.slug;
       const title = decodeHtml(ch?.title || '');
       if (slug && userSlug && title && titleMatches(query, title)) {
-        return {
-          url: `https://www.are.na/${encodeURIComponent(userSlug)}/${encodeURIComponent(slug)}`,
-          label: `Are.na channel · ${title.slice(0, 46)}`,
-        };
+        const url = `https://www.are.na/${encodeURIComponent(userSlug)}/${encodeURIComponent(slug)}`;
+        if (!isExcluded(url, excludeSet)) {
+          return { url, label: `Are.na · ${title.slice(0, 48)}`, verified: true, kind: 'arena' };
+        }
+      }
+    }
+    for (const b of (json?.blocks || [])) {
+      const bUrl = b?.source?.url;
+      const title = decodeHtml(b?.title || b?.generated_title || '');
+      if (bUrl && /^https?:\/\//i.test(bUrl) && !/\.pdf(\?|$)/i.test(bUrl) && !isExcluded(bUrl, excludeSet) && titleMatches(query, `${title} ${bUrl}`)) {
+        try {
+          const host = new URL(bUrl).hostname.replace(/^www\./, '');
+          if (!SKIP_EXT_HOST.test(host) && (await verifyReachable(bUrl, 1500))) {
+            return { url: bUrl, label: `${host} · ${(title || query).slice(0, 46)}`, verified: true, kind: 'article' };
+          }
+        } catch {}
       }
     }
     return null;
   }
 
-  async function searchArchive(query) {
+  async function searchArchive(query, excludeSet) {
     const u = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl[]=identifier&fl[]=title&fl[]=mediatype&rows=4&output=json`;
-    const json = await fetchJSON(u, 2200);
+    const json = await fetchJSON(u, 2400);
     const docs = json?.response?.docs || [];
     for (const d of docs) {
       const title = decodeHtml(Array.isArray(d.title) ? d.title[0] : d.title);
       if (d.identifier && title && titleMatches(query, title)) {
-        return {
-          url: `https://archive.org/details/${encodeURIComponent(d.identifier)}`,
-          label: `Internet Archive · ${title.slice(0, 46)}`,
-        };
+        const url = `https://archive.org/details/${encodeURIComponent(d.identifier)}`;
+        if (!isExcluded(url, excludeSet)) {
+          return { url, label: `Internet Archive · ${title.slice(0, 46)}`, verified: true, kind: 'archive' };
+        }
       }
     }
     return null;
   }
 
-  async function searchOpenLibrary(query) {
+  async function searchOpenLibrary(query, excludeSet) {
     const u = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=3&fields=key,title,author_name`;
-    const json = await fetchJSON(u, 2200);
+    const json = await fetchJSON(u, 2800);
     const docs = (json?.docs || []).filter((d) => d.key && d.title && titleMatches(query, d.title));
-    if (docs.length) {
-      const d = docs[0];
-      return {
-        url: `https://openlibrary.org${d.key}`,
-        label: `Open Library · ${String(d.title).slice(0, 46)}`,
-      };
+    for (const d of docs) {
+      const url = `https://openlibrary.org${d.key}`;
+      if (!isExcluded(url, excludeSet)) {
+        return { url, label: `Open Library · ${String(d.title).slice(0, 46)}`, verified: true, kind: 'openlibrary' };
+      }
     }
     return null;
   }
 
-  async function searchOpenAlex(query) {
-    const u = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=3&select=title,doi,open_access,primary_location`;
-    const json = await fetchJSON(u, 2200);
+  async function searchOpenAlex(query, excludeSet) {
+    const u = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=4&mailto=${encodeURIComponent(CONTACT_MAIL)}&select=id,title,doi,open_access,primary_location,abstract_inverted_index`;
+    const json = await fetchJSON(u, 2600);
     const works = (json?.results || []).filter((w) => w.title && titleMatches(query, w.title));
     for (const w of works) {
-      const url = w.open_access?.oa_url || w.primary_location?.landing_page_url || w.doi;
-      if (url && /^https?:\/\//i.test(url) && !/wikipedia\.org/i.test(url)) {
-        return { url, label: `Read essay/paper · ${String(w.title).slice(0, 44)}` };
+      // Prefer OpenAlex work page directly when it has an abstract (reliable in-app reading!)
+      const wid = String(w.id || '').match(/W\d+/)?.[0];
+      if (wid && w.abstract_inverted_index) {
+        const oaUrl = `https://openalex.org/${wid}`;
+        if (!isExcluded(oaUrl, excludeSet)) {
+          return { url: oaUrl, label: `Paper · ${String(w.title).slice(0, 50)}`, verified: true, kind: 'openalex' };
+        }
+      }
+      const extUrl = w.open_access?.oa_url || w.primary_location?.landing_page_url || w.doi;
+      if (extUrl && /^https?:\/\//i.test(extUrl) && !/\.pdf(\?|$)/i.test(extUrl) && !isExcluded(extUrl, excludeSet)) {
+        if (await verifyReachable(extUrl, 1500)) {
+          return { url: extUrl, label: `Paper · ${String(w.title).slice(0, 50)}`, verified: true, kind: 'article' };
+        }
       }
     }
     return null;
   }
 
-  async function lookupSource({ title = '', source = '', form = '', filter = 'personal' }) {
+  async function searchArxiv(query, excludeSet) {
+    const u = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(query)}&max_results=3`;
+    const xml = await fetchText(u, 2200);
+    if (!xml) return null;
+    const entries = xml.match(/<entry>[\s\S]*?<\/entry>/g) || [];
+    for (const e of entries) {
+      const rawId = (e.match(/<id>([^<]+)<\/id>/) || [])[1] || '';
+      const rawTitle = decodeHtml((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '');
+      const id = rawId.replace(/^http:\/\//i, 'https://').replace(/v\d+$/, '');
+      if (id && rawTitle && titleMatches(query, rawTitle) && !isExcluded(id, excludeSet)) {
+        return { url: id, label: `arXiv · ${rawTitle.slice(0, 50)}`, verified: true, kind: 'arxiv' };
+      }
+    }
+    return null;
+  }
+
+  async function searchCrossref(query, excludeSet) {
+    const u = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=3&mailto=${encodeURIComponent(CONTACT_MAIL)}&select=title,URL,DOI,abstract`;
+    const json = await fetchJSON(u, 2800);
+    const items = json?.message?.items || [];
+    for (const it of items) {
+      const title = decodeHtml(Array.isArray(it.title) ? it.title[0] : it.title);
+      const url = it.URL || (it.DOI ? `https://doi.org/${it.DOI}` : '');
+      if (url && title && titleMatches(query, title) && !isExcluded(url, excludeSet)) {
+        if (await verifyReachable(url, 1500)) {
+          return { url, label: `Journal · ${title.slice(0, 48)}`, verified: true, kind: 'article' };
+        }
+      }
+    }
+    return null;
+  }
+
+  const firstLive = (promises) => Promise.any(
+    promises.map((p) => p.then((r) => {
+      if (r && r.url) return r;
+      throw new Error('empty');
+    }))
+  ).catch(() => null);
+
+  async function lookupSource({ title = '', source = '', form = '', filter = 'open', exclude = [] } = {}) {
     const queries = candidateQueries(title, source);
-    if (!queries.length) return { url: null, label: '' };
+    if (!queries.length) return { url: null, label: '', verified: false };
     const f = String(form || '').toLowerCase();
     const flt = filter === 'academic' ? 'academic' : 'open';
-    const key = createHash('sha256').update(`src5|${flt}|${f}|${queries.join('|').toLowerCase()}`).digest('hex').slice(0, 24);
+    const excludeList = Array.isArray(exclude) ? exclude.map(normUrl).filter(Boolean) : [];
+    const excludeSet = excludeList.length ? new Set(excludeList) : null;
+    const key = createHash('sha256')
+      .update(`src6|${flt}|${f}|${queries.join('|').toLowerCase()}|${excludeList.sort().join(',')}`)
+      .digest('hex')
+      .slice(0, 24);
+
     if (srcMem.has(key)) return srcMem.get(key);
+    const missAt = srcMiss.get(key);
+    if (missAt && Date.now() - missAt < 60_000) return { url: null, label: '', verified: false };
     if (srcInflight.has(key)) return srcInflight.get(key);
 
     const job = (async () => {
       const q0 = queries[0];
       const qAlt = queries[1] || q0;
-      const isFilmish = flt !== 'academic' && (f === 'scene' || f === 'dialogue' || /\b(film|movie|dir\.|cinema|episode|series)\b/i.test(`${source} ${title}`));
 
-      const buildFallback = () => {
-        if (flt === 'academic') {
-          return {
-            url: `https://openalex.org/works?search=${encodeURIComponent(q0)}`,
-            label: `Explore papers on OpenAlex · ${q0.slice(0, 36)}`,
-          };
-        }
-        if (isFilmish) {
-          return {
-            url: `https://letterboxd.com/search/${encodeURIComponent(q0)}/`,
-            label: `Explore on Letterboxd · ${q0.slice(0, 38)}`,
-          };
-        }
-        if (f === 'concept') {
-          return {
-            url: `https://aeon.co/search?q=${encodeURIComponent(q0)}`,
-            label: `Read essays on Aeon · ${q0.slice(0, 38)}`,
-          };
-        }
-        if (f === 'moment') {
-          return {
-            url: `https://www.are.na/search/${encodeURIComponent(q0)}`,
-            label: `Explore on Are.na · ${q0.slice(0, 38)}`,
-          };
-        }
-        return {
-          url: `https://substack.com/search/${encodeURIComponent(q0)}`,
-          label: `Read essays & blogs on Substack · ${q0.slice(0, 36)}`,
-        };
-      };
-
-      // Fan out in parallel and return the FIRST real hit immediately (hard 650ms cap)
-      const tasks = flt === 'academic'
+      // Primary tier: essays, magazines, verified web articles, books, threads, papers
+      const primaryTasks = flt === 'academic'
         ? [
-            searchOpenAlex(q0),
-            searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0),
-            searchArchive(q0),
-            searchOpenLibrary(q0),
+            searchArxiv(q0, excludeSet),
+            searchOpenAlex(q0, excludeSet),
+            searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0, excludeSet),
+            searchCrossref(q0, excludeSet),
+            searchOpenLibrary(q0, excludeSet),
+            searchArchive(q0, excludeSet),
           ]
         : [
-            searchWebArticle(q0, f).then((r) => (r ? { url: r.url, label: `${r.host} · ${r.title.slice(0, 46)}` } : null)),
-            searchMagazineWP('The Marginalian', 'https://www.themarginalian.org/wp-json/wp/v2/posts', q0),
-            searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0),
-            searchMagazineWP('Lit Hub', 'https://lithub.com/wp-json/wp/v2/posts', q0),
-            searchHackerNews(q0),
-            searchArena(qAlt),
-            searchArchive(q0),
-            searchOpenLibrary(q0),
-            ...(f === 'concept' ? [searchOpenAlex(q0)] : []),
+            searchWebArticle(q0, f).then(async (r) => {
+              if (!r?.url || isExcluded(r.url, excludeSet)) return null;
+              if (!(await verifyReachable(r.url, 1500))) return null;
+              return { url: r.url, label: `${r.host} · ${r.title.slice(0, 46)}`, verified: true, kind: 'article' };
+            }),
+            searchMagazineWP('The Marginalian', 'https://www.themarginalian.org/wp-json/wp/v2/posts', q0, excludeSet),
+            searchMagazineWP('JSTOR Daily', 'https://daily.jstor.org/wp-json/wp/v2/posts', q0, excludeSet),
+            searchMagazineWP('Lit Hub', 'https://lithub.com/wp-json/wp/v2/posts', q0, excludeSet),
+            searchHackerNews(q0, excludeSet),
+            searchArena(qAlt, excludeSet),
+            searchArchive(q0, excludeSet),
+            searchOpenLibrary(q0, excludeSet),
+            ...(f === 'concept' ? [searchOpenAlex(q0, excludeSet)] : []),
           ];
 
-      let deadlineTimer;
-      const firstHit = await Promise.race([
-        Promise.any(
-          tasks.map((p) => p.then((r) => {
-            if (r && r.url) return r;
-            throw new Error('empty');
-          }))
-        ).catch(() => null),
-        new Promise((resolve) => {
-          deadlineTimer = setTimeout(() => resolve(null), 650);
-        }),
-      ]).finally(() => clearTimeout(deadlineTimer));
+      // Start Wikipedia immediately in parallel as a reliable, readable, never-dead safety net,
+      // while giving primary essays/papers a brief head-start before falling back to Wikipedia.
+      const primaryPromise = firstLive(primaryTasks);
+      const wikiPromise = searchWikipediaArticle(queries, excludeSet);
 
-      const result = firstHit || buildFallback();
-      lruSet(srcMem, key, result);
-      return result;
+      let result = null;
+      let t1;
+      const fastPrimary = await Promise.race([
+        primaryPromise,
+        new Promise((resolve) => { t1 = setTimeout(() => resolve(null), 1300); }),
+      ]).finally(() => clearTimeout(t1));
+
+      if (fastPrimary?.url) {
+        result = fastPrimary;
+      } else {
+        // Wait for either primary OR verified Wikipedia within total ~2.8s window
+        let t2;
+        result = await Promise.race([
+          firstLive([primaryPromise, wikiPromise]),
+          new Promise((resolve) => { t2 = setTimeout(() => resolve(null), 1500); }),
+        ]).finally(() => clearTimeout(t2));
+      }
+
+      // Only cache verified live hits permanently; never poison cache with misses or search pages!
+      if (result?.url) {
+        lruSet(srcMem, key, result);
+        return result;
+      }
+      if (srcMiss.size > 300) srcMiss.delete(srcMiss.keys().next().value);
+      srcMiss.set(key, Date.now());
+      return { url: null, label: '', verified: false };
     })().finally(() => srcInflight.delete(key));
 
     srcInflight.set(key, job);
@@ -365,12 +558,11 @@ export function createMediaFetcher(rootDir) {
   async function lookupQuoteContext(rawText) {
     const q = String(rawText || '').replace(/[“”"'`]/g, '').replace(/\s+/g, ' ').trim();
     if (!q || q.length < 6 || q.length > 180) return [];
-    // Skip clearly private personal diary entries
     if (/\b(my grandmother|my grandfather|my mom|my dad|yesterday I|last night I|at 2am)\b/i.test(q)) return [];
     const results = [];
     try {
       const wq = `https://en.wikiquote.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`"${q.slice(0, 90)}"`)}&srlimit=3&format=json`;
-      const j = await fetchJSON(wq);
+      const j = await fetchJSON(wq, 2400);
       for (const h of (j?.query?.search || []).slice(0, 2)) {
         const snippet = String(h.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
         results.push({ source: 'Wikiquote', title: h.title, snippet: snippet.slice(0, 180) });
@@ -379,7 +571,7 @@ export function createMediaFetcher(rootDir) {
     if (!results.length) {
       try {
         const wp = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`${q.slice(0, 80)} video game OR film OR quote`)}&srlimit=3&format=json`;
-        const j = await fetchJSON(wp);
+        const j = await fetchJSON(wp, 2400);
         for (const h of (j?.query?.search || []).slice(0, 2)) {
           const snippet = String(h.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
           results.push({ source: 'Wikipedia', title: h.title, snippet: snippet.slice(0, 180) });
