@@ -291,7 +291,7 @@
       overflow-x: auto;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
-      scroll-behavior: smooth;
+      scroll-behavior: auto;
       padding: 0 8px 0 0;
       -webkit-mask-image: none;
       mask-image: none;
@@ -347,7 +347,7 @@
       text-overflow: ellipsis;
       cursor: pointer;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
-      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, height 0.18s ease;
+      transition: color 0.16s ease, border-color 0.16s ease;
     }
     .ai-f-tab .tab-lbl {
       overflow: hidden;
@@ -2407,6 +2407,7 @@
     let viewMode = 'carousel'; // 'carousel' | 'trail'
     let foldersView = false;   // true = Big Glassy Windows-style Folders grid
     let lastActiveIdx = -1;
+    let savedSliderScroll = null;
     const savedSlideByTrail = new Map();
     let resizeObs = null;
 
@@ -2475,6 +2476,10 @@
           rawR = Math.min(slW, relR);
         }
       }
+
+      const paintKey = `${W}|${H}|${sheetTop}|${Number.isFinite(rawL) ? Math.round(rawL) : 'n'}|${Number.isFinite(rawR) ? Math.round(rawR) : 'n'}|${canScrollL ? 1 : 0}|${canScrollR ? 1 : 0}`;
+      if (deck.__aiPaintKey === paintKey) return;
+      deck.__aiPaintKey = paintKey;
 
       const d = buildFolderPath(W, H, yBase, sheetTop, rawL, rawR, canScrollL);
       const maskSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' width='${W}' height='${H}'><path fill='#000' d='${d}'/></svg>`;
@@ -2612,6 +2617,7 @@
             tab.querySelector('.tab-lbl').textContent = chip.textContent.trim();
             tab.addEventListener('click', () => {
               haptic('tick');
+              savedSliderScroll = slider.scrollLeft;
               if (foldersView) {
                 foldersView = false;
                 deck.classList.remove('is-folders-view');
@@ -2915,7 +2921,7 @@
 
         // 4. Body Content: Horizontal Sliding Carousel Stage (morphs into Vertical Trail in is-trail-mode)
         const body = document.createElement('div');
-        body.className = `ai-f-body${shouldAnimateBody ? ' anim-in' : ''}`;
+        body.className = 'ai-f-body';
 
         const stage = document.createElement('div');
         stage.className = 'ai-c-stage';
@@ -3115,7 +3121,13 @@
           const target = vis[clamped].el;
           const padL = parseFloat(getComputedStyle(viewport).paddingLeft) || 0;
           const left = Math.max(0, target.offsetLeft - padL);
-          viewport.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' });
+          if (instant) {
+            viewport.style.scrollBehavior = 'auto';
+            viewport.scrollLeft = left;
+            viewport.style.scrollBehavior = '';
+          } else {
+            viewport.scrollTo({ left, behavior: 'smooth' });
+          }
           setActiveVisiblePos(clamped, !instant);
         };
 
@@ -3336,7 +3348,7 @@
             const matchPos = Math.max(0, vis.findIndex((s) => s.idx === desiredOrig));
             setActiveVisiblePos(matchPos, false);
             if (viewMode === 'carousel') {
-              requestAnimationFrame(() => scrollToVisiblePos(matchPos, true));
+              scrollToVisiblePos(matchPos, true);
             }
           }
         };
@@ -3465,6 +3477,7 @@
 
         let sliderPaintRaf = 0;
         slider.addEventListener('scroll', () => {
+          savedSliderScroll = slider.scrollLeft;
           if (!sliderPaintRaf) {
             sliderPaintRaf = requestAnimationFrame(() => {
               sliderPaintRaf = 0;
@@ -3482,18 +3495,30 @@
         syncModeBtn();
         applyFilter(searchQuery);
 
-        // Center active tab smoothly inside the single horizontal slider on mount
-        const scrollActiveTabIntoView = () => {
-          if (activeTabEl && slider.contains(activeTabEl)) {
-            const targetL = activeTabEl.offsetLeft - (slider.clientWidth - activeTabEl.offsetWidth) * 0.35;
-            slider.scrollLeft = Math.max(0, targetL);
+        // Preserve tab bar scroll position smoothly across trail switches — only nudge if active tab is off-screen
+        const placeSliderOnce = () => {
+          if (savedSliderScroll != null) {
+            slider.scrollLeft = Math.max(0, Math.min(savedSliderScroll, Math.max(0, slider.scrollWidth - slider.clientWidth)));
+          }
+          if (activeTabEl && slider.contains(activeTabEl) && slider.clientWidth > 0) {
+            const tabL = activeTabEl.offsetLeft;
+            const tabR = tabL + activeTabEl.offsetWidth;
+            const curL = slider.scrollLeft;
+            const curR = curL + slider.clientWidth;
+            if (savedSliderScroll == null) {
+              slider.scrollLeft = Math.max(0, tabL - (slider.clientWidth - activeTabEl.offsetWidth) * 0.35);
+            } else if (tabL < curL + 16) {
+              slider.scrollLeft = Math.max(0, tabL - 20);
+            } else if (tabR > curR - 16) {
+              slider.scrollLeft = Math.max(0, tabR - slider.clientWidth + 24);
+            }
+            savedSliderScroll = slider.scrollLeft;
           }
           paintNow();
         };
 
-        scrollActiveTabIntoView();
-        requestAnimationFrame(scrollActiveTabIntoView);
-        if (document.fonts?.ready) {
+        placeSliderOnce();
+        if (document.fonts && document.fonts.status !== 'loaded') {
           document.fonts.ready.then(() => {
             if (deck.isConnected) paintNow();
           }).catch(() => {});
