@@ -69,48 +69,16 @@ body[data-view="cosmos"]:not(.ai-cosmos-locked) #ai-cosmos-layer-toggle {
   display: none;
 }
 
-/* Personal trails converge and disappear cleanly when entering Social Cosmos */
-#space {
-  transform-origin: 50% 50%;
-  transition: opacity 0.56s cubic-bezier(0.32, 0.72, 0, 1), transform 0.62s cubic-bezier(0.32, 0.72, 0, 1);
-}
+/* Keep #space WebGL canvas fully visible so non-trail decorative stars remain alive;
+   only the user's actual 3D trail stars converge into the center dot inside space-Bqmtst6N.js */
 #thoughts,
 #ai-constellation {
   transition: opacity 0.34s ease;
-}
-body.ai-social-active #space {
-  opacity: 0;
-  transform: scale(0.84);
-  pointer-events: none;
 }
 body.ai-social-active #thoughts,
 body.ai-social-active #ai-constellation {
   opacity: 0 !important;
   pointer-events: none !important;
-}
-
-/* Convergence motes: personal stars glide inward into your single center dot */
-#ai-soc-converge {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.ai-soc-mote {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 5px;
-  height: 5px;
-  margin: -2.5px 0 0 -2.5px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, #ffe6be 55%, rgba(242, 166, 90, 0.3) 100%);
-  box-shadow: 0 0 10px rgba(255, 224, 172, 0.85);
-  opacity: 0.9;
-  will-change: transform, opacity;
-  transition: transform 0.54s cubic-bezier(0.32, 0.72, 0, 1) var(--delay, 0ms), opacity 0.42s ease calc(var(--delay, 0ms) + 120ms);
-}
-.ai-soc-mote.is-merged {
-  opacity: 0;
 }
 
 /* Your single luminous center dot ("You" — all your recent thinking converged) */

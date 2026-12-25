@@ -374,21 +374,16 @@
 
     .ai-f-winhead {
       flex: none;
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas: "title search back";
       align-items: center;
-      justify-content: space-between;
-      gap: 12px 20px;
+      gap: 12px 10px;
       padding: 20px 28px 16px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .ai-f-winbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      min-width: 0;
-    }
     .ai-f-wintitle-wrap {
+      grid-area: title;
       display: flex;
       align-items: baseline;
       gap: 10px;
@@ -414,18 +409,14 @@
       color: rgba(196, 194, 210, 0.56);
       white-space: nowrap;
     }
-    .ai-f-wincontrols {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 0 1 auto;
-    }
-    .ai-f-winback-m {
-      display: none;
-    }
     .ai-f-winsearch {
+      grid-area: search;
       width: 220px;
       height: 36px;
+    }
+    .ai-f-winback {
+      grid-area: back;
+      justify-self: end;
     }
 
     .ai-f-winscroll {
@@ -1986,15 +1977,12 @@
       .ai-f-sheet.is-trail-mode .cut::before {
         left: 8px !important;
       }
-      /* All Trails view: clean 2-row hierarchy (Title + count + Back on row 1; full-width Search trails on row 2) */
+      /* All Trails view: clean 2-row grid hierarchy (Title + count + Back on row 1; full-width Search trails on row 2) */
       .ai-f-winhead {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "title back" "search search";
+        gap: 12px 10px;
         padding: 16px 16px 14px;
-      }
-      .ai-f-winbar {
-        width: 100%;
       }
       .ai-f-wintitle {
         font-size: 28px;
@@ -2002,16 +1990,6 @@
       }
       .ai-f-wincount {
         font-size: 10.5px;
-      }
-      .ai-f-winback-m {
-        display: inline-flex;
-        margin-left: auto;
-      }
-      .ai-f-wincontrols {
-        width: 100%;
-      }
-      .ai-f-wincontrols .ai-f-winback-d {
-        display: none;
       }
       .ai-f-winsearch {
         width: 100%;
@@ -2420,17 +2398,12 @@
 
         winView.innerHTML = `
           <div class="ai-f-winhead">
-            <div class="ai-f-winbar">
-              <div class="ai-f-wintitle-wrap">
-                <h2 class="ai-f-wintitle">Trails</h2>
-                <span class="ai-f-wincount">${folderEntries.length} ${folderEntries.length === 1 ? 'trail' : 'trails'}</span>
-              </div>
-              <button type="button" class="ai-f-btn ai-f-winback ai-f-winback-m" aria-label="Back to trail">Back</button>
+            <div class="ai-f-wintitle-wrap">
+              <h2 class="ai-f-wintitle">Trails</h2>
+              <span class="ai-f-wincount">${folderEntries.length} ${folderEntries.length === 1 ? 'trail' : 'trails'}</span>
             </div>
-            <div class="ai-f-wincontrols">
-              <label class="ai-f-search ai-f-winsearch">${SEARCH_SVG}<input type="search" placeholder="Search trails…" autocomplete="off" aria-label="Search trails" /><button type="button" class="ai-f-search-clear ai-f-winsearch-clr" aria-label="Clear search" hidden>×</button></label>
-              <button type="button" class="ai-f-btn ai-f-winback ai-f-winback-d" aria-label="Back to trail">Back</button>
-            </div>
+            <label class="ai-f-search ai-f-winsearch">${SEARCH_SVG}<input type="search" placeholder="Search trails…" autocomplete="off" aria-label="Search trails" /><button type="button" class="ai-f-search-clear ai-f-winsearch-clr" aria-label="Clear search" hidden>×</button></label>
+            <button type="button" class="ai-f-btn ai-f-winback" aria-label="Back to trail">Back</button>
           </div>
           <div class="ai-f-winscroll"><div class="ai-f-wingrid"></div></div>
         `;

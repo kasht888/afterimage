@@ -114,11 +114,6 @@
       return g;
     });
     sky.appendChild(lines);
-    const convergeLayer = document.createElement('div');
-    convergeLayer.id = 'ai-soc-converge';
-    convergeLayer.setAttribute('aria-hidden', 'true');
-    sky.appendChild(convergeLayer);
-
     const meDot = document.createElement('div');
     meDot.id = 'ai-social-me';
     meDot.setAttribute('aria-label', 'Your recent thinking');
@@ -192,71 +187,34 @@
       requestAnimationFrame(placeThumb);
     }
 
-    /* ── Reading your sky centre (all personal trails collapse into this single center dot) ── */
-    function capturePersonalPoints() {
-      if (!thoughtsEl || !thoughtsEl.isConnected) thoughtsEl = document.getElementById('thoughts');
-      const pts = [];
-      if (!thoughtsEl) return pts;
-      const els = thoughtsEl.getElementsByClassName('thought');
-      for (let i = 0; i < els.length && pts.length < 26; i++) {
-        const el = els[i];
-        if (el.hidden) continue;
-        const xy = parseXY(el);
-        if (xy) pts.push(xy);
-      }
-      return pts;
-    }
-
+    /* ── Reading your sky centre (synced to the exact 3D convergence point in space-Bqmtst6N.js) ── */
     function readSky() {
       const W = window.innerWidth || 1280;
       const H = window.innerHeight || 800;
       const topSafe = isPhone() ? 72 : 76;
       const botSafe = isPhone() ? 168 : 112;
-      skyState.cx = W / 2;
-      skyState.cy = topSafe + (H - topSafe - botSafe) / 2;
+      const sc = window.__AI_SPACE_CENTER;
+      const hasValidCenter = sc && Number.isFinite(sc.x) && Number.isFinite(sc.y) && sc.x > 40 && sc.x < W - 40 && sc.y > topSafe && sc.y < H - botSafe;
+      skyState.cx = hasValidCenter ? sc.x : W / 2;
+      skyState.cy = hasValidCenter ? sc.y : (topSafe + (H - topSafe - botSafe) / 2);
       skyState.ext = Math.max(96, Math.min(W * 0.43, (H - topSafe - botSafe) * 0.48));
     }
 
-    let convergeTimer = 0;
-    function playConvergence(pts) {
-      clearTimeout(convergeTimer);
-      convergeLayer.replaceChildren();
+    let meBloomTimer = 0;
+    function bloomCenterDot() {
+      clearTimeout(meBloomTimer);
       readSky();
-      const { cx, cy } = skyState;
-      meDot.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+      meDot.style.transform = `translate3d(${skyState.cx.toFixed(1)}px, ${skyState.cy.toFixed(1)}px, 0)`;
       meDot.classList.remove('is-in', 'is-pulse');
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const sample = pts.length ? pts : Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        const r = Math.min(window.innerWidth, window.innerHeight) * (0.22 + (i % 3) * 0.1);
-        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-      });
-      if (!reduce) {
-        sample.forEach(([sx, sy], idx) => {
-          const mote = document.createElement('span');
-          mote.className = 'ai-soc-mote';
-          const dist = Math.hypot(sx - cx, sy - cy);
-          const delay = Math.min(140, Math.round((dist / Math.max(180, skyState.ext * 1.6)) * 120));
-          mote.style.setProperty('--delay', `${delay}ms`);
-          mote.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${(0.85 + (idx % 3) * 0.2).toFixed(2)})`;
-          convergeLayer.appendChild(mote);
-        });
-        void convergeLayer.offsetWidth;
-        requestAnimationFrame(() => {
-          convergeLayer.querySelectorAll('.ai-soc-mote').forEach((m) => {
-            m.classList.add('is-merged');
-            m.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(0.25)`;
-          });
-        });
-        convergeTimer = setTimeout(() => {
-          convergeLayer.replaceChildren();
-        }, 720);
-      }
-      setTimeout(() => {
+      // Bloom right as the user's actual 3D trail stars finish converging into the center in WebGL
+      meBloomTimer = setTimeout(() => {
         if (layer === 'social' && isCosmos()) {
+          readSky();
+          meDot.style.transform = `translate3d(${skyState.cx.toFixed(1)}px, ${skyState.cy.toFixed(1)}px, 0)`;
           meDot.classList.add('is-in', 'is-pulse');
         }
-      }, reduce ? 0 : 190);
+      }, reduce ? 0 : 340);
     }
 
     /* ── Radial alignment around YOUR center dot: closer = more aligned with recent/daily activity ── */
@@ -720,15 +678,13 @@
     }
 
     function setLayer(next) {
-      const was = layer;
       layer = next === 'social' ? 'social' : 'personal';
       toggle.querySelectorAll('button[data-layer]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.layer === layer)));
       placeThumb();
       const on = layer === 'social' && isCosmos();
-      const personalPts = (on && was !== 'social') ? capturePersonalPoints() : [];
       document.body.classList.toggle('ai-social-active', on);
       if (on) {
-        playConvergence(personalPts);
+        bloomCenterDot();
         load();
         return;
       }
@@ -737,8 +693,7 @@
       setEcho(null);
       setStatus('');
       setCount(0);
-      clearTimeout(convergeTimer);
-      convergeLayer.replaceChildren();
+      clearTimeout(meBloomTimer);
       meDot.classList.remove('is-in', 'is-pulse');
       sky.dataset.active = 'false';
       const leaving = nodes;
