@@ -14,7 +14,8 @@
   body header .brand {
     display: none !important;
   }
-  body #space { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100lvh !important; min-height: 100vh !important; }
+  body #space,
+  body .meadow { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100lvh !important; min-height: 100vh !important; }
   /* Top-right controls: Why? + How far (horizontal, matching web UI) */
   body header .controls {
     display: inline-flex !important;
@@ -34,8 +35,8 @@
   /* Move top-right character / account control into bottom-left dock slot (inside a Liquid Glass circle mirroring Keep) */
   body header .auth-bar {
     position: fixed !important;
-    left: calc(50% - 136px) !important;
-    bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 3px) !important;
+    left: calc(50% - 134px) !important;
+    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) !important;
     transform: translateX(-50%) !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -48,6 +49,8 @@
     z-index: 42 !important;
     transition: opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1);
   }
+  body.ai-kbd-open .dock,
+  body.ai-kbd-open header .auth-bar,
   body.ai-soc-focus header .auth-bar,
   body.ai-me-picker-open header .auth-bar,
   body.ai-soc-modal-open header .auth-bar,
@@ -60,9 +63,9 @@
   /* Logged-in character OR default guest user icon framed inside a Clean Optical Glass circle mirroring Keep */
   body header .auth-bar .auth-avatar-circle {
     position: relative !important;
-    width: 58px !important;
-    height: 58px !important;
-    min-width: 58px !important;
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px !important;
     padding: 5px !important;
     border-radius: 50% !important;
     overflow: visible !important;
@@ -125,8 +128,8 @@
     visibility: visible !important;
     opacity: 1 !important;
     padding: 0 !important;
-    width: 58px !important;
-    height: 58px !important;
+    width: 60px !important;
+    height: 60px !important;
     border-radius: 50% !important;
     border: 1px solid var(--og-border, rgba(255, 255, 255, 0.09)) !important;
     background: var(--og-fill-orb) !important;
@@ -459,11 +462,20 @@
 
 /* ── Phone layout pass: centred dock, tight iOS home-indicator clearance, generous reading column ── */
 @media (max-width: 640px) {
-  /* Dock: sits tightly above the iPhone home indicator without wasting bottom space */
-  body .dock::before { content: ""; flex: none; width: 64px; height: 1px; }
+  /* Dock: sits tightly above the home indicator with zero black band cutting across the meadow */
+  body .dock::before { content: ""; flex: none; width: 60px; height: 1px; }
   body .dock {
     bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) !important;
-    padding-bottom: 0 !important;
+    padding: 0 8px !important;
+    background: transparent !important;
+    pointer-events: none;
+  }
+  body .dock > * {
+    pointer-events: auto;
+  }
+  body .dock .keep {
+    width: 60px !important;
+    height: 60px !important;
   }
   /* Remove the mobile ? guide trigger — circular character/login orb replaces it in bottom-left */
   body #ai-guide-trigger {
@@ -531,7 +543,8 @@
     background-position: center;
     background-repeat: no-repeat;
   }
-  body #space { width: 100% !important; }
+  body #space,
+  body .meadow { width: 100% !important; }
   /* Cosmos thought labels are laid out even while hidden and ran up to 170px past the
      right edge. They are cut at the screen edge now, which is where they stopped being visible. */
   body #thoughts { overflow: hidden; }

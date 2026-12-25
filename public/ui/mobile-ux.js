@@ -605,3 +605,84 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+// Mobile soft-keyboard guard: hide floating bottom dock while typing on Android/iOS
+// and cleanly reset viewport scroll/layout when the keyboard closes so the dock & meadow never shift.
+(() => {
+  const PHONE = window.matchMedia('(max-width: 640px)');
+  const isField = (el) => Boolean(el && el.matches && el.matches('input:not([type="radio"]):not([type="checkbox"]):not([type="range"]), textarea, [contenteditable="true"]'));
+  let restH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  let wasKbd = false;
+  let settleTimers = [];
+
+  const clearSettles = () => {
+    settleTimers.forEach((id) => clearTimeout(id));
+    settleTimers = [];
+  };
+
+  const resetViewport = () => {
+    if (!PHONE.matches) return;
+    try {
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+      if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
+      if (document.body.scrollTop) document.body.scrollTop = 0;
+    } catch {}
+  };
+
+  const syncKeyboard = () => {
+    if (!PHONE.matches) {
+      document.body.classList.remove('ai-kbd-open');
+      wasKbd = false;
+      return;
+    }
+    const vv = window.visualViewport;
+    const curH = vv ? vv.height : window.innerHeight;
+    const active = document.activeElement;
+    const typing = isField(active);
+
+    if (!typing && curH > restH - 40) restH = Math.max(restH, curH);
+    else if (curH > restH) restH = curH;
+
+    const kbdOpen = typing && (restH - curH > 110);
+    document.body.classList.toggle('ai-kbd-open', kbdOpen);
+
+    if (wasKbd && !kbdOpen) {
+      clearSettles();
+      resetViewport();
+      settleTimers.push(setTimeout(resetViewport, 140));
+      settleTimers.push(setTimeout(resetViewport, 340));
+    }
+    wasKbd = kbdOpen;
+  };
+
+  document.addEventListener('focusin', (ev) => {
+    if (!PHONE.matches || !isField(ev.target)) return;
+    setTimeout(syncKeyboard, 80);
+    setTimeout(syncKeyboard, 260);
+  }, true);
+
+  document.addEventListener('focusout', (ev) => {
+    if (!PHONE.matches || !isField(ev.target)) return;
+    clearSettles();
+    settleTimers.push(setTimeout(() => {
+      syncKeyboard();
+      resetViewport();
+    }, 100));
+    settleTimers.push(setTimeout(() => {
+      syncKeyboard();
+      resetViewport();
+    }, 320));
+  }, true);
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncKeyboard, { passive: true });
+    window.visualViewport.addEventListener('scroll', () => {
+      if (!document.body.classList.contains('ai-kbd-open')) resetViewport();
+    }, { passive: true });
+  }
+  window.addEventListener('resize', syncKeyboard, { passive: true });
+  window.addEventListener('orientationchange', () => {
+    restH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    setTimeout(() => { syncKeyboard(); resetViewport(); }, 260);
+  });
+})();
