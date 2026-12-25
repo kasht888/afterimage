@@ -1778,6 +1778,138 @@
 			window.__AI_AVATAR_REACT?.('happy', { duration: 2400 });
 		});
 
+		const DEFAULT_USER_SVG = `<svg class="auth-guest-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.25" r="3.75"/><path d="M5.25 19.25c1.1-3.25 3.65-4.75 6.75-4.75s5.65 1.5 6.75 4.75"/></svg>`;
+
+		const getTheme = () => {
+			try {
+				return localStorage.getItem("afterimage.theme") === "daylight" ? "daylight" : "dark";
+			} catch {
+				return document.body.classList.contains("daylight") ? "daylight" : "dark";
+			}
+		};
+
+		const applyTheme = (mode) => {
+			const isDay = mode === "daylight";
+			document.body.classList.toggle("daylight", isDay);
+			document.getElementById("trails")?.classList.toggle("daylight", isDay);
+			document.getElementById("old-overlays")?.classList.toggle("daylight", isDay);
+			const metaTheme = document.querySelector('meta[name="theme-color"]');
+			if (metaTheme) metaTheme.setAttribute("content", isDay ? "#ecebf0" : "#06070b");
+			try { localStorage.setItem("afterimage.theme", isDay ? "daylight" : "dark"); } catch {}
+			document.querySelectorAll('.auth-pm-theme-seg button[data-theme]').forEach((b) => {
+				b.setAttribute("aria-checked", String(b.dataset.theme === (isDay ? "daylight" : "dark")));
+			});
+		};
+
+		window.__AI_SET_THEME = applyTheme;
+		window.__AI_GET_THEME = getTheme;
+		window.__AI_OPEN_AUTH = (tab = "login") => openModal(tab);
+		applyTheme(getTheme());
+
+		const renderThemeRow = () => {
+			const cur = getTheme();
+			return `
+				<div class="auth-pm-row">
+					<span class="auth-pm-row-lbl">Theme</span>
+					<div class="auth-pm-theme-seg" role="radiogroup" aria-label="Color theme">
+						<button type="button" role="radio" data-theme="dark" aria-checked="${cur === "dark"}">Night</button>
+						<button type="button" role="radio" data-theme="daylight" aria-checked="${cur === "daylight"}">Day</button>
+					</div>
+				</div>
+			`;
+		};
+
+		const wireProfileWrap = (wrap, trigger, menu, { isLoggedIn }) => {
+			let hoverCloseTimer = 0;
+			const setMenuOpen = (open) => {
+				clearTimeout(hoverCloseTimer);
+				wrap.dataset.open = open ? "true" : "false";
+				trigger.setAttribute("aria-expanded", open ? "true" : "false");
+			};
+			wrap.addEventListener("pointerenter", (ev) => {
+				if (ev.pointerType !== "touch") setMenuOpen(true);
+			});
+			wrap.addEventListener("pointerleave", (ev) => {
+				if (ev.pointerType === "touch") return;
+				clearTimeout(hoverCloseTimer);
+				hoverCloseTimer = setTimeout(() => setMenuOpen(false), 180);
+			});
+			trigger.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				if (isLoggedIn) window.__AI_AVATAR_REACT?.('boop');
+				setMenuOpen(wrap.dataset.open !== "true");
+			});
+			menu.addEventListener("click", async (ev) => {
+				const themeBtn = ev.target.closest("button[data-theme]");
+				if (themeBtn) {
+					ev.stopPropagation();
+					try { window.__AI_HAPTIC?.("tick"); } catch {}
+					applyTheme(themeBtn.dataset.theme);
+					return;
+				}
+				const btn = ev.target.closest("[data-act]");
+				if (!btn) return;
+				const act = btn.dataset.act;
+				setMenuOpen(false);
+				if (act === "login") {
+					openModal("login");
+				} else if (act === "signup") {
+					openModal("signup");
+				} else if (act === "guide") {
+					window.__AI_OPEN_GUIDE?.();
+				} else if (act === "studio") {
+					openAvatarStudio();
+				} else if (act === "pro") {
+					window.__AI_OPEN_PRO?.();
+				} else if (act === "logout") {
+					btn.disabled = true;
+					try {
+						const { fbAuth, authMod } = await loadFirebaseAuth();
+						await authMod.signOut(fbAuth);
+					} catch {}
+					try { await origFetch("/api/auth/logout", { method: "POST" }); } catch {}
+					window.location.reload();
+				} else if (act === "delete-account" && currentUser) {
+					const ok = await window.__AI_CONFIRM?.({
+						title: "Delete account?",
+						message: `Permanently delete @${currentUser.username} and all your saved keeps, drifts, and account data? This cannot be undone.`,
+						confirmLabel: "Delete account",
+						cancelLabel: "Cancel",
+						danger: true,
+					});
+					if (!ok) return;
+					btn.disabled = true;
+					try {
+						const res = await origFetch("/api/auth/delete-account", { method: "POST" });
+						if (!res.ok) {
+							const d = await res.json().catch(() => ({}));
+							await window.__AI_ALERT?.({ title: "Couldn’t delete account", message: d.error || "Could not delete account." });
+							btn.disabled = false;
+							return;
+						}
+					} catch {
+						await window.__AI_ALERT?.({ title: "Network error", message: "Please check your connection and try again." });
+						btn.disabled = false;
+						return;
+					}
+					try {
+						const { fbAuth, authMod } = await loadFirebaseAuth();
+						if (fbAuth.currentUser) {
+							await fbAuth.currentUser.delete().catch(() => authMod.signOut(fbAuth));
+						}
+					} catch {}
+					try { localStorage.removeItem("afterimage.sequences"); } catch {}
+					window.location.reload();
+				}
+			});
+			document.addEventListener("click", (ev) => {
+				if (wrap.dataset.open === "true" && !wrap.contains(ev.target)) setMenuOpen(false);
+			});
+			document.addEventListener("keydown", (ev) => {
+				if (ev.key === "Escape" && wrap.dataset.open === "true") setMenuOpen(false);
+			});
+		};
+
 		const renderBar = (user) => {
 			currentUser = user && user.username ? user : null;
 			if (currentUser?.avatar && AV()?.isValidCode(currentUser.avatar)) {
@@ -1812,7 +1944,9 @@
 							<span class="auth-pm-sub">Afterimage profile</span>
 						</div>
 					</div>
+					${renderThemeRow()}
 					<button type="button" class="auth-pm-item" role="menuitem" data-act="studio">Customize avatar</button>
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="guide">Guide</button>
 					<button type="button" class="auth-pm-item" role="menuitem" data-act="pro">Afterimage Pro</button>
 					<div class="auth-pm-sep"></div>
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="logout">Log out</button>
@@ -1821,82 +1955,7 @@
 				menu.querySelector(".auth-pm-name").textContent = "@" + currentUser.username;
 				paintAvatarSlot(menu.querySelector(".auth-avatar-slot"), activeAvatarCode, 52);
 
-				let hoverCloseTimer = 0;
-				const setMenuOpen = (open) => {
-					clearTimeout(hoverCloseTimer);
-					wrap.dataset.open = open ? "true" : "false";
-					trigger.setAttribute("aria-expanded", open ? "true" : "false");
-				};
-				wrap.addEventListener("pointerenter", (ev) => {
-					if (ev.pointerType !== "touch") setMenuOpen(true);
-				});
-				wrap.addEventListener("pointerleave", (ev) => {
-					if (ev.pointerType === "touch") return;
-					clearTimeout(hoverCloseTimer);
-					hoverCloseTimer = setTimeout(() => setMenuOpen(false), 180);
-				});
-				trigger.addEventListener("click", (ev) => {
-					ev.stopPropagation();
-					window.__AI_AVATAR_REACT?.('boop');
-					setMenuOpen(wrap.dataset.open !== "true");
-				});
-				menu.addEventListener("click", async (ev) => {
-					const btn = ev.target.closest("[data-act]");
-					if (!btn) return;
-					const act = btn.dataset.act;
-					setMenuOpen(false);
-					if (act === "studio") {
-						openAvatarStudio();
-					} else if (act === "pro") {
-						window.__AI_OPEN_PRO?.();
-					} else if (act === "logout") {
-						btn.disabled = true;
-						try {
-							const { fbAuth, authMod } = await loadFirebaseAuth();
-							await authMod.signOut(fbAuth);
-						} catch {}
-						try { await origFetch("/api/auth/logout", { method: "POST" }); } catch {}
-						window.location.reload();
-					} else if (act === "delete-account") {
-						const ok = await window.__AI_CONFIRM?.({
-							title: "Delete account?",
-							message: `Permanently delete @${currentUser.username} and all your saved keeps, drifts, and account data? This cannot be undone.`,
-							confirmLabel: "Delete account",
-							cancelLabel: "Cancel",
-							danger: true,
-						});
-						if (!ok) return;
-						btn.disabled = true;
-						try {
-							const res = await origFetch("/api/auth/delete-account", { method: "POST" });
-							if (!res.ok) {
-								const d = await res.json().catch(() => ({}));
-								await window.__AI_ALERT?.({ title: "Couldn’t delete account", message: d.error || "Could not delete account." });
-								btn.disabled = false;
-								return;
-							}
-						} catch {
-							await window.__AI_ALERT?.({ title: "Network error", message: "Please check your connection and try again." });
-							btn.disabled = false;
-							return;
-						}
-						try {
-							const { fbAuth, authMod } = await loadFirebaseAuth();
-							if (fbAuth.currentUser) {
-								await fbAuth.currentUser.delete().catch(() => authMod.signOut(fbAuth));
-							}
-						} catch {}
-						try { localStorage.removeItem("afterimage.sequences"); } catch {}
-						window.location.reload();
-					}
-				});
-				document.addEventListener("click", (ev) => {
-					if (wrap.dataset.open === "true" && !wrap.contains(ev.target)) setMenuOpen(false);
-				});
-				document.addEventListener("keydown", (ev) => {
-					if (ev.key === "Escape" && wrap.dataset.open === "true") setMenuOpen(false);
-				});
-
+				wireProfileWrap(wrap, trigger, menu, { isLoggedIn: true });
 				wrap.append(trigger, menu);
 				bar.append(wrap);
 			} else {
@@ -1904,13 +1963,39 @@
 					try { liveBot.destroy(); } catch {}
 					liveBot = null;
 				}
-				const inBtn = document.createElement("button");
-				inBtn.type = "button";
-				inBtn.className = "auth-btn";
-				inBtn.setAttribute("aria-label", "Log in");
-				inBtn.textContent = "Log in";
-				inBtn.addEventListener("click", () => openModal("login"));
-				bar.append(inBtn);
+				const wrap = document.createElement("div");
+				wrap.className = "auth-profile-wrap is-guest";
+				wrap.dataset.open = "false";
+
+				const trigger = document.createElement("button");
+				trigger.type = "button";
+				trigger.className = "auth-profile-trigger auth-guest-trigger";
+				trigger.setAttribute("aria-haspopup", "menu");
+				trigger.setAttribute("aria-expanded", "false");
+				trigger.setAttribute("aria-label", "Account and settings");
+				trigger.innerHTML = `<span class="auth-avatar-circle is-guest">${DEFAULT_USER_SVG}</span>`;
+
+				const menu = document.createElement("div");
+				menu.className = "auth-profile-menu";
+				menu.setAttribute("role", "menu");
+				menu.innerHTML = `
+					<div class="auth-pm-head">
+						<span class="auth-pm-avatar is-guest">${DEFAULT_USER_SVG}</span>
+						<div class="auth-pm-info">
+							<strong class="auth-pm-name">Account</strong>
+							<span class="auth-pm-sub">Sign in to sync trails</span>
+						</div>
+					</div>
+					<button type="button" class="auth-pm-item primary" role="menuitem" data-act="login">Log in / Sign up</button>
+					<div class="auth-pm-sep"></div>
+					${renderThemeRow()}
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="guide">Guide</button>
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="pro">Afterimage Pro</button>
+				`;
+
+				wireProfileWrap(wrap, trigger, menu, { isLoggedIn: false });
+				wrap.append(trigger, menu);
+				bar.append(wrap);
 			}
 		};
 		const verifyForm = backdrop.querySelector("#ai-verify-form");
@@ -4972,17 +5057,18 @@
     rail.innerHTML = `
       <svg class="ai-rail-shell" width="340" height="280" viewBox="0 0 340 280" aria-hidden="true">
         <defs>
-          <linearGradient id="ai-rail-glass-fill" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.17)"/>
-            <stop offset="32%" stop-color="rgba(34,38,54,0.52)"/>
-            <stop offset="72%" stop-color="rgba(16,18,28,0.62)"/>
-            <stop offset="100%" stop-color="rgba(255,255,255,0.12)"/>
+          <linearGradient id="ai-rail-glass-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.06)"/>
+            <stop offset="35%" stop-color="rgba(10,11,16,0.44)"/>
+            <stop offset="82%" stop-color="rgba(6,7,11,0.58)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.04)"/>
           </linearGradient>
           <linearGradient id="ai-rail-glass-rim" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.52)"/>
-            <stop offset="22%" stop-color="rgba(255,255,255,0.18)"/>
-            <stop offset="78%" stop-color="rgba(255,255,255,0.15)"/>
-            <stop offset="100%" stop-color="rgba(255,255,255,0.44)"/>
+            <stop offset="0%" stop-color="rgba(255,255,255,0.92)"/>
+            <stop offset="14%" stop-color="rgba(255,255,255,0.34)"/>
+            <stop offset="50%" stop-color="rgba(255,255,255,0.09)"/>
+            <stop offset="86%" stop-color="rgba(255,255,255,0.28)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.78)"/>
           </linearGradient>
           <g id="ai-rail-union">
             <rect class="s-rail" x="0" y="0" width="54" height="204" rx="27"/>
@@ -6423,6 +6509,60 @@
     window.addEventListener('ai:node', () => requestAnimationFrame(scrubDriftIds));
     setTimeout(scrubDriftIds, 180);
 
+    // Keep #drift #trace strictly non-scrollable and auto-fit all keep/drift text cleanly within the clear center zone
+    const initDriftNoScrollFit = () => {
+      const fovea = document.querySelector('#drift .fovea');
+      const trace = document.getElementById('trace');
+      if (!fovea || !trace) return;
+
+      let fitRaf = 0;
+      const runFit = () => {
+        fitRaf = 0;
+        if (document.body.dataset.view !== 'drift') return;
+        trace.scrollTop = 0;
+        fovea.style.setProperty('--ai-fovea-scale', '1');
+        fovea.classList.remove('is-tight');
+
+        const deepEl = document.querySelector('#drift .neighbour[data-dir="deeper"]');
+        const closeEl = document.querySelector('#drift .neighbour[data-dir="closer"]');
+        const isPhone = window.matchMedia('(max-width: 640px)').matches;
+        let availH = isPhone ? fovea.clientHeight : Math.max(260, window.innerHeight - 280);
+        if (deepEl && closeEl) {
+          const dRect = deepEl.getBoundingClientRect();
+          const cRect = closeEl.getBoundingClientRect();
+          if (cRect.top > dRect.bottom + 140) {
+            availH = Math.max(180, cRect.top - dRect.bottom - (isPhone ? 24 : 36));
+          }
+        }
+        if (availH <= 0) return;
+
+        let scale = 1;
+        for (let step = 0; step < 6; step++) {
+          const needed = fovea.scrollHeight;
+          if (needed <= availH + 2) break;
+          if (step === 0) fovea.classList.add('is-tight');
+          const ratio = Math.sqrt(availH / Math.max(availH + 1, needed));
+          scale = Math.max(0.68, Math.min(scale - 0.04, scale * ratio));
+          fovea.style.setProperty('--ai-fovea-scale', scale.toFixed(3));
+          if (scale <= 0.681) break;
+        }
+        trace.scrollTop = 0;
+      };
+      const scheduleFit = () => {
+        if (!fitRaf) fitRaf = requestAnimationFrame(runFit);
+      };
+
+      trace.addEventListener('scroll', () => { if (trace.scrollTop !== 0) trace.scrollTop = 0; }, { passive: true });
+      new MutationObserver(scheduleFit).observe(trace, { childList: true, subtree: true, characterData: true });
+      const imgEl = document.getElementById('trace-img');
+      if (imgEl) new MutationObserver(scheduleFit).observe(imgEl, { childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+      window.addEventListener('ai:node', scheduleFit);
+      window.addEventListener('resize', scheduleFit, { passive: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit);
+      scheduleFit();
+    };
+
+    initDriftNoScrollFit();
     initOfflineSync();
     initInAppReader();
     initFilterAndProAndSocial();

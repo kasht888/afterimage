@@ -119,25 +119,66 @@
       isolation: isolate;
     }
 
-    /* Single continuous Liquid Glass backdrop masked to [active tab + folder sheet] */
+    /* Single continuous Clean Optical Glass backdrop masked to [active tab + folder sheet] */
     .ai-f-glass {
       position: absolute;
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: linear-gradient(
-        172deg,
-        rgba(255, 255, 255, 0.14) 0%,
-        rgba(30, 34, 48, 0.36) 28%,
-        rgba(12, 14, 24, 0.56) 76%,
-        rgba(255, 255, 255, 0.08) 100%
-      );
-      -webkit-backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
-      backdrop-filter: blur(28px) saturate(195%) brightness(1.06);
+      background:
+        radial-gradient(54% 34% at 50% 0%, rgba(255, 255, 255, 0.065) 0%, transparent 62%),
+        radial-gradient(40% 24% at 50% 100%, rgba(255, 255, 255, 0.04) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(12, 13, 20, 0.48) 0%, rgba(6, 7, 11, 0.64) 100%);
+      -webkit-backdrop-filter: blur(12px) saturate(155%) contrast(1.04);
+      backdrop-filter: blur(12px) saturate(155%) contrast(1.04);
       -webkit-mask-size: 100% 100%;
       mask-size: 100% 100%;
       -webkit-mask-repeat: no-repeat;
       mask-repeat: no-repeat;
+    }
+    :host(.daylight) .ai-f-glass {
+      background:
+        radial-gradient(56% 36% at 50% 0%, rgba(255, 255, 255, 0.72) 0%, transparent 64%),
+        linear-gradient(180deg, rgba(252, 252, 255, 0.66) 0%, rgba(242, 243, 252, 0.8) 100%);
+      -webkit-backdrop-filter: blur(12px) saturate(165%);
+      backdrop-filter: blur(12px) saturate(165%);
+    }
+    :host(.daylight) .seqwrap,
+    :host(.daylight) .ai-f-title,
+    :host(.daylight) .ai-f-wintitle,
+    :host(.daylight) .ai-win-name,
+    :host(.daylight) .sitem .trace.mini .lit,
+    :host(.daylight) .sitem .trace.mini .say,
+    :host(.daylight) .sitem .trace.mini .body {
+      color: #16161d !important;
+    }
+    :host(.daylight) .ai-f-tab {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(240, 242, 250, 0.72) 100%);
+      border-color: rgba(24, 28, 48, 0.12);
+      color: rgba(22, 24, 38, 0.62);
+    }
+    :host(.daylight) .ai-f-deck:not(.is-folders-view) .ai-f-tab.active {
+      color: #16161d;
+    }
+    :host(.daylight) .ai-f-search,
+    :host(.daylight) .ai-f-folders-btn,
+    :host(.daylight) .ai-f-btn,
+    :host(.daylight) .ai-c-dots-pill,
+    :host(.daylight) .ai-c-arrow,
+    :host(.daylight) .ai-f-vis-switch {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 242, 252, 0.76) 100%);
+      border-color: rgba(24, 28, 48, 0.12);
+      color: #16161d;
+      box-shadow: inset 0 1px 0 #ffffff, 0 6px 18px rgba(24, 26, 48, 0.08);
+    }
+    :host(.daylight) .ai-f-search input { color: #16161d; }
+    :host(.daylight) .ai-f-search input::placeholder { color: rgba(24, 26, 40, 0.45); }
+    :host(.daylight) .ai-f-sheet:not(.is-trail-mode) .sitem,
+    :host(.daylight) .ai-f-sheet.is-trail-mode .sitem,
+    :host(.daylight) .ai-f-sheet:not(.is-trail-mode) .cut {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(244, 245, 252, 0.78) 100%) !important;
+      border-color: rgba(24, 28, 48, 0.12) !important;
+      box-shadow: inset 0 1px 0 #ffffff, 0 10px 26px rgba(24, 26, 48, 0.08) !important;
     }
 
     /* Crisp continuous Liquid Glass specular hairline rim */
@@ -216,11 +257,13 @@
       height: 38px;
       margin-top: 10px;
       padding: 0 16px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-bottom: 0;
       border-top-left-radius: 13px;
       border-top-right-radius: 13px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(16, 18, 28, 0.54) 100%);
+      background:
+        radial-gradient(60% 80% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 65%),
+        linear-gradient(180deg, rgba(16, 18, 26, 0.42) 0%, rgba(8, 9, 14, 0.6) 100%);
       color: rgba(236, 231, 223, 0.64);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 13px;
@@ -231,7 +274,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       cursor: pointer;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
       transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, height 0.18s ease;
     }
     .ai-f-tab .tab-lbl {
@@ -277,7 +320,7 @@
       outline-offset: -3px;
     }
 
-    /* Rightmost Button on the Single Slider Line: Toggle Big Glassy Folders View (always visible) */
+    /* Rightmost Button on the Single Slider Line: Toggle All Trails View — Clean Optical Glass */
     .ai-f-folders-btn {
       position: relative;
       z-index: 8;
@@ -293,14 +336,10 @@
       margin-bottom: 8px;
       padding: 0;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.08) 48%,
-        rgba(18, 20, 32, 0.48) 82%,
-        rgba(255, 255, 255, 0.14) 100%
-      );
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background:
+        radial-gradient(64% 64% at 50% 0%, rgba(255, 255, 255, 0.1) 0%, transparent 62%),
+        linear-gradient(180deg, rgba(16, 18, 26, 0.36) 0%, rgba(6, 7, 11, 0.54) 100%);
       color: #ffffff;
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
@@ -309,9 +348,9 @@
       white-space: nowrap;
       cursor: pointer;
       box-shadow:
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.48),
-        inset 0 -1px 1.5px rgba(255, 255, 255, 0.22),
-        0 6px 18px rgba(0, 0, 0, 0.32);
+        inset 0 1px 0 rgba(255, 255, 255, 0.52),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
+        0 8px 22px rgba(0, 0, 0, 0.42);
       transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
     .ai-f-folders-btn:hover {
@@ -584,7 +623,7 @@
       transform: translateX(2px) rotate(-0.8deg);
     }
 
-    /* Front Translucent Liquid Glass Journal Cover */
+    /* Front Clean Optical Glass Journal Cover */
     .ai-win-front {
       position: absolute;
       left: 0;
@@ -592,21 +631,17 @@
       top: 0;
       bottom: 0;
       border-radius: 5px 13px 13px 5px;
-      border: 1px solid rgba(255, 255, 255, 0.34);
-      background: linear-gradient(
-        158deg,
-        rgba(255, 255, 255, 0.24) 0%,
-        rgba(255, 255, 255, 0.085) 40%,
-        rgba(20, 24, 38, 0.48) 78%,
-        rgba(255, 255, 255, 0.15) 100%
-      );
-      -webkit-backdrop-filter: blur(18px) saturate(190%);
-      backdrop-filter: blur(18px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background:
+        radial-gradient(64% 48% at 50% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 62%),
+        linear-gradient(180deg, rgba(18, 20, 30, 0.46) 0%, rgba(8, 9, 14, 0.66) 100%);
+      -webkit-backdrop-filter: blur(10px) saturate(155%);
+      backdrop-filter: blur(10px) saturate(155%);
       box-shadow:
-        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56),
-        inset 0 -1.5px 2px rgba(255, 255, 255, 0.22),
-        inset 2px 0 2px rgba(255, 255, 255, 0.28),
-        0 10px 26px rgba(0, 0, 0, 0.4);
+        inset 0 1px 0 rgba(255, 255, 255, 0.56),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
+        inset 1.5px 0 1.5px rgba(255, 255, 255, 0.18),
+        0 12px 28px rgba(0, 0, 0, 0.48);
       transform-origin: left center;
       transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
       display: flex;
@@ -924,16 +959,22 @@
     }
 
     .ai-f-search {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 7px;
       height: 36px;
       padding: 0 13px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.09) 100%);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34), inset 0 -1px 1px rgba(255, 255, 255, 0.14);
-      color: rgba(226, 224, 236, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background:
+        radial-gradient(58% 90% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(14, 15, 22, 0.38) 0%, rgba(6, 7, 11, 0.54) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.46),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+        0 8px 22px rgba(0, 0, 0, 0.36);
+      color: rgba(226, 224, 236, 0.8);
       transition: border-color 0.2s ease, background 0.2s ease, width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       width: 176px;
       cursor: text;
@@ -941,8 +982,7 @@
     .ai-f-search:focus-within,
     .ai-f-search.has-q {
       width: 214px;
-      border-color: rgba(255, 255, 255, 0.38);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.19) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.12) 100%);
+      border-color: rgba(255, 255, 255, 0.26);
       color: #ffffff;
     }
     .ai-f-search svg {
@@ -994,8 +1034,9 @@
       color: #ffffff;
     }
 
-    /* Liquid Glass Pill Button */
+    /* Clean Optical Glass Pill Button */
     .ai-f-btn {
+      position: relative;
       appearance: none;
       display: inline-flex;
       align-items: center;
@@ -1004,14 +1045,10 @@
       height: 36px;
       padding: 0 15px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.18) 0%,
-        rgba(255, 255, 255, 0.065) 48%,
-        rgba(18, 20, 32, 0.36) 80%,
-        rgba(255, 255, 255, 0.12) 100%
-      );
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        radial-gradient(58% 90% at 50% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(16, 18, 26, 0.36) 0%, rgba(6, 7, 11, 0.54) 100%);
       color: rgba(246, 244, 240, 0.92);
       font-family: var(--f-ui, "Familjen Grotesk", system-ui, sans-serif);
       font-size: 12.5px;
@@ -1020,25 +1057,18 @@
       white-space: nowrap;
       cursor: pointer;
       box-shadow:
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
-        inset 0 -1px 1.5px rgba(255, 255, 255, 0.2),
-        0 6px 18px rgba(0, 0, 0, 0.28);
+        inset 0 1px 0 rgba(255, 255, 255, 0.52),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
+        0 8px 22px rgba(0, 0, 0, 0.38);
       transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
     }
     .ai-f-btn:hover {
       color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.4);
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.25) 0%,
-        rgba(255, 255, 255, 0.1) 48%,
-        rgba(22, 24, 38, 0.34) 80%,
-        rgba(255, 255, 255, 0.16) 100%
-      );
+      border-color: rgba(255, 255, 255, 0.28);
       box-shadow:
-        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
-        inset 0 -1px 2px rgba(255, 255, 255, 0.26),
-        0 8px 22px rgba(0, 0, 0, 0.34);
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.32),
+        0 10px 26px rgba(0, 0, 0, 0.44);
     }
     .ai-f-btn:active:not(:disabled) {
       transform: scale(0.96);
@@ -1256,18 +1286,14 @@
       width: 100% !important;
       padding: 24px 26px 16px !important;
       border-radius: 22px !important;
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      background: linear-gradient(
-        170deg,
-        rgba(255, 255, 255, 0.13) 0%,
-        rgba(28, 32, 46, 0.42) 38%,
-        rgba(12, 14, 24, 0.56) 80%,
-        rgba(255, 255, 255, 0.08) 100%
-      ) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      background:
+        radial-gradient(56% 42% at 50% 0%, rgba(255, 255, 255, 0.065) 0%, transparent 64%),
+        linear-gradient(180deg, rgba(14, 16, 24, 0.44) 0%, rgba(7, 8, 13, 0.62) 100%) !important;
       box-shadow:
-        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
-        inset 0 -1.5px 2px rgba(255, 255, 255, 0.16),
-        0 18px 42px rgba(0, 0, 0, 0.36) !important;
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+        0 18px 42px rgba(0, 0, 0, 0.42) !important;
       display: flex !important;
       flex-direction: column !important;
       gap: 14px !important;
@@ -1275,11 +1301,11 @@
       transition: border-color 0.24s ease, box-shadow 0.24s ease !important;
     }
     .ai-f-sheet:not(.is-trail-mode) .ai-c-slide.is-active .sitem {
-      border-color: rgba(255, 255, 255, 0.28) !important;
+      border-color: rgba(255, 255, 255, 0.18) !important;
       box-shadow:
-        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.46),
-        inset 0 -1.5px 2px rgba(255, 255, 255, 0.22),
-        0 22px 50px rgba(0, 0, 0, 0.44) !important;
+        inset 0 1px 0 rgba(255, 255, 255, 0.58),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22),
+        0 22px 50px rgba(0, 0, 0, 0.5) !important;
     }
     .ai-f-sheet:not(.is-trail-mode) .sitem .trace.mini {
       flex: 1 1 auto !important;
@@ -1398,22 +1424,18 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: radial-gradient(
-        120% 100% at 50% 0%,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.07) 48%,
-        rgba(18, 20, 32, 0.42) 80%,
-        rgba(255, 255, 255, 0.15) 100%
-      );
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        radial-gradient(64% 64% at 50% 0%, rgba(255, 255, 255, 0.1) 0%, transparent 62%),
+        linear-gradient(180deg, rgba(16, 18, 26, 0.38) 0%, rgba(6, 7, 11, 0.56) 100%);
       color: rgba(255, 255, 255, 0.92);
       display: grid;
       place-items: center;
       cursor: pointer;
       box-shadow:
-        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.48),
-        inset 0 -1.5px 2px rgba(255, 255, 255, 0.24),
-        0 8px 22px rgba(0, 0, 0, 0.36);
+        inset 0 1px 0 rgba(255, 255, 255, 0.54),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.24),
+        0 8px 22px rgba(0, 0, 0, 0.42);
       transition: transform 0.16s ease, border-color 0.18s ease, opacity 0.18s ease, background 0.18s ease;
     }
     .ai-c-arrow:hover:not(:disabled) {
@@ -1436,17 +1458,14 @@
       height: 36px;
       padding: 0 14px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.15) 0%,
-        rgba(255, 255, 255, 0.05) 50%,
-        rgba(16, 18, 28, 0.36) 80%,
-        rgba(255, 255, 255, 0.1) 100%
-      );
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background:
+        radial-gradient(58% 90% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(16, 18, 26, 0.36) 0%, rgba(6, 7, 11, 0.54) 100%);
       box-shadow:
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
-        inset 0 -1px 1.5px rgba(255, 255, 255, 0.18);
+        inset 0 1px 0 rgba(255, 255, 255, 0.5),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.2),
+        0 8px 22px rgba(0, 0, 0, 0.36);
     }
     .ai-c-dot {
       appearance: none;
@@ -2528,7 +2547,7 @@
         const rimSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         rimSvg.setAttribute('class', 'ai-f-rim');
         rimSvg.setAttribute('aria-hidden', 'true');
-        rimSvg.innerHTML = `<defs><linearGradient id="ai-f-rim-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(255,255,255,0.48)"/><stop offset="22%" stop-color="rgba(255,255,255,0.18)"/><stop offset="78%" stop-color="rgba(255,255,255,0.14)"/><stop offset="100%" stop-color="rgba(255,255,255,0.38)"/></linearGradient></defs><path fill="none" stroke="url(#ai-f-rim-grad)" stroke-width="1.25"/>`;
+        rimSvg.innerHTML = `<defs><linearGradient id="ai-f-rim-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="rgba(255,255,255,0.88)"/><stop offset="14%" stop-color="rgba(255,255,255,0.28)"/><stop offset="50%" stop-color="rgba(255,255,255,0.08)"/><stop offset="86%" stop-color="rgba(255,255,255,0.24)"/><stop offset="100%" stop-color="rgba(255,255,255,0.68)"/></linearGradient></defs><path fill="none" stroke="url(#ai-f-rim-grad)" stroke-width="1.15"/>`;
         const rimPath = rimSvg.querySelector('path');
 
         // 1. Single Horizontal Trail Slider Bar + Rightmost Big-Folders Toggle Button

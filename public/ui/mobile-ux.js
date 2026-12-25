@@ -553,7 +553,6 @@
   }
 
   function boot() {
-    initPhoneRead();
     initPeek();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

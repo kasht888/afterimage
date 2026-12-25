@@ -846,7 +846,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ target_uid: targetUid }),
         });
-        if (r.status === 401) { document.querySelector('header .auth-btn')?.click(); return; }
+        if (r.status === 401) {
+          if (typeof window.__AI_OPEN_AUTH === 'function') window.__AI_OPEN_AUTH('login');
+          else document.querySelector('header .auth-btn')?.click();
+          return;
+        }
         const j = await r.json().catch(() => null);
         if (!j?.ok) return;
         syncFollowUI(targetUid, Boolean(j.following), typeof j.follower_count === 'number' ? j.follower_count : undefined);

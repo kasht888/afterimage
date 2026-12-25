@@ -56,28 +56,48 @@
     visibility: hidden !important;
     pointer-events: none !important;
   }
-  /* Logged-in character framed inside a Liquid Glass circle matching the Keep orb */
+  /* Logged-in character OR default guest user icon framed inside a Clean Optical Glass circle mirroring Keep */
   body header .auth-bar .auth-avatar-circle {
+    position: relative !important;
     width: 58px !important;
     height: 58px !important;
     min-width: 58px !important;
     padding: 5px !important;
     border-radius: 50% !important;
-    overflow: hidden !important;
-    border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    background: radial-gradient(
-      120% 100% at 50% 0%,
-      rgba(255, 255, 255, 0.2) 0%,
-      rgba(255, 255, 255, 0.06) 48%,
-      rgba(16, 18, 28, 0.44) 80%,
-      rgba(255, 255, 255, 0.14) 100%
-    ) !important;
-    box-shadow:
-      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.44),
-      inset 0 -1.5px 2px rgba(255, 255, 255, 0.2),
-      0 14px 34px rgba(0, 0, 0, 0.5) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    overflow: visible !important;
+    border: 1px solid var(--og-border, rgba(255, 255, 255, 0.09)) !important;
+    background: var(--og-fill-orb) !important;
+    box-shadow: var(--og-shadow-pill) !important;
+    -webkit-backdrop-filter: var(--og-blur-pill) !important;
+    backdrop-filter: var(--og-blur-pill) !important;
+    display: inline-grid !important;
+    place-items: center !important;
+  }
+  body header .auth-bar .auth-avatar-circle::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--og-rim-pill);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 3;
+  }
+  body header .auth-bar .auth-avatar-circle canvas {
+    border-radius: 50%;
+  }
+  body header .auth-bar .auth-avatar-circle.is-guest {
+    padding: 0 !important;
+    color: var(--og-ink, #f5f2ec) !important;
+  }
+  body header .auth-bar .auth-avatar-circle.is-guest svg,
+  body header .auth-bar .auth-avatar-circle.is-guest .auth-guest-ico {
+    width: 24px !important;
+    height: 24px !important;
   }
   body header .auth-bar .auth-profile-trigger .auth-user {
     display: none !important;
@@ -97,7 +117,6 @@
   body header .auth-bar .auth-profile-wrap[data-open="true"] .auth-profile-menu {
     transform: translateY(0) scale(1);
   }
-  /* Logged-out: NO character — clean Liquid Glass circular Log in orb balancing Keep */
   body header .auth-bar .auth-btn {
     display: inline-flex !important;
     align-items: center !important;
@@ -108,26 +127,12 @@
     width: 58px !important;
     height: 58px !important;
     border-radius: 50% !important;
-    border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    background: radial-gradient(
-      120% 100% at 50% 0%,
-      rgba(255, 255, 255, 0.2) 0%,
-      rgba(255, 255, 255, 0.06) 48%,
-      rgba(16, 18, 28, 0.44) 80%,
-      rgba(255, 255, 255, 0.14) 100%
-    ) !important;
-    box-shadow:
-      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.44),
-      inset 0 -1.5px 2px rgba(255, 255, 255, 0.2),
-      0 14px 34px rgba(0, 0, 0, 0.5) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-    backdrop-filter: blur(22px) saturate(180%) !important;
-    color: rgba(255, 255, 255, 0.92) !important;
-    font-size: 11.5px !important;
-    font-weight: 500 !important;
-    line-height: 1 !important;
-    letter-spacing: 0.01em !important;
-    white-space: nowrap !important;
+    border: 1px solid var(--og-border, rgba(255, 255, 255, 0.09)) !important;
+    background: var(--og-fill-orb) !important;
+    box-shadow: var(--og-shadow-pill) !important;
+    -webkit-backdrop-filter: var(--og-blur-pill) !important;
+    backdrop-filter: var(--og-blur-pill) !important;
+    color: var(--og-ink, #f5f2ec) !important;
     -webkit-appearance: none !important;
   }
   body header .auth-bar .auth-btn:active {
@@ -255,13 +260,13 @@
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { opacity: .17; }
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"])::before { top: calc(50% - 170px); left: calc(50% - 240px); right: auto; width: 480px; height: 340px; }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { top: calc(50% - 180px - 84px); left: calc(50% - 240px); right: auto; width: 480px; height: 360px; }
-  body #drift .fovea { position: absolute; top: 120px; bottom: 152px; left: 54px; right: 54px; width: auto; max-height: none; translate: none; display: flex; flex-direction: column; gap: 6px; }
-  body #drift #trace { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 var(--above, 0px), #000 calc(100% - var(--below, 16px)), transparent); }
+  body #drift .fovea { position: absolute; top: 112px; bottom: 142px; left: 50px; right: 50px; width: auto; max-height: none; translate: none; display: flex; flex-direction: column; justify-content: center; gap: 8px; overflow: visible !important; }
+  body #drift #trace { flex: 0 1 auto !important; min-height: 0; overflow: visible !important; overflow-y: visible !important; scrollbar-width: none; -webkit-mask-image: none !important; mask-image: none !important; }
   body #drift #trace.trace { padding: 0; }
-  body #drift #trace > .form { margin-bottom: 8px !important; }
-  body #drift #trace > blockquote { font-size: 16px; line-height: 1.44; }
-  body #drift #trace > :is(.context, .residue) { font-size: 13px; line-height: 1.42; }
-  body #drift #arrival { font-size: 12px; line-height: 1.3; }
+  body #drift #trace > .form { margin-bottom: 6px !important; }
+  body #drift #trace > :is(blockquote, .lines) { font-size: calc(16.5px * var(--ai-fovea-scale, 1)); line-height: 1.44; }
+  body #drift #trace > :is(.context, .residue) { font-size: calc(13px * var(--ai-fovea-scale, 1)); line-height: 1.42; margin-top: calc(12px * var(--ai-fovea-scale, 1)) !important; }
+  body #drift #arrival { display: none !important; }
   body #drift .fovea > .hint { margin: 0; font-size: 11.5px; line-height: 1.32; }
   body #drift .fovea .actions { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; padding: 2px 0 0 !important; margin: 0 !important; flex-wrap: nowrap !important; }
   body #drift .fovea .actions .action { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 38px !important; height: 38px !important; min-width: 38px !important; padding: 0 !important; margin: 0 !important; }
@@ -466,9 +471,9 @@
     pointer-events: none !important;
   }
 
-  /* Drift: generous vertical & horizontal reading area, tight above Open | Academic & dock */
-  body #drift .neighbour[data-dir="closer"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 110px); }
-  body #drift .fovea { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 148px); }
+  /* Drift: generous vertical & horizontal reading area, zero scrolling, utilizing space freed from #arrival */
+  body #drift .neighbour[data-dir="closer"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 108px); }
+  body #drift .fovea { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px) - 10px) + 138px); }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) { top: calc(50% - 14px); }
   body #ai-filter-pill {
     left: 50%;
@@ -540,8 +545,8 @@
 
   /* 3. Home-screen app: the page draws under the status bar (black-translucent), and only
         the header allowed for it. The Drift rows now start below it with generous center height. */
-  body #drift .neighbour[data-dir="deeper"] { top: calc(env(safe-area-inset-top, 0px) + 84px); }
-  body #drift .fovea { top: calc(env(safe-area-inset-top, 0px) + 120px); }
+  body #drift .neighbour[data-dir="deeper"] { top: calc(env(safe-area-inset-top, 0px) + 80px); }
+  body #drift .fovea { top: calc(env(safe-area-inset-top, 0px) + 110px); }
   body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) {
     --len: min(520px, 100vh - 300px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     top: calc(50% - 14px + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
@@ -563,21 +568,37 @@
   body #ai-cosmos-rail .ai-rail-bridge { display: none; }
   body #ai-cosmos-rail .ai-rail-pill,
   body #ai-soc-arrange {
+    position: relative;
     flex-direction: row;
     width: auto;
     padding: 4px;
     gap: 2px;
     border-radius: 999px;
-    background: linear-gradient(180deg, rgba(40, 42, 54, 0.72), rgba(18, 19, 27, 0.78));
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    -webkit-backdrop-filter: blur(18px) saturate(1.3);
-    backdrop-filter: blur(18px) saturate(1.3);
+    background: var(--og-fill-pill);
+    border: 1px solid var(--og-border);
+    box-shadow: var(--og-shadow-pill);
+    -webkit-backdrop-filter: var(--og-blur-pill);
+    backdrop-filter: var(--og-blur-pill);
+  }
+  body #ai-cosmos-rail .ai-rail-pill::after,
+  body #ai-soc-arrange::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--og-rim-pill);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 3;
   }
   body #ai-cosmos-rail .ai-rail-thumb,
   body #ai-cosmos-rail .ai-rail-btn { width: 48px; height: 40px; }
 
-  /* Its panel opens as a sheet above the bar, as wide as the screen allows */
+  /* Its panel opens as a Clean Optical Glass sheet above the bar */
   body #ai-cosmos-rail .ai-rail-pop {
     left: 50% !important;
     top: auto;
@@ -590,11 +611,25 @@
     transform: none !important;
     translate: -50% 10px;
     transition: translate 0.36s cubic-bezier(0.32, 0.72, 0, 1);
-    background: linear-gradient(180deg, rgba(34, 36, 48, 0.9), rgba(14, 15, 22, 0.94));
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    -webkit-backdrop-filter: blur(22px) saturate(1.3);
-    backdrop-filter: blur(22px) saturate(1.3);
+    background: var(--og-fill-panel);
+    border: 1px solid var(--og-border);
+    box-shadow: var(--og-shadow-panel);
+    -webkit-backdrop-filter: var(--og-blur-panel);
+    backdrop-filter: var(--og-blur-panel);
+  }
+  body #ai-cosmos-rail .ai-rail-pop::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--og-rim-panel);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 3;
   }
   body #ai-cosmos-rail.is-open .ai-rail-pop { translate: -50% 0; }
   body #ai-cosmos-rail .ai-rail-opt { min-height: 44px; }
