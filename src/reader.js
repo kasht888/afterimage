@@ -1,7 +1,7 @@
 // Zero-dependency SSRF-safe Reader Mode extractor for in-app reading of Closer / Read More links.
-// Uses native JSON/Atom APIs for Wikipedia, OpenAlex, arXiv, Open Library, Internet Archive,
-// Hacker News, and Are.na channels, detects dead/blocked/search pages honestly, and can auto-recover
-// to a verified readable source when fallbackLookup + trace metadata are supplied.
+// Uses native JSON/Atom APIs for Stack Exchange forums, Hacker News, Are.na channels, OpenAlex,
+// arXiv, Open Library, and Internet Archive; rejects Wikipedia & blank search pages and
+// auto-recovers to verified real articles or forum discussions.
 
 const CACHE = new Map();
 const MAX_CACHE = 80;
@@ -13,7 +13,21 @@ const PRIVATE_HOST_RE = /^(localhost|0\.0\.0\.0|::1|\[::1\]|127\.|10\.|192\.168\
 const INTERNAL_SUFFIX_RE = /\.(local|internal|localhost|lan|home\.arpa)$/i;
 
 const SEARCH_URL_RE = /(?:^|\/\/|\.)(google\.[^/]+\/search|bing\.com\/search|duckduckgo\.com\/\?|search\.yahoo\.com|substack\.com\/search|letterboxd\.com\/search|aeon\.co\/search|are\.na\/search|openalex\.org\/works\?search=)/i;
+const WIKI_URL_RE = /(?:^|\/\/|\.)(wikipedia\.org|wikimedia\.org|wikiquote\.org|wiktionary\.org|wikidata\.org)/i;
 const BOT_OR_DEAD_TITLE_RE = /^(just a moment|attention required|access denied|403 forbidden|404 not found|page not found|error 404|not found|robot check|security check|please verify|sign in to continue|verify you are human)/i;
+
+function extractTopicFromWikiUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    if (u.pathname.startsWith('/wiki/')) {
+      return decodeURIComponent(u.pathname.slice(6)).replace(/_/g, ' ').replace(/\([^)]*\)$/, '').trim();
+    }
+    const sq = u.searchParams.get('search') || u.searchParams.get('title') || '';
+    return decodeURIComponent(sq).replace(/_/g, ' ').trim();
+  } catch {
+    return '';
+  }
+}
 
 function isSafeHttpUrl(raw) {
   try {
@@ -134,36 +148,80 @@ function reconstructAbstract(idx) {
 
 // ── Native API Readers (zero HTML scraping brittleness) ───────────────────────
 
-async function readWikipedia(u) {
-  const host = u.hostname.replace(/^www\./, '');
-  if (!/\.wikipedia\.org$/i.test(host)) return null;
-  const lang = host.split('.')[0] || 'en';
-  let title = '';
-  if (u.pathname.startsWith('/wiki/')) {
-    title = decodeURIComponent(u.pathname.slice(6)).replace(/_/g, ' ');
-  } else if (u.searchParams.get('search')) {
-    const q = u.searchParams.get('search');
-    const sj = await fetchJson(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json`);
-    title = sj?.query?.search?.[0]?.title || '';
+function htmlBodyToBlocks(html, maxBlocks = 14) {
+  const blocks = [];
+  const clean = String(html || '').replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  const re = /<(p|blockquote|li|h2|h3)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m;
+  while ((m = re.exec(clean)) !== null && blocks.length < maxBlocks) {
+    const rawTag = m[1].toLowerCase();
+    const tag = rawTag === 'blockquote' ? 'blockquote' : (rawTag === 'h2' || rawTag === 'h3' ? 'h2' : 'p');
+    const text = stripTags(m[2]);
+    if (text.length >= 20) blocks.push({ tag, text: text.slice(0, 1200) });
   }
-  if (!title) return null;
-  const pj = await fetchJson(
-    `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages|info&titles=${encodeURIComponent(title)}&explaintext=1&exchars=4500&pithumbsize=960&inprop=url&redirects=1&format=json`
-  );
-  const pages = Object.values(pj?.query?.pages || {});
-  const page = pages.find((p) => p && !p.missing && p.extract);
-  if (!page) return { ok: true, mode: 'dead', status: 404, url: u.href, host: 'wikipedia.org', title, site: 'Wikipedia', author: '', description: '', image: '', blocks: [] };
-  const blocks = splitPlainTextBlocks(page.extract, 28);
+  if (!blocks.length) {
+    const plain = stripTags(clean);
+    if (plain.length >= 24) blocks.push({ tag: 'p', text: plain.slice(0, 1200) });
+  }
+  return blocks;
+}
+
+const SE_SITE_NAMES = {
+  movies: 'Movies & TV Stack Exchange',
+  literature: 'Literature Stack Exchange',
+  philosophy: 'Philosophy Stack Exchange',
+  psychology: 'Psychology Stack Exchange',
+  history: 'History Stack Exchange',
+  music: 'Music Stack Exchange',
+  scifi: 'Sci-Fi & Fantasy Stack Exchange',
+  english: 'English Language Stack Exchange',
+};
+
+async function readStackExchange(u) {
+  const host = u.hostname.replace(/^www\./, '').toLowerCase();
+  const hostMatch = host.match(/^([a-z0-9-]+)\.stackexchange\.com$/);
+  if (!hostMatch) return null;
+  const site = hostMatch[1];
+  const qMatch = u.pathname.match(/^\/(?:questions|q)\/(\d+)/);
+  if (!qMatch) return null;
+  const qid = qMatch[1];
+
+  const [qJson, aJson] = await Promise.all([
+    fetchJson(`https://api.stackexchange.com/2.3/questions/${qid}?site=${encodeURIComponent(site)}&filter=withbody`),
+    fetchJson(`https://api.stackexchange.com/2.3/questions/${qid}/answers?order=desc&sort=votes&pagesize=3&site=${encodeURIComponent(site)}&filter=withbody`),
+  ]);
+  const q = qJson?.items?.[0];
+  if (!q || !q.title) {
+    return { ok: true, mode: 'dead', status: 404, url: u.href, host, title: SE_SITE_NAMES[site] || host, site: SE_SITE_NAMES[site] || host, author: '', description: '', image: '', blocks: [] };
+  }
+  const title = decodeEntities(q.title);
+  const siteName = SE_SITE_NAMES[site] || `${site} Stack Exchange`;
+  const blocks = [];
+  const qBlocks = htmlBodyToBlocks(q.body, 8);
+  if (qBlocks.length) {
+    blocks.push({ tag: 'h2', text: `Question${q.owner?.display_name ? ` · ${decodeEntities(q.owner.display_name)}` : ''}` });
+    blocks.push(...qBlocks);
+  }
+  const answers = Array.isArray(aJson?.items) ? aJson.items : [];
+  for (let i = 0; i < answers.length && blocks.length < 36; i++) {
+    const a = answers[i];
+    const aBlocks = htmlBodyToBlocks(a.body, 10);
+    if (!aBlocks.length) continue;
+    const who = a.owner?.display_name ? decodeEntities(a.owner.display_name) : 'Community answer';
+    const badge = a.is_accepted ? 'Accepted answer' : `Answer (${a.score ?? 0} votes)`;
+    blocks.push({ tag: 'h2', text: `${badge} · ${who}` });
+    blocks.push(...aBlocks);
+  }
   return {
     ok: true,
-    mode: blocks.length ? 'article' : 'preview',
-    url: page.fullurl || u.href,
-    host: `${lang}.wikipedia.org`,
-    title: String(page.title || title).slice(0, 180),
-    site: 'Wikipedia',
-    author: '',
-    description: blocks[0]?.text?.slice(0, 320) || '',
-    image: page.thumbnail?.source && !/\.svg(\?|$)/i.test(page.thumbnail.source) ? page.thumbnail.source : '',
+    mode: blocks.length >= 2 ? 'article' : 'preview',
+    url: q.link || u.href,
+    host,
+    title: title.slice(0, 180),
+    site: siteName,
+    author: decodeEntities(q.owner?.display_name || '').slice(0, 80),
+    description: qBlocks[0]?.text?.slice(0, 320) || `${answers.length} community answers on ${siteName}`,
+    image: '',
     blocks,
   };
 }
@@ -379,7 +437,7 @@ async function fetchSingleUrl(href) {
   if (!u) return { ok: false, error: 'Unsupported or unsafe URL.' };
 
   const host = u.hostname.replace(/^www\./, '');
-  if (SEARCH_URL_RE.test(u.href)) {
+  if (SEARCH_URL_RE.test(u.href) || WIKI_URL_RE.test(u.href)) {
     return { ok: true, mode: 'search', status: 0, url: u.href, host, title: host, site: host, author: '', description: '', image: '', blocks: [] };
   }
 
@@ -389,7 +447,7 @@ async function fetchSingleUrl(href) {
   // Try structured native API readers first for zero-fragility extraction
   try {
     let apiResult = null;
-    for (const readerFn of [readWikipedia, readArxiv, readOpenLibrary, readArchive, readHackerNews, readArenaChannel, readOpenAlex]) {
+    for (const readerFn of [readStackExchange, readHackerNews, readArenaChannel, readArxiv, readOpenLibrary, readArchive, readOpenAlex]) {
       apiResult = await readerFn(u);
       if (apiResult) break;
     }
@@ -416,6 +474,9 @@ async function fetchSingleUrl(href) {
       signal: AbortSignal.timeout(4500),
     });
     const finalUrl = isSafeHttpUrl(res.url) ? res.url : u.href;
+    if (WIKI_URL_RE.test(finalUrl)) {
+      return { ok: true, mode: 'search', status: 0, url: finalUrl, host, title: host, site: host, author: '', description: '', image: '', blocks: [] };
+    }
     if (res.status === 404 || res.status === 410 || res.status >= 500) {
       return { ok: true, mode: 'dead', status: res.status, url: finalUrl, host, title: host, site: host, author: '', description: '', image: '', blocks: [] };
     }
@@ -492,36 +553,38 @@ async function fetchSingleUrl(href) {
 
 export async function fetchReaderContent(rawUrl, { q = '', src = '', form = '', filter = 'open', fallbackLookup = null } = {}) {
   const hasUrl = Boolean(rawUrl && /^https?:\/\//i.test(String(rawUrl).trim()));
+  const isWiki = hasUrl && WIKI_URL_RE.test(rawUrl);
+  const queryTitle = q || (isWiki ? extractTopicFromWikiUrl(rawUrl) : '');
   let primary = null;
-  if (hasUrl) {
+  if (hasUrl && !isWiki) {
     primary = await fetchSingleUrl(rawUrl);
     if (!primary.ok) {
-      if (!fallbackLookup || (!q && !src)) return primary;
+      if (!fallbackLookup || (!queryTitle && !src)) return primary;
     } else if (primary.mode === 'article' || (primary.mode === 'preview' && (primary.description?.length || 0) >= 60)) {
       return primary;
     }
   }
 
-  // Original URL was missing, a blank search page, dead (404/DNS), blocked, or empty:
-  // auto-resolve a verified readable reference when trace metadata is available.
-  if (typeof fallbackLookup === 'function' && (q || src)) {
+  // Original URL was missing, Wikipedia, a blank search page, dead (404/DNS), blocked, or empty:
+  // auto-resolve a verified readable article or forum discussion when metadata is available.
+  if (typeof fallbackLookup === 'function' && (queryTitle || src)) {
     const exclude = [];
     if (hasUrl) exclude.push(rawUrl);
     for (let attempt = 0; attempt < 2; attempt++) {
-      const hit = await fallbackLookup({ title: q, source: src, form, filter, exclude }).catch(() => null);
+      const hit = await fallbackLookup({ title: queryTitle, source: src, form, filter, exclude }).catch(() => null);
       if (!hit?.url) break;
       const alt = await fetchSingleUrl(hit.url);
       if (alt?.ok && (alt.mode === 'article' || (alt.mode === 'preview' && (alt.description?.length || 0) >= 40))) {
         return {
           ...alt,
-          recoveredFrom: hasUrl && primary?.mode !== 'search' ? rawUrl : '',
-          recoveryReason: primary?.mode || (hasUrl ? 'unavailable' : 'resolved'),
+          recoveredFrom: hasUrl && !isWiki && primary?.mode !== 'search' ? rawUrl : '',
+          recoveryReason: isWiki ? 'replaced_wiki' : (primary?.mode || (hasUrl ? 'unavailable' : 'resolved')),
         };
       }
       exclude.push(hit.url);
     }
   }
 
-  if (primary) return primary;
-  return { ok: false, mode: 'empty', error: 'No readable source found for this trace yet.' };
+  if (primary && !isWiki) return primary;
+  return { ok: false, mode: 'empty', error: 'No readable article or forum discussion was found for this trace yet.' };
 }

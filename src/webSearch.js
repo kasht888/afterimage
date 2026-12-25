@@ -83,7 +83,7 @@ export async function fastWebGround(query) {
   }
 }
 
-const SKIP_ARTICLE_HOSTS = /(^|\.)(google\.|wikipedia\.org|wikidata\.org|imdb\.com|amazon\.|goodreads\.com|facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|pinterest\.|youtube\.com|youtu\.be|spotify\.com|apple\.com)/i;
+const SKIP_ARTICLE_HOSTS = /(^|\.)(google\.|wikipedia\.org|wikimedia\.org|wikiquote\.org|wiktionary\.org|wikidata\.org|imdb\.com|amazon\.|goodreads\.com|facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|pinterest\.|youtube\.com|youtu\.be|spotify\.com|apple\.com)/i;
 
 /**
  * Find a direct readable article, magazine piece, blog post, or discussion thread URL
@@ -96,8 +96,8 @@ export async function searchWebArticle(query, form = '') {
 
   const f = String(form || '').toLowerCase();
   const suffix = (f === 'scene' || f === 'dialogue')
-    ? 'essay OR analysis OR magazine OR thread -site:wikipedia.org'
-    : 'essay OR article OR magazine OR blog OR thread -site:wikipedia.org -filetype:pdf';
+    ? 'essay OR analysis OR magazine OR forum OR discussion -site:wikipedia.org'
+    : 'essay OR article OR magazine OR forum OR discussion -site:wikipedia.org -filetype:pdf';
   const fullQ = `${q} ${suffix}`;
   const cacheKey = `art:${provider}:${fullQ.toLowerCase()}`;
   if (CACHE.has(cacheKey)) return CACHE.get(cacheKey);

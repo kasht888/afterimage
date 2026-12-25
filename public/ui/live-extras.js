@@ -4901,10 +4901,10 @@
 
         if (key === 'q' && !ev.shiftKey) {
           const rm = document.getElementById('read-more');
-          if (rm && !rm.hidden && rm.href) {
+          if (rm && !rm.hidden) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
-            window.open(rm.href, '_blank', 'noopener');
+            rm.click();
           }
           return;
         }
@@ -6137,7 +6137,9 @@
 
     const openReader = async (url, fallbackTitle = '', meta = null) => {
       const rawUrl = String(url || '').trim();
+      const isWiki = /(?:^|\/\/|\.)(wikipedia\.org|wikimedia\.org|wikiquote\.org|wiktionary\.org|wikidata\.org)/i.test(rawUrl);
       const isHttp = /^https?:\/\//i.test(rawUrl);
+      const showDirectHost = isHttp && !isWiki;
       const q = String(meta?.q || meta?.title || '').trim();
       const src = String(meta?.src || '').trim();
       const form = String(meta?.form || '').trim();
@@ -6148,7 +6150,7 @@
       const reqKey = `${rawUrl}|${q}|${src}`;
       activeUrl = reqKey;
       let host = '';
-      if (isHttp) {
+      if (showDirectHost) {
         try { host = new URL(rawUrl).hostname.replace(/^www\./, ''); } catch {}
       }
       const hostEl = m.querySelector('#ai-rd-host');
@@ -6157,12 +6159,12 @@
       const scrollEl = m.querySelector('#ai-rd-scroll');
       m.querySelector('#ai-rd-keep-bar').hidden = true;
 
-      hostEl.textContent = host || 'Finding source…';
-      extEl.href = isHttp ? rawUrl : '#';
-      extEl.hidden = !isHttp;
+      hostEl.textContent = host || 'Finding article…';
+      extEl.href = showDirectHost ? rawUrl : '#';
+      extEl.hidden = !showDirectHost;
       bodyEl.innerHTML = `
         <h2 class="ai-rd-title" id="ai-rd-title">${esc(fallbackTitle || q || host || 'Loading…')}</h2>
-        <p class="ai-rd-loading">${isHttp ? 'Opening inside Afterimage…' : 'Finding a readable reference…'}</p>
+        <p class="ai-rd-loading">${showDirectHost ? 'Opening inside Afterimage…' : 'Finding an article or discussion…'}</p>
       `;
       scrollEl.scrollTop = 0;
       m.dataset.open = 'true';
