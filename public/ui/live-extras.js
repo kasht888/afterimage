@@ -1819,19 +1819,50 @@
 			`;
 		};
 
-		// Preferences: a folded section, so the Night / Day switch is not the first thing in the menu
-		const renderPrefs = (loggedIn) => `
-			<button type="button" class="auth-pm-item auth-pm-prefs-btn" data-prefs-toggle aria-expanded="false">
-				<span>Preferences</span>
-				<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
-			</button>
-			<div class="auth-pm-prefs" data-open="false" inert>
-				<div class="auth-pm-prefs-in">
+		// Preferences live in their own window, so the Night / Day switch is not inside the account menu
+		let prefsModal = null;
+		const openPrefs = () => {
+			if (!prefsModal) {
+				prefsModal = document.createElement("div");
+				prefsModal.id = "ai-prefs-modal";
+				prefsModal.dataset.open = "false";
+				const close = () => { prefsModal.dataset.open = "false"; };
+				prefsModal.addEventListener("click", (ev) => {
+					if (ev.target === prefsModal || ev.target.closest(".ai-prefs-close")) { close(); return; }
+					const themeBtn = ev.target.closest("button[data-theme]");
+					if (themeBtn) {
+						try { window.__AI_HAPTIC?.("tick"); } catch {}
+						applyTheme(themeBtn.dataset.theme);
+						return;
+					}
+					if (ev.target.closest("[data-prefs-avatar]")) { close(); openAvatarStudio(); }
+				});
+				document.addEventListener("keydown", (ev) => {
+					if (prefsModal.dataset.open === "true" && ev.key === "Escape") { ev.preventDefault(); close(); }
+				});
+				document.body.appendChild(prefsModal);
+			}
+			prefsModal.innerHTML = `
+				<div class="ai-prefs-card" role="dialog" aria-modal="true" aria-labelledby="ai-prefs-title">
+					<div class="ai-prefs-top">
+						<h2 class="ai-prefs-title" id="ai-prefs-title">Preferences</h2>
+						<button type="button" class="ai-prefs-close" aria-label="Close">×</button>
+					</div>
+					<p class="ai-prefs-sec">Appearance</p>
 					${renderThemeRow()}
-					${loggedIn ? '<button type="button" class="auth-pm-item" role="menuitem" data-act="studio">Customize avatar</button>' : ""}
+					${currentUser ? `
+					<p class="ai-prefs-sec">Profile</p>
+					<div class="auth-pm-row">
+						<span class="auth-pm-row-lbl">Avatar</span>
+						<button type="button" class="ai-prefs-btn" data-prefs-avatar>Customize</button>
+					</div>` : ""}
 				</div>
-			</div>
-		`;
+			`;
+			prefsModal.dataset.open = "true";
+			prefsModal.querySelector(".ai-prefs-close").focus({ preventScroll: true });
+		};
+		window.__AI_OPEN_PREFS = openPrefs;
+		const renderPrefs = () => '<button type="button" class="auth-pm-item" role="menuitem" data-act="prefs">Preferences</button>';
 
 		const wireProfileWrap = (wrap, trigger, menu, { isLoggedIn }) => {
 			let hoverCloseTimer = 0;
@@ -1861,16 +1892,6 @@
 					applyTheme(themeBtn.dataset.theme);
 					return;
 				}
-				const prefsBtn = ev.target.closest("[data-prefs-toggle]");
-				if (prefsBtn) {
-					ev.stopPropagation();
-					const open = prefsBtn.getAttribute("aria-expanded") !== "true";
-					const panel = menu.querySelector(".auth-pm-prefs");
-					prefsBtn.setAttribute("aria-expanded", String(open));
-					panel.dataset.open = String(open);
-					panel.toggleAttribute("inert", !open);
-					return;
-				}
 				const btn = ev.target.closest("[data-act]");
 				if (!btn) return;
 				const act = btn.dataset.act;
@@ -1883,6 +1904,10 @@
 					window.__AI_OPEN_GUIDE?.();
 				} else if (act === "studio") {
 					openAvatarStudio();
+				} else if (act === "prefs") {
+					openPrefs();
+				} else if (act === "profile" && currentUser) {
+					window.__AI_SOCIAL?.openProfile?.({ uid: currentUser.uid || "", username: currentUser.username, avatar: activeAvatarCode });
 				} else if (act === "pro") {
 					window.__AI_OPEN_PRO?.();
 				} else if (act === "logout") {
@@ -1976,6 +2001,18 @@
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="delete-account" style="opacity:0.74;font-size:12px;">Delete account</button>
 				`;
 				menu.querySelector(".auth-pm-name").textContent = "@" + currentUser.username;
+				[[".auth-pm-avatar", "studio", "Customize avatar"], [".auth-pm-info", "profile", "Open your profile"]].forEach(([sel, act, label]) => {
+					const el = menu.querySelector(".auth-pm-head " + sel);
+					if (!el) return;
+					el.classList.add("is-action");
+					el.dataset.act = act;
+					el.setAttribute("role", "menuitem");
+					el.setAttribute("aria-label", label);
+					el.tabIndex = 0;
+					el.addEventListener("keydown", (ev) => {
+						if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); el.click(); }
+					});
+				});
 				paintAvatarSlot(menu.querySelector(".auth-avatar-slot"), activeAvatarCode, 52);
 
 				wireProfileWrap(wrap, trigger, menu, { isLoggedIn: true });
@@ -6430,33 +6467,28 @@
     const union = (...sets) => new Set(sets.flatMap((s) => [...s]));
     const move = (px, dx, dy) => new Set([...px].map((k) => { const [x, y] = k.split(',').map(Number); return key(x + dx, y + dy); }));
 
+    // A wireframe globe: rim, equator and one meridian. The meridian sweeps across, so it reads as turning.
     function globeFrames(full) {
-      const ext = new Map();
-      full.forEach((k) => { const [x, y] = k.split(',').map(Number); const e = ext.get(y) || [x, x]; e[0] = Math.min(e[0], x); e[1] = Math.max(e[1], x); ext.set(y, e); });
-      const disc = new Set();
-      ext.forEach(([a, b], y) => { for (let x = a; x <= b; x++) disc.add(key(x, y)); });
-      const erode = (set) => pick(set, (x, y) => set.has(key(x - 1, y)) && set.has(key(x + 1, y)) && set.has(key(x, y - 1)) && set.has(key(x, y + 1)));
-      const inner = erode(disc);
-      const rim = pick(disc, (x, y) => !inner.has(key(x, y)));
-      const ring = pick(disc, (x, y) => !erode(inner).has(key(x, y)));
-      const land = pick(full, (x, y) => inner.has(key(x, y)));
-      const iext = new Map();
-      inner.forEach((k) => { const [x, y] = k.split(',').map(Number); const e = iext.get(y) || [x, x]; e[0] = Math.min(e[0], x); e[1] = Math.max(e[1], x); iext.set(y, e); });
-      // The continents slide round inside the rim, so the globe reads as turning
-      const turn = (dx) => union(rim, new Set([...land].map((k) => {
-        const [x, y] = k.split(',').map(Number);
-        const [a, b] = iext.get(y); const w = b - a + 1;
-        return key(a + (((x - a + dx) % w) + w) % w, y);
-      })));
-      return { rest: ring, full, on: [turn(6), turn(4), turn(3), turn(2), turn(1), full], off: [turn(-1), turn(-3), ring] };
+      const globe = (m) => {
+        const px = new Set();
+        for (let y = 0; y <= 12; y++) for (let x = 1; x <= 13; x++) {
+          const d = Math.hypot(x - 7, y - 6);
+          if (d >= 5.5 && d < 6.5) px.add(key(x, y));
+          else if (d < 5.5) {
+            const h = Math.round(m * Math.sqrt(Math.max(0, 1 - ((y - 6) / 6) ** 2)));
+            if (y === 6 || x === 7 - h || x === 7 + h) px.add(key(x, y));
+          }
+        }
+        return px;
+      };
+      return { rest: full, full, on: [globe(0), globe(1.5), globe(4.5), globe(3.6), full], off: [full] };
     }
     function capFrames(full) {
       const tassel = pick(full, (x, y) => x >= 13 && y >= 5);
       const board = pick(full, (x, y) => !tassel.has(key(x, y)) && (y <= 6 || (y === 7 && x >= 6 && x <= 8)));
       const body = pick(full, (x, y) => !tassel.has(key(x, y)) && !board.has(key(x, y)));
-      const rest = move(board, 0, 2);
       return {
-        rest, full,
+        rest: full, full,
         // The board lifts off, the cap grows under it, the tassel drops, one small toss, then it lands
         on: [
           union(move(board, 0, 1), pick(body, (x, y) => y >= 10)),
@@ -6464,7 +6496,7 @@
           union(move(board, 0, -1), body, pick(tassel, (x, y) => y <= 8)),
           full,
         ],
-        off: [union(board, pick(body, (x, y) => y >= 9)), move(board, 0, 1), rest],
+        off: [full],
       };
     }
 
@@ -6539,7 +6571,7 @@
           'open',
           'Open',
           'Open — everyday & cultural lens',
-          'M5 0h5v1h-5zM3 1h9v1h-9zM2 2h4v1h-4zM8 2h5v1h-5zM2 3h4v1h-4zM9 3h4v1h-4zM1 4h6v1h-6zM10 4h4v1h-4zM1 5h2v1h-2zM5 5h2v1h-2zM9 5h5v1h-5zM1 6h2v1h-2zM5 6h2v1h-2zM9 6h5v1h-5zM1 7h2v1h-2zM6 7h2v1h-2zM10 7h4v1h-4zM1 8h2v1h-2zM6 8h2v1h-2zM11 8h3v1h-3zM2 9h2v1h-2zM6 9h1v1h-1zM11 9h2v1h-2zM2 10h3v1h-3zM10 10h3v1h-3zM3 11h9v1h-9zM5 12h5v1h-5z',
+          'M5 0h5v1h-5zM3 1h3v1h-3zM9 1h3v1h-3zM2 2h2v1h-2zM5 2h1v1h-1zM9 2h1v1h-1zM11 2h2v1h-2zM2 3h1v1h-1zM4 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM4 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM1 6h13v1h-13zM1 7h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM2 10h2v1h-2zM5 10h1v1h-1zM9 10h1v1h-1zM11 10h2v1h-2zM3 11h3v1h-3zM9 11h3v1h-3zM5 12h5v1h-5z',
         ],
         [
           'academic',
@@ -6562,6 +6594,15 @@
       )).join('');
       document.body.appendChild(filterBar);
       const lensSync = initLensPillMotion(filterBar, LENS_MODES, () => activeFilterMode);
+      const lensWide = window.matchMedia('(min-width: 641px)');
+      const seatLens = () => {
+        const dial = document.querySelector('header .controls .dial');
+        if (lensWide.matches && dial) dial.parentNode.insertBefore(filterBar, dial);
+        else if (filterBar.parentNode !== document.body) document.body.appendChild(filterBar);
+        requestAnimationFrame(() => lensSync(false));
+      };
+      seatLens();
+      lensWide.addEventListener?.('change', seatLens);
       filterBar.addEventListener('click', (ev) => {
         const btn = ev.target.closest('button[data-mode]');
         if (!btn) return;
@@ -6570,6 +6611,7 @@
         activeFilterMode = next;
         try { localStorage.setItem('afterimage.filterMode', next); } catch {}
         filterBar.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === next)));
+        filterBar.classList.add('is-live');
         lensSync(true);
         try { window.__AI_HAPTIC?.('tick'); } catch {}
         resetPrefetchState();

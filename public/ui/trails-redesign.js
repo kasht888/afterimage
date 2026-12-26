@@ -1037,6 +1037,24 @@
     .ai-f-vis-opt:active {
       transform: scale(0.92);
     }
+    /* The lock sits open while the trail is Public and closes when it turns Private */
+    .ai-lock-shackle {
+      stroke-dasharray: 20 20;
+      transition: stroke-dasharray 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .ai-f-vis-switch[data-vis="public"] .ai-lock-shackle { stroke-dasharray: 16.4 20; }
+    .ai-f-vis-switch.is-live[data-vis="private"] .ai-f-vis-opt[data-v="private"] svg {
+      animation: ai-lock-shut 0.36s cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+    @keyframes ai-lock-shut {
+      0% { transform: translateY(-1.5px) scale(0.94); }
+      45% { transform: translateY(0.8px) scale(1.06); }
+      100% { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ai-lock-shackle { transition: none; }
+      .ai-f-vis-switch.is-live[data-vis="private"] .ai-f-vis-opt[data-v="private"] svg { animation: none; }
+    }
     .ai-f-vis-opt[aria-checked="true"] {
       color: #ffffff;
     }
@@ -1839,6 +1857,21 @@
     .sitem .ctrl .mini-btn[data-rm] {
       margin-left: 0 !important;
     }
+    .sitem .ctrl .mini-btn[data-mv],
+    .sitem .ctrl .mini-btn[data-rm] {
+      display: inline-grid !important;
+      place-items: center !important;
+      width: 28px !important;
+      padding: 0 !important;
+      color: rgba(206, 204, 218, 0.78) !important;
+    }
+    .sitem .ctrl .mini-btn[data-mv] svg,
+    .sitem .ctrl .mini-btn[data-rm] svg { pointer-events: none; }
+    .sitem .ctrl .mini-btn[data-mv]:active:not(:disabled),
+    .sitem .ctrl .mini-btn[data-rm]:active { transform: scale(0.92); }
+    @media (hover: hover) {
+      .sitem .ctrl .mini-btn[data-rm]:hover { color: #ff9c9c !important; }
+    }
 
     /* ── Vertical Cut Connector (Trail Mode) + Shared Cut Typography ── */
     .ai-f-sheet.is-trail-mode .cut {
@@ -2175,6 +2208,8 @@
         min-width: 24px !important;
         font-size: 11px !important;
       }
+      .sitem .ctrl .mini-btn[data-mv],
+      .sitem .ctrl .mini-btn[data-rm] { width: 26px !important; padding: 0 !important; }
       .sitem .ctrl .ai-drift-from {
         padding: 3px 10px !important;
         font-size: 11px !important;
@@ -2350,7 +2385,8 @@
   const PREV_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   const NEXT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
   const FOLDERS_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M5 2.75h9.5A1.75 1.75 0 0 1 16.25 4.5v11a1.75 1.75 0 0 1-1.75 1.75H5a1.25 1.25 0 0 1-1.25-1.25V4A1.25 1.25 0 0 1 5 2.75Z"/><path d="M7.25 2.75v14.5"/><path d="M11.5 2.75v4.5l1.5-1.1 1.5 1.1v-4.5"/></svg>';
-  const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="12.5" height="12.5" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="12.5" height="12.5" aria-hidden="true"><rect class="ai-lock-body" x="4" y="11" width="16" height="10" rx="2"/><path class="ai-lock-shackle" pathLength="20" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const ARROW_SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13.5" height="13.5"><path d="${{ left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6' }[d]}"/></svg>`;
   const GLOBE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="12.5" height="12.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 0 18"/><path d="M12 3a13 13 0 0 0 0 18"/></svg>';
   const WIN_BACK_SVG = `<svg viewBox="0 0 102 126" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
@@ -2935,8 +2971,8 @@
           items.forEach((it) => {
             const mvPrev = it.querySelector('[data-mv][data-d="-1"]');
             const mvNext = it.querySelector('[data-mv][data-d="1"]');
-            if (mvPrev) mvPrev.textContent = isTrail ? '↑' : '←';
-            if (mvNext) mvNext.textContent = isTrail ? '↓' : '→';
+            if (mvPrev) mvPrev.innerHTML = ARROW_SVG(isTrail ? 'up' : 'left');
+            if (mvNext) mvNext.innerHTML = ARROW_SVG(isTrail ? 'down' : 'right');
           });
         };
 
@@ -3049,6 +3085,10 @@
             const cleanSrc = /^(afterimage|kept|k_\d+)/i.test(srcTxt) ? '' : srcTxt;
             const bodyTxt = (node?.title || it.querySelector('blockquote, .lit, .say, .body, .line')?.textContent || '').trim().slice(0, 80);
             const rmBtn = ctrl.querySelector('[data-rm]');
+            if (rmBtn) {
+              rmBtn.innerHTML = TRASH_SVG;
+              rmBtn.title = 'Remove from trail';
+            }
 
             if (itemId) {
               const branchBtn = document.createElement('button');

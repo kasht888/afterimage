@@ -797,14 +797,17 @@
   body .dock .ways .keep::after { display: none !important; }
   body .dock .ways .keep .keep-px-canvas,
   body .dock .ways .keep .keep8 { width: 28px; height: 28px; }
-  body.ai-dock-joined header .auth-bar { left: calc(50% - 136px) !important; }
+  body.ai-dock-joined header .auth-bar { left: calc(50% - 132px) !important; }
+  /* A full 60px circle reads larger than the 60px-tall pill beside it; draw it at 52px */
+  body.ai-dock-joined header .auth-bar .auth-profile-trigger,
+  body.ai-dock-joined header .auth-bar > .auth-btn { scale: 0.867; transform-origin: 50% 50%; }
 }
 @media (max-width: 350px) {
   body .dock .ways .keep { width: 46px !important; min-width: 46px !important; height: 46px !important; }
-  body.ai-dock-joined header .auth-bar { left: calc(50% - 117px) !important; }
+  body.ai-dock-joined header .auth-bar { left: calc(50% - 113px) !important; }
 }
 @media (min-width: 351px) and (max-width: 372px) {
-  body.ai-dock-joined header .auth-bar { left: calc(50% - 134px) !important; }
+  body.ai-dock-joined header .auth-bar { left: calc(50% - 130px) !important; }
 }
 
 /* ── iOS home-screen app: the page stopped short of the screen by the status-bar height,

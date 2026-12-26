@@ -4549,32 +4549,155 @@ body.daylight #ai-filter-pill .ai-fp-thumb {
 @media (hover: hover) {
   .auth-pm-head.is-action:hover { background: rgba(255, 255, 255, 0.06); }
 }
-.auth-pm-prefs-btn {
+/* Signed-in head: the avatar and the name are two separate tap targets */
+.auth-pm-head .auth-pm-avatar.is-action,
+.auth-pm-head .auth-pm-info.is-action {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease, transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.auth-pm-head .auth-pm-info.is-action { border-radius: 8px; }
+.auth-pm-head .auth-pm-avatar.is-action:active { transform: scale(0.95); }
+.auth-pm-head .auth-pm-info.is-action:active { opacity: 0.6; }
+.auth-pm-head .is-action:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.4); outline-offset: 2px; }
+@media (hover: hover) {
+  .auth-pm-head .auth-pm-avatar.is-action:hover { transform: scale(1.04); }
+  .auth-pm-head .auth-pm-info.is-action:hover .auth-pm-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+}
+
+/* Preferences window */
+#ai-prefs-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 145;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(8, 10, 18, 0.48) 0%, rgba(4, 5, 10, 0.76) 100%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0s 0.22s;
+}
+#ai-prefs-modal[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, visibility 0s;
+}
+.ai-prefs-card {
+  position: relative;
+  width: min(380px, 100%);
+  padding: 20px 24px 24px;
+  border-radius: 24px;
+  border: 1px solid var(--og-border);
+  background: var(--og-fill-panel);
+  -webkit-backdrop-filter: var(--og-blur-panel);
+  backdrop-filter: var(--og-blur-panel);
+  box-shadow: var(--og-shadow-panel);
+  color: var(--og-ink);
+  transform: translateY(8px) scale(0.98);
+  transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+#ai-prefs-modal[data-open="true"] .ai-prefs-card { transform: none; }
+.ai-prefs-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
+  margin-bottom: 8px;
 }
-.auth-pm-prefs-btn svg {
+.ai-prefs-title {
+  margin: 0;
+  font: 300 28px/1.1 var(--f-display, "Imbue", Georgia, serif);
+}
+.ai-prefs-close {
+  appearance: none;
   flex: none;
-  opacity: 0.56;
-  transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--og-border);
+  background: var(--og-fill-btn);
+  color: var(--og-ink);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.auth-pm-prefs-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
-.auth-pm-prefs {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.26s cubic-bezier(0.23, 1, 0.32, 1);
+.ai-prefs-close:active { transform: scale(0.95); }
+.ai-prefs-sec {
+  margin: 16px 0 4px;
+  font: 500 10.5px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--og-muted);
 }
-.auth-pm-prefs[data-open="true"] { grid-template-rows: 1fr; }
-.auth-pm-prefs-in {
-  min-height: 0;
-  overflow: hidden;
-  padding-left: 8px;
-  opacity: 0;
-  transition: opacity 0.2s ease;
+.ai-prefs-card .auth-pm-row { padding-left: 0; padding-right: 0; }
+.ai-prefs-btn {
+  appearance: none;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--og-border);
+  background: var(--og-fill-btn);
+  color: var(--og-ink);
+  font: 500 12.5px/1 var(--ui, system-ui, sans-serif);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.auth-pm-prefs[data-open="true"] .auth-pm-prefs-in { opacity: 1; }
+.ai-prefs-btn:active { transform: scale(0.96); }
 @media (prefers-reduced-motion: reduce) {
-  .auth-pm-prefs, .auth-pm-prefs-in, .auth-pm-prefs-btn svg { transition: none; }
+  .ai-prefs-card, .auth-pm-head .is-action { transition: none; }
+}
+
+/* Web: Open | Academic sits in the header, left of the How far dial */
+header .controls > #ai-filter-pill {
+  position: relative;
+  inset: auto;
+  translate: none;
+  flex: none;
+  padding: 2px;
+  box-shadow: none;
+}
+header .controls > #ai-filter-pill button { width: 36px; height: 26px; }
+header .controls > #ai-filter-pill button .ai-lens-ico { width: 18px; height: 15.75px; }
+@media (hover: hover) {
+  header .controls > #ai-filter-pill button[data-lens-tip]::before { bottom: auto; top: calc(100% + 10px); }
+}
+/* Only the icon pops when the lens changes */
+#ai-filter-pill.is-live button[aria-checked="true"] .ai-lens-ico {
+  animation: ai-lens-pop 0.42s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes ai-lens-pop {
+  0% { transform: scale(0.7); }
+  55% { transform: scale(1.2); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ai-filter-pill.is-live button[aria-checked="true"] .ai-lens-ico { animation: none; }
+}
+
+/* The header controls strip only holds Drift's "How far" dial. Outside Drift it is empty but still caught taps,
+   which blocked the journals button under it in Trails on phones. */
+body:not([data-view="drift"]) > header .controls {
+  pointer-events: none !important;
+}
+
+/* UI typeface: Manrope for controls, labels and menus. Reading text (Literata) and headings are untouched.
+   Familjen Grotesk stays next in the stack for any glyph Manrope's Latin file lacks. */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./assets/manrope-latin-wght.woff2") format("woff2");
+}
+html:root,
+html body {
+  --ui: "Manrope", "Familjen Grotesk", system-ui, sans-serif;
+  --f-ui: "Manrope", "Familjen Grotesk", system-ui, sans-serif;
 }

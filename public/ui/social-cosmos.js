@@ -1659,6 +1659,7 @@
       setLayer,
       setArrangement,
       getArrangement: () => arrangement,
+      openProfile: (seed) => openProfileWindow(seed),
       getLayer: () => layer,
     };
     window.addEventListener('message', (ev) => {
