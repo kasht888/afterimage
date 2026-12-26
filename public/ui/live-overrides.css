@@ -4460,3 +4460,121 @@ body.daylight .ai-cl-cta {
   border-color: rgba(22, 26, 44, 0.16);
   background: var(--og-fill-btn);
 }
+
+/* Pixel sweep: a 2px dither that crosses a toggle's thumb as it slides */
+.ai-px-sweep {
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(var(--px-tint, rgba(236, 231, 223, 0.55)) 25%, transparent 0 50%, var(--px-tint, rgba(236, 231, 223, 0.55)) 0 75%, transparent 0) 0 0 / 4px 4px;
+  -webkit-mask: linear-gradient(90deg, transparent 0%, #000 38%, #000 62%, transparent 100%) 100% 0 / 260% 100% no-repeat;
+  mask: linear-gradient(90deg, transparent 0%, #000 38%, #000 62%, transparent 100%) 100% 0 / 260% 100% no-repeat;
+}
+.ai-px-sweep.is-rev { transform: scaleX(-1); }
+.ai-px-sweep.is-run { animation: ai-px-sweep 0.46s steps(9, end) both; }
+@keyframes ai-px-sweep {
+  0% { opacity: 0; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  22% { opacity: 0.6; }
+  100% { opacity: 0; -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-px-sweep.is-run { animation: none; }
+}
+
+/* Open | Academic: one thumb slides between the two lenses */
+#ai-filter-pill .ai-fp-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(6, 7, 11, 0.22);
+  box-shadow: inset 0 -4px 10px rgba(0, 0, 0, 0.32);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+}
+#ai-filter-pill.has-thumb .ai-fp-thumb { opacity: 1; }
+#ai-filter-pill .ai-fp-thumb::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--og-rim-pill);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+#ai-filter-pill[data-lens="open"] .ai-fp-thumb {
+  --px-tint: rgba(255, 228, 176, 0.62);
+  background: linear-gradient(180deg, rgba(255, 228, 176, 0.11) 0%, rgba(6, 7, 11, 0.22) 100%);
+}
+#ai-filter-pill[data-lens="academic"] .ai-fp-thumb {
+  --px-tint: rgba(196, 208, 255, 0.64);
+  background: linear-gradient(180deg, rgba(196, 208, 255, 0.13) 0%, rgba(6, 7, 11, 0.22) 100%);
+}
+#ai-filter-pill.has-thumb button[aria-checked="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+#ai-filter-pill.has-thumb button[aria-checked="true"]::after { display: none; }
+body.daylight #ai-filter-pill .ai-fp-thumb {
+  --px-tint: rgba(22, 26, 44, 0.3);
+  background: rgba(255, 255, 255, 0.34);
+  border-color: rgba(22, 26, 44, 0.12);
+  box-shadow: 0 2px 6px rgba(20, 24, 42, 0.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  #ai-filter-pill .ai-fp-thumb { transition: none; }
+}
+
+/* Account menu: Log in / Sign up is the head itself; Theme lives inside a folded Preferences section */
+.auth-pm-head.is-action {
+  cursor: pointer;
+  border-radius: 12px 12px 0 0;
+  transition: background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.auth-pm-head.is-action:active { background: rgba(255, 255, 255, 0.06); }
+.auth-pm-head.is-action:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.4); outline-offset: -1px; }
+@media (hover: hover) {
+  .auth-pm-head.is-action:hover { background: rgba(255, 255, 255, 0.06); }
+}
+.auth-pm-prefs-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.auth-pm-prefs-btn svg {
+  flex: none;
+  opacity: 0.56;
+  transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.auth-pm-prefs-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.auth-pm-prefs {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.auth-pm-prefs[data-open="true"] { grid-template-rows: 1fr; }
+.auth-pm-prefs-in {
+  min-height: 0;
+  overflow: hidden;
+  padding-left: 8px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.auth-pm-prefs[data-open="true"] .auth-pm-prefs-in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-pm-prefs, .auth-pm-prefs-in, .auth-pm-prefs-btn svg { transition: none; }
+}

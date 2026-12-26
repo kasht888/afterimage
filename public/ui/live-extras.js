@@ -1819,6 +1819,20 @@
 			`;
 		};
 
+		// Preferences: a folded section, so the Night / Day switch is not the first thing in the menu
+		const renderPrefs = (loggedIn) => `
+			<button type="button" class="auth-pm-item auth-pm-prefs-btn" data-prefs-toggle aria-expanded="false">
+				<span>Preferences</span>
+				<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
+			</button>
+			<div class="auth-pm-prefs" data-open="false" inert>
+				<div class="auth-pm-prefs-in">
+					${renderThemeRow()}
+					${loggedIn ? '<button type="button" class="auth-pm-item" role="menuitem" data-act="studio">Customize avatar</button>' : ""}
+				</div>
+			</div>
+		`;
+
 		const wireProfileWrap = (wrap, trigger, menu, { isLoggedIn }) => {
 			let hoverCloseTimer = 0;
 			const setMenuOpen = (open) => {
@@ -1845,6 +1859,16 @@
 					ev.stopPropagation();
 					try { window.__AI_HAPTIC?.("tick"); } catch {}
 					applyTheme(themeBtn.dataset.theme);
+					return;
+				}
+				const prefsBtn = ev.target.closest("[data-prefs-toggle]");
+				if (prefsBtn) {
+					ev.stopPropagation();
+					const open = prefsBtn.getAttribute("aria-expanded") !== "true";
+					const panel = menu.querySelector(".auth-pm-prefs");
+					prefsBtn.setAttribute("aria-expanded", String(open));
+					panel.dataset.open = String(open);
+					panel.toggleAttribute("inert", !open);
 					return;
 				}
 				const btn = ev.target.closest("[data-act]");
@@ -1944,9 +1968,8 @@
 							<span class="auth-pm-sub">Afterimage profile</span>
 						</div>
 					</div>
-					${renderThemeRow()}
-					<button type="button" class="auth-pm-item" role="menuitem" data-act="studio">Customize avatar</button>
-					<button type="button" class="auth-pm-item" role="menuitem" data-act="guide">Guide</button>
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="guide">How to use</button>
+					${renderPrefs(Boolean(currentUser))}
 					<button type="button" class="auth-pm-item" role="menuitem" data-act="pro">Afterimage Pro</button>
 					<div class="auth-pm-sep"></div>
 					<button type="button" class="auth-pm-item danger" role="menuitem" data-act="logout">Log out</button>
@@ -1982,16 +2005,23 @@
 					<div class="auth-pm-head">
 						<span class="auth-pm-avatar is-guest">${DEFAULT_USER_SVG}</span>
 						<div class="auth-pm-info">
-							<strong class="auth-pm-name">Account</strong>
+							<strong class="auth-pm-name">Log in / Sign up</strong>
 							<span class="auth-pm-sub">Sign in to sync trails</span>
 						</div>
 					</div>
-					<button type="button" class="auth-pm-item primary" role="menuitem" data-act="login">Log in / Sign up</button>
-					<div class="auth-pm-sep"></div>
-					${renderThemeRow()}
-					<button type="button" class="auth-pm-item" role="menuitem" data-act="guide">Guide</button>
+					<button type="button" class="auth-pm-item" role="menuitem" data-act="guide">How to use</button>
+					${renderPrefs(Boolean(currentUser))}
 					<button type="button" class="auth-pm-item" role="menuitem" data-act="pro">Afterimage Pro</button>
 				`;
+
+				const guestHead = menu.querySelector(".auth-pm-head");
+				guestHead.classList.add("is-action");
+				guestHead.dataset.act = "login";
+				guestHead.setAttribute("role", "menuitem");
+				guestHead.tabIndex = 0;
+				guestHead.addEventListener("keydown", (ev) => {
+					if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); guestHead.click(); }
+				});
 
 				wireProfileWrap(wrap, trigger, menu, { isLoggedIn: false });
 				wrap.append(trigger, menu);
@@ -6367,6 +6397,139 @@
     }, true);
   }
 
+  /* Open | Academic pill: one glass thumb that slides between the two lenses with a pixel sweep,
+     and pixel icons that fold down to a simple resting shape when their lens is off
+     (globe -> ring, cap -> flat board) and build back up, frame by frame, when it is chosen. */
+  function initLensPillMotion(bar, modes, getMode) {
+    const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const key = (x, y) => x + ',' + y;
+    const parse = (d) => {
+      const px = new Set();
+      const re = /M(\d+) (\d+)h(\d+)v1h-\d+z/g;
+      let m;
+      while ((m = re.exec(d))) for (let i = 0; i < +m[3]; i++) px.add(key(+m[1] + i, +m[2]));
+      return px;
+    };
+    const toD = (px) => {
+      const rows = new Map();
+      px.forEach((k) => { const [x, y] = k.split(',').map(Number); (rows.get(y) || rows.set(y, []).get(y)).push(x); });
+      let d = '';
+      [...rows.keys()].sort((a, b) => a - b).forEach((y) => {
+        const xs = rows.get(y).sort((a, b) => a - b);
+        let start = xs[0], prev = xs[0];
+        const flush = () => { const w = prev - start + 1; d += `M${start} ${y}h${w}v1h-${w}z`; };
+        for (let i = 1; i < xs.length; i++) {
+          if (xs[i] !== prev + 1) { flush(); start = xs[i]; }
+          prev = xs[i];
+        }
+        flush();
+      });
+      return d;
+    };
+    const pick = (px, fn) => new Set([...px].filter((k) => { const [x, y] = k.split(',').map(Number); return fn(x, y); }));
+    const union = (...sets) => new Set(sets.flatMap((s) => [...s]));
+    const move = (px, dx, dy) => new Set([...px].map((k) => { const [x, y] = k.split(',').map(Number); return key(x + dx, y + dy); }));
+
+    function globeFrames(full) {
+      const ext = new Map();
+      full.forEach((k) => { const [x, y] = k.split(',').map(Number); const e = ext.get(y) || [x, x]; e[0] = Math.min(e[0], x); e[1] = Math.max(e[1], x); ext.set(y, e); });
+      const disc = new Set();
+      ext.forEach(([a, b], y) => { for (let x = a; x <= b; x++) disc.add(key(x, y)); });
+      const erode = (set) => pick(set, (x, y) => set.has(key(x - 1, y)) && set.has(key(x + 1, y)) && set.has(key(x, y - 1)) && set.has(key(x, y + 1)));
+      const inner = erode(disc);
+      const rim = pick(disc, (x, y) => !inner.has(key(x, y)));
+      const ring = pick(disc, (x, y) => !erode(inner).has(key(x, y)));
+      const land = pick(full, (x, y) => inner.has(key(x, y)));
+      const iext = new Map();
+      inner.forEach((k) => { const [x, y] = k.split(',').map(Number); const e = iext.get(y) || [x, x]; e[0] = Math.min(e[0], x); e[1] = Math.max(e[1], x); iext.set(y, e); });
+      // The continents slide round inside the rim, so the globe reads as turning
+      const turn = (dx) => union(rim, new Set([...land].map((k) => {
+        const [x, y] = k.split(',').map(Number);
+        const [a, b] = iext.get(y); const w = b - a + 1;
+        return key(a + (((x - a + dx) % w) + w) % w, y);
+      })));
+      return { rest: ring, full, on: [turn(6), turn(4), turn(3), turn(2), turn(1), full], off: [turn(-1), turn(-3), ring] };
+    }
+    function capFrames(full) {
+      const tassel = pick(full, (x, y) => x >= 13 && y >= 5);
+      const board = pick(full, (x, y) => !tassel.has(key(x, y)) && (y <= 6 || (y === 7 && x >= 6 && x <= 8)));
+      const body = pick(full, (x, y) => !tassel.has(key(x, y)) && !board.has(key(x, y)));
+      const rest = move(board, 0, 2);
+      return {
+        rest, full,
+        // The board lifts off, the cap grows under it, the tassel drops, one small toss, then it lands
+        on: [
+          union(move(board, 0, 1), pick(body, (x, y) => y >= 10)),
+          union(board, body, pick(tassel, (x, y) => y <= 6)),
+          union(move(board, 0, -1), body, pick(tassel, (x, y) => y <= 8)),
+          full,
+        ],
+        off: [union(board, pick(body, (x, y) => y >= 9)), move(board, 0, 1), rest],
+      };
+    }
+
+    const icons = new Map();
+    modes.forEach(([id, , , d]) => {
+      const btn = bar.querySelector(`button[data-mode="${id}"]`);
+      if (!btn) return;
+      const full = parse(d);
+      const f = id === 'academic' ? capFrames(full) : globeFrames(full);
+      icons.set(id, { paths: [...btn.querySelectorAll('.ai-lens-ico path')], f, timer: 0, state: null });
+    });
+    const paint = (ic, px) => { const d = toD(px); ic.paths.forEach((p) => p.setAttribute('d', d)); };
+    const play = (ic, on, animate) => {
+      if (ic.state === on) return;
+      const first = ic.state === null;
+      ic.state = on;
+      clearTimeout(ic.timer);
+      const frames = on ? ic.f.on : ic.f.off;
+      if (!animate || first || reduce()) { paint(ic, on ? ic.f.full : ic.f.rest); return; }
+      let i = 0;
+      const step = () => {
+        paint(ic, frames[i]);
+        if (++i < frames.length) ic.timer = setTimeout(step, on ? 62 : 54);
+      };
+      step();
+    };
+
+    const thumb = document.createElement('span');
+    thumb.className = 'ai-fp-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    thumb.innerHTML = '<i class="ai-px-sweep"></i>';
+    bar.prepend(thumb);
+    const sweep = thumb.firstElementChild;
+    let lastX = null;
+    const place = (animate) => {
+      const on = bar.querySelector('button[aria-checked="true"]');
+      if (!on || !on.offsetWidth) return;
+      bar.classList.add('has-thumb');
+      if (!animate) thumb.style.transition = 'none';
+      thumb.style.width = on.offsetWidth + 'px';
+      thumb.style.height = on.offsetHeight + 'px';
+      thumb.style.transform = `translate3d(${on.offsetLeft}px, ${on.offsetTop}px, 0)`;
+      if (!animate) { void thumb.offsetWidth; thumb.style.transition = ''; }
+      if (animate && lastX !== null && lastX !== on.offsetLeft && !reduce()) {
+        sweep.classList.remove('is-run');
+        sweep.classList.toggle('is-rev', on.offsetLeft < lastX);
+        void sweep.offsetWidth;
+        sweep.classList.add('is-run');
+      }
+      lastX = on.offsetLeft;
+    };
+    const sync = (animate) => {
+      const mode = getMode();
+      bar.dataset.lens = mode;
+      icons.forEach((ic, id) => play(ic, id === mode, animate));
+      place(animate);
+    };
+    sync(false);
+    // The pill is display:none outside Drift, so it has no size until Drift opens
+    new MutationObserver(() => requestAnimationFrame(() => place(false)))
+      .observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+    window.addEventListener('resize', () => place(false), { passive: true });
+    return sync;
+  }
+
   function initFilterAndProAndSocial() {
     // 1. Open / Academic Filter Pill (Drift) — .mark8 pixel icons matching dock texture
     let filterBar = document.getElementById('ai-filter-pill');
@@ -6398,6 +6561,7 @@
         `</button>`
       )).join('');
       document.body.appendChild(filterBar);
+      const lensSync = initLensPillMotion(filterBar, LENS_MODES, () => activeFilterMode);
       filterBar.addEventListener('click', (ev) => {
         const btn = ev.target.closest('button[data-mode]');
         if (!btn) return;
@@ -6406,6 +6570,7 @@
         activeFilterMode = next;
         try { localStorage.setItem('afterimage.filterMode', next); } catch {}
         filterBar.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === next)));
+        lensSync(true);
         try { window.__AI_HAPTIC?.('tick'); } catch {}
         resetPrefetchState();
         // Refresh directions if currently in Drift

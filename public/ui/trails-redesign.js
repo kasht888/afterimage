@@ -991,6 +991,33 @@
     .ai-f-vis-switch[data-vis="private"] .ai-f-vis-thumb {
       transform: translateX(100%);
     }
+    /* Pixel sweep across the thumb when Public | Private is switched (not on first paint) */
+    .ai-f-vis-thumb::before {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: conic-gradient(rgba(236, 231, 223, 0.55) 25%, transparent 0 50%, rgba(236, 231, 223, 0.55) 0 75%, transparent 0) 0 0 / 4px 4px;
+      -webkit-mask: linear-gradient(90deg, transparent 0%, #000 38%, #000 62%, transparent 100%) 100% 0 / 260% 100% no-repeat;
+      mask: linear-gradient(90deg, transparent 0%, #000 38%, #000 62%, transparent 100%) 100% 0 / 260% 100% no-repeat;
+    }
+    .ai-f-vis-switch.is-live[data-vis="private"] .ai-f-vis-thumb::before { animation: ai-vis-px-a 0.46s steps(9, end) both; }
+    .ai-f-vis-switch.is-live[data-vis="public"] .ai-f-vis-thumb::before { animation: ai-vis-px-b 0.46s steps(9, end) both; }
+    @keyframes ai-vis-px-a {
+      0% { opacity: 0; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+      22% { opacity: 0.6; }
+      100% { opacity: 0; -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+    }
+    @keyframes ai-vis-px-b {
+      0% { opacity: 0; -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+      22% { opacity: 0.6; }
+      100% { opacity: 0; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ai-f-vis-switch.is-live .ai-f-vis-thumb::before { animation: none; }
+    }
     .ai-f-vis-opt {
       position: relative;
       z-index: 1;
@@ -1960,18 +1987,18 @@
       .ai-f-tab .tab-dot { width: 4.5px; height: 4.5px; }
       .ai-f-deck:not(.is-folders-view) .ai-f-tab.active { height: 38px; margin-top: 0; }
       .ai-f-folders-btn {
-        width: 30px;
-        height: 30px;
-        margin-bottom: 4px;
+        width: 38px;
+        height: 38px;
+        margin-bottom: 0;
         padding: 0;
         flex: none;
       }
       .ai-f-folders-btn::before {
         content: "";
         position: absolute;
-        inset: -6px;
+        inset: -4px;
       }
-      .ai-f-folders-btn svg { width: 13.5px; height: 13.5px; }
+      .ai-f-folders-btn svg { width: 18px; height: 18px; }
       .ai-f-topbar .ai-f-search {
         width: 92px;
         height: 30px;
@@ -2723,7 +2750,6 @@
             </div>
             <div class="ai-win-name"></div>
             <div class="ai-win-sub">${itemCount} ${itemCount === 1 ? 'trace' : 'traces'}</div>
-            ${firstItemId ? '<span class="ai-win-branch" role="button" tabindex="0" title="Start a new trail in Drift from this trail">Start new trail →</span>' : ''}
           `;
           btn.querySelector('.ai-win-name').textContent = titleStr;
           const branchEl = btn.querySelector('.ai-win-branch');
@@ -2846,6 +2872,7 @@
           if (nextPriv === isPrivate) return;
           haptic('tick');
           isPrivate = nextPriv;
+          visSwitch.classList.add('is-live');
           visSwitch.dataset.vis = nextVis;
           visSwitch.querySelectorAll('.ai-f-vis-opt').forEach((b) => {
             b.setAttribute('aria-checked', String(b.dataset.v === nextVis));
@@ -3401,78 +3428,7 @@
         foldersBtn.addEventListener('click', () => setFoldersView(!foldersView));
         winBackBtns.forEach((b) => b.addEventListener('click', () => setFoldersView(false)));
 
-        // Swipe down anywhere on the open trail (touch, mouse drag on topbar/header, or trackpad overscroll)
-        // to open the Big Glassy Folders view; swipe up inside Folders view to return.
-        let swipeState = null;
-        let lastSwipeAt = 0;
-        const winScroll = winView.querySelector('.ai-f-winscroll');
-
-        deck.addEventListener('click', (ev) => {
-          if (performance.now() - lastSwipeAt < 320) {
-            ev.stopImmediatePropagation();
-            ev.preventDefault();
-          }
-        }, true);
-
-        deck.addEventListener('pointerdown', (ev) => {
-          if (ev.button !== 0) return;
-          if (ev.target.closest?.('input, textarea, .ai-f-search, .ai-f-btn, .mini-btn, .ai-f-folders-btn, .ai-trace-share, .ai-win-share, .ai-win-del')) return;
-          const isTouch = ev.pointerType === 'touch';
-          if (!foldersView) {
-            const onTopZone = Boolean(ev.target.closest?.('.ai-f-topbar, .ai-f-head'));
-            const traceEl = ev.target.closest?.('.trace.mini');
-            const traceAtTop = !traceEl || traceEl.scrollTop <= 2;
-            const bodyAtTop = viewMode !== 'trail' || body.scrollTop <= 2;
-            if (onTopZone || (isTouch && traceAtTop && bodyAtTop)) {
-              swipeState = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, mode: 'open', touch: isTouch, fired: false };
-            }
-          } else {
-            const onHeader = Boolean(ev.target.closest?.('.ai-f-topbar, .ai-f-winhead'));
-            const atBottom = !winScroll || (winScroll.scrollTop + winScroll.clientHeight >= winScroll.scrollHeight - 4);
-            if (onHeader || (isTouch && atBottom)) {
-              swipeState = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, mode: 'close', touch: isTouch, fired: false };
-            }
-          }
-        });
-
-        deck.addEventListener('pointermove', (ev) => {
-          if (!swipeState || ev.pointerId !== swipeState.id || swipeState.fired) return;
-          const dx = ev.clientX - swipeState.x;
-          const dy = ev.clientY - swipeState.y;
-          const thresh = swipeState.touch ? 46 : 38;
-          if (swipeState.mode === 'open' && dy > thresh && dy > Math.abs(dx) * 1.2) {
-            swipeState.fired = true;
-            lastSwipeAt = performance.now();
-            setFoldersView(true);
-          } else if (swipeState.mode === 'close' && dy < -thresh && Math.abs(dy) > Math.abs(dx) * 1.2) {
-            swipeState.fired = true;
-            lastSwipeAt = performance.now();
-            setFoldersView(false);
-          }
-        });
-        const endSwipe = (ev) => { if (swipeState && ev.pointerId === swipeState.id) swipeState = null; };
-        deck.addEventListener('pointerup', endSwipe);
-        deck.addEventListener('pointercancel', endSwipe);
-
-        // Trackpad two-finger swipe down on header/topbar (or at top of trail feed) opens Folders view
-        let wheelDownAcc = 0;
-        let wheelDownTimer = 0;
-        deck.addEventListener('wheel', (ev) => {
-          if (foldersView) return;
-          const onHeader = Boolean(ev.target.closest?.('.ai-f-head'));
-          const atTopTrail = viewMode === 'trail' && body.scrollTop <= 1;
-          if (ev.deltaY < 0 && Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && (onHeader || atTopTrail)) {
-            wheelDownAcc += -ev.deltaY;
-            clearTimeout(wheelDownTimer);
-            wheelDownTimer = setTimeout(() => { wheelDownAcc = 0; }, 260);
-            if (wheelDownAcc >= 75) {
-              wheelDownAcc = 0;
-              setFoldersView(true);
-            }
-          } else {
-            wheelDownAcc = 0;
-          }
-        }, { passive: true });
+        // The journals view opens from its button and closes from Back only; no swipe or wheel gesture.
 
         // Smooth wheel horizontal scrolling on the single trail slider line
         slider.addEventListener('wheel', (ev) => {

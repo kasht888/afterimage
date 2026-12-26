@@ -829,34 +829,6 @@ body[data-social-arrange="people"] .ai-soc-star.is-kin .ai-ss-tag {
   opacity: 0;
 }
 
-/* ── "far" arrangement: three faint distance rings ──────────── */
-.ai-soc-ring {
-  fill: none;
-  stroke: rgba(156, 232, 255, 0.28);
-  stroke-width: 1;
-  stroke-dasharray: 2 7;
-  stroke-linecap: round;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scaleY(0.86);
-}
-.ai-soc-ring-lbl {
-  fill: rgba(156, 232, 255, 0.46);
-  font: 500 9.5px/1 ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.14em;
-  text-anchor: middle;
-  text-transform: uppercase;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-body[data-social-arrange="far"] #ai-social-sky[data-active="true"] .ai-soc-ring,
-body[data-social-arrange="far"] #ai-social-sky[data-active="true"] .ai-soc-ring-lbl {
-  opacity: 1;
-  transition: opacity 0.8s ease 0.4s;
-}
-
 /* ── Card — Clean Optical Glass ─────────────────────────────── */
 #ai-social-card {
   position: fixed;
@@ -1630,3 +1602,10 @@ body.daylight .ai-sp-trail {
   }
   #ai-social-me.is-pulse .ai-sme-ripple { animation: none; }
 }
+
+/* Personal | Social: the pixel sweep crosses the thumb, ice-cyan once Social is on */
+body.ai-social-active .ai-clt-thumb {
+  --px-tint: rgba(156, 232, 255, 0.62);
+  background: linear-gradient(180deg, rgba(156, 232, 255, 0.11) 0%, rgba(6, 7, 11, 0.22) 100%);
+}
+body.daylight .ai-clt-thumb { --px-tint: rgba(22, 26, 44, 0.3); }

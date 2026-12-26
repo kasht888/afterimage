@@ -13,7 +13,7 @@
 (() => {
   'use strict';
 
-  const ARRANGEMENTS = ['near', 'people', 'far'];
+  const ARRANGEMENTS = ['near'];
   const FAR_WORDS = ['Very near', 'Near', 'Middle', 'Far', 'Very far'];
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const MAX_SATELLITES = 5;
@@ -122,7 +122,7 @@
     toggle.setAttribute('role', 'tablist');
     toggle.setAttribute('aria-label', 'Cosmos layer');
     toggle.innerHTML = `
-      <span class="ai-clt-thumb" aria-hidden="true"></span>
+      <span class="ai-clt-thumb" aria-hidden="true"><i class="ai-px-sweep"></i></span>
       <button type="button" role="tab" data-layer="personal" aria-selected="true">Personal</button>
       <button type="button" role="tab" data-layer="social" aria-selected="false">Social<span class="ai-clt-n" aria-hidden="true"></span></button>
     `;
@@ -136,19 +136,6 @@
     const lines = document.createElementNS(SVG_NS, 'svg');
     lines.setAttribute('id', 'ai-soc-lines');
     lines.setAttribute('aria-hidden', 'true');
-    const rings = [0, 1, 2].map(() => {
-      const c = document.createElementNS(SVG_NS, 'circle');
-      c.setAttribute('class', 'ai-soc-ring');
-      lines.appendChild(c);
-      return c;
-    });
-    const ringLabels = ['near', 'middle', 'far'].map((word) => {
-      const t = document.createElementNS(SVG_NS, 'text');
-      t.setAttribute('class', 'ai-soc-ring-lbl');
-      t.textContent = word;
-      lines.appendChild(t);
-      return t;
-    });
     const path = document.createElementNS(SVG_NS, 'polyline');
     path.setAttribute('class', 'ai-soc-path');
     lines.appendChild(path);
@@ -215,10 +202,7 @@
     let layer = 'personal';
     let arrangement = 'near';
     try {
-      const q = new URLSearchParams(location.search).get('social');
-      const saved = localStorage.getItem('afterimage.socialArrange');
-      if (ARRANGEMENTS.includes(q)) arrangement = q;
-      else if (ARRANGEMENTS.includes(saved)) arrangement = saved;
+      localStorage.removeItem('afterimage.socialArrange');
     } catch {}
     document.body.dataset.socialArrange = arrangement;
 
@@ -252,11 +236,21 @@
     const skyState = { cx: 0, cy: 0, baseExt: 240, ext: 240, zoom: 1, count: 0 };
 
     /* ── Layer toggle ─────────────────────────────────────────── */
+    let thumbLayer = '';
     const placeThumb = () => {
       const on = toggle.querySelector('button[aria-selected="true"]');
       if (!on || !on.offsetWidth) return;
       thumb.style.width = `${on.offsetWidth}px`;
       thumb.style.transform = `translate3d(${on.offsetLeft}px, 0, 0)`;
+      const which = on.dataset.layer;
+      const sweep = thumb.querySelector('.ai-px-sweep');
+      if (sweep && thumbLayer && which !== thumbLayer) {
+        sweep.classList.remove('is-run');
+        sweep.classList.toggle('is-rev', which === 'personal');
+        void sweep.offsetWidth;
+        sweep.classList.add('is-run');
+      }
+      thumbLayer = which;
     };
 
     function setStatus(text) {
@@ -324,11 +318,6 @@
         const a = slotA + Math.PI + spread;
         const r = 32 / ext;
         return [px + Math.cos(a) * r, py + Math.sin(a) * r];
-      }
-
-      if (arrangement === 'far') {
-        const r = 0.24 + prox * 0.84;
-        return [Math.cos(ang) * r, Math.sin(ang) * r * aspectY];
       }
 
       // Default "near": radial distance directly reflects alignment with your daily/recent thinking
@@ -1516,16 +1505,6 @@
           p.y = zoom > 1.08 ? my + (dy / d) * out : Math.max(100, Math.min(H - 132, my + (dy / d) * out));
           p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
         }
-      } else if (arrangement === 'far') {
-        [0.24 + 0.30 * 0.84, 0.24 + 0.64 * 0.84, 0.24 + 0.98 * 0.84].forEach((r, i) => {
-          rings[i].setAttribute('cx', cx.toFixed(1));
-          rings[i].setAttribute('cy', cy.toFixed(1));
-          const R = r * ext * (isPhone() ? 0.96 : 0.92);
-          rings[i].setAttribute('r', R.toFixed(1));
-          const ang = W > H ? -0.42 : -Math.PI / 2;
-          ringLabels[i].setAttribute('x', (cx + Math.cos(ang) * R).toFixed(1));
-          ringLabels[i].setAttribute('y', (cy + Math.sin(ang) * R * (isPhone() ? 0.96 : 0.84) - 8).toFixed(1));
-        });
       }
 
       if (focus) drawFocus(W, H);

@@ -565,38 +565,16 @@
   if (m) document.documentElement.dataset.mctl = m;
 })();
 
-// Cosmos on phones: the Social sky gets its three layouts in the bar slot above the dock,
-// and the how-to line leaves after the first touch on the sky.
+// Cosmos on phones: the how-to line leaves after the first touch on the sky.
 (() => {
   const phone = () => window.matchMedia('(max-width: 640px)').matches;
-  const NAMES = [['near', 'Near you'], ['people', 'People'], ['far', 'Distance']];
   const boot = () => {
-    if (document.getElementById('ai-soc-arrange')) return;
-    const bar = document.createElement('div');
-    bar.id = 'ai-soc-arrange';
-    bar.setAttribute('role', 'group');
-    bar.setAttribute('aria-label', 'Arrange the social sky');
-    bar.innerHTML = NAMES.map(([k, l]) => `<button type="button" data-arrange="${k}" aria-pressed="false">${l}</button>`).join('');
-    document.body.appendChild(bar);
-    const sync = () => {
-      const cur = document.body.dataset.socialArrange || 'near';
-      bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.arrange === cur)));
-    };
-    bar.addEventListener('click', (ev) => {
-      const b = ev.target.closest('button[data-arrange]');
-      if (!b) return;
-      window.__AI_SOCIAL?.setArrangement?.(b.dataset.arrange);
-      sync();
-    });
-    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-social-arrange'] });
-    sync();
-
     let seen = false;
     try { seen = localStorage.getItem('afterimage.cosmosHintSeen') === '1'; } catch {}
     if (seen) document.body.classList.add('ai-hint-seen');
     document.addEventListener('pointerdown', (ev) => {
       if (seen || !phone() || document.body.dataset.view !== 'cosmos') return;
-      if (ev.target.closest?.('.dock, header, #ai-cosmos-rail, #ai-soc-arrange, #ai-cosmos-layer-toggle')) return;
+      if (ev.target.closest?.('.dock, header, #ai-cosmos-rail, #ai-cosmos-layer-toggle')) return;
       seen = true;
       document.body.classList.add('ai-hint-seen');
       try { localStorage.setItem('afterimage.cosmosHintSeen', '1'); } catch {}
@@ -685,4 +663,56 @@
     restH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     setTimeout(() => { syncKeyboard(); resetViewport(); }, 260);
   });
+})();
+
+// Dock on phones: Keep joins Drift, Cosmos and Trails in the one pill, so the four places read as
+// one group and the account orb stands apart. Desktop keeps Keep as its own orb.
+(() => {
+  const mq = window.matchMedia('(max-width: 640px)');
+  const apply = () => {
+    const dock = document.querySelector('.dock');
+    const ways = dock?.querySelector('.ways');
+    const keep = dock?.querySelector('.keep');
+    if (!dock || !ways || !keep) return false;
+    const joined = keep.parentElement === ways;
+    if (mq.matches && !joined) ways.appendChild(keep);
+    else if (!mq.matches && joined) dock.appendChild(keep);
+    document.body.classList.toggle('ai-dock-joined', mq.matches);
+    if (mq.matches !== joined) window.dispatchEvent(new Event('resize'));
+    return true;
+  };
+  const boot = () => { if (!apply()) setTimeout(boot, 120); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+  mq.addEventListener?.('change', apply);
+})();
+
+// Home-screen app (iOS): flag it so the stylesheet can stretch the page to the full screen.
+// ?vdebug=1 prints the viewport numbers on screen, for checking a real phone.
+(() => {
+  const standalone = window.navigator.standalone === true
+    || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (standalone) document.documentElement.classList.add('ai-standalone');
+  if (!/[?&]vdebug=1/.test(location.search)) return;
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;margin:0;padding:6px 8px;'
+    + 'font:11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:8px;pointer-events:none;';
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;';
+  const probeTop = document.createElement('div');
+  probeTop.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;';
+  const draw = () => {
+    const r = probe.getBoundingClientRect();
+    box.textContent = [
+      'standalone ' + standalone,
+      'screen ' + screen.width + 'x' + screen.height,
+      'inner ' + innerWidth + 'x' + innerHeight,
+      'html ' + document.documentElement.clientHeight + ' body ' + document.body.clientHeight,
+      'visual ' + Math.round(window.visualViewport?.height || 0),
+      'safe top ' + probeTop.offsetHeight + ' bottom ' + probe.offsetHeight,
+      'fixed bottom edge ' + Math.round(r.bottom),
+    ].join('\n');
+  };
+  const mount = () => { document.body.append(probe, probeTop, box); draw(); setInterval(draw, 800); };
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, { once: true });
 })();

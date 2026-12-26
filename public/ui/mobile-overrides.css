@@ -771,3 +771,44 @@
 
 /* The Social layout bar exists on phones only */
 @media (min-width: 641px) { #ai-soc-arrange { display: none !important; } }
+
+/* ── Dock on phones: Drift, Cosmos, Trails and Keep share one pill; the account orb stands apart ── */
+@media (max-width: 640px) {
+  body .dock .ways .keep {
+    position: relative !important;
+    z-index: 1;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 54px !important;
+    min-width: 54px !important;
+    height: 46px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    opacity: 0.74 !important;
+  }
+  body .dock .ways .keep[aria-current] { opacity: 1 !important; }
+  body .dock .ways .keep::before,
+  body .dock .ways .keep::after { display: none !important; }
+  body .dock .ways .keep .keep-px-canvas,
+  body .dock .ways .keep .keep8 { width: 28px; height: 28px; }
+  body.ai-dock-joined header .auth-bar { left: calc(50% - 136px) !important; }
+}
+@media (max-width: 350px) {
+  body .dock .ways .keep { width: 46px !important; min-width: 46px !important; height: 46px !important; }
+  body.ai-dock-joined header .auth-bar { left: calc(50% - 117px) !important; }
+}
+@media (min-width: 351px) and (max-width: 372px) {
+  body.ai-dock-joined header .auth-bar { left: calc(50% - 134px) !important; }
+}
+
+/* ── iOS home-screen app: the page stopped short of the screen by the status-bar height,
+      which left an empty strip under the dock. Stretch the root to the full screen. ── */
+@supports (-webkit-touch-callout: none) {
+  html.ai-standalone { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+}
