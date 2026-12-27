@@ -6613,6 +6613,19 @@
         filterBar.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === next)));
         filterBar.classList.add('is-live');
         lensSync(true);
+        // A short glow round the screen edge, so the lens change is seen and not only the small switch
+        let glow = document.getElementById('ai-lens-glow');
+        if (!glow) {
+          glow = document.createElement('div');
+          glow.id = 'ai-lens-glow';
+          glow.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(glow);
+          glow.addEventListener('animationend', () => glow.classList.remove('on'));
+        }
+        glow.dataset.lens = next;
+        glow.classList.remove('on');
+        void glow.offsetWidth;
+        glow.classList.add('on');
         try { window.__AI_HAPTIC?.('tick'); } catch {}
         resetPrefetchState();
         // Refresh directions if currently in Drift

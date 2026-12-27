@@ -247,7 +247,27 @@
       card.dataset.dir = dir;
       shown = dir;
       card.hidden = false;
-      geo = { nb: neighbour(dir).getBoundingClientRect(), h: card.offsetHeight || 28 };
+      const f0 = fovea();
+      const hint0 = f0?.querySelector(':scope > .hint');
+      const acts0 = f0?.querySelector(':scope > .actions');
+      // floor: the Closer preview rises to sit just above the hint and action row, never behind them.
+      // The hint grows upward when it swaps to the longer "why" line, so measure that line first.
+      let floor = null;
+      if (hint0) {
+        const hr = hint0.getBoundingClientRect();
+        const ghost = hint0.cloneNode(true);
+        (ghost.querySelector('#hint') || ghost).textContent = why || '';
+        ghost.removeAttribute('id');
+        ghost.querySelector('#hint')?.removeAttribute('id');
+        ghost.style.cssText = `position:fixed;left:-9999px;top:0;width:${hr.width}px;visibility:hidden;pointer-events:none;translate:none;opacity:0`;
+        hint0.parentNode.append(ghost);
+        const tall = Math.max(hr.height, ghost.getBoundingClientRect().height);
+        ghost.remove();
+        floor = hr.bottom - tall - 14;
+      } else if (acts0) {
+        floor = acts0.getBoundingClientRect().top - 14;
+      }
+      geo = { nb: neighbour(dir).getBoundingClientRect(), h: card.offsetHeight || 28, floor };
       return true;
     };
 
@@ -263,12 +283,13 @@
       const [x, y] = dir ? AX[dir] : [0, 0];
       const reach = x ? Math.min(240, (at?.width ?? 240) * 0.74) : 135;
       const move = Math.sign(p) * Math.pow(a, 1.15) * reach + b * (x ? 48 : 130);
-      const dim = x ? Math.max(0, 1 - a * 0.88 - b * 0.9) : Math.max(0, 1 - a * 0.65 - b * 0.35);
+      const dim = x ? Math.max(0, 1 - a * 0.88 - b * 0.9) : Math.max(0, 1 - a * 0.8 - b * 0.2);
+      const acts = f.querySelector(':scope > .actions');
 
 
       const hint = f.querySelector(':scope > .hint');
       for (const el of f.children) {
-        if (el !== hint) {
+        if (el !== hint && el !== acts) {
           Object.assign(el.style, {
             transition: t,
             translate: p ? `${(x * move).toFixed(1)}px ${(y * move).toFixed(1)}px` : '',
@@ -337,8 +358,9 @@
       } else {
         const nb = geo.nb || neighbour(dir).getBoundingClientRect();
         const h = geo.h || card.offsetHeight || 28;
-        const y0 = y > 0 ? nb.bottom - h : nb.top;
-        const y1 = y > 0 ? nb.bottom + 20 : nb.top - h - 20;
+        const up = y < 0 && geo.floor != null;
+        const y0 = y > 0 ? nb.bottom - h : up ? geo.floor - h * 0.45 : nb.top;
+        const y1 = y > 0 ? nb.bottom + 20 : up ? geo.floor - h : nb.top - h - 20;
         const y2 = at?.top ?? y1;
         const top = a < 1 || !b ? y0 + (y1 - y0) * a : y1 + (y2 - y1) * Math.min(b, 1);
         shift = `0 ${(top - (at?.top ?? 0)).toFixed(1)}px`;
@@ -372,9 +394,12 @@
         const main = mainOf(title);
         const toRect = main?.getBoundingClientRect();
         const newSrc = srcRect ? document.querySelector('#trace > .source') : null;
-        const rest = [...f.children, ...(document.getElementById('trace')?.children || [])].filter((el) => el !== main && !el.contains(main) && el !== newSrc);
+        const stay = [f.querySelector(':scope > .actions'), f.querySelector(':scope > .hint')];
+        const rest = [...f.children, ...(document.getElementById('trace')?.children || [])].filter((el) => el !== main && !el.contains(main) && el !== newSrc && !stay.includes(el));
+        const [cx, cy] = AX[dir] || [0, 0];
+        const from = `${-cx * 28}px ${-cy * 28}px`;
         if (newSrc) { const r = newSrc.getBoundingClientRect(); Object.assign(newSrc.style, { transition: 'none', translate: `${(srcRect.left - r.left).toFixed(1)}px ${(srcRect.top - r.top).toFixed(1)}px` }); }
-        for (const el of rest) Object.assign(el.style, { transition: 'none', opacity: '0' });
+        for (const el of rest) Object.assign(el.style, { transition: 'none', opacity: '0', translate: from });
         if (main && toRect) {
           Object.assign(main.style, {
             transition: 'none',
@@ -394,7 +419,7 @@
             });
           }
           for (const el of rest) {
-            Object.assign(el.style, { transition: 'opacity .46s ease .1s', opacity: '' });
+            Object.assign(el.style, { transition: `opacity .46s ease .1s, translate .56s ${EASE} .06s`, opacity: '', translate: '' });
           }
           setTimeout(() => {
             for (const el of [main, newSrc, ...rest]) {

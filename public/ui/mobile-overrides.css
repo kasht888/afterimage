@@ -815,3 +815,16 @@
 @supports (-webkit-touch-callout: none) {
   html.ai-standalone { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
 }
+
+/* Kin and Stranger: the word sits on the vertical centre line; the refresh icon hangs below it on both sides */
+@media (max-width: 640px) {
+  body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .label { position: relative; }
+  body #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"]) .label .again {
+    position: absolute !important;
+    top: 50%;
+    translate: 0 -50%;
+    margin: 0 !important;
+  }
+  body #drift .neighbour[data-dir="kin"] .label .again { right: calc(100% + 8px); }
+  body #drift .neighbour[data-dir="stranger"] .label .again { left: calc(100% + 8px); }
+}

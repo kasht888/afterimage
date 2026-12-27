@@ -4701,3 +4701,38 @@ html body {
   --ui: "Manrope", "Familjen Grotesk", system-ui, sans-serif;
   --f-ui: "Manrope", "Familjen Grotesk", system-ui, sans-serif;
 }
+
+/* Lens change: a brief glow round the screen edge (cool for Academic, warm for Open) */
+#ai-lens-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  --lens-glow: 209, 174, 109;
+  box-shadow: inset 0 0 110px 18px rgba(var(--lens-glow), 0.34), inset 0 0 26px 2px rgba(var(--lens-glow), 0.3);
+}
+#ai-lens-glow[data-lens="academic"] { --lens-glow: 111, 195, 217; }
+#ai-lens-glow.on { animation: ai-lens-glow 0.95s cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes ai-lens-glow {
+  0% { opacity: 0; }
+  28% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ai-lens-glow.on { animation: none; }
+}
+
+/* Day theme, paper pass: a warm paper tone and a fine grain laid over the whole screen. Glass stays glass. */
+body.daylight::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background-color: #f6efdf;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.32 0 0 0 0 0.26 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  mix-blend-mode: multiply;
+  opacity: 0.6;
+}
