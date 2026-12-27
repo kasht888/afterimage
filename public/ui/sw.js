@@ -1,5 +1,5 @@
 // Afterimage Service Worker — full offline shell + network-first live freshness
-const CACHE_NAME = 'afterimage-shell-v8';
+const CACHE_NAME = 'afterimage-shell-v9';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',

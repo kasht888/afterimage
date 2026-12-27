@@ -207,17 +207,21 @@
     let hintTimer = 0;
     let at = null;
     let why = '';
+    let peekTitle = '';
     let hintWas = null;
 
     const fill = (dir) => {
       const n = neighbour(dir);
       const go = n?.querySelector('.go');
       if (!go || go.disabled || !at) return false;
-      line.textContent = n.querySelector('.title')?.textContent.trim() || '';
-      src.textContent = n.querySelector('.meta')?.textContent.trim() || '';
+      peekTitle = n.querySelector('.title')?.textContent.trim() || '';
       const label = go.ariaLabel || '';
-      const cut = label.indexOf(line.textContent);
-      why = cut >= 0 ? label.slice(cut + line.textContent.length).replace(/^\.\s*/, '').trim() : '';
+      const cut = label.indexOf(peekTitle);
+      why = cut >= 0 ? label.slice(cut + peekTitle.length).replace(/^\.\s*/, '').trim() : '';
+      // The pull shows why the neighbour is connected (the line hover shows on web), then what it is.
+      line.textContent = why || peekTitle;
+      src.textContent = why ? peekTitle : (n.querySelector('.meta')?.textContent.trim() || '');
+      card.classList.toggle('is-why', !!why);
 
       const [kind = 'plain', said = ''] = (n.dataset.look || 'plain').split(' ');
       const trace = document.getElementById('trace');
@@ -256,7 +260,7 @@
       if (hint0) {
         const hr = hint0.getBoundingClientRect();
         const ghost = hint0.cloneNode(true);
-        (ghost.querySelector('#hint') || ghost).textContent = why || '';
+        (ghost.querySelector('#hint') || ghost).textContent = '';
         ghost.removeAttribute('id');
         ghost.querySelector('#hint')?.removeAttribute('id');
         ghost.style.cssText = `position:fixed;left:-9999px;top:0;width:${hr.width}px;visibility:hidden;pointer-events:none;translate:none;opacity:0`;
@@ -317,7 +321,7 @@
 
       clearTimeout(hintTimer);
       if (hint) {
-        const k = dir && p > 0 && why ? a : 0;
+        const k = 0; // the connection line now lives in the pulled card, so the hint keeps its own text
         if (k >= 0.2) {
           toWhy(true);
           Object.assign(hint.style, { transition: t, opacity: String((k - 0.2) / 0.8) });
@@ -378,7 +382,7 @@
     const commit = (dir, from = 1.1) => {
       updateLockHUD(dir, 1, 1, true);
       setTimeout(() => updateLockHUD(null, 0, 0, false), 220);
-      const title = line.textContent;
+      const title = peekTitle;
       const ms = Math.round(280 + Math.max(0, 1.8 - from) * 140);
       render(dir, 2, ms, 0.014);
       setTimeout(() => {
@@ -506,7 +510,7 @@
         drag = null;
         stopLoop();
       }
-      if (e.target.closest?.('.actions, header, .dock, .trail, .dial, .auth-backdrop, .bot-studio-backdrop, a, input')) return;
+      if (e.target.closest?.('.actions, header, .dock, #ai-filter-pill, .trail, .dial, .auth-backdrop, .bot-studio-backdrop, a, input')) return;
       e.stopImmediatePropagation();
       const el = mainOf('');
       const r = el?.getBoundingClientRect();
@@ -704,9 +708,96 @@
     else if (!mq.matches && joined) dock.appendChild(keep);
     document.body.classList.toggle('ai-dock-joined', mq.matches);
     if (mq.matches !== joined) window.dispatchEvent(new Event('resize'));
+    centre();
     return true;
   };
-  const boot = () => { if (!apply()) setTimeout(boot, 120); };
+
+  // The account circle and the tab pill are centred on the screen as one pair; their spacing is kept.
+  let shift = 0;
+  const centre = () => {
+    const ways = document.querySelector('.dock .ways');
+    const bar = document.querySelector('header .auth-bar');
+    const orb = bar?.querySelector('.auth-profile-trigger, .auth-btn') || bar;
+    if (!mq.matches || !ways || !orb) { shift = 0; document.body.style.removeProperty('--ai-dock-shift'); return; }
+    const a = orb.getBoundingClientRect();
+    const b = ways.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const next = shift + (document.documentElement.clientWidth / 2 - (a.left + b.right) / 2);
+    if (Math.abs(next) > 40 || Math.abs(next - shift) < 0.25) return;
+    shift = next;
+    document.body.style.setProperty('--ai-dock-shift', `${shift.toFixed(1)}px`);
+  };
+  window.addEventListener('resize', () => requestAnimationFrame(centre), { passive: true });
+
+  // Hold or drag across the tab pill (and the Open | Academic switch): a label pops over the option
+  // under the finger, and letting go opens it. Phones only.
+  const tip = document.createElement('div');
+  tip.id = 'ai-scrub-tip';
+  tip.setAttribute('aria-hidden', 'true');
+  let scrub = null;
+  let blockClick = 0;
+  const labelOf = (b) => b.dataset.lensTip || (b.getAttribute('aria-label') || '').split(/\s[—-]\s/)[0];
+  const isOn = (b) => b.hasAttribute('aria-current') || b.getAttribute('aria-checked') === 'true';
+  const aim = (x) => {
+    let best = null, d = 1e9;
+    for (const b of scrub.btns) {
+      const r = b.getBoundingClientRect();
+      const dist = Math.abs(x - (r.left + r.width / 2));
+      if (dist < d) { d = dist; best = b; }
+    }
+    if (best === scrub.hot) return;
+    scrub.hot?.classList.remove('ai-scrub-hot');
+    scrub.hot = best;
+    best.classList.add('ai-scrub-hot');
+    const r = best.getBoundingClientRect();
+    tip.textContent = labelOf(best);
+    if (!tip.isConnected) document.body.appendChild(tip);
+    const half = tip.offsetWidth / 2;
+    const cx = Math.min(document.documentElement.clientWidth - half - 8, Math.max(half + 8, r.left + r.width / 2));
+    tip.style.left = `${cx.toFixed(1)}px`;
+    tip.style.top = `${(r.top - 12).toFixed(1)}px`;
+    tip.classList.add('on');
+    try { if (scrub.live) navigator.vibrate?.(6); } catch {}
+    scrub.live = true;
+  };
+  const endScrub = (go) => {
+    if (!scrub) return;
+    const s = scrub;
+    scrub = null;
+    clearTimeout(s.timer);
+    s.hot?.classList.remove('ai-scrub-hot');
+    tip.classList.remove('on');
+    s.root.classList.remove('ai-scrubbing');
+    if (!s.live) return;
+    blockClick = performance.now();
+    if (go && s.hot && !isOn(s.hot)) { blockClick = 0; s.hot.click(); blockClick = performance.now(); }
+  };
+  addEventListener('pointerdown', (e) => {
+    if (!mq.matches || e.pointerType !== 'touch' || scrub) return;
+    const root = e.target.closest?.('.dock .ways, #ai-filter-pill');
+    if (!root) return;
+    const btns = [...root.querySelectorAll('button')];
+    if (btns.length < 2) return;
+    scrub = { id: e.pointerId, root, btns, x: e.clientX, live: false, hot: null, timer: 0 };
+    scrub.timer = setTimeout(() => { if (scrub) { scrub.root.classList.add('ai-scrubbing'); aim(scrub.x); } }, 260);
+  }, true);
+  addEventListener('pointermove', (e) => {
+    if (!scrub || e.pointerId !== scrub.id) return;
+    if (!scrub.live && Math.abs(e.clientX - scrub.x) < 10) return;
+    clearTimeout(scrub.timer);
+    scrub.root.classList.add('ai-scrubbing');
+    aim(e.clientX);
+  }, true);
+  addEventListener('pointerup', (e) => { if (scrub && e.pointerId === scrub.id) endScrub(true); }, true);
+  addEventListener('pointercancel', (e) => { if (scrub && e.pointerId === scrub.id) endScrub(false); }, true);
+  addEventListener('click', (e) => {
+    if (blockClick && e.isTrusted && performance.now() - blockClick < 450 && e.target.closest?.('.dock .ways, #ai-filter-pill')) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+
+  const boot = () => { if (!apply()) setTimeout(boot, 120); else { setTimeout(centre, 500); setTimeout(centre, 1800); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
   mq.addEventListener?.('change', apply);
