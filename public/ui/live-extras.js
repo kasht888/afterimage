@@ -4566,8 +4566,9 @@
         trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
       };
 
-      dd.addEventListener('pointerenter', () => setOpen(true));
-      dd.addEventListener('pointerleave', () => {
+      dd.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'touch') setOpen(true); });
+      dd.addEventListener('pointerleave', (ev) => {
+        if (ev.pointerType === 'touch') return;
         closeTimer = setTimeout(() => setOpen(false), 150);
       });
       trigger.addEventListener('click', (ev) => {
@@ -4883,7 +4884,7 @@
       if (oldOv && !oldOv.getElementById('ai-brand-toast')) {
         const tst = document.createElement('style');
         tst.id = 'ai-brand-toast';
-        tst.textContent = `.toast{background:linear-gradient(180deg,rgba(10,11,17,.36),rgba(4,5,9,.56))!important;color:#f5f2ec!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.16),0 12px 32px rgba(0,0,0,.56)!important;-webkit-backdrop-filter:blur(4px) saturate(140%)!important;backdrop-filter:blur(4px) saturate(140%)!important;}`;
+        tst.textContent = `.toast{background:linear-gradient(180deg,rgba(10,11,17,.36),rgba(4,5,9,.56))!important;color:#f5f2ec!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.16),0 12px 32px rgba(0,0,0,.56)!important;-webkit-backdrop-filter:blur(4px) saturate(140%)!important;backdrop-filter:blur(4px) saturate(140%)!important;}:host(.daylight) .toast{background:#fff!important;color:#1f1f23!important;border-color:rgba(30,30,40,.16)!important;box-shadow:0 10px 28px rgba(24,24,34,.14)!important;}`;
         oldOv.appendChild(tst);
       }
       if (keepTrailBtn) {
@@ -5434,7 +5435,7 @@
         pop.innerHTML = `<div class="ai-rail-pop-inner">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
             <p class="ai-rail-title" style="margin:0;">Distance</p>
-            <span class="ai-rail-zoom-mag" style="font:500 11px/1 ui-monospace,'SF Mono',Menlo,monospace;color:#F07BB4;text-shadow:0 0 10px rgba(240,123,180,0.45);letter-spacing:0.04em;">${fmtMag(val)}</span>
+            <span class="ai-rail-zoom-mag" style="font:500 11px/1 ui-monospace,'SF Mono',Menlo,monospace;color:rgb(var(--pink, 240 123 180));text-shadow:0 0 10px rgb(var(--pink, 240 123 180) / 0.45);letter-spacing:0.04em;">${fmtMag(val)}</span>
           </div>
           <input class="ai-rail-slider" type="range" min="0" max="2" step="0.005" value="${val.toFixed(3)}" aria-label="Distance" />
           <div class="ai-rail-stops">
@@ -6603,6 +6604,65 @@
       };
       seatLens();
       lensWide.addEventListener?.('change', seatLens);
+      // The "working it out" overlay: the screen dims and white formulas and figures fade in over it in three
+      // depth layers while everything slowly pushes in, then it clears.
+      const playMaths = () => {
+        const F = (n, d) => `<i class="fr"><b>${n}</b><b>${d}</b></i>`;
+        const FORMULAS = [
+          `x = ${F('−b ± √(b² − 4ac)', '2a')}`, `A = πr²`, `C = 2πr`, `V = ${F('πr²h', '3')}`, `a² + b² = c²`,
+          `sin 30° = ${F('1', '2')}`, `cos 45° = ${F('√2', '2')}`, `tan θ = ${F('sin θ', 'cos θ')}`, `∫ sin x dx = −cos x + C`,
+          `∫ ${F('dx', 'cos² x')} = tan x + C`, `∫ ${F('dx', 'x')} = ln |x| + C`, `f ′(x) = lim ${F('f(x + h) − f(x)', 'h')}`,
+          `e<sup>iπ</sup> + 1 = 0`, `Σ n = ${F('n(n + 1)', '2')}`, `Δ = b² − 4ac`, `ax² + bx + c = 0`, `P(A|B) = ${F('P(A ∩ B)', 'P(B)')}`,
+          `V = ${F('4', '3')} πr³`, `sin² α + cos² α = 1`, `log<sub>a</sub> xy = log<sub>a</sub> x + log<sub>a</sub> y`,
+        ];
+        const T = (x, y, t) => `<text x="${x}" y="${y}">${t}</text>`;
+        const FIGURES = [
+          `<circle cx="60" cy="60" r="44"/><path d="M60 60L99 40M16 60h88"/><path d="M73 60a13 13 0 0 0-2-6"/>${T(74, 46, 'r')}${T(78, 58, 'α')}`,
+          `<path d="M14 102h92L14 14zM14 90h12v12"/><path d="M92 102a14 14 0 0 1 4-10"/>${T(56, 116, 'b')}${T(2, 62, 'a')}${T(64, 54, 'c')}${T(74, 98, '30°')}`,
+          `<path d="M6 96h108M34 114V6M110 92l5 4-5 4M30 11l4-5 4 5M42 12c16 104 40 104 56 0"/>${T(108, 110, 'x')}${T(20, 14, 'y')}`,
+          `<path d="M4 60h112M16 112V8M16 60c14-52 30-52 46 0s32 52 46 0"/><path d="M39 21v39M85 60v39" stroke-dasharray="3 4"/>${T(34, 74, 'π/2')}${T(66, 54, 'π')}`,
+          `<path d="M18 40h58v58H18zM18 40l24-24h58L76 40M100 16v58L76 98"/><path d="M42 16v58H100M42 74L18 98" stroke-dasharray="3 4"/>${T(44, 112, 'a')}${T(92, 94, 'a')}`,
+          `<path d="M20 94L60 10l40 84"/><ellipse cx="60" cy="94" rx="40" ry="12"/><path d="M60 10v84h40" stroke-dasharray="3 4"/>${T(64, 58, 'h')}${T(76, 90, 'r')}`,
+          `<circle cx="60" cy="60" r="46"/><ellipse cx="60" cy="60" rx="46" ry="14"/><path d="M60 60h46M60 14v92" stroke-dasharray="3 4"/>${T(80, 56, 'R')}`,
+        ];
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const small = innerWidth <= 640;
+        const shuffle = (list) => {
+          const out = list.slice();
+          for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+          return out;
+        };
+        const forms = shuffle(FORMULAS);
+        const figs = shuffle(FIGURES);
+        let fi = 0, gi = 0;
+        const box = document.createElement('div');
+        box.id = 'ai-maths';
+        box.setAttribute('aria-hidden', 'true');
+        // Back to front: many small and faint, then medium, then a few large ones. [cols, rows, size, opacity, figure every, start ms]
+        const LAYERS = small
+          ? [[2, 7, 15, 0.42, 5, 0], [2, 4, 22, 0.78, 3, 260], [1, 3, 33, 0.96, 2, 620]]
+          : [[6, 6, 18, 0.4, 5, 0], [4, 4, 29, 0.76, 3, 260], [3, 2, 48, 0.96, 2, 620]];
+        LAYERS.forEach(([cols, rows, size, op, every, start], li) => {
+          const layer = document.createElement('div');
+          layer.className = `l${li}`;
+          shuffle([...Array(cols * rows).keys()]).forEach((cell, i) => {
+            if (still && li !== 1) return;
+            const el = document.createElement('span');
+            if (i % every === 0) {
+              el.className = 'fig';
+              el.innerHTML = `<svg viewBox="0 0 120 120">${figs[gi++ % figs.length]}</svg>`;
+            } else el.innerHTML = forms[fi++ % forms.length];
+            const x = ((cell % cols) + 0.5 + (Math.random() - 0.5) * 0.5) / cols;
+            const y = (Math.floor(cell / cols) + 0.5 + (Math.random() - 0.5) * 0.6) / rows;
+            el.style.cssText = `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;font-size:${size}px;--o:${op};`
+              + `--d:${(start + Math.random() * 700).toFixed(0)}ms;`;
+            layer.appendChild(el);
+          });
+          box.appendChild(layer);
+        });
+        document.body.appendChild(box);
+        setTimeout(() => box.remove(), 3700);
+      };
       filterBar.addEventListener('click', (ev) => {
         const btn = ev.target.closest('button[data-mode]');
         if (!btn) return;
@@ -6613,19 +6673,26 @@
         filterBar.querySelectorAll('button[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === next)));
         filterBar.classList.add('is-live');
         lensSync(true);
-        // A short glow round the screen edge, so the lens change is seen and not only the small switch
-        let glow = document.getElementById('ai-lens-glow');
-        if (!glow) {
-          glow = document.createElement('div');
-          glow.id = 'ai-lens-glow';
-          glow.setAttribute('aria-hidden', 'true');
-          document.body.appendChild(glow);
-          glow.addEventListener('animationend', () => glow.classList.remove('on'));
+        // Academic: sums and figures drift past, as if the page were working something out. Open keeps the edge glow.
+        document.getElementById('ai-maths')?.remove();
+        if (next === 'academic') {
+          document.getElementById('ai-lens-glow')?.classList.remove('on');
+          playMaths();
+        } else {
+          // A short glow round the screen edge, so the lens change is seen and not only the small switch
+          let glow = document.getElementById('ai-lens-glow');
+          if (!glow) {
+            glow = document.createElement('div');
+            glow.id = 'ai-lens-glow';
+            glow.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(glow);
+            glow.addEventListener('animationend', () => glow.classList.remove('on'));
+          }
+          glow.dataset.lens = next;
+          glow.classList.remove('on');
+          void glow.offsetWidth;
+          glow.classList.add('on');
         }
-        glow.dataset.lens = next;
-        glow.classList.remove('on');
-        void glow.offsetWidth;
-        glow.classList.add('on');
         try { window.__AI_HAPTIC?.('tick'); } catch {}
         resetPrefetchState();
         // Refresh directions if currently in Drift

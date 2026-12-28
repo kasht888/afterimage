@@ -929,3 +929,76 @@
 @media (max-width: 640px) {
   body #drift .neighbour:is([data-dir="deeper"], [data-dir="closer"]) .label { translate: -15px 0; }
 }
+
+/* ── Touch screens: pressed states ──
+   Hover styles are fenced to real pointers in live-overrides.css. On touch, a control answers while the finger is down. */
+@media (hover: none) {
+  .dock .ways button,
+  header .auth-bar .auth-profile-trigger,
+  #ai-filter-pill button,
+  #drift .fovea .actions .action,
+  #drift .neighbour .again,
+  #ai-cosmos-layer-toggle button,
+  #ai-cosmos-rail button,
+  header .controls [role="radio"],
+  .auth-backdrop button,
+  dialog button,
+  [role="menu"] [role="menuitem"],
+  [role="menu"] button {
+    transition: scale 0.18s cubic-bezier(0.23, 1, 0.32, 1), filter 0.18s ease, opacity 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dock .ways button:active,
+  header .auth-bar .auth-profile-trigger:active,
+  #ai-filter-pill button:active,
+  #drift .fovea .actions .action:active,
+  #drift .neighbour .again:active,
+  #ai-cosmos-layer-toggle button:active,
+  #ai-cosmos-rail button:active,
+  header .controls [role="radio"]:active,
+  .auth-backdrop button:active,
+  dialog button:active,
+  [role="menu"] [role="menuitem"]:active,
+  [role="menu"] button:active {
+    scale: 0.93;
+    filter: brightness(1.35);
+    transition-duration: 0.08s;
+  }
+  body.daylight .dock .ways button:active,
+  body.daylight header .auth-bar .auth-profile-trigger:active,
+  body.daylight #ai-filter-pill button:active,
+  body.daylight #drift .fovea .actions .action:active,
+  body.daylight #drift .neighbour .again:active,
+  body.daylight #ai-cosmos-layer-toggle button:active,
+  body.daylight #ai-cosmos-rail button:active,
+  body.daylight dialog button:active { filter: brightness(0.86); }
+  #drift .neighbour:active .title { opacity: 1; }
+  /* Drift actions read as buttons at rest, not only when touched */
+  body #drift .fovea .actions .action:not([hidden]) {
+    border: 1px solid var(--og-border, rgba(255, 255, 255, 0.14)) !important;
+    border-radius: 999px !important;
+    background: var(--og-fill-pill, rgba(12, 13, 20, 0.5)) !important;
+    box-shadow: var(--og-shadow-pill, none) !important;
+  }
+  /* Finger-sized target around the small refresh icons */
+  #drift .neighbour .again::after { content: ""; position: absolute; inset: -13px -12px; }
+}
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  .dock .ways button:active, #ai-filter-pill button:active, #drift .fovea .actions .action:active, dialog button:active { scale: 1; }
+}
+
+/* Drag across the dock or lens switch: the glass highlight keeps up with the finger */
+@media (max-width: 640px) {
+  .dock .ways.ai-scrubbing.thumb-ready::before { transition-duration: 0.2s, 0.2s, 0.2s; }
+  #ai-filter-pill.ai-scrubbing .ai-fp-thumb { transition-duration: 0.2s, 0.2s; }
+}
+
+/* Phones, night theme: the coloured direction washes sit close behind the text on a narrow screen, so they are
+   turned well down. */
+@media (max-width: 640px) {
+  body:not(.daylight)[data-view="drift"] #ai-ambient-bg { opacity: 0.14; }
+  body:not(.daylight)[data-view="drift"] .glow { opacity: calc(var(--glow-strength, 0.24) * 0.3) !important; }
+  /* The washes behind Deeper, Closer, Kin and Stranger: a trace at night until you pull */
+  body:not(.daylight) #drift .neighbour::before,
+  body:not(.daylight) #drift .neighbour:is([data-dir="kin"], [data-dir="stranger"])::before { opacity: calc(.06 + var(--peek, 0) * .26); }
+}

@@ -738,6 +738,20 @@
   let blockClick = 0;
   const labelOf = (b) => b.dataset.lensTip || (b.getAttribute('aria-label') || '').split(/\s[—-]\s/)[0];
   const isOn = (b) => b.hasAttribute('aria-current') || b.getAttribute('aria-checked') === 'true';
+  // The glass highlight rides with the finger: the dock's is two CSS variables, the lens switch's is a span.
+  const glide = (root, b) => {
+    if (!b || !b.offsetWidth) return;
+    if (root.id === 'ai-filter-pill') {
+      const th = root.querySelector('.ai-fp-thumb');
+      if (!th) return;
+      th.style.width = `${b.offsetWidth}px`;
+      th.style.height = `${b.offsetHeight}px`;
+      th.style.transform = `translate3d(${b.offsetLeft}px, ${b.offsetTop}px, 0)`;
+    } else {
+      root.style.setProperty('--thumb-x', `${b.offsetLeft}px`);
+      root.style.setProperty('--thumb-w', `${b.offsetWidth}px`);
+    }
+  };
   const aim = (x) => {
     let best = null, d = 1e9;
     for (const b of scrub.btns) {
@@ -749,6 +763,7 @@
     scrub.hot?.classList.remove('ai-scrub-hot');
     scrub.hot = best;
     best.classList.add('ai-scrub-hot');
+    glide(scrub.root, best);
     const r = best.getBoundingClientRect();
     tip.textContent = labelOf(best);
     if (!tip.isConnected) document.body.appendChild(tip);
@@ -771,6 +786,10 @@
     if (!s.live) return;
     blockClick = performance.now();
     if (go && s.hot && !isOn(s.hot)) { blockClick = 0; s.hot.click(); blockClick = performance.now(); }
+    // Not switching (cancelled, same tab, or the tab refused): the highlight goes home
+    const home = s.btns.find(isOn);
+    if (home && home !== s.hot) glide(s.root, home);
+    else if (!go && home) glide(s.root, home);
   };
   addEventListener('pointerdown', (e) => {
     if (!mq.matches || e.pointerType !== 'touch' || scrub) return;
