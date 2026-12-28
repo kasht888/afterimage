@@ -6853,7 +6853,7 @@
         if (document.body.dataset.view !== 'drift') return;
         trace.scrollTop = 0;
         fovea.style.setProperty('--ai-fovea-scale', '1');
-        fovea.classList.remove('is-tight', 'is-cramped', 'is-packed', 'is-clipped');
+        fovea.classList.remove('is-tight');
 
         const deepEl = document.querySelector('#drift .neighbour[data-dir="deeper"]');
         const closeEl = document.querySelector('#drift .neighbour[data-dir="closer"]');
@@ -6863,14 +6863,7 @@
           const dRect = deepEl.getBoundingClientRect();
           const cRect = closeEl.getBoundingClientRect();
           if (cRect.top > dRect.bottom + 140) {
-            availH = Math.max(180, cRect.top - dRect.bottom - (isPhone ? 24 : 44));
-          }
-          // Web: sit the card in the middle of the gap between Deeper and Closer, so it clears both
-          const box = fovea.offsetParent;
-          if (!isPhone && box && getComputedStyle(fovea).position === 'absolute' && cRect.top > dRect.bottom + 140) {
-            fovea.style.top = `${((dRect.bottom + cRect.top) / 2 - box.getBoundingClientRect().top).toFixed(1)}px`;
-          } else {
-            fovea.style.removeProperty('top');
+            availH = Math.max(180, cRect.top - dRect.bottom - (isPhone ? 24 : 36));
           }
         }
         if (availH <= 0) return;
@@ -6890,22 +6883,7 @@
           fovea.style.setProperty('--ai-fovea-scale', scale.toFixed(3));
           if (scale <= 0.661) break;
         }
-        // Text has a size floor in the stylesheet. If it still spills, drop the context note.
-        // Then, on phones, let the thought go one step smaller; a fade marks anything still cut.
-        const spill = () => (isPhone
-          ? Math.max(trace.clientHeight > 40 ? trace.scrollHeight - trace.clientHeight : 0, fovea.scrollHeight - fovea.clientHeight)
-          : fovea.scrollHeight - availH);
-        if (spill() > 2) fovea.classList.add('is-cramped');
-        if (isPhone && spill() > 2) fovea.classList.add('is-packed');
-        if (isPhone && spill() > 2) fovea.classList.add('is-clipped');
         trace.scrollTop = 0;
-        // The inline top is a first guess; nudge by what is left so the card's middle is the gap's middle
-        if (fovea.style.top && deepEl && closeEl) {
-          const fr = fovea.getBoundingClientRect();
-          const mid = (deepEl.getBoundingClientRect().bottom + closeEl.getBoundingClientRect().top) / 2;
-          const off = mid - (fr.top + fr.height / 2);
-          if (Math.abs(off) > 0.5) fovea.style.top = `${(parseFloat(fovea.style.top) + off).toFixed(1)}px`;
-        }
       };
       const scheduleFit = () => {
         if (!fitRaf) fitRaf = requestAnimationFrame(runFit);

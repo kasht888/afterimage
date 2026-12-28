@@ -851,7 +851,7 @@
     backdrop-filter: blur(14px) saturate(140%);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     color: #f3f1ec;
-    font: 600 12.5px/1 var(--ui, "Manrope", system-ui, sans-serif);
+    font: 600 12.5px/1 var(--ui, "Familjen Grotesk", system-ui, sans-serif);
     letter-spacing: 0.02em;
     white-space: nowrap;
     pointer-events: none;
@@ -872,56 +872,6 @@
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
   #ai-scrub-tip { transition: opacity 0.14s ease; scale: 1; }
   .ai-scrubbing button.ai-scrub-hot { scale: 1; }
-}
-
-/* ── Drift text hierarchy on phones ──
-   The same five levels as web, sized for a 246px column. The thought is always the largest
-   text and never drops under 15px; when room runs out the context note goes before the
-   thought shrinks further.
-   1. The thought      17px (15px floor), full white
-   2. Speaker names    10px capitals on their own line above each turn, faint
-   3. Form label       9.5px capitals, wider tracking, quietest
-   4. Context note     12.5px, 78% white, at most three lines
-   5. Source           11.5px, faint */
-@media (max-width: 640px) {
-  body #drift #trace > :is(blockquote, .lines) { font-size: max(15px, calc(17px * var(--ai-fovea-scale, 1))); line-height: 1.46; color: var(--retina); }
-  body #drift #trace > .lines { gap: calc(10px * var(--ai-fovea-scale, 1)); }
-  body #drift #trace .lines .speaker {
-    display: block;
-    margin: 0 0 3px;
-    font: 600 10px/1.2 var(--ui, "Manrope", system-ui, sans-serif);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-  body #drift #trace > .form {
-    font: 600 9.5px/1.2 var(--ui, "Manrope", system-ui, sans-serif);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--faint);
-    opacity: 0.7;
-    margin-bottom: calc(12px * var(--ai-fovea-scale, 1)) !important;
-  }
-  body #drift #trace > .source { font-size: 11.5px; line-height: 1.4; color: var(--faint); margin-top: calc(10px * var(--ai-fovea-scale, 1)); }
-  body #drift #trace > :is(.context, .residue) {
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: color-mix(in srgb, var(--retina) 78%, transparent);
-    margin-top: calc(12px * var(--ai-fovea-scale, 1)) !important;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-  }
-  /* A long thought on a small phone: one step smaller, then a soft fade where it is cut */
-  body #drift .fovea.is-packed #trace > :is(blockquote, .lines) { font-size: max(13px, calc(17px * var(--ai-fovea-scale, 1))); line-height: 1.4; }
-  body #drift .fovea.is-packed #trace > .lines { gap: 6px; }
-  body #drift .fovea.is-packed #trace > .source { font-size: 10.5px; }
-  body #drift .fovea.is-packed #trace .lines .speaker { margin-bottom: 1px; font-size: 9.5px; }
-  body #drift .fovea.is-clipped #trace {
-    -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent) !important;
-    mask-image: linear-gradient(#000 calc(100% - 30px), transparent) !important;
-  }
 }
 
 /* Deeper and Closer on phones: the word and its refresh icon are centred as one unit.
