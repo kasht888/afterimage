@@ -4993,17 +4993,19 @@ body.daylight .ai-sc-pips i { background: rgba(31, 31, 35, 0.22); }
 body.daylight .ai-sc-pips i.on { background: #0f768e; }
 body.daylight .ai-sm-t-res { border-left-color: rgba(15, 118, 142, 0.5); }
 
-/* Switching to Academic: the screen dims and white formulas and figures fade in over it, pushing slowly
-   toward the viewer in three depth layers, then clear. White on a dimmed screen in both themes. */
+/* Switching to Academic: subtle low-opacity pixelated mathematical drawings and 1-bit pixel formulas
+   fade in across three depth layers while drifting softly forward, then clear. */
 #ai-maths {
   position: fixed;
   inset: 0;
   z-index: 2147483001;
   overflow: hidden;
   pointer-events: none;
-  color: #fff;
-  background: rgba(7, 8, 13, 0.62);
+  background: rgba(7, 8, 13, 0.24);
   animation: ai-maths-dim 3.6s ease both;
+}
+body.daylight #ai-maths {
+  background: rgba(250, 250, 248, 0.2);
 }
 #ai-maths > div { position: absolute; inset: 0; animation: ai-maths-push 3.6s linear both; }
 #ai-maths > .l0 { --to: 1.07; }
@@ -5011,22 +5013,17 @@ body.daylight .ai-sm-t-res { border-left-color: rgba(15, 118, 142, 0.5); }
 #ai-maths > .l2 { --to: 1.34; }
 #ai-maths span {
   position: absolute;
-  font-family: "Cambria Math", Cambria, "STIX Two Math", "Times New Roman", serif;
-  font-style: italic;
-  line-height: 1.1;
-  white-space: nowrap;
+  display: block;
   opacity: 0;
   translate: -50% -50%;
-  text-shadow: 0 0 14px rgba(255, 255, 255, 0.28);
   animation: ai-maths-in 0.6s ease-out var(--d) forwards;
 }
-#ai-maths sup, #ai-maths sub { font-size: 0.62em; line-height: 0; }
-#ai-maths .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-style: inherit; }
-#ai-maths .fr b { font-weight: 400; padding: 0.06em 0.22em; }
-#ai-maths .fr b + b { border-top: 0.055em solid currentColor; }
-#ai-maths .fig { width: 5.4em; height: 5.4em; }
-#ai-maths svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-#ai-maths svg text { fill: currentColor; stroke: none; font-size: 12px; }
+#ai-maths canvas {
+  display: block;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
 @keyframes ai-maths-dim { 0%, 100% { opacity: 0; } 9%, 80% { opacity: 1; } }
 @keyframes ai-maths-push { from { transform: scale(0.97); } to { transform: scale(var(--to)); } }
 @keyframes ai-maths-in { to { opacity: var(--o); } }

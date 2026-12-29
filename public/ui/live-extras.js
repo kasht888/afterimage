@@ -6611,27 +6611,150 @@
       };
       seatLens();
       lensWide.addEventListener?.('change', seatLens);
-      // The "working it out" overlay: the screen dims and white formulas and figures fade in over it in three
-      // depth layers while everything slowly pushes in, then it clears.
+      // The "working it out" overlay: low-opacity pixelated mathematical drawings and 1-bit pixel formulas
+      // fade in across three depth layers while slowly drifting toward the viewer, then clear.
       const playMaths = () => {
-        const F = (n, d) => `<i class="fr"><b>${n}</b><b>${d}</b></i>`;
-        const FORMULAS = [
-          `x = ${F('−b ± √(b² − 4ac)', '2a')}`, `A = πr²`, `C = 2πr`, `V = ${F('πr²h', '3')}`, `a² + b² = c²`,
-          `sin 30° = ${F('1', '2')}`, `cos 45° = ${F('√2', '2')}`, `tan θ = ${F('sin θ', 'cos θ')}`, `∫ sin x dx = −cos x + C`,
-          `∫ ${F('dx', 'cos² x')} = tan x + C`, `∫ ${F('dx', 'x')} = ln |x| + C`, `f ′(x) = lim ${F('f(x + h) − f(x)', 'h')}`,
-          `e<sup>iπ</sup> + 1 = 0`, `Σ n = ${F('n(n + 1)', '2')}`, `Δ = b² − 4ac`, `ax² + bx + c = 0`, `P(A|B) = ${F('P(A ∩ B)', 'P(B)')}`,
-          `V = ${F('4', '3')} πr³`, `sin² α + cos² α = 1`, `log<sub>a</sub> xy = log<sub>a</sub> x + log<sub>a</sub> y`,
-        ];
-        const T = (x, y, t) => `<text x="${x}" y="${y}">${t}</text>`;
+        const isLight = document.body.classList.contains('daylight');
+        const ink = isLight ? [31, 31, 35] : [255, 255, 255];
+        const inkCss = `rgb(${ink[0]},${ink[1]},${ink[2]})`;
+
+        const makePixelCanvas = (w, h, draw) => {
+          const cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          const ctx = cv.getContext('2d');
+          if (!ctx) return cv;
+          ctx.fillStyle = inkCss;
+          const plot = (x, y) => {
+            const xi = Math.round(x), yi = Math.round(y);
+            if (xi >= 0 && yi >= 0 && xi < w && yi < h) ctx.fillRect(xi, yi, 1, 1);
+          };
+          const line = (x0, y0, x1, y1, dash = 0) => {
+            x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+            const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+            const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+            let err = dx + dy, step = 0;
+            while (true) {
+              if (!dash || (step % (dash * 2)) < dash) plot(x0, y0);
+              if (x0 === x1 && y0 === y1) break;
+              const e2 = 2 * err;
+              if (e2 >= dy) { err += dy; x0 += sx; }
+              if (e2 <= dx) { err += dx; y0 += sy; }
+              step++;
+            }
+          };
+          const circle = (cx, cy, r, dash = 0) => {
+            let x = Math.round(r), y = 0, err = 1 - x, step = 0;
+            while (x >= y) {
+              if (!dash || (step % (dash * 2)) < dash) {
+                plot(cx + x, cy + y); plot(cx + y, cy + x);
+                plot(cx - y, cy + x); plot(cx - x, cy + y);
+                plot(cx - x, cy - y); plot(cx - y, cy - x);
+                plot(cx + y, cy - x); plot(cx + x, cy - y);
+              }
+              y++;
+              if (err < 0) err += 2 * y + 1;
+              else { x--; err += 2 * (y - x) + 1; }
+              step++;
+            }
+          };
+          const ellipse = (cx, cy, rx, ry, dash = 0) => {
+            const steps = Math.max(24, Math.round((rx + ry) * 3.2));
+            for (let i = 0; i < steps; i++) {
+              if (dash && (i % (dash * 2)) >= dash) continue;
+              const a = (i / steps) * Math.PI * 2;
+              plot(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry);
+            }
+          };
+          const arc = (cx, cy, r, a0, a1) => {
+            const steps = Math.max(8, Math.round(Math.abs(a1 - a0) * r * 1.6));
+            for (let i = 0; i <= steps; i++) {
+              const a = a0 + (a1 - a0) * (i / steps);
+              plot(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            }
+          };
+          draw({ plot, line, circle, ellipse, arc });
+          return cv;
+        };
+
+        // Tiny 3x5 bitmap glyphs for crisp pixel figure labels
+        const GLYPHS = {
+          a: ['010', '101', '111', '101', '101'],
+          b: ['110', '101', '110', '101', '110'],
+          c: ['011', '100', '100', '100', '011'],
+          h: ['100', '110', '101', '101', '101'],
+          r: ['110', '101', '100', '100', '100'],
+          x: ['101', '101', '010', '101', '101'],
+          y: ['101', '101', '010', '010', '100'],
+          p: ['111', '101', '101', '101', '101'], // pi
+        };
+        const stamp = (plot, ch, ox, oy) => {
+          const g = GLYPHS[ch];
+          if (!g) return;
+          for (let r = 0; r < g.length; r++) {
+            for (let c = 0; c < g[r].length; c++) {
+              if (g[r][c] === '1') plot(ox + c, oy + r);
+            }
+          }
+        };
+
         const FIGURES = [
-          `<circle cx="60" cy="60" r="44"/><path d="M60 60L99 40M16 60h88"/><path d="M73 60a13 13 0 0 0-2-6"/>${T(74, 46, 'r')}${T(78, 58, 'α')}`,
-          `<path d="M14 102h92L14 14zM14 90h12v12"/><path d="M92 102a14 14 0 0 1 4-10"/>${T(56, 116, 'b')}${T(2, 62, 'a')}${T(64, 54, 'c')}${T(74, 98, '30°')}`,
-          `<path d="M6 96h108M34 114V6M110 92l5 4-5 4M30 11l4-5 4 5M42 12c16 104 40 104 56 0"/>${T(108, 110, 'x')}${T(20, 14, 'y')}`,
-          `<path d="M4 60h112M16 112V8M16 60c14-52 30-52 46 0s32 52 46 0"/><path d="M39 21v39M85 60v39" stroke-dasharray="3 4"/>${T(34, 74, 'π/2')}${T(66, 54, 'π')}`,
-          `<path d="M18 40h58v58H18zM18 40l24-24h58L76 40M100 16v58L76 98"/><path d="M42 16v58H100M42 74L18 98" stroke-dasharray="3 4"/>${T(44, 112, 'a')}${T(92, 94, 'a')}`,
-          `<path d="M20 94L60 10l40 84"/><ellipse cx="60" cy="94" rx="40" ry="12"/><path d="M60 10v84h40" stroke-dasharray="3 4"/>${T(64, 58, 'h')}${T(76, 90, 'r')}`,
-          `<circle cx="60" cy="60" r="46"/><ellipse cx="60" cy="60" rx="46" ry="14"/><path d="M60 60h46M60 14v92" stroke-dasharray="3 4"/>${T(80, 56, 'R')}`,
+          // Unit circle + angle + radius
+          (d) => { d.circle(18, 18, 13); d.line(5, 18, 31, 18); d.line(18, 18, 29, 11); d.arc(18, 18, 6, -0.56, 0); stamp(d.plot, 'r', 21, 9); },
+          // Right triangle + right-angle square
+          (d) => { d.line(5, 29, 31, 29); d.line(5, 29, 5, 6); d.line(5, 6, 31, 29); d.line(5, 24, 10, 24); d.line(10, 24, 10, 29); d.arc(31, 29, 6, Math.PI, Math.PI + 0.72); stamp(d.plot, 'a', 1, 16); stamp(d.plot, 'b', 17, 31); stamp(d.plot, 'c', 20, 12); },
+          // Parabola + coordinate axes
+          (d) => { d.line(3, 28, 33, 28); d.line(18, 4, 18, 32); d.line(31, 26, 33, 28); d.line(31, 30, 33, 28); d.line(16, 6, 18, 4); d.line(20, 6, 18, 4); let px = 7, py = 5; for (let x = 8; x <= 29; x++) { const u = (x - 18) / 10.5; const y = 27 - u * u * 21; d.line(px, py, x, y); px = x; py = y; } stamp(d.plot, 'x', 31, 20); stamp(d.plot, 'y', 11, 3); },
+          // Sine wave + axes + dashed extrema
+          (d) => { d.line(3, 18, 33, 18); d.line(7, 4, 7, 32); let px = 7, py = 18; for (let x = 8; x <= 32; x++) { const y = 18 - Math.sin(((x - 7) / 25) * Math.PI * 2) * 11; d.line(px, py, x, y); px = x; py = y; } d.line(13, 7, 13, 18, 1); d.line(26, 18, 26, 29, 1); stamp(d.plot, 'p', 19, 11); },
+          // Wireframe cube (with dashed hidden edges)
+          (d) => { d.line(6, 13, 23, 13); d.line(23, 13, 23, 30); d.line(23, 30, 6, 30); d.line(6, 30, 6, 13); d.line(13, 6, 30, 6); d.line(30, 6, 30, 23); d.line(6, 13, 13, 6); d.line(23, 13, 30, 6); d.line(23, 30, 30, 23); d.line(13, 6, 13, 23, 1); d.line(13, 23, 30, 23, 1); d.line(6, 30, 13, 23, 1); stamp(d.plot, 'a', 13, 31); },
+          // Cone + elliptical base + dashed height/radius
+          (d) => { d.line(18, 4, 6, 28); d.line(18, 4, 30, 28); d.ellipse(18, 28, 12, 4); d.line(18, 4, 18, 28, 1); d.line(18, 28, 30, 28, 1); stamp(d.plot, 'h', 12, 16); stamp(d.plot, 'r', 23, 22); },
+          // Sphere + dashed equator & meridian
+          (d) => { d.circle(18, 18, 13); d.ellipse(18, 18, 13, 4, 1); d.line(18, 5, 18, 31, 1); d.line(18, 18, 31, 18); stamp(d.plot, 'r', 23, 11); },
+          // Fibonacci / golden squares + arc
+          (d) => { d.line(4, 9, 32, 9); d.line(32, 9, 32, 27); d.line(32, 27, 4, 27); d.line(4, 27, 4, 9); d.line(21, 9, 21, 27); d.line(21, 20, 32, 20); d.line(25, 20, 25, 27); d.arc(21, 27, 17, Math.PI, Math.PI * 1.5); d.arc(21, 20, 11, -Math.PI / 2, 0); d.arc(25, 20, 7, 0, Math.PI / 2); d.arc(25, 23, 4, Math.PI / 2, Math.PI); },
         ];
+
+        const FORMULAS = [
+          'A = πr²', 'C = 2πr', 'a² + b² = c²', 'e^(iπ) + 1 = 0',
+          'Δ = b² − 4ac', 'sin²α + cos²α = 1', '∫ sin x dx',
+          'Σ n = n(n+1)/2', 'V = ⅓ πr²h', 'tan θ = sin/cos',
+          'f′(x) = Δy/Δx', 'P(A|B)', 'E = mc²', 'π ≈ 3.1415',
+        ];
+
+        // Rasterize short formulas to crisp 1-bit pixel canvases (zero anti-aliased haze)
+        const makePixelFormula = (txt) => {
+          const cv = document.createElement('canvas');
+          const probe = document.createElement('canvas').getContext('2d');
+          const font = 'italic 11px "Cambria Math", Georgia, serif';
+          if (!probe) return cv;
+          probe.font = font;
+          const tw = Math.ceil(probe.measureText(txt).width);
+          const w = Math.max(12, tw + 6);
+          const h = 18;
+          cv.width = w;
+          cv.height = h;
+          const ctx = cv.getContext('2d');
+          if (!ctx) return cv;
+          ctx.font = font;
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#fff';
+          ctx.fillText(txt, 3, 3);
+          const img = ctx.getImageData(0, 0, w, h);
+          const data = img.data;
+          for (let i = 0; i < data.length; i += 4) {
+            const on = data[i + 3] >= 104;
+            data[i] = ink[0];
+            data[i + 1] = ink[1];
+            data[i + 2] = ink[2];
+            data[i + 3] = on ? 255 : 0;
+          }
+          ctx.putImageData(img, 0, 0);
+          return cv;
+        };
+
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const small = innerWidth <= 640;
         const shuffle = (list) => {
@@ -6645,11 +6768,12 @@
         const box = document.createElement('div');
         box.id = 'ai-maths';
         box.setAttribute('aria-hidden', 'true');
-        // Back to front: many small and faint, then medium, then a few large ones. [cols, rows, size, opacity, figure every, start ms]
+        // Lower-opacity depth layers leaning heavily toward pixelated drawings.
+        // [cols, rows, figPxSize, formulaScale, opacity, figureEvery, startMs]
         const LAYERS = small
-          ? [[2, 7, 15, 0.42, 5, 0], [2, 4, 22, 0.78, 3, 260], [1, 3, 33, 0.96, 2, 620]]
-          : [[6, 6, 18, 0.4, 5, 0], [4, 4, 29, 0.76, 3, 260], [3, 2, 48, 0.96, 2, 620]];
-        LAYERS.forEach(([cols, rows, size, op, every, start], li) => {
+          ? [[2, 6, 72, 1.3, 0.14, 2, 0], [2, 4, 108, 1.8, 0.24, 2, 240], [1, 3, 144, 2.3, 0.34, 2, 560]]
+          : [[5, 5, 86, 1.5, 0.13, 2, 0], [4, 3, 132, 2.2, 0.22, 2, 240], [3, 2, 180, 2.9, 0.32, 2, 560]];
+        LAYERS.forEach(([cols, rows, figSize, fScale, op, every, start], li) => {
           const layer = document.createElement('div');
           layer.className = `l${li}`;
           shuffle([...Array(cols * rows).keys()]).forEach((cell, i) => {
@@ -6657,12 +6781,20 @@
             const el = document.createElement('span');
             if (i % every === 0) {
               el.className = 'fig';
-              el.innerHTML = `<svg viewBox="0 0 120 120">${figs[gi++ % figs.length]}</svg>`;
-            } else el.innerHTML = forms[fi++ % forms.length];
+              const cv = makePixelCanvas(36, 36, figs[gi++ % figs.length]);
+              cv.style.width = `${figSize}px`;
+              cv.style.height = `${figSize}px`;
+              el.appendChild(cv);
+            } else {
+              const cv = makePixelFormula(forms[fi++ % forms.length]);
+              cv.style.width = `${Math.round(cv.width * fScale)}px`;
+              cv.style.height = `${Math.round(cv.height * fScale)}px`;
+              el.appendChild(cv);
+            }
             const x = ((cell % cols) + 0.5 + (Math.random() - 0.5) * 0.5) / cols;
             const y = (Math.floor(cell / cols) + 0.5 + (Math.random() - 0.5) * 0.6) / rows;
-            el.style.cssText = `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;font-size:${size}px;--o:${op};`
-              + `--d:${(start + Math.random() * 700).toFixed(0)}ms;`;
+            el.style.cssText = `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--o:${op};`
+              + `--d:${(start + Math.random() * 650).toFixed(0)}ms;`;
             layer.appendChild(el);
           });
           box.appendChild(layer);
