@@ -343,6 +343,12 @@ body.daylight {
     inset 0 -8px 16px rgba(0, 0, 0, 0.36),
     0 16px 40px rgba(0, 0, 0, 0.62) !important;
 }
+body.daylight .dock .keep[aria-current] {
+  border-color: rgba(30, 30, 40, 0.16) !important;
+  box-shadow:
+    0 1px 2px rgba(44, 48, 76, 0.05),
+    0 4px 12px rgba(44, 48, 76, 0.06) !important;
+}
 @media (hover: hover) { .dock .keep:hover {
   border-color: rgba(255, 255, 255, 0.2) !important;
   box-shadow:
@@ -350,6 +356,12 @@ body.daylight {
     inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
     inset 0 -8px 16px rgba(0, 0, 0, 0.36),
     0 16px 40px rgba(0, 0, 0, 0.62) !important;
+} }
+@media (hover: hover) { body.daylight .dock .keep:hover {
+  border-color: rgba(30, 30, 40, 0.18) !important;
+  box-shadow:
+    0 1px 2px rgba(44, 48, 76, 0.06),
+    0 6px 14px rgba(44, 48, 76, 0.07) !important;
 } }
 
 /* Clean Optical Glass inputs & reading panels */
