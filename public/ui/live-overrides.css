@@ -4894,6 +4894,7 @@ body.daylight .ai-sme-core { background: #d96f16; box-shadow: 0 0 0 3px #d96f16;
 /* Trail stars, How far and the Keep steps. Each keeps the hue it has at night, re-mixed for paper: same hue, set
    lightness, stronger colour. No halo to go muddy, only a pale ring of the same ink. */
 body.daylight :is(.trail .sky, .dial input) { filter: none !important; }
+body.daylight .trail li::after { background: var(--retina); opacity: 0.42; }
 body.daylight :is(.trail li button, .dial input, #found li, #seed-steps li)::before {
   --ink: color-mix(in srgb, var(--star-color, #8fa3d8) 55%, #4b4f78);
   background: radial-gradient(circle closest-side, var(--ink) 0 13%, color-mix(in srgb, var(--ink) 20%, transparent) 15.5% 22%, transparent 24.5%);
