@@ -2967,6 +2967,10 @@
               count: Math.max(1, itemCount),
               cuts: 0,
               quote,
+              start: window.__AI_GET_NODE?.(window.__AI_TRAIL_ITEMS?.(origIdx)[0])?.text || '',
+              ways: window.__AI_TRAIL_WAYS?.(origIdx),
+              path: window.__AI_TRAIL_ITEMS?.(origIdx),
+              about: window.__AI_TRAIL_ABOUT?.(origIdx),
               flavour: quote,
             });
           };
@@ -3201,11 +3205,16 @@
               ev.preventDefault();
               haptic('tick');
               if (typeof window.__AI_OPEN_SHARE === 'function') {
+                const shown = window.__AI_GET_NODE?.(window.__AI_TRAIL_ITEMS?.(activeIdx)[idx]);
+                const fullSrc = shown?.source?.join(' · ') || srcS;
                 window.__AI_OPEN_SHARE({
                   kind: 'keep',
+                  ways: window.__AI_TRAIL_WAYS?.(activeIdx),
+                  path: window.__AI_TRAIL_ITEMS?.(activeIdx),
+                  start: items[0]?.querySelector('blockquote, .lit, .say, .body, .line, h4, .title')?.textContent.replace(/\s+/g, ' ').trim() || '',
                   title: titleS,
                   text: textS,
-                  source: /^(afterimage|kept|k_\d+)/i.test(srcS) ? '' : srcS,
+                  source: /^(afterimage|kept|k_\d+)/i.test(fullSrc) ? '' : fullSrc,
                   form: formS.toUpperCase(),
                   essence: essS,
                 });

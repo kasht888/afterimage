@@ -35,7 +35,7 @@
 		holoTint: "#D8CBF3"
 	};
 	const CARD_W = 300;
-	const CARD_H = 430;
+	let CARD_H = 430;
 	const TAU = Math.PI * 2;
 	const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 	const clip = (s, n) => {
@@ -100,19 +100,197 @@
 		}
 		return d;
 	}
+	const N = String.raw`#?(\d+[a-z]?(?:[.–-]\d+)*|[ivxlc]+)`;
+	const counted = (label, words) => [label, new RegExp(`^(?:${words}) ?${N}$`, "i")];
+	const PLACES = [
+		["DOI", /^(?:doi:? ?|(?:https?:\/\/)?(?:dx\.)?doi\.org\/)(10\.\S+)$/i],
+		["arXiv", /^(?:https?:\/\/)?arxiv(?:\.org\/abs\/|:? ?)(\d{4}\.\d{4,5}(?:v\d+)?)$/i],
+		["ISBN", /^isbn:? ?([\dx-]{10,17})$/i],
+		["Page", /^(?:pp?\.|pages?) ?(\d.*)$/i],
+		["Episode", /^(S\d+ ?[E:·] ?E?\d+|(?:season \d+,? )?(?:episode|ep\.?|eps\.) ?#?\d+|season \d+)$/i],
+		["Act", /^act ([\divx]+(?:,? ?(?:sc(?:ene|\.)) ?[\divx]+)?)$/i],
+		["Verse", /^((?:[1-3] )?[A-Z][a-z]+(?: of [A-Z][a-z]+)? \d{1,3}:\d{1,3}(?:[–-]\d+)?)$/],
+		["Timecode", /^(?:at )?(\d{1,2}:\d{2}(?::\d{2})?(?: ?[–-] ?\d{1,2}:\d{2}(?::\d{2})?)?)$/i],
+		["Timecode", /^((?:\d+ ?h(?:r|ours?)? ?)?\d+ ?m(?:in)?(?: ?\d+ ?s(?:ec)?)?)$/i],
+		["Length", /^(\d+ (?:minutes|mins))$/i],
+		["Side", /^side ([a-d]\d?|one|two)$/i],
+		counted("Scene", "scene|sc\\."),
+		counted("Shot", "shot|reel|frame"),
+		counted("Chapter", "chapters?|ch\\.|chap\\."),
+		counted("Canto", "canto"),
+		counted("Sonnet", "sonnet"),
+		counted("Verse", "verses?|vv?\\.|stanza|ayah|surah|sutra|shloka|hymn|psalm"),
+		counted("Line", "lines?|ll?\\."),
+		counted("Track", "track"),
+		counted("Movement", "movement|mvt\\."),
+		counted("Bar", "bars?|measures?"),
+		counted("Level", "level|mission|stage|quest|world"),
+		counted("Issue", "issue|no\\.|#"),
+		counted("Volume", "volume|vol\\."),
+		counted("Book", "book|bk\\.|part|pt\\."),
+		counted("Panel", "panel"),
+		counted("Section", "section|sec\\.|§"),
+		counted("Article", "article|art\\."),
+		counted("Paragraph", "paragraph|para\\.?|¶"),
+		counted("Figure", "figure|fig\\."),
+		counted("Plate", "plate|pl\\."),
+		counted("Table", "table"),
+		["Equation", /^eq(?:uation|n?\.) ?\(?(\d+)\)?$/i],
+		counted("Slide", "slide"),
+		counted("Letter", "letter"),
+		counted("Room", "room|gallery"),
+		["Post", /^((?:@|r\/|u\/)[\w.]+)$/]
+	];
+	const YEAR = /^((?:c\. ?)?\d{3,4}s?(?: ?[–-] ?(?:\d{2,4}|present))?(?: edition)?|(?:c\. ?)?\d{1,4} ?(?:BCE?|AD|CE)|\d{1,2}(?:st|nd|rd|th) century(?: BCE?)?)$/i;
+	const DAY = /^\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:,? \d{1,2}:\d{2})?$/i;
+	const placeOf = (text) => {
+		const hit = PLACES.find(([, pattern]) => pattern.test(text));
+		return hit && [hit[0], text.match(hit[1])[1]];
+	};
 	function sourceParts(source) {
-		const out = { name: "", year: "", page: "", time: "" };
+		const out = { name: "", year: "", when: "", place: null };
 		const names = [];
-		for (const part of String(source).replace(/\s*\(((?:c\. ?)?\d{4})\)\s*$/, " · $1").split(" · ")) {
-			const p = part.trim();
-			if (/^(c\. ?)?\d{4}( edition)?$/i.test(p)) out.year = p;
-			else if (/^pp?\. ?\d/i.test(p)) out.page = p.replace(/^pp?\. ?/i, "");
-			else if (/^\d\d:\d\d:\d\d/.test(p)) out.time = p;
-			else if (out.time) out.time += ` · ${p}`;
-			else if (p) names.push(p);
+		const parts = String(source).replace(/\s*\(([^()]*)\)/g, (all, inside) => YEAR.test(inside) || placeOf(inside) ? ` · ${inside} · ` : all).split(/ · | \| /).map((p) => p.replace(/^[\s,]+|\s+$/g, "")).filter(Boolean);
+		if (DAY.test(parts[0])) {
+			out.when = parts.shift();
+			if (/^\d{1,2}:\d{2}$/.test(parts[0])) out.when += `, ${parts.shift()}`;
+			out.name = parts.filter((p) => !/^(kept|concrete|abstract)$/i.test(p)).join(" · ");
+			return out;
 		}
+		const add = (p) => {
+			const place = placeOf(p);
+			if (YEAR.test(p)) out.year = p;
+			else if (place && !out.place) out.place = place;
+			else if (place || out.place?.[0] === "Timecode" && /^\d+ s$/.test(p)) out.place[1] += ` · ${p}`;
+			else return false;
+			return true;
+		};
+		parts.forEach((p, i) => {
+			if (i ? add(p) : /^(DOI|arXiv|ISBN)$/.test(placeOf(p)?.[0]) && add(p)) return;
+			for (let at = p.indexOf(", "); at > 0; at = p.indexOf(", ", at + 1)) {
+				if (add(p.slice(at + 2))) {
+					p = p.slice(0, at);
+					break;
+				}
+			}
+			out.speaker = Boolean(out.year) && names.length > 0 && !out.speaker;
+			names.push(p);
+		});
 		out.name = names.join(" · ");
 		return out;
+	}
+	function speakerOf(form, from, text) {
+		const at = from.name.lastIndexOf(" · ");
+		const voices = new Set((text.match(/(?:^|\s)[A-Z][A-Z .’'-]{1,24}(?=: )/g) || []).map((name) => name.trim()));
+		return form === "DIALOGUE" && from.speaker && at > 0 && voices.size < 2 ? from.name.slice(at + 3) : "";
+	}
+	function yearOf(node) {
+		const { year, when, name } = sourceParts((node?.source?.length ? node.source : [node?.meta?.source || ""]).join(" · "));
+		if (when) return node.created ? new Date(node.created).getFullYear() : null;
+		const text = year || name;
+		const old = text.match(/\b(\d{1,4}) ?(BC|AD|CE)/i);
+		if (old) return /^BC/i.test(old[2]) ? -old[1] : +old[1];
+		if (/century/i.test(text)) return null;
+		const now = new Date().getFullYear();
+		return (text.match(year ? /\d{3,4}/g : /\b[12]\d{3}(?=s?\b)/g) || []).map(Number).filter((y) => y <= now && (year || y >= 1400)).at(year ? 0 : -1) ?? null;
+	}
+	function spanStat(path) {
+		const nodes = [...new Set(path)].map((id) => window.__AI_GET_NODE?.(id)).filter(Boolean);
+		const years = nodes.map(yearOf).filter((y) => y !== null);
+		const span = years.length > 1 ? Math.max(...years) - Math.min(...years) : 0;
+		if (span) return { label: "Span", value: Math.min(100, span / 2), text: `${span} YR${span > 1 ? "S" : ""}`, about: `How much time this trail crosses: ${span} year${span > 1 ? "s" : ""} between its oldest and newest thought. 200 years scores 100.` };
+		const kinds = new Set(nodes.map((n) => n.form)).size || 1;
+		return { label: "Range", value: kinds * 20, text: `${kinds}/5`, about: `How many kinds of thought this trail gathers: ${kinds} of 5. All five scores 100.` };
+	}
+	function pathStats(ways, path = []) {
+		const count = {};
+		for (const way of ways) if (way) count[way] = (count[way] || 0) + 1;
+		const [top, times] = Object.entries(count).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+		return [
+			{ label: "Depth", value: Math.min(100, ways.length * 5), text: String(ways.length), about: `How far this trail has wandered from its first thought: ${ways.length} swipe${ways.length === 1 ? "" : "s"}. 20 swipes scores 100.` },
+			{ label: top ? `Drawn to ${top}` : "Direction", value: top ? Math.round(times / ways.length * 100) : 0, text: top ? `${times}/${ways.length}` : "–", about: top ? `Where this trail keeps leaning. ${ways.length === 1 ? "Its only swipe" : `${times} of its ${ways.length} swipes`} went ${top}, so it scores ${Math.round(times / ways.length * 100)}.` : "Where this trail leans most. It has no swipes yet, so nothing is pulling it." },
+			spanStat(path)
+		];
+	}
+	function trailSummary(ways = [], path = [], about = "") {
+		const nodes = path.map((id) => window.__AI_GET_NODE?.(id));
+		const notes = nodes.map((n) => String(n?.residue || "").trim().match(/^.*?[.!?](?=\s|$)|^.*/)[0].replace(/\.$/, "")).filter(Boolean);
+		const gist = about.trim() || [...new Set(notes)].join(" → ");
+		const names = nodes.map((n) => clip(n?.title || n?.text || "Untitled", 100));
+		if (!names.length) return null;
+		const count = {};
+		for (const way of ways) if (way) count[way] = (count[way] || 0) + 1;
+		const taken = Object.entries(count).sort((a, b) => b[1] - a[1]);
+		const top = taken.filter(([, n]) => n === taken[0][1]).map(([way]) => way);
+		const most = [top.slice(0, -1).join(", "), top.at(-1)].filter(Boolean).join(" and ");
+		const lean = !most ? "" : `, ${taken[0][1] === ways.length ? "all" : top.length > 1 && top.length === taken.length ? "split between" : "mostly"} ${most}`;
+		const span = spanStat(path);
+		const across = span.label === "Span" ? `, across ${span.text.toLowerCase().replace("yr", "year")}` : "";
+		return {
+			text: names.length === 1 ? `One thought so far: ${names[0]}.` : `${names.length} thoughts${lean}${across}.${gist ? `\n${gist}` : ` From “${names[0]}” to “${names.at(-1)}”.`}`,
+			rows: taken.length ? [["Directions", taken.map(([way, n]) => `${way} ${n}`).join(" · ")]] : []
+		};
+	}
+	function waveLine(ctx, i, w, at) {
+		const trace = (size) => {
+			ctx.beginPath();
+			for (let px = 0; px <= w; px++) px ? ctx.lineTo(px, -at(px) * size) : ctx.moveTo(0, -at(0) * size);
+		};
+		if (i === 2) {
+			for (let px = 1.5; px < w; px += 4) {
+				ctx.beginPath();
+				ctx.arc(px, -at(px), .65, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			return;
+		}
+		ctx.lineWidth = i ? .45 : 1.1;
+		trace(1);
+		ctx.stroke();
+		if (i) {
+			trace(.72);
+			ctx.stroke();
+		}
+	}
+	function drawWaves(ctx, stats, count, x, y, w, h, t, shown) {
+		ctx.save();
+		ctx.translate(x, y + h / 2);
+		stats.forEach((s, i) => {
+			const tall = (h / 2 - 5) * s.value / 100 * shown;
+			const at = (px) => Math.sin(px / w * count * Math.PI * 2 - i * Math.PI * 2 / 3 - t * .9) * tall * (1 - (2 * px / w - 1) ** 4);
+			if (!i && tall) {
+				const light = ctx.createLinearGradient(0, -tall, 0, tall);
+				const tint = ctx.strokeStyle === DAY_INK ? DAY_INK : "#ffffff";
+				light.addColorStop(0, `${tint}4d`);
+				light.addColorStop(.5, `${tint}00`);
+				light.addColorStop(1, `${tint}4d`);
+				ctx.save();
+				ctx.shadowBlur = 0;
+				ctx.fillStyle = light;
+				ctx.beginPath();
+				ctx.moveTo(0, 0);
+				for (let px = 0; px <= w; px++) ctx.lineTo(px, -at(px));
+				ctx.fill();
+				ctx.restore();
+			}
+			waveLine(ctx, i, w, at);
+		});
+		ctx.restore();
+	}
+	function tallBar(ctx, s, x, y, w, shown, label, score) {
+		const blocks = 26, step = w / blocks, top = y + 5.5, h = 10;
+		const full = Math.round(s.value / 100 * blocks * shown);
+		ctx.fillText(label, x, y);
+		ctx.textAlign = "right";
+		ctx.fillText(score, x + w, y);
+		ctx.textAlign = "left";
+		for (let i = 0; i < full; i++) ctx.fillRect(x + i * step, top, step - .7, h);
+		ctx.save();
+		ctx.shadowBlur = 0;
+		ctx.beginPath();
+		for (let row = 0; row < 5; row++) for (let px = full * step + (row % 2 ? 1.4 : .2); px < w - .9; px += 2.4) ctx.rect(x + px, top + .5 + row * 2, .9, 1.1);
+		ctx.fill();
+		ctx.restore();
 	}
 	function buildShareData(opts = {}) {
 		const nowStr = new Date().toLocaleDateString("en-GB", {
@@ -121,35 +299,32 @@
 			year: "numeric"
 		}).toLowerCase();
 		const user = window.__AI?.user?.username || "a guest";
-		const allNodes = Object.keys(window.__AI?.T || {});
-		const totalKeeps = allNodes.filter((k) => window.__AI.T[k]?.mine).length || 1;
 		if (opts.kind === "trail") {
 			const count = Math.max(1, Number(opts.count || 3));
 			const cuts = Math.max(0, Number(opts.cuts || 0));
+			const whole = trailSummary(opts.ways, opts.path, opts.about);
 			return {
-				cardName: clip(opts.title || "afterimage", 22),
+				cardName: whole ? "afterimage" : clip(opts.title || "afterimage", 22),
+				trail: opts.title || "",
+				date: nowStr,
 				rows: [
-					...(opts.rows || [["Kind", "Trail"], ["Traces", count], ["Cuts", cuts]]),
-					["Shared by", user],
-					["Shared on", nowStr]
+					...(whole?.rows || opts.rows || [["Kind", "Trail"], ["Traces", count]]),
+					...(cuts && !whole && !opts.rows ? [["Cuts", cuts]] : []),
+					["Shared by", user]
 				],
-				quote: opts.quote || opts.subtitle || "A connected trail of afterimages.",
+				summary: Boolean(whole),
+				waves: Math.min(5, Math.max(1, opts.ways?.length || 0)),
+				quote: whole?.text || opts.quote || opts.subtitle || "A connected trail of afterimages.",
+				start: opts.start || "",
 				flavour: clip(opts.flavour || opts.subtitle || "Seen only on the coldest nights, where the whole sky burns green.", 110),
 				stats: [
-					{
-						label: "Traces",
-						value: Math.min(100, 35 + count * 12)
-					},
-					{
-						label: "Depth",
-						value: Math.min(100, 58 + cuts * 14)
-					},
-					{
-						label: "Resonance",
-						value: 91
-					}
+					...(opts.ways ? pathStats(opts.ways, opts.path) : [
+						{ label: "Traces", value: Math.min(100, 35 + count * 12) },
+						{ label: "Depth", value: Math.min(100, 58 + cuts * 14) },
+						{ label: "Resonance", value: 91 }
+					])
 				],
-				shareText: `✦ afterimage · ${opts.title || "Trail"}\n${opts.subtitle || `${count} connected traces`}\n${window.location.href}`
+				shareText: `✦ afterimage · ${opts.title || "Trail"}\n${whole?.text || opts.subtitle || `${count} connected traces`}\n${window.location.href}`
 			};
 		}
 		const title = opts.title || "afterimage";
@@ -157,38 +332,28 @@
 		const source = opts.source || "";
 		const from = sourceParts(source);
 		const text = opts.text || "";
+		const speaker = speakerOf(form, from, text);
 		const essence = opts.essence || "Seen only on the coldest nights, where the whole sky burns green.";
 		return {
 			cardName: "afterimage",
+			date: nowStr,
 			rows: [
 				["Kind", form],
-				["From", clip(from.name, 80)],
+				["When", from.when],
+				["From", clip(speaker ? from.name.slice(0, -speaker.length - 3) : from.name, 80)],
 				["Year", from.year],
-				["Page", from.page],
-				["Timecode", from.time],
-				["Shared by", user],
-				["Shared on", nowStr]
+				from.place || [],
+				["Said by", speaker],
+				["Shared by", user]
 			].filter(([, value]) => value),
 			quote: text || title,
+			start: opts.start || "",
 			flavour: clip(essence || title, 110),
-			stats: [
-				{
-					label: "Depth",
-					value: Math.min(98, 72 + totalKeeps % 24)
-				},
-				{
-					label: "Clarity",
-					value: 84
-				},
-				{
-					label: "Spirit",
-					value: 93
-				}
-			],
+			stats: [],
 			shareText: `✦ afterimage · "${clip(text || title, 120)}"${source ? ` — ${source}` : ""}\n${window.location.href}`
 		};
 	}
-	const INK = "#f7f5f0", GLOW = "rgba(255, 255, 255, 0.85)", DIM = "rgba(236, 231, 223, 0.6)", FAINT = "rgba(255, 255, 255, 0.12)";
+	const INK = "#f7f5f0", DAY_INK = "#1f1f23", GLOW = "rgba(255, 255, 255, 0.85)", DIM = "rgba(236, 231, 223, 0.6)", FAINT = "rgba(255, 255, 255, 0.12)";
 	const MONO = "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace";
 	const RAMP = " .·:-=+";
 	function svgImage(svg, w, h) {
@@ -456,6 +621,7 @@
 			img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 		});
 	}
+	const barY = (i, trail) => 248 + (trail ? 15 : 0) + i * 22;
 	function drawDossier(canvas, data, scale, { sky, mark, face }, t = 99, live = false) {
 		const W = CARD_W, H = CARD_H;
 		if (canvas.width !== W * scale) {
@@ -469,14 +635,19 @@
 		ctx.clearRect(0, 0, W, H);
 		if ("letterSpacing" in ctx) ctx.letterSpacing = "0.6px";
 		const L = 10, R = W - 10, T = 10, B = H - 10;
-		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, rowH = 17;
+		const yTop = T + 26, ySplit = L + 168, yQuote = yTop + 128, rowH = data.summary ? 14 : 17, rowPx = data.summary ? 7 : 8.5;
 		const rows = data.rows;
-		const yStats = yQuote + 82 + rowH * 6, yRows = yStats - rowH * rows.length, yFlav = B;
+		const rowsH = rowH * rows.length;
+		const yStart = data.start ? B - 53 : B;
+		const yStats = data.summary ? yQuote : data.stats.length ? yStart - 37 : yStart;
+		const named = data.summary && data.trail ? 15 : 0;
+		const yBox = data.summary ? yQuote + 152 + named : yQuote;
+		const yRows = (data.summary ? yStart : yStats) - rowsH, box = yRows - yBox;
 		ctx.save();
-		ctx.shadowColor = GLOW;
+		const day = canvas.isConnected && document.body.classList.contains("daylight");
+		ctx.shadowColor = day ? "transparent" : GLOW;
 		ctx.shadowBlur = 5;
-		ctx.strokeStyle = INK;
-		ctx.fillStyle = INK;
+		ctx.strokeStyle = ctx.fillStyle = day ? DAY_INK : INK;
 		ctx.lineWidth = 1;
 		const line = (x0, y0, x1, y1) => {
 			ctx.beginPath();
@@ -486,12 +657,14 @@
 		};
 		const node = (x, y) => ctx.fillRect(x - 1, y - 1, 3, 3);
 		ctx.strokeRect(L + .5, T + .5, R - L, B - T);
-		for (const y of [
+		for (const y of new Set([
 			yTop,
 			yQuote,
+			yBox,
 			yRows,
-			yStats
-		]) {
+			yStats,
+			yStart
+		])) {
 			line(L, y, R, y);
 			node(L, y);
 			node(R, y);
@@ -510,16 +683,15 @@
 		ctx.globalAlpha = 1;
 		ctx.textBaseline = "middle";
 		ctx.font = `700 12px ${MONO}`;
-		const head = fit(ctx, String(data.cardName).toUpperCase(), R - L - 60);
+		const head = fit(ctx, String(data.cardName).toUpperCase(), R - L - 92);
 		ctx.fillText(typed(head, 0, 30), L + 8, T + 13.5);
 		if (Math.floor(t * 1.6) % 2 === 0) ctx.fillRect(L + 10 + ctx.measureText(typed(head, 0, 30)).width, T + 8, 6, 11);
-		ctx.strokeRect(L + 6.5, yTop + 18.5, ySplit - L - 13, yQuote - yTop - 25);
-		for (let i = 0; i < 3; i++) {
-			ctx.beginPath();
-			ctx.arc(ySplit - 34 + i * 10, yTop + 10, 3, 0, Math.PI * 2);
-			ctx.stroke();
-		}
-		asciiPanel(ctx, sky, L + 9, yTop + 21, ySplit - L - 18, yQuote - yTop - 30, 3.6, true, live && !sky?.videoWidth ? t : 0, grow(.1, .8));
+		ctx.font = `700 8.5px ${MONO}`;
+		ctx.textAlign = "right";
+		ctx.fillText(typed(data.date.toUpperCase(), .4, 30), R - 8, T + 13.5);
+		ctx.textAlign = "left";
+		ctx.strokeRect(L + 6.5, yTop + 6.5, ySplit - L - 13, yQuote - yTop - 13);
+		asciiPanel(ctx, sky, L + 9, yTop + 9, ySplit - L - 18, yQuote - yTop - 18, 3.6, true, live && !sky?.videoWidth ? t : 0, grow(.1, .8));
 		ctx.strokeRect(ySplit + 6.5, yTop + 6.5, R - ySplit - 13, yQuote - yTop - 13);
 		const glow = grow(.3, .8) * (live ? .85 + .15 * Math.sin(t * 2.2) : 1);
 		if (face) {
@@ -538,52 +710,83 @@
 		}
 		else emblemAscii(ctx, ySplit + 9, yTop + 9, R - ySplit - 18, yQuote - yTop - 18, 3, glow);
 		ctx.textBaseline = "top";
-		ctx.font = `600 8.5px ${MONO}`;
-		quoteLines(ctx, data.quote, R - L - 16, 6).forEach((line, i) => ctx.fillText(typed(line, .4 + i * .7), L + 8, yQuote + 7 + i * 12));
+		const wrap = !data.summary ? quoteLines : (c, text, width, most) => text.split("\n").reduce((lines, part) => lines.length < most ? [...lines, ...wrapLines(c, part, width, most - lines.length)] : lines, []);
+		const least = data.summary ? 7.5 : 8.5;
+		let px = data.stats.length ? least : 12, words;
+		for (;; px -= .5) {
+			ctx.font = `600 ${px}px ${MONO}`;
+			const most = Math.floor((box - 10) / (px * 1.41));
+			words = wrap(ctx, data.quote, R - L - 16, most + 1);
+			if (words.length <= most) break;
+			if (px > least) continue;
+			words = wrap(ctx, data.quote, R - L - 16, most);
+			break;
+		}
+		words.forEach((line, i) => ctx.fillText(typed(line, .4 + i * .7), L + 8, yBox + 7 + i * px * 1.41));
 		ctx.textBaseline = "middle";
 		rows.forEach(([label, value], i) => {
 			const y = yRows + i * rowH + rowH / 2 + .5;
-			ctx.font = `700 8.5px ${MONO}`;
+			ctx.font = `700 ${rowPx}px ${MONO}`;
 			ctx.textAlign = "left";
 			const lw = ctx.measureText(label.toUpperCase()).width;
 			ctx.fillText(typed(label.toUpperCase(), .8 + i * .12, 40), L + 8, y);
 			ctx.textAlign = "right";
 			const text = String(value).toUpperCase(), room = R - L - 26 - lw;
-			if (label === "From") for (let px = 8.25; px >= 6 && ctx.measureText(text).width > room; px -= .25) ctx.font = `700 ${px}px ${MONO}`;
+			if (label === "From" || label === "Directions") for (let px = rowPx - .25; px >= 6 && ctx.measureText(text).width > room; px -= .25) ctx.font = `700 ${px}px ${MONO}`;
 			ctx.fillText(typed(fit(ctx, text, room), 1 + i * .12, 50), R - 8, y);
 		});
 		ctx.textAlign = "left";
-		const gx = L + 8, gy = yStats + 8, gw = 118, gh = yFlav - yStats - 16;
-		ctx.save();
-		ctx.shadowBlur = 0;
-		ctx.strokeStyle = FAINT;
-		for (let x = gx; x <= gx + gw; x += 9) line(x, gy, x, gy + gh);
-		for (let y = gy; y <= gy + gh; y += 9) line(gx, y, gx + gw, y);
-		ctx.restore();
-		ctx.strokeRect(gx + .5, gy + .5, gw, gh);
-		data.stats.forEach((s, i) => {
-			ctx.globalAlpha = 1 - i * .28;
-			ctx.beginPath();
-			for (let x = 0; x <= gw; x++) {
-				const y = gy + gh / 2 + Math.sin(x / gw * Math.PI * (2 + i * 1.5) + i * 1.3 - (live ? t * (1.4 + i * .5) : 0)) * (gh / 2 - 3) * (s.value / 100) * grow(1.4, .6);
-				x ? ctx.lineTo(gx + x, y) : ctx.moveTo(gx + x, y);
+		if (data.stats.length) {
+			const whole = data.summary, cell = whole ? 8 : 9;
+			const gx = L + 8, gy = yStats + (whole ? 8 + named : 6), gw = whole ? R - L - 16 : 84, gh = whole ? 64 : yStart - yStats - 12;
+			if (named) {
+				const name = data.trail.toUpperCase();
+				ctx.textBaseline = "middle";
+				for (let px = 9; px >= 7; px -= .25) {
+					ctx.font = `700 ${px}px ${MONO}`;
+					if (ctx.measureText(name).width <= gw) break;
+				}
+				ctx.fillText(typed(fit(ctx, name, gw), .4, 40), gx, yStats + 12.5);
 			}
-			ctx.stroke();
-		});
-		ctx.globalAlpha = 1;
-		ctx.font = `700 7.5px ${MONO}`;
-		ctx.textBaseline = "middle";
-		data.stats.forEach((s, i) => {
-			const y = gy + 4 + i * ((gh - 4) / 3);
-			const sx = gx + gw + 10;
-			ctx.fillText(String(s.label).toUpperCase(), sx, y);
-			const n = Math.floor((R - 8 - sx) / ctx.measureText("█").width);
-			const full = Math.round(s.value / 100 * n * grow(1.5 + i * .15, .8));
-			ctx.fillText(`${"█".repeat(full)}${"░".repeat(n - full)}`, sx, y + 8.5);
-			ctx.textAlign = "right";
-			ctx.fillText(String(Math.round(s.value * grow(1.5 + i * .15, .8))), R - 8, y);
-			ctx.textAlign = "left";
-		});
+			ctx.save();
+			ctx.shadowBlur = 0;
+			ctx.strokeStyle = day ? `${DAY_INK}1f` : FAINT;
+			for (let x = gx; x <= gx + gw; x += cell) line(x, gy, x, gy + gh);
+			for (let y = gy; y <= gy + gh; y += cell) line(gx, y, gx + gw, y);
+			ctx.restore();
+			ctx.strokeRect(gx + .5, gy + .5, gw, gh);
+			if (whole) drawWaves(ctx, data.stats, data.waves, gx, gy, gw, gh, live ? t : 0, grow(1.4, .6));
+			else data.stats.forEach((s, i) => {
+				ctx.globalAlpha = 1 - i * .28;
+				ctx.beginPath();
+				for (let x = 0; x <= gw; x++) {
+					const y = gy + gh / 2 + Math.sin(x / gw * Math.PI * (2 + i * 1.5) + i * 1.3 - (live ? t * (1.4 + i * .5) : 0)) * (gh / 2 - 3) * Math.max(.3, s.value / 100) * grow(1.4, .6);
+					x ? ctx.lineTo(gx + x, y) : ctx.moveTo(gx + x, y);
+				}
+				ctx.stroke();
+			});
+			ctx.globalAlpha = 1;
+			ctx.textBaseline = "middle";
+			ctx.font = `700 ${whole ? 8 : 6.5}px ${MONO}`;
+			const statLabel = Math.max(...data.stats.map((s) => ctx.measureText(String(s.label).toUpperCase()).width)) + 6;
+			const statValue = Math.max(...data.stats.map((s) => ctx.measureText(s.text || String(s.value)).width)) + 14;
+			data.stats.forEach((s, i) => {
+				if (whole) return tallBar(ctx, s, gx, barY(i, named), gw, grow(1.5 + i * .15, .8), typed(String(s.label).toUpperCase(), 1.4 + i * .15, 30), typed(Math.round(s.value), 1.7 + i * .15, 20));
+				const y = gy + (i + .5) * gh / 3 + .5;
+				const lx = gx + gw + 10, sx = lx + statLabel;
+				ctx.fillText(String(s.label).toUpperCase(), lx, y);
+				const n = Math.floor((R - statValue - sx) / ctx.measureText("█").width);
+				const full = Math.round(s.value / 100 * n * grow(1.5 + i * .15, .8));
+				ctx.fillText(`${"█".repeat(full)}${"░".repeat(n - full)}`, sx, y);
+				ctx.textAlign = "right";
+				ctx.fillText(s.text ? typed(s.text, 1.7 + i * .15, 20) : String(Math.round(s.value * grow(1.5 + i * .15, .8))), R - 8, y);
+				ctx.textAlign = "left";
+			});
+		}
+		if (data.start) {
+			ctx.font = `italic 500 7px ${MONO}`;
+			wrapLines(ctx, data.start, R - L - 16, Math.floor((B - yStart - 10) / 10)).forEach((text, i) => ctx.fillText(typed(text, 1.8 + i * .5), L + 8, yStart + 12 + i * 10));
+		}
 		ctx.restore();
 		if (canvas.isConnected) return;
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -629,6 +832,7 @@
 	function openHoloShare(opts = {}) {
 		closeShareModal();
 		const data = buildShareData(opts);
+		CARD_H = (data.summary ? 410 + 14 * data.rows.length + (data.trail ? 15 : 0) : 413) + (data.start ? 53 : 0);
 		if (!modal) {
 			modal = document.createElement("div");
 			modal.id = "ai-holo-share";
@@ -654,7 +858,8 @@
           <div class="hfb-string" id="hfb-string"></div>
           <div class="hfb-persp" id="hfb-persp">
             <div class="hfb-card" id="hfb-card">
-              <canvas class="hfb-dossier" id="hfb-dossier" role="img" aria-label="${esc(`${data.cardName}: “${data.quote}”`)}"></canvas>
+              <canvas class="hfb-dossier" id="hfb-dossier" role="img" aria-label="${esc(`${data.trail || data.cardName}: “${data.quote}”${data.start ? `. Started with: “${data.start}”` : ""}`)}"></canvas>
+              ${data.summary ? data.stats.map((s, i) => `<button type="button" class="hfb-why" style="top:${barY(i, data.trail) - 6}px" aria-label="${esc(`${s.label}, ${Math.round(s.value)} out of 100. ${s.about}`)}"><span class="hfb-tip">${esc(s.about)}</span></button>`).join("") : ""}
               <div hidden><div id="hfb-sheen"></div><div id="hfb-glare-f"></div><div id="hfb-holo"></div><div id="hfb-glare-b"></div><div id="hfb-stats"></div></div>
             </div>
           </div>
@@ -707,6 +912,7 @@
 		const stage = modal.querySelector("#hfb-stage");
 		const wireSvg = modal.querySelector("#hfb-wire-svg");
 		const swingEl = modal.querySelector("#hfb-swing");
+		modal.querySelector("#hfb-card").style.height = `${CARD_H}px`;
 		const stringEl = modal.querySelector("#hfb-string");
 		const perspEl = modal.querySelector("#hfb-persp");
 		const cardEl = modal.querySelector("#hfb-card");
@@ -754,6 +960,7 @@
 			swingEl.style.left = `${cx}px`;
 			swingEl.style.top = `${beadY}px`;
 			stringEl.style.height = `${cardOffset + 24}px`;
+			perspEl.style.setProperty("--scale", scale);
 			perspEl.style.top = `${cardOffset}px`;
 			perspEl.style.transform = `translateX(-50%) scale(${scale})`;
 		}
@@ -796,7 +1003,16 @@
 			});
 		}
 		setTimeout(replayStats, 60);
+		const moveTip = (e) => {
+			const why = e.target.closest?.(".hfb-why");
+			if (!why) return;
+			const tip = why.firstElementChild, r = why.getBoundingClientRect(), half = tip.offsetWidth * layout.scale / 2 + 8;
+			const x = Math.max(half, Math.min(innerWidth - half, e.clientX));
+			tip.style.left = `${(x - r.left) / layout.scale}px`;
+			tip.style.bottom = `${(r.bottom - e.clientY + 12) / layout.scale}px`;
+		};
 		const onMove = (e) => {
+			moveTip(e);
 			const r = stage.getBoundingClientRect();
 			const nx = e.clientX - r.left;
 			const ny = e.clientY - r.top;
@@ -807,6 +1023,7 @@
 			ptr.lastMove = performance.now();
 		};
 		const onDown = (e) => {
+			moveTip(e);
 			if (e.target.closest("button")) return;
 			onMove(e);
 			ptr.down = true;

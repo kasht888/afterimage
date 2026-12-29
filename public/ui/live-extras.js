@@ -3849,6 +3849,9 @@
       const srcStr = Array.isArray(d.source) ? d.source.filter(Boolean).join(' · ') : (d.source || tNode.src?.join(' · ') || domSrc);
       window.__AI_OPEN_SHARE({
         kind: 'keep',
+        ways: lastNodeDetail?.trailWays || [],
+        path: lastNodeDetail?.trail || [],
+        start: lastNodeDetail?.trailTitles?.[0] || d.text || domText || domTitle,
         title: d.title || tNode.title || domTitle || 'afterimage',
         text: d.text || tNode.lit || domText || '',
         source: srcStr,
@@ -3873,6 +3876,10 @@
         count: countMatch ? Number(countMatch[1]) : Math.max(1, items.length),
         cuts,
         quote: firstQuote,
+        ways: window.__AI_TRAIL_WAYS?.(),
+        path: window.__AI_TRAIL_ITEMS?.(),
+        about: window.__AI_TRAIL_ABOUT?.(),
+        start: items[0]?.querySelector('blockquote, .lit, .say, .body, .line, h4, .title')?.textContent.replace(/\s+/g, ' ').trim() || '',
         flavour: subtitle || firstQuote,
       });
     };
