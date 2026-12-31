@@ -174,10 +174,49 @@
       const els = thoughtsEl ? thoughtsEl.querySelectorAll('.thought') : [];
       const distMode = document.body.dataset.distance;
 
-      // Center-zone + anti-clash update for Words zoom (~6Hz, runs even when cursor isn't hovering, zero reflows)
+      // Center-zone + anti-clash update for Words zoom, and single closest-to-centre short label for Titles zoom (~6Hz, zero reflows)
       if (now - lastDeclutter >= 160) {
         lastDeclutter = now;
-        if (distMode === 'words') {
+        const shortenTitle = (raw) => {
+          const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+          if (!clean) return '';
+          const parts = clean.split(' ');
+          let out = parts.slice(0, 3).join(' ');
+          if (out.length > 14) out = clean.slice(0, 10).trimEnd() + '…';
+          else if (parts.length > 3) out += '…';
+          return out;
+        };
+        if (distMode === 'titles') {
+          const cx = W * 0.5;
+          const cy = H * 0.5;
+          let best = null;
+          let bestScore = Infinity;
+          for (let i = 0; i < els.length; i++) {
+            const el = els[i];
+            if (el.dataset.center) delete el.dataset.center;
+            if (el.dataset.clash) delete el.dataset.clash;
+            const spanEl = el.querySelector(':scope > span');
+            if (spanEl && spanEl.dataset.short) delete spanEl.dataset.short;
+            if (el.hidden) continue;
+            const xy = parseTransformXY(el.style.transform);
+            if (!xy) continue;
+            const [x, y] = xy;
+            if (x < 0 || x > W || y < 0 || y > H) continue;
+            const titleText = spanEl?.querySelector('.title')?.textContent || '';
+            if (!titleText.trim()) continue;
+            const isDim = el.classList.contains('dim');
+            const d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+            const score = isDim ? d2 + (W * W + H * H) : d2;
+            if (score < bestScore) {
+              bestScore = score;
+              best = { el, spanEl, titleText };
+            }
+          }
+          if (best && best.spanEl) {
+            best.el.dataset.center = '1';
+            best.spanEl.dataset.short = shortenTitle(best.titleText);
+          }
+        } else if (distMode === 'words') {
           const cx = W * 0.5;
           const cy = H * 0.5;
           const radX = Math.max(180, W * 0.34);
@@ -185,6 +224,8 @@
           const candidates = [];
           for (let i = 0; i < els.length; i++) {
             const el = els[i];
+            const spanEl = el.querySelector(':scope > span');
+            if (spanEl && spanEl.dataset.short) delete spanEl.dataset.short;
             if (el.hidden) continue;
             const xy = parseTransformXY(el.style.transform);
             if (!xy) continue;
@@ -229,6 +270,8 @@
         } else {
           for (let i = 0; i < els.length; i++) {
             const el = els[i];
+            const spanEl = el.querySelector(':scope > span');
+            if (spanEl && spanEl.dataset.short) delete spanEl.dataset.short;
             if (el.dataset.center) delete el.dataset.center;
             if (el.dataset.clash) delete el.dataset.clash;
           }

@@ -613,7 +613,7 @@
   body #ai-cosmos-rail .ai-rail-thumb,
   body #ai-cosmos-rail .ai-rail-btn { width: 48px; height: 40px; }
 
-  /* Its panel opens as a Clean Optical Glass sheet above the bar */
+  /* Its panel opens as a refractive Optical Glass sheet above the bar */
   body #ai-cosmos-rail .ai-rail-pop {
     left: 50% !important;
     top: auto;
@@ -626,11 +626,14 @@
     transform: none !important;
     translate: -50% 10px;
     transition: translate 0.36s cubic-bezier(0.32, 0.72, 0, 1);
-    background: var(--og-fill-panel);
-    border: 1px solid var(--og-border);
-    box-shadow: var(--og-shadow-panel);
-    -webkit-backdrop-filter: var(--og-blur-panel);
-    backdrop-filter: var(--og-blur-panel);
+    background: linear-gradient(162deg, rgba(255, 255, 255, 0.12) 0%, rgba(18, 20, 32, 0.34) 38%, rgba(8, 10, 18, 0.46) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      inset 0 -10px 22px rgba(0, 0, 0, 0.3),
+      0 20px 48px rgba(0, 0, 0, 0.56);
+    -webkit-backdrop-filter: blur(18px) saturate(175%) brightness(1.08);
+    backdrop-filter: blur(18px) saturate(175%) brightness(1.08);
   }
   body #ai-cosmos-rail .ai-rail-pop::after {
     content: "";
@@ -638,13 +641,28 @@
     inset: -1px;
     border-radius: inherit;
     padding: 1px;
-    background: var(--og-rim-panel);
+    background:
+      radial-gradient(62% 42% at 26% 0%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.24) 55%, transparent 84%),
+      radial-gradient(48% 36% at 78% 100%, rgb(var(--pink, 240 123 180) / 0.52) 0%, rgba(255, 255, 255, 0.16) 52%, transparent 82%),
+      linear-gradient(155deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0.24) 100%);
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     mask-composite: exclude;
     pointer-events: none;
     z-index: 3;
+  }
+  body.daylight #ai-cosmos-rail .ai-rail-pop {
+    background: linear-gradient(162deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 247, 252, 0.68) 100%);
+    border-color: rgba(30, 30, 40, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      0 14px 36px rgba(44, 48, 76, 0.12);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+  body.daylight #ai-cosmos-rail .ai-rail-pop::after {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.95) 0%, rgba(30, 30, 40, 0.12) 55%, rgba(255, 255, 255, 0.72) 100%);
   }
   body #ai-cosmos-rail.is-open .ai-rail-pop { translate: -50% 0; }
   body #ai-cosmos-rail .ai-rail-opt { min-height: 44px; }

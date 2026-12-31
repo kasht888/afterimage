@@ -437,7 +437,7 @@ body[data-view="cosmos"]:not([data-distance]) .thought:is(:hover, :focus-visible
   opacity: 0 !important;
 }
 
-/* Stage 1 (Titles / Middle zoom): Titles ONLY on hover/focus/search */
+/* Stage 1 (Titles / Middle zoom): Short 3-word / ~10-char label on closest-to-centre star; full title on hover/focus/search */
 body[data-view="cosmos"][data-distance="titles"] .thought .words {
   display: none !important;
 }
@@ -445,6 +445,24 @@ body[data-view="cosmos"][data-distance="titles"] .thought .title {
   color: rgba(246, 243, 238, 0.96) !important;
   font: 400 13.5px/1.32 var(--ui, system-ui, sans-serif) !important;
   -webkit-line-clamp: 2;
+}
+body[data-view="cosmos"][data-distance="titles"] .thought[data-center="1"]:not(:hover):not(:focus-visible):not(.named) > span {
+  opacity: 0.92 !important;
+  z-index: 8;
+}
+body[data-view="cosmos"][data-distance="titles"] .thought[data-center="1"]:not(:hover):not(:focus-visible):not(.named) > span .title {
+  display: none !important;
+}
+body[data-view="cosmos"][data-distance="titles"] .thought[data-center="1"]:not(:hover):not(:focus-visible):not(.named) > span[data-short]::before {
+  content: attr(data-short);
+  display: block;
+  white-space: nowrap;
+  color: rgba(246, 243, 238, 0.92);
+  font: 400 13px/1.3 var(--ui, system-ui, sans-serif);
+  letter-spacing: 0.01em;
+}
+body.daylight[data-view="cosmos"][data-distance="titles"] .thought[data-center="1"]:not(:hover):not(:focus-visible):not(.named) > span[data-short]::before {
+  color: rgba(31, 31, 35, 0.92);
 }
 body[data-view="cosmos"][data-distance="titles"] .thought:is(:hover, :focus-visible, .named) > span {
   opacity: 1 !important;
@@ -890,11 +908,36 @@ body.daylight .ai-rail-pop {
   background: rgba(255, 255, 255, 0.1);
 } }
 .ai-rail-stops button.selected {
+  position: relative;
   color: #fff4fa;
-  background: linear-gradient(180deg, rgb(var(--pink, 240 123 180) / 0.34) 0%, rgb(var(--pink, 240 123 180) / 0.16) 100%);
-  border-color: rgb(var(--pink, 240 123 180) / 0.54);
-  box-shadow: inset 0 1px 1px rgba(255, 232, 244, 0.4), 0 0 12px rgb(var(--pink, 240 123 180) / 0.22);
+  background: linear-gradient(165deg, rgba(255, 224, 240, 0.24) 0%, rgb(var(--pink, 240 123 180) / 0.22) 48%, rgb(var(--pink, 240 123 180) / 0.08) 100%);
+  border-color: rgb(var(--pink, 240 123 180) / 0.36);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 240, 248, 0.5),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.24),
+    0 4px 16px rgb(var(--pink, 240 123 180) / 0.22);
   font-weight: 500;
+}
+.ai-rail-stops button.selected::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background:
+    radial-gradient(62% 56% at 32% 0%, rgba(255, 244, 250, 0.85) 0%, rgba(255, 244, 250, 0.16) 58%, transparent 86%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.32) 0%, rgb(var(--pink, 240 123 180) / 0.42) 55%, rgba(255, 224, 240, 0.24) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+body.daylight .ai-rail-stops button.selected {
+  color: rgb(146, 28, 86);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.82) 0%, rgb(var(--pink, 196 52 122) / 0.14) 100%);
+  border-color: rgb(var(--pink, 196 52 122) / 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 3px 10px rgb(var(--pink, 196 52 122) / 0.14);
 }
 .ai-rail-search-row {
   display: flex;
